@@ -3399,7 +3399,7 @@ async function extractSocial(){
   ctl=new AbortController();
   try{
     const shots=S.shots.map(f=>f.file),sheets=fr.length?(await contactSheets(fr)).slice(0,Math.max(0,(imgLimits?.maxCount||4)-shots.length)):[];
-    const prompt=`${fam?`Tu es un chef qui aide une famille à garder ses recettes. Quelqu'un a filmé ${who||"un proche"} en train de cuisiner une recette de famille, chez lui, sans recette écrite : c'est souvent « à l'œil ».
+    let prompt=`${fam?`Tu es un chef qui aide une famille à garder ses recettes. Quelqu'un a filmé ${who||"un proche"} en train de cuisiner une recette de famille, chez lui, sans recette écrite : c'est souvent « à l'œil ».
 ${said?`Voici ce que cette personne explique, dicté par celui qui filme (c'est la source la plus fiable pour les quantités et les secrets ; traduis les mesures de grand-mère en grammes ou ml en gardant l'original entre parenthèses, ex. « 150 g de sucre (un grand verre) ») :
 """
 ${said.slice(0,8000)}
@@ -3430,11 +3430,13 @@ ${RULES}
    d) Vérifie la cohérence : la somme des ingrédients ≈ le poids final (+ 10 à 15 % de perte à la cuisson pour un gâteau), et les temps et températures correspondent à la taille (un gros cookie cuit plus longtemps qu'un petit).
    Écris alors dans "astuces" une ligne « À vérifier : quantités calculées d'après la vidéo (repère : …, ex. « cookie ≈ 10 cm, soit 90 g de pâte par cookie ») » pour que la personne sache d'où viennent les chiffres.
 Recettes de son carnet (id | titre | catégorie) :
-${recettes.slice(0,400).map(x=>[x.id,x.titre,x.categorie].join(" | ")).join("\n")||"(aucune)"}
+§LISTE§
 
 Réponds UNIQUEMENT avec ce JSON : {"recettes":[ RECETTE, ... ]} où chaque RECETTE suit ce schéma, plus "createur" et "composants" :
 ${SCHEMA}
 ${L("Tout en français.","Free text in English; fixed-list values stay in French exactly as listed.")}`;
+    // la liste du carnet sert seulement à relier les éléments déjà rangés : on la coupe pour rester sous la limite du serveur (30 000 caractères)
+    {let room=27500-prompt.length,lines=[];for(const x of recettes){const l=[x.id,x.titre,x.categorie].join(" | ");if(room-l.length-1<0)break;room-=l.length+1;lines.push(l)}prompt=prompt.replace("§LISTE§",()=>lines.join("\n")||"(aucune)")}
     const opts={signal:ctl.signal,modelTier:sheets.length?"complex":"default"};
     if(shots.length||sheets.length)opts.images=[...shots,...sheets];
     const out=await sample.json(prompt,opts);
