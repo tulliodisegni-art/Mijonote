@@ -28,8 +28,11 @@
   function relacher() {
     if (!appui) return;
     var a = appui; appui = null;
+    // On repart de la taille où le bouton est vraiment (toucher très court : il n'était pas encore tout enfoncé).
+    var depuis = String(a.s);
+    try { var c = getComputedStyle(a.el).scale; if (c && c !== "none") depuis = c; } catch (e) {}
     try { a.anim.cancel(); } catch (e) {}
-    try { a.el.animate([{ scale: String(a.s) }, { scale: "1" }], { duration: 380, easing: ELASTIQUE }); } catch (e) {}
+    try { a.el.animate([{ scale: depuis }, { scale: "1" }], { duration: 380, easing: ELASTIQUE }); } catch (e) {}
   }
   document.addEventListener("pointerdown", function (e) {
     if (!bouge() || (e.button && e.button !== 0)) return;
@@ -58,9 +61,10 @@
   document.addEventListener("click", function (e) {
     var el = e.target.closest && e.target.closest("[aria-pressed],[aria-checked],[aria-selected]");
     if (!el) return;
-    setTimeout(function () {
-      if (el.getAttribute("aria-pressed") === "true" || el.getAttribute("aria-checked") === "true") pulse(el);
-    }, 0);
+    // Pulsation seulement quand l'élément passe à « activé », pas s'il l'était déjà.
+    function on() { return el.getAttribute("aria-pressed") === "true" || el.getAttribute("aria-checked") === "true"; }
+    var avant = on();
+    setTimeout(function () { if (!avant && on()) pulse(el); }, 0);
   }, true);
 
   /* 3 : changer d'icône avec un flou (seulement dans les petits boutons, quand leur contenu change) */
