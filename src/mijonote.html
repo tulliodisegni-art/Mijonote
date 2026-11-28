@@ -5043,7 +5043,10 @@ async function shareBox(create){
   return error?null:(shareTok=d?.token||null);
 }
 const shortcutUrl=tok=>`${MJ_FN}?apikey=${SUPA.key}&partage=${tok}&lien=`;
-async function sharedText(url){try{const o=await mjCall({action:"legende",lien:url});return String(o?.texte||"").trim()}catch{return ""}}
+// la légende + l'image de couverture de la publication (souvent le plat terminé), lues par le serveur
+async function sharedText(url){try{const o=await mjCall({action:"legende",lien:url});let img=null;
+  if(typeof o?.image==="string"&&o.image.startsWith("data:image/"))try{img=await (await fetch(o.image)).blob()}catch{}
+  return {txt:String(o?.texte||"").trim(),img}}catch{return {txt:"",img:null}}}
 function importShared(raw,done,fail){shareQ.push({raw,done,fail});if(!sharing)shareRun()}
 async function shareRun(){
   sharing=true;
@@ -5074,12 +5077,12 @@ async function importOne(raw){
   dropDraft();s.files.forEach(f=>URL.revokeObjectURL(f.url));s.files=[];setDish(null);s.found=null;s.err="";s.report="";s.saved=null;s.burst=false;s.fam=false;s.envoi=null;
   if(s.pdf){try{s.pdf.doc?.destroy()}catch{};s.pdf=null}
   clearFrames();S.fam=false;S.shots.forEach(f=>URL.revokeObjectURL(f.url));S.shots=[];S.text="";S.url="";
-  s.mode=!url?"texte":plat?"social":"lien";
+  s.mode=!url?"texte":plat?"social":"lien";let cover=null;
   if(!url){s.text=rest;s.source="";go("scan");await extractLink()}
   else{
     if(plat)S.url=url;else{s.url=url;s.text=""}
     s.busy=true;go("scan");toast(L(`Je récupère la recette${plat?" sur "+plat:""}…`,`Fetching the recipe${plat?" from "+plat:""}…`));
-    const cap=await sharedText(url);s.busy=false;
+    const sh=await sharedText(url),cap=sh.txt;cover=sh.img;s.busy=false;
     const txt=[cap,rest].filter(Boolean).join("\n\n");
     if(plat){
       S.text=txt.slice(0,8000);
@@ -5088,6 +5091,7 @@ async function importOne(raw){
     }else{s.text=txt;await extractLink()}
   }
   if(!s.found||!s.found.length){if(!s.err)s.err=L("Je n'ai pas trouvé de recette dans ce partage.","No recipe found in this share.");render();return true}
+  if(cover)s.found.forEach(r=>{if(!r._photo){hide(r,"_photo",cover);r._preview=URL.createObjectURL(cover)}});
   const first=s.found[0].titre,n=s.found.length;
   await saveAll({});
   if(s.found&&s.found.length){render();return true}
