@@ -8,9 +8,11 @@ shutil.copytree(root / "web", out)
 
 html = (root / "src" / "mijonote.html").read_text(encoding="utf-8")
 html = html.replace('"/_blob/"', '"_blob/"')
+html = html.replace("<html>", '<html lang="fr">', 1)
 html = re.sub(r'<link rel="apple-touch-icon" href="data:[^"]*">', "", html)
 head = (
     '<link rel="manifest" href="manifest.webmanifest">'
+    '<meta name="description" content="Ton carnet de recettes : livres de cuisine et recettes de famille."><meta property="og:type" content="website"><meta property="og:locale" content="fr_FR"><meta property="og:title" content="Mijonote – Carnet de recettes"><meta property="og:description" content="Ton carnet de recettes : livres de cuisine et recettes de famille."><meta property="og:url" content="https://tulliodisegni-art.github.io/Mijonote/"><meta property="og:image" content="https://tulliodisegni-art.github.io/Mijonote/icons/icon-512.png"><meta name="twitter:card" content="summary">'
     '<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">'
     '<meta name="theme-color" content="#b8402c">'
     '<meta name="apple-mobile-web-app-capable" content="yes">'
