@@ -78,13 +78,18 @@ window.MJ_LSYNC=LSYNC;
 let syncing=null;
 function syncAccount(){
   const Acc=window.Account;if(!Acc||syncing)return syncing;
-  syncing=(async()=>{await Acc.ready;const m=await loadAll();
+  syncing=(async()=>{await Acc.ready;
+    // plus connecté (session expirée, réseau coupé) : on ne touche à rien sur le téléphone
+    try{const r=await Acc.sb.auth.getSession();if(!r||!r.data||!r.data.session)return}catch{return}
+    const m=await loadAll();
     await Acc.flush();const remote=await Acc.pullAll();const rmap=new Map(remote.map(r=>[r.key,r.data]));const pend=new Set(Acc.pending());const changed=[];let lsChanged=false;
     const first=Acc.isFirstSync();
     if(first){for(const [k,v] of m)if(!rmap.has(k))Acc.push(k,v);
       for(const k of LSYNC){const v=localStorage.getItem(k);if(v!=null&&!rmap.has("ls/"+k))try{Acc.push("ls/"+k,JSON.parse(v))}catch{}}
       await Acc.flush()}
-    else for(const k of [...m.keys()])if(!rmap.has(k)&&!pend.has(k)){m.delete(k);await tx("docs","readwrite",s=>s.delete(k));changed.push(k)}
+    // effacements faits sur un autre appareil : seulement si la réponse est fiable, et quelques-uns à la fois (jamais tout d'un coup)
+    else if(rmap.size){const gone=[...m.keys()].filter(k=>!rmap.has(k)&&!pend.has(k));if(gone.length<=3)for(const k of gone){m.delete(k);await tx("docs","readwrite",s=>s.delete(k));changed.push(k)}}
+    else return;
     for(const [k,v] of rmap){if(pend.has(k))continue;
       if(k.startsWith("ls/")){const n=k.slice(3);if(!LSYNC.includes(n))continue;const cur=localStorage.getItem(n),nv=JSON.stringify(v);if(cur!==nv){try{localStorage.setItem(n,nv)}catch{}lsChanged=true}continue}
       if(JSON.stringify(m.get(k))!==JSON.stringify(v)){m.set(k,v);await tx("docs","readwrite",s=>s.put(v,k));changed.push(k)}}

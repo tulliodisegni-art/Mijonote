@@ -35,6 +35,8 @@
     return flushing;
   }
   async function pullAll() {
+    // sans session valide, la base renverrait une liste vide : on s'arrête plutôt que de faire croire que tout a été effacé
+    const { data: s } = await sb.auth.getSession(); if (!s || !s.session) throw new Error("not_signed_in");
     const out = []; let from = 0;
     for (;;) {
       const { data, error } = await sb.from("docs").select("path,data,updated_at").like("path", A + "%").range(from, from + 999);
