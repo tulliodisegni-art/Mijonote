@@ -20,7 +20,16 @@
   --hand:"Caveat", "Segoe Print", cursive;
   --r:20px; --shadow:0 1px 2px rgba(120,70,30,.06),0 8px 22px rgba(120,70,30,.08);
   --glow:#ffd9b8; --glow-saffron:#ffe1a8; --glow-basil:#d6ecc9; --field:#f3dcc6;
+  /* écrans d'invitation et de connexion : clairs, aux couleurs de Mijonote */
+  --gt-bg:#fff8ef; --ac-bg:#fff8ef; --ac-acc:#e39b1c;
 }
+.gt-ov:not(.light){color:#3a2a20}
+.gt-ov:not(.light) .gt-card h1{color:#3a2a20}
+.gt-ov:not(.light) .gt-card p{color:#8a7565;opacity:1}
+.gt-ov:not(.light) .gt-card input{border-color:#f0e3d2;background:#fffdfa}
+.gt-ov:not(.light) .gt-err{color:#b3261e}
+.gt-card img{box-shadow:0 8px 22px rgba(120,70,30,.18)!important}
+.ac-card{box-shadow:0 1px 2px rgba(120,70,30,.06),0 8px 22px rgba(120,70,30,.12)!important}
 :root[data-theme="dark"]{
   color-scheme:dark;
   --bg:#171411; --surface:#221e1a; --ink:#f3ece3; --muted:#a99d91; --line:#3a332c;
