@@ -1608,6 +1608,9 @@ function viewAccount(){
   <section class="acc"><h2>Données</h2>
     <button class="btn danger block" data-acc="wipe">Effacer mes infos de cet appareil</button>
     ${st.wipeAsk?`<div class="notice" style="margin-top:.6rem">Effacer ton profil, tes adresses et tes habitudes ? Tes recettes restent.<div class="row" style="gap:.5rem;margin-top:.5rem"><button class="btn danger" data-acc="wipeyes">Oui, effacer</button><button class="btn ghost" data-acc="wipeno">Annuler</button></div></div>`:""}
+    ${window.MJ&&window.MJ.account&&window.MJ.account()?`<button class="btn danger block" data-acc="delacc" style="margin-top:.5rem" ${st.delBusy?"disabled":""}>${st.delBusy?L("Suppression en cours…","Deleting…"):L("Supprimer mon compte","Delete my account")}</button>
+    ${st.delAsk?`<div class="notice" style="margin-top:.6rem">${L("Supprimer ton compte pour de bon ? Tes recettes, photos, partages et sauvegardes en ligne sont effacés, sur Mijonote et sur les autres applis qui utilisent ce compte. Fais une sauvegarde avant si tu veux garder ton carnet.","Delete your account for good? Your online recipes, photos, shares and backups are erased, in Mijonote and the other apps using this account. Back up first if you want to keep your cookbook.")}<div class="row" style="gap:.5rem;margin-top:.5rem"><button class="btn danger" data-acc="delyes">${L("Oui, tout supprimer","Yes, delete everything")}</button><button class="btn ghost" data-acc="delno">${L("Annuler","Cancel")}</button></div></div>`:""}`:""}
+    <p class="note" style="margin:.6rem 0 0"><a href="confidentialite.html" target="_blank" rel="noopener">${L("Confidentialité et utilisation de l'IA","Privacy and use of AI")}</a></p>
   </section>${isOwner()?"":`<button class="btn ghost" data-acc="ownercode" style="opacity:.55;font-size:.8rem;border:0;display:block;margin:1rem auto 0">${L("Propriétaire ?","Owner?")}</button>`}`;
 }
 function bindAccount(root){
@@ -1639,6 +1642,9 @@ function bindAccount(root){
     else if(a==="rmkey"){window.MJ.setKey("");toast(L("Clé retirée","Key removed"))}
     else if(a==="wipe")st.wipeAsk=true;
     else if(a==="wipeno")st.wipeAsk=false;
+    else if(a==="delacc")st.delAsk=true;
+    else if(a==="delno")st.delAsk=false;
+    else if(a==="delyes"){st.delAsk=false;st.delBusy=true;render();Promise.resolve(window.MJ.deleteAccount&&window.MJ.deleteAccount()).catch(()=>{st.delBusy=false;render();toast(L("La suppression n'a pas marché. Réessaie avec du réseau.","Deletion failed. Try again online."))});return}
     else if(a==="wipeyes"){["profil","shopfavs","shopcfg","habits","jour","gouts","reroll"].forEach(k=>{try{localStorage.removeItem(k)}catch{}});st.wipeAsk=false;toast("Infos effacées")}
     render();
   });

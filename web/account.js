@@ -79,7 +79,7 @@
         <label>E-mail<input id="ac-mail" type="email" autocomplete="username" inputmode="email" autocapitalize="off"></label>
         <label>Mot de passe<input id="ac-pass" type="password" autocomplete="current-password"></label>
         <div class="err" id="ac-err" role="alert"></div>
-        <button id="ac-in">Se connecter</button><button class="ghost" id="ac-up">Créer mon compte</button><button class="link" id="ac-fg">Mot de passe oublié</button></div>`;
+        <button id="ac-in">Se connecter</button><button class="ghost" id="ac-up">Créer mon compte</button><button class="link" id="ac-fg">Mot de passe oublié</button>${C.privacy ? `<p style="font-size:.8rem">En créant un compte, tu acceptes la <a href="${esc(C.privacy)}" target="_blank" rel="noopener" style="color:inherit">politique de confidentialité</a>.</p>` : ""}</div>`;
       document.body.appendChild(d);
       const $ = (s) => d.querySelector(s), err = $("#ac-err");
       const say = (t, ok) => { err.textContent = t; err.className = "err" + (ok ? " ok" : ""); };
@@ -120,8 +120,41 @@
   }
   async function signOut(clearLocal) { try { await sb.auth.signOut(); } catch (e) {} if (clearLocal) await clearLocal(); location.reload(); }
 
+  /* ---------- suppression du compte (RGPD) ----------
+     Le compte est commun à toutes les applis : on efface d'abord tous les fichiers de la personne
+     (sauvegardes de toutes les applis, partages Mijonote, envois des proches, photos du carnet de famille),
+     puis la fonction delete_my_account supprime le compte et, en cascade, toutes ses lignes en base. */
+  async function wipeDir(bucket, prefix) {
+    const st = sb.storage.from(bucket);
+    for (let guard = 0; guard < 50; guard++) {
+      const { data, error } = await st.list(prefix, { limit: 1000 });
+      if (error || !data || !data.length) return;
+      const files = data.filter((f) => f.id).map((f) => prefix + "/" + f.name);
+      for (const d of data.filter((f) => !f.id)) await wipeDir(bucket, prefix + "/" + d.name);
+      if (!files.length) return;
+      const { error: rmErr } = await st.remove(files);
+      if (rmErr) return;
+    }
+  }
+  async function deleteAccount(clearLocal) {
+    if (!user) throw new Error("Pas connecté");
+    await wipeDir("fichiers", user.id);
+    await wipeDir("mj-public", user.id);
+    await wipeDir("mj-envois", user.id);
+    try {
+      const { data: fams } = await sb.from("mj_membres").select("famille").eq("membre", user.id);
+      for (const f of fams || []) await wipeDir("mj-famille", f.famille + "/" + user.id);
+    } catch (e) {}
+    const { error } = await sb.rpc("delete_my_account");
+    if (error) throw new Error(error.message);
+    try { await sb.auth.signOut({ scope: "local" }); } catch (e) {}
+    try { localStorage.removeItem("td.auth"); } catch (e) {}
+    if (clearLocal) await clearLocal();
+    location.reload();
+  }
+
   window.Account = {
-    ready, push, flush, pullAll, pending, putBlob, getBlob, delBlob, listBlobs, signOut, sb,
+    ready, push, flush, pullAll, pending, putBlob, getBlob, delBlob, listBlobs, signOut, deleteAccount, sb,
     get user() { return user; },
     isFirstSync: () => !LS.get(syncedKey(), false), markSynced: () => LS.set(syncedKey(), true),
   };

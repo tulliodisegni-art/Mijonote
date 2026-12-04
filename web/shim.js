@@ -104,6 +104,7 @@ function syncAccount(){
 if(window.Account){syncAccount();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")syncAccount()})}
 window.MJ.account=()=>window.Account&&window.Account.user?window.Account.user.email:null;
 window.MJ.signOut=()=>window.Account&&window.Account.signOut(async()=>{await tx("docs","readwrite",s=>s.clear());await tx("blobs","readwrite",s=>s.clear());try{for(const k of LSYNC)localStorage.removeItem(k);for(const k of Object.keys(localStorage))if(k.startsWith("acct.mijonote"))localStorage.removeItem(k)}catch{}});
+window.MJ.deleteAccount=()=>window.Account&&window.Account.deleteAccount(async()=>{await tx("docs","readwrite",s=>s.clear());await tx("blobs","readwrite",s=>s.clear());try{for(const k of LSYNC)localStorage.removeItem(k);for(const k of Object.keys(localStorage))if(k.startsWith("acct.mijonote"))localStorage.removeItem(k)}catch{}});
 
 /* ---------- downloads ---------- */
 const downloads=Object.freeze({save:async({filename,data})=>{
