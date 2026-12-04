@@ -2,8 +2,7 @@
 <title>Mijonote</title>
 <script>/* theme before the first paint: the saved choice, else the phone's; wait for the account's choice if nothing is saved here */(function(){var d=document.documentElement,t=null;try{t=JSON.parse(localStorage.getItem("theme"))}catch(e){}if(t==="dark"||t==="light"){d.dataset.theme=t}else{d.dataset.theme=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";d.classList.add("thwait");setTimeout(function(){d.classList.remove("thwait")},1500)}})()</script><style>html.thwait body{opacity:0}body{transition:opacity .15s}</style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDI0IDEwMjQiPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0iZ2IiIHgxPSIwIiB5MT0iMCIgeDI9Ii4zIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZTg2YjQ1Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjYjg0MDJjIi8+PC9saW5lYXJHcmFkaWVudD48cmFkaWFsR3JhZGllbnQgaWQ9ImdsIiBjeD0iLjMiIGN5PSIuMTUiIHI9Ii43NSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZkNTlhIiBzdG9wLW9wYWNpdHk9Ii41Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZmZkNTlhIiBzdG9wLW9wYWNpdHk9IjAiLz48L3JhZGlhbEdyYWRpZW50PjxsaW5lYXJHcmFkaWVudCBpZD0id29vZCIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjAiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2U5YjI2YSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2M5OGE0NSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHdpZHRoPSIxMDI0IiBoZWlnaHQ9IjEwMjQiIHJ4PSIyMjgiIGZpbGw9InVybCgjZ2IpIi8+PHJlY3Qgd2lkdGg9IjEwMjQiIGhlaWdodD0iMTAyNCIgcng9IjIyOCIgZmlsbD0idXJsKCNnbCkiLz48cGF0aCBkPSJNNTEyIDMzMGMtMTItMTQtNDAtNTItNDAtODAgMC0yMCAxNi0zNiAzNC0zNiAzIDAgNSAwIDYgMSAxLTEgMy0xIDYtMSAxOCAwIDM0IDE2IDM0IDM2IDAgMjgtMjggNjYtNDAgODB6IiBmaWxsPSIjZmZmNGUyIiBvcGFjaXR5PSIwIi8+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmNGUyIiBzdHJva2Utd2lkdGg9IjMwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIG9wYWNpdHk9Ii45NSI+PHBhdGggZD0iTTUxMiAzNTJjLTY0LTQyLTEwNC04Ni0xMDQtMTI4IDAtMzQgMjYtNTggNTYtNTggMjIgMCAzOCAxMiA0OCAzMCAxMC0xOCAyNi0zMCA0OC0zMCAzMCAwIDU2IDI0IDU2IDU4IDAgNDItNDAgODYtMTA0IDEyOHoiLz48L2c+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmNGUyIiBzdHJva2Utd2lkdGg9IjIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9Ii43NSI+PHBhdGggZD0iTTM3MiA0MjBjLTMwLTI2IDIyLTUyLTQtODYiLz48cGF0aCBkPSJNNjUyIDQyMGMtMzAtMjYgMjItNTItNC04NiIvPjwvZz48ZWxsaXBzZSBjeD0iNTEyIiBjeT0iODEyIiByeD0iMzAwIiByeT0iMjQiIGZpbGw9IiM2YjFmMTAiIG9wYWNpdHk9Ii4zIi8+PHBhdGggZD0iTTUxMiA0NTJjLTgwLTQ2LTE5MC01Ni0yOTItMzR2MzQ2YzEwMi0yMiAyMTItMTIgMjkyIDM0eiIgZmlsbD0iI2ZmZjhlZSIvPjxwYXRoIGQ9Ik01MTIgNDUyYzgwLTQ2IDE5MC01NiAyOTItMzR2MzQ2Yy0xMDItMjItMjEyLTEyLTI5MiAzNHoiIGZpbGw9IiNmZmVmZDkiLz48cGF0aCBkPSJNNTEyIDQ1MnYzNDYiIHN0cm9rZT0iI2U3YzlhNCIgc3Ryb2tlLXdpZHRoPSI4Ii8+PGcgc3Ryb2tlPSIjZjBiNDhjIiBzdHJva2Utd2lkdGg9IjE2IiBzdHJva2UtbGluZWNhcD0icm91bmQiPjxwYXRoIGQ9Ik0yODIgNTIwYzU2LTggMTEyLTQgMTcwIDEyIi8+PHBhdGggZD0iTTI4MiA1ODZjNTYtOCAxMTItNCAxNzAgMTIiLz48cGF0aCBkPSJNMjgyIDY1MmM1Ni04IDExMi00IDE0MCA4Ii8+PC9nPjxnIHRyYW5zZm9ybT0icm90YXRlKC0zOCA2NjAgNjEwKSI+PHJlY3QgeD0iNjQyIiB5PSI0NzAiIHdpZHRoPSIzNiIgaGVpZ2h0PSIzMDAiIHJ4PSIxOCIgZmlsbD0idXJsKCN3b29kKSIvPjxlbGxpcHNlIGN4PSI2NjAiIGN5PSI0MzAiIHJ4PSI2MiIgcnk9Ijg0IiBmaWxsPSJ1cmwoI3dvb2QpIi8+PGVsbGlwc2UgY3g9IjY2MCIgY3k9IjQyNCIgcng9IjQwIiByeT0iNjAiIGZpbGw9IiNkNzk3NGYiIG9wYWNpdHk9Ii41NSIvPjwvZz48L3N2Zz4="><link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDI0IDEwMjQiPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0iZ2IiIHgxPSIwIiB5MT0iMCIgeDI9Ii4zIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZTg2YjQ1Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjYjg0MDJjIi8+PC9saW5lYXJHcmFkaWVudD48cmFkaWFsR3JhZGllbnQgaWQ9ImdsIiBjeD0iLjMiIGN5PSIuMTUiIHI9Ii43NSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZkNTlhIiBzdG9wLW9wYWNpdHk9Ii41Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZmZkNTlhIiBzdG9wLW9wYWNpdHk9IjAiLz48L3JhZGlhbEdyYWRpZW50PjxsaW5lYXJHcmFkaWVudCBpZD0id29vZCIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjAiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2U5YjI2YSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2M5OGE0NSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHdpZHRoPSIxMDI0IiBoZWlnaHQ9IjEwMjQiIHJ4PSIyMjgiIGZpbGw9InVybCgjZ2IpIi8+PHJlY3Qgd2lkdGg9IjEwMjQiIGhlaWdodD0iMTAyNCIgcng9IjIyOCIgZmlsbD0idXJsKCNnbCkiLz48cGF0aCBkPSJNNTEyIDMzMGMtMTItMTQtNDAtNTItNDAtODAgMC0yMCAxNi0zNiAzNC0zNiAzIDAgNSAwIDYgMSAxLTEgMy0xIDYtMSAxOCAwIDM0IDE2IDM0IDM2IDAgMjgtMjggNjYtNDAgODB6IiBmaWxsPSIjZmZmNGUyIiBvcGFjaXR5PSIwIi8+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmNGUyIiBzdHJva2Utd2lkdGg9IjMwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIG9wYWNpdHk9Ii45NSI+PHBhdGggZD0iTTUxMiAzNTJjLTY0LTQyLTEwNC04Ni0xMDQtMTI4IDAtMzQgMjYtNTggNTYtNTggMjIgMCAzOCAxMiA0OCAzMCAxMC0xOCAyNi0zMCA0OC0zMCAzMCAwIDU2IDI0IDU2IDU4IDAgNDItNDAgODYtMTA0IDEyOHoiLz48L2c+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmNGUyIiBzdHJva2Utd2lkdGg9IjIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9Ii43NSI+PHBhdGggZD0iTTM3MiA0MjBjLTMwLTI2IDIyLTUyLTQtODYiLz48cGF0aCBkPSJNNjUyIDQyMGMtMzAtMjYgMjItNTItNC04NiIvPjwvZz48ZWxsaXBzZSBjeD0iNTEyIiBjeT0iODEyIiByeD0iMzAwIiByeT0iMjQiIGZpbGw9IiM2YjFmMTAiIG9wYWNpdHk9Ii4zIi8+PHBhdGggZD0iTTUxMiA0NTJjLTgwLTQ2LTE5MC01Ni0yOTItMzR2MzQ2YzEwMi0yMiAyMTItMTIgMjkyIDM0eiIgZmlsbD0iI2ZmZjhlZSIvPjxwYXRoIGQ9Ik01MTIgNDUyYzgwLTQ2IDE5MC01NiAyOTItMzR2MzQ2Yy0xMDItMjItMjEyLTEyLTI5MiAzNHoiIGZpbGw9IiNmZmVmZDkiLz48cGF0aCBkPSJNNTEyIDQ1MnYzNDYiIHN0cm9rZT0iI2U3YzlhNCIgc3Ryb2tlLXdpZHRoPSI4Ii8+PGcgc3Ryb2tlPSIjZjBiNDhjIiBzdHJva2Utd2lkdGg9IjE2IiBzdHJva2UtbGluZWNhcD0icm91bmQiPjxwYXRoIGQ9Ik0yODIgNTIwYzU2LTggMTEyLTQgMTcwIDEyIi8+PHBhdGggZD0iTTI4MiA1ODZjNTYtOCAxMTItNCAxNzAgMTIiLz48cGF0aCBkPSJNMjgyIDY1MmM1Ni04IDExMi00IDE0MCA4Ii8+PC9nPjxnIHRyYW5zZm9ybT0icm90YXRlKC0zOCA2NjAgNjEwKSI+PHJlY3QgeD0iNjQyIiB5PSI0NzAiIHdpZHRoPSIzNiIgaGVpZ2h0PSIzMDAiIHJ4PSIxOCIgZmlsbD0idXJsKCN3b29kKSIvPjxlbGxpcHNlIGN4PSI2NjAiIGN5PSI0MzAiIHJ4PSI2MiIgcnk9Ijg0IiBmaWxsPSJ1cmwoI3dvb2QpIi8+PGVsbGlwc2UgY3g9IjY2MCIgY3k9IjQyNCIgcng9IjQwIiByeT0iNjAiIGZpbGw9IiNkNzk3NGYiIG9wYWNpdHk9Ii41NSIvPjwvZz48L3N2Zz4=">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Playfair+Display:wght@500&family=Lora:wght@400;600&family=Young+Serif&family=Figtree:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
 <style>
 /* Layout: phone-first kitchen app, toujours en clair. Fond crème, en-tête pêche avec des aliments qui donnent faim, étagères « idées du jour », puis la bibliothèque en cartes illustrées. Bottom bar: Recettes · Sauces · Envie · Frigo · Ajouter. Recipe = full sheet, cook mode = one big step per screen. */
 :root{
@@ -768,7 +767,7 @@ const I18N={
 "Recettes":"Recipes","Carnet":"Cookbook","Sauces":"Sauces","Frigo":"Fridge","Ajouter":"Add","Livres":"Books","Réseaux":"Social","De qui vient la recette ?":"Who is the recipe from?","Terracotta":"Terracotta","Sauge":"Sage","Bleu nuit":"Navy","Crème":"Cream","Copie impossible ici":"Copying isn't possible here",
 "Passer en mode sombre":"Switch to dark mode","Passer en mode clair":"Switch to light mode","Mode sombre":"Dark mode","Mode clair":"Light mode",
 "Envie":"Craving","Chocolat… ou une envie":"Chocolate… or a craving","Trouver":"Find",
-"Un mot pour chercher dans tes recettes. Une phrase, et Claude devine ce qui te ferait plaisir.":"One word searches your recipes. A whole sentence, and Claude guesses what you'd enjoy.",
+"Un mot pour chercher dans tes recettes. Une phrase, et Mijonote devine ce qui te ferait plaisir.":"One word searches your recipes. A whole sentence, and Mijonote guesses what you'd enjoy.",
 "« Un dessert sucré aux notes de caramel »":"“A sweet dessert with caramel notes”","« Réconfortant et prêt en 30 min »":"“Comforting and ready in 30 min”","« Protéiné pour après la séance »":"“High-protein for after my workout”",
 "Un dessert sucré aux notes de caramel":"A sweet dessert with caramel notes","Réconfortant et prêt en 30 min":"Comforting and ready in 30 min","Protéiné pour après la séance":"High-protein for after my workout",
 "Ta journée":"Your day","J'ai eu sport":"I worked out","Grosse journée":"Busy day","Tranquille":"Easy day","Il fait froid":"It's cold","Il fait chaud":"It's hot","On reçoit":"Having guests","Envie de léger":"Something light","En amoureux":"Date night","Fatigué":"Tired","Pas en forme":"Under the weather","Envie de gourmand":"Something indulgent","En famille":"With family","Tout seul":"Just me","Soirée film":"Movie night","Moi":"Me","Ce soir":"Tonight",
@@ -780,7 +779,7 @@ const I18N={
 "dimanche":"Sunday","lundi":"Monday","mardi":"Tuesday","mercredi":"Wednesday","jeudi":"Thursday","vendredi":"Friday","samedi":"Saturday",
 "Bonjour !":"Good morning!","Bon appétit":"Enjoy your meal!","Bon après-midi !":"Good afternoon!","Bonsoir !":"Good evening!","Bonsoir.":"Good evening.",
 "Qu'est-ce qu'on cuisine aujourd'hui ?":"What are we cooking today?","Qu'est-ce qu'on mange ce midi ?":"What's for lunch?","Une petite douceur pour le goûter ?":"A little afternoon treat?","Qu'est-ce qu'on mange ce soir ?":"What's for dinner tonight?",
-"Dans ton carnet":"In your cookbook","Laisser Claude trouver":"Let Claude find it","‹ Accueil":"‹ Home","‹ Retour":"‹ Back","‹ Recettes":"‹ Recipes",
+"Dans ton carnet":"In your cookbook","Laisser Mijonote trouver":"Let Mijonote find it","‹ Accueil":"‹ Home","‹ Retour":"‹ Back","‹ Recettes":"‹ Recipes",
 "Tout":"All","Salé":"Savory","Sucré":"Sweet","Salées":"Savory","Sucrées":"Sweet","salé":"savory","sucré":"sweet","Type":"Type","Catégorie":"Category",
 "Apéritif":"Appetizer","Entrée":"Starter","Soupe":"Soup","Salade":"Salad","Plat":"Main","Pâtes & riz":"Pasta & rice","Tarte salée & quiche":"Savory tart & quiche","Accompagnement":"Side dish","Sauce":"Sauce","Pain & pâte":"Bread & dough",
 "Gâteau":"Cake","Tarte sucrée":"Sweet tart","Biscuit":"Cookie","Dessert à la cuillère":"Spoon dessert","Viennoiserie & brioche":"Pastry & brioche","Crêpe & gaufre":"Crêpe & waffle","Glace & sorbet":"Ice cream & sorbet","Confiserie":"Confectionery","Boisson":"Drink",
@@ -801,7 +800,7 @@ const I18N={
 "Adresse complète (rue, code postal, ville)":"Full address (street, postcode, city)",
 "Carrefour n'est pas connecté. Dans l'appli Claude : Réglages › Connecteurs › Carrefour, puis réessaie.":"Carrefour isn't connected. In the Claude app: Settings › Connectors › Carrefour, then try again.",
 "L'accès à Carrefour a été refusé pour cette page.":"Access to Carrefour was denied for this page.",
-"Pour commander en drive ou en livraison, ouvre l'appli depuis Claude avec le connecteur Carrefour. Voici ta liste :":"To order for pick-up or delivery, open the app from Claude with the Carrefour connector. Here's your list:",
+"Pour commander en drive ou en livraison, ouvre l'appli depuis Claude avec le connecteur Carrefour. Voici ta liste :":"To order for pick-up or delivery, open the app from Mijonote with the Carrefour connector. Here's your list:",
 "Il te manque :":"You're missing:","Tu as déjà tout ce qu'il faut":"You already have everything!","Tu as tout ce qu'il faut":"You have everything you need",
 "Juste la sauce":"Just the sauce","Sauces & bases":"Sauces & bases","Toutes les sauces & bases":"All sauces & bases","Chercher une sauce":"Search for a sauce","Mayonnaise, béchamel, pâte sucrée…":"Mayonnaise, béchamel, sweet pastry…",
 "Toutes les sauces, crèmes et pâtes de tes livres, y compris celles cachées dans les plats, à préparer seules.":"All the sauces, creams and doughs in your books, including the ones hidden inside dishes, to make on their own.",
@@ -809,17 +808,17 @@ const I18N={
 "À préparer seule":"Make it on its own","Tirée de la recette":"Taken from the recipe","Ranger dans Sauces & bases":"Move to Sauces & bases",
 "Avec ce qu'il y a":"With what you have","Mon frigo":"My fridge","Une photo du frigo, et tu sais quoi cuisiner, ou ce qu'il te manque.":"One photo of your fridge, and you know what to cook or what you're missing.",
 "Photographie l'intérieur du frigo":"Take a photo of the inside of your fridge","Prendre ou choisir des photos":"Take or choose photos","Autre chose à dire ?":"Anything else?","(facultatif)":"(optional)","Que puis-je cuisiner ?":"What can I cook?",
-"ex. j'ai aussi du riz et des pâtes, plutôt un dessert":"e.g. I also have rice and pasta, I'd like a dessert","Vu dans ton frigo":"Seen in your fridge","Claude regarde ton frigo et cherche dans tes livres…":"Claude is looking at your fridge and searching your books…",
+"ex. j'ai aussi du riz et des pâtes, plutôt un dessert":"e.g. I also have rice and pasta, I'd like a dessert","Vu dans ton frigo":"Seen in your fridge","Mijonote regarde ton frigo et cherche dans tes livres…":"Mijonote is looking at your fridge and searching your books…",
 "Ajouter au carnet":"Add to cookbook","Ajouter une recette":"Add a recipe","Photos":"Photos","PDF":"PDF","Lien":"Link","Texte":"Text",
-"Une photo, un PDF, un lien ou un texte copié : Claude lit la recette, la classe et la réécrit en étapes faciles.":"A photo, a PDF, a link or copied text: Claude reads the recipe, files it and rewrites it in easy steps.",
+"Une photo, un PDF, un lien ou un texte copié : Mijonote lit la recette, la classe et la réécrit en étapes faciles.":"A photo, a PDF, a link or copied text: Mijonote reads the recipe, files it and rewrites it in easy steps.",
 "Photographie la page du livre":"Take a photo of the book page","Livre":"Book","Lire la couverture":"Read the cover","Lecture de la couverture…":"Reading the cover…","Page":"Page","Pages":"Pages","Lire la recette":"Read the recipe","Source de la recette":"Recipe source","ex. Simplissime":"e.g. Simplissime","p.":"p.",
 "Choisir un PDF":"Choose a PDF","Choisis un PDF de recettes":"Choose a recipe PDF","Ouverture du PDF…":"Opening the PDF…","Lire les pages":"Read pages","Ce PDF est protégé par un mot de passe.":"This PDF is password-protected.","Impossible d'ouvrir ce PDF. Essaie avec des photos des pages.":"Couldn't open this PDF. Try photos of the pages instead.",
 "Un livre entier ou quelques pages : tu choisis ensuite les pages à lire.":"A whole book or a few pages: you then choose which pages to read.","Prends la page en photo, ou choisis un PDF.":"Take a photo of the page, or choose a PDF.",
 "Colle le lien de la recette":"Paste the recipe link","Lien du site":"Website link","https://…":"https://…","Touche ici pour coller le lien":"Tap here to paste the link","Importer cette recette":"Import this recipe","Lire et ranger la recette":"Read and file the recipe",
 "Colle la recette":"Paste the recipe","Colle le texte de la recette ici":"Paste the recipe text here","Touche ici pour coller la recette":"Tap here to paste the recipe","Coller":"Paste","Copier":"Copy",
 "Ajouter des captures d'écran":"Add screenshots","Ajouter une photo":"Add a photo","Pour l'avoir tout de suite : coller le texte ou des captures":"To get it right away: paste the text or screenshots",
-"Sélectionne la recette sur la page (des ingrédients à la dernière étape), copie-la et colle-la ici, ou ajoute des captures d'écran. Claude la range alors immédiatement.":"Select the recipe on the page (from the ingredients to the last step), copy it and paste it here, or add screenshots. Claude files it straight away.",
-"Claude ouvre le site et range la recette dans ton carnet (2 à 3 min). Tu reçois une notification quand c'est fait.":"Claude opens the website and files the recipe in your cookbook (2 to 3 min). You get a notification when it's done.",
+"Sélectionne la recette sur la page (des ingrédients à la dernière étape), copie-la et colle-la ici, ou ajoute des captures d'écran. Mijonote la range alors immédiatement.":"Select the recipe on the page (from the ingredients to the last step), copy it and paste it here, or add screenshots. Mijonote files it straight away.",
+"Mijonote ouvre le site et range la recette dans ton carnet (2 à 3 min). Tu reçois une notification quand c'est fait.":"Mijonote opens the website and files the recipe in your cookbook (2 to 3 min). You get a notification when it's done.",
 "Import lancé ✓ La recette arrive dans 2 à 3 min":"Import started ✓ The recipe arrives in 2 to 3 min","Relancer l'import":"Retry the import","Retirer ce lien":"Remove this link","Ce lien est déjà en attente":"This link is already waiting","à importer":"to import",
 "Ce n'est pas un lien de site. Il doit commencer par https://":"That's not a website link. It must start with https://","Impossible de garder le lien. Réessaie.":"Couldn't save the link. Try again.",
 "Lien enregistré. Pour l'importer, écris « importe mes liens » à Claude.":"Link saved. To import it, tell Claude “import my links”.",
@@ -828,7 +827,7 @@ const I18N={
 "Reconnecte « Claude Code Remote » dans claude.ai, Réglages → Connecteurs, puis touche « Relancer l'import ».":"Reconnect “Claude Code Remote” in claude.ai, Settings → Connectors, then tap “Retry the import”.",
 "C'est un texte : je l'ai mis dans l'onglet Texte":"That's text: I put it in the Text tab","La recette vient d'un site internet.":"The recipe comes from a website.","D'où vient la recette ?":"Where is the recipe from?","ex. Maman, Instagram, un ami…":"e.g. Mum, Instagram, a friend…",
 "Appuie longuement dans le champ, puis « Coller »":"Long-press in the field, then “Paste”",
-"Claude la lit, la classe et la réécrit en étapes claires.":"Claude reads it, files it and rewrites it in clear steps.","Claude lit la page et réorganise la recette…":"Claude is reading the page and reorganising the recipe…","Claude lit la recette et la range…":"Claude is reading and filing the recipe…","Claude feuillette tes livres…":"Claude is leafing through your books…","Claude adapte la recette…":"Claude is adapting the recipe…",
+"Mijonote la lit, la classe et la réécrit en étapes claires.":"Mijonote reads it, files it and rewrites it in clear steps.","Mijonote lit la page et réorganise la recette…":"Mijonote is reading the page and reorganising the recipe…","Mijonote lit la recette et la range…":"Mijonote is reading and filing the recipe…","Mijonote feuillette tes livres…":"Mijonote is leafing through your books…","Mijonote adapte la recette…":"Mijonote is adapting the recipe…",
 "Enregistrer chaque recette dès qu'elle est lue":"Save each recipe as soon as it's read","Déjà dans ton carnet :":"Already in your cookbook:","Recette ajoutée au carnet":"Recipe added to your cookbook","Arrêter":"Stop","Lecture arrêtée.":"Reading stopped.",
 "Aucune recette trouvée sur ces photos. Vérifie qu'elles sont nettes et bien cadrées.":"No recipe found in these photos. Check they're sharp and well framed.","Aucune recette trouvée. Vérifie que tu as bien copié les ingrédients et les étapes.":"No recipe found. Check you copied the ingredients and the steps.",
 "La réponse était illisible. Réessaie, avec des photos plus nettes si possible.":"The answer couldn't be read. Try again, with sharper photos if possible.","Une des photos n'a pas pu être lue (format ou taille). Essaie en JPEG ou PNG.":"One of the photos couldn't be read (format or size). Try JPEG or PNG.",
@@ -837,11 +836,11 @@ const I18N={
 "La lecture des photos et les suggestions passent par Claude, qui n'est pas disponible dans cette vue. Ouvre la page depuis l'appli Claude.":"Reading photos and suggestions go through Claude, which isn't available in this view. Open the page from the Claude app.",
 "Ouvre cette page depuis ton compte Claude pour enregistrer et retrouver tes recettes.":"Open this page from your Claude account to save and find your recipes.",
 "Chargement du carnet…":"Loading your cookbook…","Ton carnet est vide":"Your cookbook is empty","Ajouter une première recette":"Add your first recipe","Ouvre un livre à une recette qui te tente.":"Open a book at a recipe you fancy.",
-"Ton carnet est encore vide : Claude te proposera une idée hors des livres en attendant.":"Your cookbook is still empty: Claude will suggest an idea from outside your books in the meantime.",
+"Ton carnet est encore vide : Mijonote te proposera une idée hors des livres en attendant.":"Your cookbook is still empty: Mijonote will suggest an idea from outside your books in the meantime.",
 "Chercher une recette":"Search for a recipe","Poulet, chocolat, tomate…":"Chicken, chocolate, tomato…","Filtrer par livre":"Filter by book","Tous les livres":"All books","Toutes les recettes":"All recipes","Tout afficher":"Show all","Rien ne correspond.":"Nothing matches.","Aucune recette ne correspond":"No recipe matches",
 "Prêt en 30 minutes":"Ready in 30 minutes","Objectif sport":"Workout goal","Après la muscu":"After weights","Pour se faire plaisir":"Treat yourself","Quelque chose de léger":"Something light","Un truc réconfortant":"Something comforting","J'ai envie de pâtes":"I fancy pasta","J'ai envie de…":"I fancy…",
-"Demander à Claude":"Ask Claude","Décris ton envie avec tes mots, Claude choisit dans tes livres.":"Describe your craving in your own words, Claude picks from your books.","ex. j'ai envie de pâtes crémeuses, pas trop long":"e.g. I fancy creamy pasta, not too long","Trouver une recette":"Find a recipe",
-"Claude te propose":"Claude suggests","Idée de Claude":"Claude's idea","Une idée hors des livres":"An idea from outside your books","Idées pour aujourd'hui":"Ideas for today","Dans tes livres":"In your books","Voir le détail":"See details","Voir la recette sur":"See the recipe on","le site":"the website",
+"Demander à Mijonote":"Ask Mijonote","Décris ton envie avec tes mots, Mijonote choisit dans tes livres.":"Describe your craving in your own words, Mijonote picks from your books.","ex. j'ai envie de pâtes crémeuses, pas trop long":"e.g. I fancy creamy pasta, not too long","Trouver une recette":"Find a recipe",
+"Mijonote te propose":"Mijonote suggests","Idée de Mijonote":"Mijonote's idea","Une idée hors des livres":"An idea from outside your books","Idées pour aujourd'hui":"Ideas for today","Dans tes livres":"In your books","Voir le détail":"See details","Voir la recette sur":"See the recipe on","le site":"the website",
 "Supprimer":"Delete","Supprimer la recette":"Delete the recipe","Oui, supprimer":"Yes, delete","Annuler":"Cancel","Garder":"Keep","Recette supprimée":"Recipe deleted","Elle restera dans le livre, mais il faudra la rescanner.":"It stays in the book, but you'll need to scan it again.",
 "Enregistrer":"Save","Enregistré":"Saved","Modifications enregistrées":"Changes saved","Titre":"Title","Thèmes et envies":"Themes and cravings","(séparés par des virgules)":"(separated by commas)","Effacer":"Clear","Ignorer":"Skip","Réessayer":"Try again","Réessayer les schémas":"Retry the diagrams","Partager":"Share","Précédente":"Previous","Suivante":"Next",
 "C'est prêt":"It's ready!","schéma":"diagram","Dessiner les schémas des étapes":"Draw the step diagrams","La photo n'a pas pu être envoyée":"The photo couldn't be uploaded",
@@ -859,16 +858,16 @@ const I18N={
 "(20 à 60 s)":"(20 to 60 s)","(20 à 40 s)":"(20 to 40 s)","Lancement de l'import…":"Starting the import…","Titre illisible, écris-le à la main":"Title unreadable, type it in by hand","Impossible de retirer ce lien":"Couldn't remove this link",
 "Le connecteur « Claude Code Remote » n'est pas disponible ici. Ton lien est gardé : écris « importe mes liens » à Claude.":"The “Claude Code Remote” connector isn't available here. Your link is saved: tell Claude “import my links”.",
 "Sans livre":"No book","personne":"person","Changer la photo":"Change the photo","Ajoutée au carnet":"Added to your cookbook","Ou ailleurs :":"Or somewhere else:","Ajouté aux favoris":"Added to favourites",
-"Terminé":"Done","Suivante":"Next","Pause":"Pause","Reprendre":"Resume","Minuteur":"Timer","Échec de l'enregistrement":"Saving failed","Suppression impossible":"Couldn't delete","Envoi…":"Uploading…","Claude dessine…":"Claude is drawing…","Réessayer":"Try again",
+"Terminé":"Done","Suivante":"Next","Pause":"Pause","Reprendre":"Resume","Minuteur":"Timer","Échec de l'enregistrement":"Saving failed","Suppression impossible":"Couldn't delete","Envoi…":"Uploading…","Mijonote dessine…":"Mijonote is drawing…","Réessayer":"Try again",
 "version protéinée":"high-protein version","version healthy":"healthy version","Version healthy":"Healthy version","Favori":"Favourite","⭐ Favori":"⭐ Favourite","Pour mettre en favori":"To save as a favourite",
-"Traduction de tes recettes…":"Translating your recipes…","Recette sans titre":"Untitled recipe","Recette perso":"Personal recipe","Idée de Claude":"Claude's idea","Site internet":"Website","Maison":"Home"
+"Traduction de tes recettes…":"Translating your recipes…","Recette sans titre":"Untitled recipe","Recette perso":"Personal recipe","Idée de Mijonote":"Mijonote's idea","Site internet":"Website","Maison":"Home"
 };
 /* textes composés (avec un nombre ou un nom au milieu) */
 const I18N_RX=[
 [/^(\d+) recettes? · (.+)$/,(m,n,x)=>n+" recipe"+(n>1?"s":"")+" · "+(I18N[x]||x)],[/^(\d+) recettes? →$/,(m,n)=>n+" recipe"+(n>1?"s":"")+" →"],[/^(\d+) recettes?$/,(m,n)=>n+" recipe"+(n>1?"s":"")],[/^(\d+) sauces?$/,"$1 sauces"],
 [/^(\d+) ingrédients · (\d+) étapes · (.+)$/,"$1 ingredients · $2 steps · $3"],
 [/^\(livre : (\d+)\)$/,"(book: $1)"],
-[/^Il comprend « (.+) » comme une envie$/,"It reads “$1” as a craving"],
+[/^Elle comprend « (.+) » comme une envie$/,"It reads “$1” as a craving"],
 [/^Aucune recette ne contient « (.+) »\.?$/,"No recipe contains “$1”."],
 [/^Supprimer « (.+) » \?$/,"Delete “$1”?"],[/^Supprimer (.+)$/,"Delete $1"],
 [/^Quantités recalculées pour (\d+) pers\. \(le livre est pour (\d+)\)\. Pour un plus grand plat, surveille la cuisson\.$/,"Quantities recalculated for $1 (the book serves $2). For a bigger dish, keep an eye on the cooking."],
@@ -920,7 +919,7 @@ document.addEventListener("DOMContentLoaded",()=>trNode(document.body));if(docum
 function setLang(l){LANG=l==="en"?"en":"fr";ls.set("lang",LANG);document.documentElement.lang=LANG;document.title="Mijonote";
   if(LANG==="fr"){location.reload();return}relocalize();render();trNode(document.body);if(openId)openRecipe(openId,true);trQueue()}
 document.addEventListener("click",ev=>{const b=ev.target.closest("[data-lang]");if(b)setLang(b.dataset.lang)});
-/* ---------- recettes dans l'autre langue : Claude les traduit une fois, la traduction est gardée avec la recette ---------- */
+/* ---------- recettes dans l'autre langue : Mijonote les traduit une fois, la traduction est gardée avec la recette ---------- */
 let recRaw=[];
 const TR_TXT=r=>({titre:r.titre||"",resume:r.resume||"",themes:arr(r.themes),materiel:arr(r.materiel),miseEnPlace:arr(r.miseEnPlace),astuces:arr(r.astuces),
   ingredients:arr(r.ingredients).map(g=>({groupe:g.groupe||"",items:arr(g.items).map(i=>({nom:i.nom||"",note:i.note||""}))})),
@@ -994,7 +993,7 @@ ${JSON.stringify({recette:txt||undefined,etiquettes:Object.keys(labels).length?l
   if(db){try{await db.collection("recettes").doc(r.id).update({["tr_"+target]:data});saved=true}catch{}}
   if(!saved){trLocal[r.id+":"+target]=data;ls.set("tr_cache",trLocal);relocalize();render()}
 }
-/* En anglais, Claude écrit ses réponses en anglais mais garde les valeurs de listes fixes en français (le code les reconnaît). */
+/* En anglais, Mijonote écrit ses réponses en anglais mais garde les valeurs de listes fixes en français (le code les reconnaît). */
 const LANG_NOTE="\n\nLANGUE : la personne lit l'anglais. Écris en anglais tous les textes libres destinés à la lire (titres, résumés, étapes, noms d'ingrédients, astuces, messages, raisons). Garde en français, exactement comme écrites dans ces consignes, les clés JSON et les valeurs choisies dans une liste fixe (type, categorie, difficulte, unite, saison, sport, envies).";
 function wrapSample(s){
   if(!s)return s;
@@ -1127,7 +1126,7 @@ function compHTML(r){
     return `<div class="linkcard"><span class="ico">${emo("🥣")}</span><span><small>${L("Fait maison","Homemade")}</small>${esc(c.nom)}</span></div>`;
   }).join("")}</div></section>`;
 }
-// the recipe list sent to Claude, kept under the size the AI accepts (the PWA's server takes 30 000 characters at most)
+// the recipe list sent to Mijonote, kept under the size the AI accepts (the PWA's server takes 30 000 characters at most)
 function index(q="",max=1e9,t="tout"){
   const RS=t==="tout"?recettes:recettes.filter(r=>r.type===t);
   const line=(r,n)=>[r.id,r.titre,isBase(r)?r.type+" (sauce/base)":r.type,r.categorie,arr(r.themes).slice(0,4).join(","),arr(r.envies).join(","),r.saison,total(r)+"min",r.nutrition?`${r.nutrition.proteines}g prot/${r.nutrition.kcal}kcal`:"",arr(r.sport).join(","),
@@ -1495,7 +1494,7 @@ function libView(sauces){
   </div>
   ${!loaded&&db?`<div class="status" style="margin-top:1rem"><span class="spin"></span>Chargement du carnet…</div>`:""}
   ${loaded&&!recettes.length?`<div class="empty"><h2>Ton carnet est vide</h2>
-    <ol><li>Ouvre un livre à une recette qui te tente.</li><li>Prends la page en photo, ou choisis un PDF.</li><li>Claude la lit, la classe et la réécrit en étapes claires.</li></ol>
+    <ol><li>Ouvre un livre à une recette qui te tente.</li><li>Prends la page en photo, ou choisis un PDF.</li><li>Mijonote la lit, la classe et la réécrit en étapes claires.</li></ol>
     <button class="btn" data-go="scan">Ajouter une première recette</button></div>`:""}
   ${loaded&&recettes.length&&!groups.length?`<p class="muted" style="margin-top:1rem">Rien ne correspond. <button class="btn ghost" data-act="reset">Tout afficher</button></p>`:""}
   ${groups.map(([c,gs])=>`<div class="group"><h3>${esc(c)} <small>${gs.length}</small></h3><div class="list">${gs.map(cardHTML).join("")}</div></div>`).join("")}`;
@@ -1504,7 +1503,7 @@ function libView(sauces){
 const GOAL_EMO={"riche en protéines":"💪","récup après le sport":"🏋️","énergie avant le sport":"⚡","léger":"🥗","healthy":"🍏","végétarien":"🌱"};
 const GOAL_SHORT={"riche en protéines":"Protéiné","récup après le sport":"Récup","énergie avant le sport":"Énergie","léger":"Léger","healthy":"Équilibré","végétarien":"Végétarien"};
 const HEAVY=/croque|frit|friture|beignet|raclette|tartiflette|fondue|carbonara|burger|pizza|dauphinois|quiche lorraine|nugget|panure|pané|cordon bleu|lasagne|mac.?and.?cheese|aligot|churros|kebab|feuillet|brioche|croissant|chips|fried|fries|breaded|lasagna|doughnut|donut/;
-/* Tags from Claude are only a hint: a goal also needs the numbers to match (lean protein, really light...). */
+/* Tags from Mijonote are only a hint: a goal also needs the numbers to match (lean protein, really light...). */
 /* Repères : UE 1924/2006 (riche en protéines ≥ 20 % de l'énergie, source ≥ 12 %), ANSES (lipides 35–40 % de l'énergie, saturés ≤ 12 %),
    OMS (lipides ≤ 30 %, saturés ≤ 10 %, sucres libres < 10 %), ISSN (20–40 g de protéines par repas pour un sportif). */
 function macroShares(n){const K=+n.kcal||0;return K?{K,P:+n.proteines||0,pP:(+n.proteines||0)*4/K,pG:(+n.glucides||0)*4/K,pL:(+n.lipides||0)*9/K,pS:n.satures!=null?(+n.satures)*9/K:null}:null}
@@ -1543,13 +1542,13 @@ const profile=()=>{const p=ls.get("profil",{});return p&&typeof p==="object"?p:{
 function viewAccount(){
   const p=profile(),F=favs(),c=ls.get("shopcfg",null),ad=st.addr||null;
   return `<button class="backlink" data-go="lib">‹ Accueil</button>
-  <h1 class="lux-title">Mon compte</h1><p class="lux-sub">Tes infos restent sur ce téléphone. Elles servent à préparer tes courses plus vite.</p>
+  <h1 class="lux-title">Mon compte</h1><p class="lux-sub">${window.MJ_PWA?L("Ton profil, tes goûts et tes adresses restent sur ce téléphone. Tes recettes et tes photos sont sauvegardées sur ton compte.","Your profile, tastes and addresses stay on this phone. Your recipes and photos are backed up to your account."):"Tes infos restent sur ce téléphone. Elles servent à préparer tes courses plus vite."}</p>
   ${isOwner()?`<section class="acc"><h2>${L("Partager Mijonote","Share Mijonote")}</h2>
     <p class="note" style="margin:0 0 .5rem">${L("Envoie l'appli à tes proches : ils l'ouvrent, l'ajoutent à leur écran d'accueil et ont leur propre carnet. Toi seul peux partager l'appli.","Send the app to your loved ones: they open it, add it to their home screen and get their own cookbook.")}</p>
     ${`<button class="btn block" data-acc="shareapp">${emo("📲")} ${L("Envoyer l'appli à quelqu'un","Send the app to someone")}</button>`}
   </section>`:""}
   ${window.MJ&&window.MJ.account&&window.MJ.account()?`<section class="acc"><h2>${L("Mon compte en ligne","My online account")}</h2>
-    <p class="note" style="margin:0 0 .5rem">${L("Connecté : ","Signed in: ")}<b>${esc(window.MJ.account())}</b>. ${L("Tes recettes, photos et goûts sont sauvegardés et se retrouvent sur tes autres appareils.","Your recipes, photos and tastes are backed up and show up on your other devices.")}</p>
+    <p class="note" style="margin:0 0 .5rem">${L("Connecté : ","Signed in: ")}<b>${esc(window.MJ.account())}</b>. ${L("Tes recettes et tes photos sont sauvegardées et se retrouvent sur tes autres appareils.","Your recipes and photos are backed up and show up on your other devices.")}</p>
     <button class="btn ghost block" data-acc="signout">${L("Se déconnecter","Sign out")}</button></section>`:""}
   <section class="acc"><h2>Profil</h2>
     <div class="field"><label for="pfPrenom">Prénom</label><input id="pfPrenom" autocomplete="given-name" value="${esc(p.prenom||"")}" placeholder="Ton prénom"></div>
@@ -1560,7 +1559,7 @@ function viewAccount(){
     <button class="btn block" data-sharepick>${emo("🔗")} ${L("Choisir les recettes à partager","Pick recipes to share")}</button></section>`:""}
   ${famAccHTML()}
   <section class="acc"><h2>${L("Mes goûts","My tastes")}</h2>
-    <p class="note" style="margin:0 0 .3rem">${L("Le menu du jour et les idées de Claude en tiennent compte.","Your daily menu and Claude's ideas follow them.")}</p>
+    <p class="note" style="margin:0 0 .3rem">${L("Le menu du jour et les idées de Mijonote en tiennent compte.","Your daily menu and Mijonote's ideas follow them.")}</p>
     <div class="eyebrow">${L("Je mange","I eat")}</div>
     <div class="chips">${DIETS.map(([k,f,e])=>`<button class="qf" data-gout="regime" data-v="${k}" aria-pressed="${(gouts.regime||"")===k}">${esc(EN()?e:f)}</button>`).join("")}</div>
     <div class="eyebrow">${L("Allergies ou intolérances","Allergies or intolerances")}</div>
@@ -1579,9 +1578,9 @@ function viewAccount(){
     <p class="note" style="margin:0">Pour un magasin drive, choisis-le depuis une liste de courses puis touche « ⭐ Favori ».</p>
   </section>
   <section class="acc"><h2>Courses</h2>
-    <div class="kv"><span>Enseigne</span><b>Carrefour</b></div>
+    ${window.MJ_PWA?"":`<div class="kv"><span>Enseigne</span><b>Carrefour</b></div>
     <div class="kv"><span>Dernier lieu utilisé</span><b>${c?esc((c.mode==="DRIVE"?"Drive · ":"Livraison · ")+c.name):"—"}</b></div>
-    <div class="kv"><span>Paiement</span><b>Sur Carrefour.fr</b></div>
+    <div class="kv"><span>Paiement</span><b>Sur Carrefour.fr</b></div>`}
     <p class="note" style="margin:0">L'appli ne stocke aucune carte bancaire : tu paies directement sur le site de l'enseigne, avec ton compte chez elle.</p>
   </section>
   <section class="acc"><h2>Langue</h2>
@@ -1592,7 +1591,7 @@ function viewAccount(){
     <button class="btn ghost block" data-acc="tuto">${emo("🧭")} ${L("Revoir le tutoriel","Replay the tutorial")}</button>
   </section>
   ${imgAccHTML()}
-  ${window.MJ_PWA?`<section class="acc"><h2>${L("Lecture des recettes","Recipe reading")}</h2>
+  ${window.MJ_PWA&&(isOwner()||window.MJ.hasKey())?`<section class="acc"><h2>${L("Lecture des recettes","Recipe reading")}</h2>
     <p class="note" style="margin:0 0 .4rem">${L("La lecture des photos, vidéos et liens est incluse : tu n'as rien à faire ni à payer. Facultatif : si tu as une clé Anthropic, colle-la ici pour que la lecture passe directement par Claude (facturée sur ton compte).","Reading photos, videos and links is included: nothing to set up or pay. Optional: paste an Anthropic key here to read directly with Claude (billed to your account).")}</p>
     <div class="kv"><span>${L("Clé","Key")}</span><b>${window.MJ.hasKey()?L("enregistrée ✓","saved ✓"):L("à ajouter","not set")}</b></div>
     <div class="field"><label for="aiKey">${L("Clé API","API key")}</label><input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…"></div>
@@ -1610,7 +1609,7 @@ function viewAccount(){
     ${st.wipeAsk?`<div class="notice" style="margin-top:.6rem">Effacer ton profil, tes adresses et tes habitudes ? Tes recettes restent.<div class="row" style="gap:.5rem;margin-top:.5rem"><button class="btn danger" data-acc="wipeyes">Oui, effacer</button><button class="btn ghost" data-acc="wipeno">Annuler</button></div></div>`:""}
     ${window.MJ&&window.MJ.account&&window.MJ.account()?`<button class="btn danger block" data-acc="delacc" style="margin-top:.5rem" ${st.delBusy?"disabled":""}>${st.delBusy?L("Suppression en cours…","Deleting…"):L("Supprimer mon compte","Delete my account")}</button>
     ${st.delAsk?`<div class="notice" style="margin-top:.6rem">${L("Supprimer ton compte pour de bon ? Tes recettes, photos, partages et sauvegardes en ligne sont effacés, sur Mijonote et sur les autres applis qui utilisent ce compte. Fais une sauvegarde avant si tu veux garder ton carnet.","Delete your account for good? Your online recipes, photos, shares and backups are erased, in Mijonote and the other apps using this account. Back up first if you want to keep your cookbook.")}<div class="row" style="gap:.5rem;margin-top:.5rem"><button class="btn danger" data-acc="delyes">${L("Oui, tout supprimer","Yes, delete everything")}</button><button class="btn ghost" data-acc="delno">${L("Annuler","Cancel")}</button></div></div>`:""}`:""}
-    <p class="note" style="margin:.6rem 0 0"><a href="confidentialite.html" target="_blank" rel="noopener">${L("Confidentialité et utilisation de l'IA","Privacy and use of AI")}</a></p>
+    <p class="note" style="margin:.6rem 0 0"><a href="confidentialite.html" target="_blank" rel="noopener">${L("Confidentialité et utilisation de l'IA","Privacy and use of AI")}</a> · <a href="conditions.html" target="_blank" rel="noopener">${L("Conditions d'utilisation","Terms of use")}</a> · <a href="mentions-legales.html" target="_blank" rel="noopener">${L("Mentions légales","Legal notice")}</a></p>
   </section>${isOwner()?"":`<button class="btn ghost" data-acc="ownercode" style="opacity:.55;font-size:.8rem;border:0;display:block;margin:1rem auto 0">${L("Propriétaire ?","Owner?")}</button>`}`;
 }
 function bindAccount(root){
@@ -1792,7 +1791,7 @@ function slotAsk(m,tags){
 function menuHTML(menu,tags){
   const main=menu.find(m=>m.r),others=menu.filter(m=>m!==main);
   const small=m=>m.r?`<button class="mcard" data-open="${esc(m.r.id)}"><span class="mart ${fam(m.r)}">${m.r.photo?`<img src="${pic(m.r.photo)}" alt="" loading="lazy">`:icoOf(m.r)}</span><span class="mbody"><span class="kicker">${esc(slotLabel(m))}</span><b>${esc(m.r.titre)}</b><small>${esc(m.why||[total(m.r)?mins(total(m.r)):"",m.r.difficulte||""].filter(Boolean).join(" · "))}</small></span></button>`
-    :sample?`<button class="mcard ask" data-mood="${esc(slotAsk(m,tags))}"><span class="mart">${emo("✨")}</span><span class="mbody"><span class="kicker">${esc(slotLabel(m))}</span><b>${L("Rien qui colle dans ton carnet","Nothing fits in your book")}</b><small>${L("Demande une idée à Claude","Ask Claude for an idea")}</small></span></button>`:"";
+    :sample?`<button class="mcard ask" data-mood="${esc(slotAsk(m,tags))}"><span class="mart">${emo("✨")}</span><span class="mbody"><span class="kicker">${esc(slotLabel(m))}</span><b>${L("Rien qui colle dans ton carnet","Nothing fits in your book")}</b><small>${L("Demande une idée à Mijonote","Ask Mijonote for an idea")}</small></span></button>`:"";
   return `${main?featureHTML(main.r,main.why,slotLabel(main)):""}
     <div class="mlist">${others.map(small).join("")}</div>
     <button class="linkbtn reroll" data-act="reroll">${emo("🔄")} ${L("D'autres idées","Other ideas")}</button>`;
@@ -1894,24 +1893,24 @@ function homeView(){
     <div class="envie-row"><input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Chocolat… ou une envie" value="${esc(st.q)}">
       <button type="submit" class="envie-go" aria-label="Trouver" ${!q?"disabled":""}>→</button></div>
     <div class="etype" role="group" aria-label="${L("Salé ou sucré","Savoury or sweet")}">${ETYPES.map(([k,f,e])=>`<button type="button" data-act="etype" data-t="${k}" aria-pressed="${st.etype===k}">${L(f,e)}</button>`).join("")}</div>
-    <p class="envie-help">Un mot pour chercher dans tes recettes. Une phrase, et Claude devine ce qui te ferait plaisir.</p>
+    <p class="envie-help">Un mot pour chercher dans tes recettes. Une phrase, et Mijonote devine ce qui te ferait plaisir.</p>
   </form>
   ${!q&&sample?`<div class="sugg">${SUGG.map(t=>`<button class="suggb" data-envie="${esc(tr(t))}">« ${esc(t)} »</button>`).join("")}</div>`:""}`;
   if(q){
     return `${top}${envie}
-    ${asked?`<section class="lux-sec"><div class="lux-h"><h2>Claude te propose</h2><button class="linkbtn" data-act="reset">Effacer</button></div>
-      ${a.busy?`<div class="status"><span class="spin"></span>Claude feuillette tes livres…<button class="iconbtn" data-act="stop" style="margin-left:auto">Arrêter</button></div>`:""}
+    ${asked?`<section class="lux-sec"><div class="lux-h"><h2>Mijonote te propose</h2><button class="linkbtn" data-act="reset">Effacer</button></div>
+      ${a.busy?`<div class="status"><span class="spin"></span>Mijonote feuillette tes livres…<button class="iconbtn" data-act="stop" style="margin-left:auto">Arrêter</button></div>`:""}
       ${a.err?`<div class="err">${esc(a.err)}</div>`:""}${a.res?resultsHTML(a.res,false,a.t||"tout"):""}</section>`
     :""}
     ${words<=4?`<section class="lux-sec"><div class="lux-h"><h2>Dans ton carnet</h2><span class="lux-n">${local.length}</span></div>
       ${localSec(local)}</section>`:""}
-    ${!asked&&sample?`<button class="askclaude" data-act="askq" style="margin-top:16px">${emo("✨")}<span><b>Laisser Claude trouver</b><small>Il comprend « ${esc(q)} » comme une envie</small></span></button>`:""}`;
+    ${!asked&&sample?`<button class="askclaude" data-act="askq" style="margin-top:16px">${emo("✨")}<span><b>Laisser Mijonote trouver</b><small>Elle comprend « ${esc(q)} » comme une envie</small></span></button>`:""}`;
   }
   if(!loaded&&db)return `${top}${envie}<div class="status" style="margin-top:1rem"><span class="spin"></span>Chargement du carnet…</div>`;
   if(loaded&&!plats.length)return `${top}${noDbNote()}${envie}${typeof demandesHTML==="function"?demandesHTML()+recusHTML()+famShelfHTML():""}<div class="empty bookhero"><span class="emo">📚</span><h2>${L("Ton carnet commence par tes livres","Your notebook starts with your books")}</h2>
-    <p>${L("Photographie tes livres de cuisine et les recettes écrites à la main de tes proches. Claude les lit, même l'écriture de mamie, et les range ici, en étapes claires.","Photograph your cookbooks and your family's handwritten recipes. Claude reads them, even grandma's handwriting, and files them here in clear steps.")}</p>
+    <p>${L("Photographie tes livres de cuisine et les recettes écrites à la main de tes proches. Mijonote les lit, même l'écriture de mamie, et les range ici, en étapes claires.","Photograph your cookbooks and your family's handwritten recipes. Mijonote reads them, even grandma's handwriting, and files them here in clear steps.")}</p>
     <div class="row" style="gap:.5rem;justify-content:center"><button class="btn" data-act="addbook">${emo("📖")} ${L("Un livre de cuisine","A cookbook")}</button><button class="btn soft" data-act="addfam">${emo("✍️")} ${L("Une recette de cœur","A heart recipe")}</button></div>
-    <div class="filrouge" style="margin-top:1rem"><span>📷 ${L("Tu photographies","You photograph")}</span><span>📚 ${L("Claude range","Claude files")}</span><span>🎁 ${L("Tu en fais un livre","You make a real book")}</span></div>
+    <div class="filrouge" style="margin-top:1rem"><span>📷 ${L("Tu photographies","You photograph")}</span><span>📚 ${L("Mijonote range","Mijonote files")}</span><span>🎁 ${L("Tu en fais un livre","You make a real book")}</span></div>
     <p class="note" style="margin-top:.8rem">${L("En bonus : recettes des réseaux, liens, textes et PDF.","Bonus: recipes from social media, links, texts and PDFs.")}</p></div>`;
   const season=seasonNow(),seasonal=plats.filter(r=>r.saison===season||r.saison==="toute l'année");
   const ds=dayState(),menu=menuToday(plats,ds.tags),feat=menu.find(m=>m.r)?.r;
@@ -1926,7 +1925,7 @@ function homeView(){
   ${shelfHTML(plats)}
   ${typeof famShelfHTML==="function"?famShelfHTML():""}
   <section class="lux-sec"><div class="lux-h"><h2>${L("L'idée du jour","Today's idea")}</h2><span class="lux-n">${esc(WD[new Date().getDay()])}</span></div>
-    ${main?featureHTML(main.r,main.why,slotLabel(main)):sample?`<button class="mcard ask" data-mood="${esc(slotAsk(menu[0],ds.tags))}"><span class="mart">${emo("✨")}</span><span class="mbody"><span class="kicker">${esc(slotLabel(menu[0]))}</span><b>${L("Rien qui colle dans ton carnet","Nothing fits in your book")}</b><small>${L("Demande une idée à Claude","Ask Claude for an idea")}</small></span></button>`:""}
+    ${main?featureHTML(main.r,main.why,slotLabel(main)):sample?`<button class="mcard ask" data-mood="${esc(slotAsk(menu[0],ds.tags))}"><span class="mart">${emo("✨")}</span><span class="mbody"><span class="kicker">${esc(slotLabel(menu[0]))}</span><b>${L("Rien qui colle dans ton carnet","Nothing fits in your book")}</b><small>${L("Demande une idée à Mijonote","Ask Mijonote for an idea")}</small></span></button>`:""}
     <div class="ideabar"><button class="linkbtn reroll" data-act="reroll">${emo("🔄")} ${L("Une autre idée","Another idea")}</button>
       <button class="linkbtn morebtn" data-act="more" aria-expanded="${!!st.more}">${st.more?L("Moins d'options","Fewer options"):L("Selon ta journée","Tailor to your day")} <span aria-hidden="true">${st.more?"⌃":"⌄"}</span></button></div>
     ${ds.tags.length&&!st.more?`<p class="note" style="margin:.2rem 0 0">${esc(ds.tags.map(k=>(DAYTAGS.find(t=>t[0]===k)||[])[2]).filter(Boolean).map(tr).join(" · "))}</p>`:""}
@@ -2097,13 +2096,13 @@ function linkModeHTML(s){
       <input id="urlIn" type="url" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Touche ici pour coller le lien" value="${esc(s.url)}">
       ${s.url.trim()&&!url?`<span class="err">Ce n'est pas un lien de site. Il doit commencer par https://</span>`:""}
       ${dupe?`<span class="notice" style="padding:.6rem .8rem">Déjà dans ton carnet : <b>${esc(dupe.titre)}</b>.</span>`:""}
-      ${s.busy?`<div class="status"><span class="spin"></span><div>Claude lit la recette et la range… <span class="muted">(20 à 60 s)</span></div><button class="iconbtn" data-act="stop" style="margin-left:auto">Arrêter</button></div>`
+      ${s.busy?`<div class="status"><span class="spin"></span><div>Mijonote lit la recette et la range… <span class="muted">(20 à 60 s)</span></div><button class="iconbtn" data-act="stop" style="margin-left:auto">Arrêter</button></div>`
         :hasExtra?`<button class="btn block" data-act="extractlink" ${!sample?"disabled":""}>Lire et ranger la recette</button>`
         :`<button class="btn block" data-act="keeplink" ${!url||!db||dupe?"disabled":""}>Importer cette recette</button>`}
     </div>
     ${pending?`<div class="notice" style="display:flex;flex-direction:column;gap:.5rem">
       <strong>${pending} recette${pending>1?"s":""} en attente d'import</strong>
-      <span style="font-size:.9rem">${importing?"Lancement de l'import…":"Claude ouvre le site et range la recette dans ton carnet (2 à 3 min). Tu reçois une notification quand c'est fait."}</span>
+      <span style="font-size:.9rem">${importing?"Lancement de l'import…":"Mijonote ouvre le site et range la recette dans ton carnet (2 à 3 min). Tu reçois une notification quand c'est fait."}</span>
       ${mcp?`<button class="btn soft" data-act="fireimport" ${importing?"disabled":""} style="align-self:flex-start;padding:.55rem 1rem">Relancer l'import</button>`:""}
       ${liens.map(l=>`<div class="row" style="flex-wrap:nowrap;gap:.5rem;background:var(--surface);border-radius:12px;padding:.45rem .5rem .45rem .8rem">
         <span style="min-width:0;flex:1;font-size:.86rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>${esc(host(l.url))}</b> · ${esc(decodeURIComponent(l.url.replace(/^https?:\/\/[^/]+/,"")).replace(/[-_/]+/g," ").trim().slice(0,70))}</span>
@@ -2112,7 +2111,7 @@ function linkModeHTML(s){
     <details ${hasExtra?"open":""} style="background:var(--surface);border-radius:var(--r);padding:.8rem 1rem;box-shadow:var(--shadow)">
       <summary style="font-weight:700;cursor:pointer">Pour l'avoir tout de suite : coller le texte ou des captures</summary>
       <div class="stack" style="margin-top:.7rem">
-        <span class="muted" style="font-size:.88rem">Sélectionne la recette sur la page (des ingrédients à la dernière étape), copie-la et colle-la ici, ou ajoute des captures d'écran. Claude la range alors immédiatement.</span>
+        <span class="muted" style="font-size:.88rem">Sélectionne la recette sur la page (des ingrédients à la dernière étape), copie-la et colle-la ici, ou ajoute des captures d'écran. Mijonote la range alors immédiatement.</span>
         <textarea id="txtIn" style="min-height:7rem" placeholder="Colle le texte de la recette ici">${esc(s.text)}</textarea>
         <div class="row" style="gap:.5rem"><label class="btn ghost" for="scanfile" style="padding:.6rem 1rem">Ajouter des captures d'écran</label><span class="muted" style="font-size:.85rem">${L("jusqu'à ","up to ")}${max}</span>
           <input id="scanfile" type="file" accept="image/*" multiple hidden></div>
@@ -2139,12 +2138,12 @@ function socialModeHTML(s){
       ${step(2,L("Le lien de la vidéo","The video link")+` <span class="muted" style="font-weight:400">(${L("facultatif","optional")})</span>`,`<span class="muted" style="font-size:.86rem">${L("Il sert à retrouver la vidéo d'un geste depuis la recette (bouton « Voir la vidéo »). Sur la vidéo : <b>Partager</b> › <b>Copier le lien</b>, puis colle-le ici.","It lets you reopen the video from the recipe in one tap (“Watch the video” button). On the video: <b>Share</b> › <b>Copy link</b>, then paste it here.")}</span>
         <input id="sUrl" type="url" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${L("Touche ici pour coller le lien","Tap here to paste the link")}" value="${esc(S.url)}">
         ${url?`<span class="muted" style="font-size:.85rem">${platformOf(url)||host(url)} ✓</span>`:""}`)}
-      ${VIDEO_ON?step(3,L("La vidéo, pour les images des étapes","The video, for step pictures")+` <span class="muted" style="font-weight:400">(${L("facultatif","optional")})</span>`,`<span class="muted" style="font-size:.86rem">${L("Enregistre la vidéo (ou fais un enregistrement d'écran pendant qu'elle passe), puis choisis-la ici. <b>Pas de recette écrite ?</b> La vidéo seule suffit : Claude regarde les gestes et devine les quantités, à vérifier ensuite.","Save the video (or screen-record it while it plays), then pick it here. <b>No written recipe?</b> The video alone is enough: Claude watches and estimates quantities for you to check.")}</span>
+      ${VIDEO_ON?step(3,L("La vidéo, pour les images des étapes","The video, for step pictures")+` <span class="muted" style="font-weight:400">(${L("facultatif","optional")})</span>`,`<span class="muted" style="font-size:.86rem">${L("Enregistre la vidéo (ou fais un enregistrement d'écran pendant qu'elle passe), puis choisis-la ici. <b>Pas de recette écrite ?</b> La vidéo seule suffit : Mijonote regarde les gestes et devine les quantités, à vérifier ensuite.","Save the video (or screen-record it while it plays), then pick it here. <b>No written recipe?</b> The video alone is enough: Mijonote watches and estimates quantities for you to check.")}</span>
         ${S.busyV?`<div class="row"><span class="spin"></span><span class="muted">${L("Je découpe la vidéo en images…","Cutting the video into pictures…")}</span></div>`
           :S.frames.length?`<div class="frames">${S.frames.slice(0,12).map(fr=>`<img src="${fr.url}" alt="">`).join("")}</div><div class="row" style="gap:.5rem"><span class="muted" style="font-size:.86rem">${L(`${S.frames.length} images tirées de la vidéo`,`${S.frames.length} pictures from the video`)}</span><button class="iconbtn" data-act="rmvid">${L("Retirer","Remove")}</button></div>`
           :`<label class="btn soft" for="sVid" style="align-self:flex-start">${emo("🎬")} ${L("Choisir la vidéo","Choose the video")}</label>`}
         <input id="sVid" type="file" accept="video/*" hidden>`):""}
-      ${s.busy?`<div class="status"><span class="spin"></span><div>${L("Claude lit la recette et l'écrit…","Claude is reading and writing the recipe…")} <span class="muted">(20 à 60 s)</span></div><button class="iconbtn" data-act="stop" style="margin-left:auto">Arrêter</button></div>`
+      ${s.busy?`<div class="status"><span class="spin"></span><div>${L("Mijonote lit la recette et l'écrit…","Mijonote is reading and writing the recipe…")} <span class="muted">(20 à 60 s)</span></div><button class="iconbtn" data-act="stop" style="margin-left:auto">Arrêter</button></div>`
         :`<button class="btn block" data-act="extractsocial" ${!ok||!sample?"disabled":""}>${L("Créer la recette","Create the recipe")}</button>`}
       ${!ok&&url?`<span class="muted" style="font-size:.85rem">${L("Ajoute la capture d'écran de la recette : Instagram, TikTok et Facebook ne laissent pas lire le lien seul.","Add the screenshot of the recipe: Instagram, TikTok and Facebook don't let the link be read on its own.")}</span>`:""}
     </div>`;
@@ -2155,16 +2154,16 @@ function famModeHTML(s){
   return `<div class="drop" style="text-align:left;align-items:stretch;gap:1rem">
     <button class="linkbtn" data-act="famoff" style="align-self:flex-start">‹ ${L("Livres et recettes écrites","Books and written recipes")}</button>
     <div><strong style="font-size:1.05rem">${emo("🎥")} ${L("Cuisiner avec eux","A family recipe on video")}</strong>
-    <div class="muted" style="font-size:.9rem;margin-top:.2rem">${L("Filme ta grand-mère, ton père, ta meilleure amie… pendant qu'ils cuisinent. Claude regarde les gestes, les ingrédients et les quantités, et écrit la recette avec une image par étape. La vidéo est gardée avec la recette.","Film your grandma, dad, an aunt… while they cook. Claude watches the moves, ingredients and amounts, and writes the recipe with a picture per step. The video is kept with the recipe.")}</div></div>
+    <div class="muted" style="font-size:.9rem;margin-top:.2rem">${L("Filme ta grand-mère, ton père, ta meilleure amie… pendant qu'ils cuisinent. Mijonote regarde les gestes, les ingrédients et les quantités, et écrit la recette avec une image par étape. La vidéo est gardée avec la recette.","Film your grandma, dad, an aunt… while they cook. Mijonote watches the moves, ingredients and amounts, and writes the recipe with a picture per step. The video is kept with the recipe.")}</div></div>
     ${step(1,L("Qui cuisine ?","Who is cooking?"),`<input id="fWho" placeholder="${L("ex. Mamie Rose","e.g. Grandma Rose")}" value="${esc(S.who)}">`)}
     ${step(2,L("La vidéo","The video"),`<span class="muted" style="font-size:.86rem">${L("Filme de près les mains, le bol et les ingrédients quand elle les ajoute. Quelques minutes suffisent : tu peux faire une vidéo par étape et garder la plus parlante.","Film the hands, bowl and ingredients up close as they go in. A few minutes is enough.")}</span>
       ${S.busyV?`<div class="row"><span class="spin"></span><span class="muted">${L("Je découpe la vidéo en images…","Cutting the video into pictures…")}</span></div>`
         :S.frames.length?`<div class="frames">${S.frames.slice(0,12).map(fr=>`<img src="${fr.url}" alt="">`).join("")}</div><div class="row" style="gap:.5rem"><span class="muted" style="font-size:.86rem">${L(`${S.frames.length} images tirées de la vidéo`,`${S.frames.length} pictures from the video`)}</span><button class="iconbtn" data-act="rmvid">${L("Retirer","Remove")}</button></div>`
         :`<div class="row" style="gap:.5rem"><label class="btn" for="fCam">${emo("🎥")} ${L("Filmer maintenant","Film now")}</label><label class="btn soft" for="sVid">${L("Choisir une vidéo","Choose a video")}</label></div>`}
       <input id="fCam" type="file" accept="video/*" capture="environment" hidden><input id="sVid" type="file" accept="video/*" hidden>`)}
-    ${step(3,L("Ce qu'elle explique","What she explains")+` <span class="muted" style="font-weight:400">(${L("facultatif","optional")})</span>`,`<span class="muted" style="font-size:.86rem">${L("Claude voit la vidéo mais n'entend pas le son. Touche le <b>micro 🎤 du clavier</b> et répète ses quantités et ses secrets (« un verre de farine, une noix de beurre… ») : ton téléphone l'écrit pour toi.","Claude sees the video but can't hear it. Tap the <b>keyboard mic 🎤</b> and repeat her amounts and secrets: your phone types them.")}</span>
+    ${step(3,L("Ce qu'elle explique","What she explains")+` <span class="muted" style="font-weight:400">(${L("facultatif","optional")})</span>`,`<span class="muted" style="font-size:.86rem">${L("Mijonote voit la vidéo mais n'entend pas le son. Touche le <b>micro 🎤 du clavier</b> et répète ses quantités et ses secrets (« un verre de farine, une noix de beurre… ») : ton téléphone l'écrit pour toi.","Mijonote sees the video but can't hear it. Tap the <b>keyboard mic 🎤</b> and repeat her amounts and secrets: your phone types them.")}</span>
       <textarea id="fSaid" style="min-height:5rem" placeholder="${L("ex. Elle met 3 œufs, un grand verre de sucre, et elle dit de ne jamais ouvrir le four avant 30 minutes.","e.g. She uses 3 eggs, a big glass of sugar, and never opens the oven before 30 minutes.")}">${esc(S.said)}</textarea>`)}
-    ${s.busy?`<div class="status"><span class="spin"></span><div>${L("Claude regarde la vidéo et écrit la recette…","Claude is watching and writing the recipe…")} <span class="muted">(20 à 60 s)</span></div><button class="iconbtn" data-act="stop" style="margin-left:auto">Arrêter</button></div>`
+    ${s.busy?`<div class="status"><span class="spin"></span><div>${L("Mijonote regarde la vidéo et écrit la recette…","Mijonote is watching and writing the recipe…")} <span class="muted">(20 à 60 s)</span></div><button class="iconbtn" data-act="stop" style="margin-left:auto">Arrêter</button></div>`
       :`<button class="btn block" data-act="extractsocial" ${!ok||!sample?"disabled":""}>${L("Créer la recette","Create the recipe")}</button>`}
   </div>`;
 }
@@ -2172,12 +2171,12 @@ function textModeHTML(s){
   const ok=s.text.trim().length>30;
   return `<div class="drop" style="text-align:left;align-items:stretch;gap:.7rem">
       <strong style="font-size:1.05rem">Colle la recette</strong>
-      <span class="muted" style="font-size:.92rem">${L(`Un message, un mail, une note… Appuie longuement sur le message, touche <b>Copier</b>, puis touche le champ ci-dessous et choisis <b>Coller</b>. Même en vrac, Claude remet tout en ordre.`,`A message, an email, a note… Long-press the message, tap <b>Copy</b>, then tap the field below and choose <b>Paste</b>. Even if it's messy, Claude puts it all in order.`)}</span>
+      <span class="muted" style="font-size:.92rem">${L(`Un message, un mail, une note… Appuie longuement sur le message, touche <b>Copier</b>, puis touche le champ ci-dessous et choisis <b>Coller</b>. Même en vrac, Mijonote remet tout en ordre.`,`A message, an email, a note… Long-press the message, tap <b>Copy</b>, then tap the field below and choose <b>Paste</b>. Even if it's messy, Mijonote puts it all in order.`)}</span>
       <textarea id="txtIn" style="min-height:11rem" placeholder="Touche ici pour coller la recette">${esc(s.text)}</textarea>
       <div class="field"><label for="srcIn">De qui vient la recette ? <span class="muted" style="font-weight:400">(facultatif)</span></label>
         <input id="srcIn" list="srcDl" placeholder="ex. Maman, Mamie Rose, Julien…" value="${esc(s.source)}">
         <datalist id="srcDl">${[...new Set(recettes.filter(r=>!r.lien&&!r.page).map(r=>r.livre).filter(Boolean))].map(l=>`<option value="${esc(l)}">`).join("")}</datalist></div>
-      ${s.busy?`<div class="status"><span class="spin"></span><div>Claude lit la recette et la range… <span class="muted">(20 à 60 s)</span></div><button class="iconbtn" data-act="stop" style="margin-left:auto">Arrêter</button></div>`
+      ${s.busy?`<div class="status"><span class="spin"></span><div>Mijonote lit la recette et la range… <span class="muted">(20 à 60 s)</span></div><button class="iconbtn" data-act="stop" style="margin-left:auto">Arrêter</button></div>`
         :`<button class="btn block" data-act="extractlink" ${!ok||!sample?"disabled":""}>Lire et ranger la recette</button>`}
     </div>`;
 }
@@ -2186,7 +2185,7 @@ function viewScan(){
   const mode=s.pdf?"pdf":s.mode;
   const segBtns=MODES.map(([k,l])=>`<button data-act="mode" data-m="${k}" aria-pressed="${(s.social.fam&&mode==="social"?"photo":mode)===k}" ${s.busy?"disabled":""}>${l}</button>`).join("");
   return `
-  <div class="pagehead"><span class="emo pemo" aria-hidden="true">📖</span><div class="hand">Ajouter au carnet</div><h1>Ajouter une recette</h1><p>${L("<b>Le cœur de Mijonote :</b> tes livres de cuisine et les recettes de tes proches, écrites à la main ou filmées. Claude les lit et les range, et à la fin tu en fais un livre à offrir. En bonus : réseaux, liens, textes et PDF.","<b>The heart of Mijonote:</b> your cookbooks and your family's handwritten recipes. Claude reads and files them, and in the end you turn them into a real book to give. Bonus: social media, links, texts and PDFs.")}</p></div>
+  <div class="pagehead"><span class="emo pemo" aria-hidden="true">📖</span><div class="hand">Ajouter au carnet</div><h1>Ajouter une recette</h1><p>${L("<b>Le cœur de Mijonote :</b> tes livres de cuisine et les recettes de tes proches, écrites à la main ou filmées. Mijonote les lit et les range, et à la fin tu en fais un livre à offrir. En bonus : réseaux, liens, textes et PDF.","<b>The heart of Mijonote:</b> your cookbooks and your family's handwritten recipes. Mijonote reads and files them, and in the end you turn them into a real book to give. Bonus: social media, links, texts and PDFs.")}</p></div>
   ${noAiNote()}${noDbNote()}
   <div class="stack">
     <div class="seg" role="group" aria-label="Source de la recette" style="grid-template-columns:repeat(${MODES.length},1fr)">${segBtns}</div>
@@ -2199,15 +2198,15 @@ function viewScan(){
     </div>`:`${draftHTML(s)}<div class="seg kindseg" role="group" style="grid-template-columns:1fr 1fr"><button data-act="kind" data-k="fam" aria-pressed="${!!s.fam}">${emo("✍️")} ${L("Recette de cœur","Heart recipe")}</button><button data-act="kind" data-k="livre" aria-pressed="${!s.fam}">${emo("📖")} ${L("Livre de cuisine","Cookbook")}</button></div>
     <div class="drop">
       <strong>${s.fam?emo("✍️")+" "+L("Une recette de cœur","A heart recipe"):emo("📖")+" "+L("Une page de livre de cuisine","A cookbook page")}</strong>
-      <span class="muted" style="font-size:.9rem">${s.fam?L("Une fiche, un cahier ou une lettre écrite à la main, même ancienne et tachée : Claude déchiffre l'écriture et garde ses secrets.","A card, notebook or letter written by hand, even old and stained: Claude deciphers it and keeps its secrets."):L("Une page de livre ou une recette écrite à la main, même ancienne : Claude déchiffre l'écriture. Pour un livre entier : enchaîne la recette, puis son image, puis la recette suivante.","A cookbook page or a handwritten recipe, even an old one: Claude deciphers the handwriting. For a whole book: shoot the recipe, then its picture, then the next one.")}</span>
+      <span class="muted" style="font-size:.9rem">${s.fam?L("Une fiche, un cahier ou une lettre écrite à la main, même ancienne et tachée : Mijonote déchiffre l'écriture et garde ses secrets.","A card, notebook or letter written by hand, even old and stained: Mijonote deciphers it and keeps its secrets."):L("Une page de livre ou une recette écrite à la main, même ancienne : Mijonote déchiffre l'écriture. Pour un livre entier : enchaîne la recette, puis son image, puis la recette suivante.","A cookbook page or a handwritten recipe, even an old one: Mijonote deciphers the handwriting. For a whole book: shoot the recipe, then its picture, then the next one.")}</span>
       <label class="btn" for="camStart">${emo("📸")} ${L("Mode rafale","Burst mode")}</label>${camIn("camStart","recette")}
       <span class="muted" style="font-size:.82rem">${L("Astuce : recette et image côte à côte ? Prends les deux pages en une seule photo.","Tip: recipe and picture side by side? Shoot both pages in one photo.")}</span>
       <label class="btn ghost" for="scanfile">${L("Choisir dans mes photos","Choose from my photos")}</label>
       <input id="scanfile" type="file" accept="image/*" multiple hidden>
     </div>
-    <button class="famvid" data-act="famvid"><span class="emo">🎥</span><span><b>${L("Cuisiner avec eux","Cooking with them")}</b><small>${L("Mamie, ta meilleure amie, papa… Tu filmes, Claude écrit la recette.","She cooks, you film: Claude watches and writes her recipe.")}</small></span><span class="muted">›</span></button>
+    <button class="famvid" data-act="famvid"><span class="emo">🎥</span><span><b>${L("Cuisiner avec eux","Cooking with them")}</b><small>${L("Mamie, ta meilleure amie, papa… Tu filmes, Mijonote écrit la recette.","She cooks, you film: Mijonote watches and writes her recipe.")}</small></span><span class="muted">›</span></button>
     ${s.fam&&ONLINE()?`<button class="famvid" data-act="askproche"><span class="emo">📩</span><span><b>${L("Lui demander par message","Ask them by message")}</b><small>${L("Tu lui envoies un lien : photo, texte ou sa voix, sans rien installer. Ça arrive sur ton accueil.","Send a link: photo, text or voice, nothing to install. It lands on your home screen.")}</small></span><span class="muted">›</span></button>`:""}
-    ${s.fam&&ONLINE()?`<button class="famvid" data-act="famvoice"><span class="emo">🎙️</span><span><b>${L("Elle me la raconte","They tell it to me")}</b><small>${L("Elle raconte sa recette à voix haute : Claude l'écrit, et sa voix reste avec la recette.","They tell the recipe out loud: Claude writes it, and their voice stays with it.")}</small></span><span class="muted">›</span></button>`:""}
+    ${s.fam&&ONLINE()?`<button class="famvid" data-act="famvoice"><span class="emo">🎙️</span><span><b>${L("Elle me la raconte","They tell it to me")}</b><small>${L("Elle raconte sa recette à voix haute : Mijonote l'écrit, et sa voix reste avec la recette.","They tell the recipe out loud: Mijonote writes it, and their voice stays with it.")}</small></span><span class="muted">›</span></button>`:""}
     ${isBatch(s)?batchHTML(s):thumbsHTML(s.files,"scan")+(s.burst?"":dishHTML(s,max))}
     ${s.burst&&s.files.length&&!s.busy?burstHTML(s):""}`}
     ${s.fam&&!s.pdf&&mode!=="pdf"?`<div class="field"><label for="famWho">${L("De qui est la recette ?","Whose recipe is it?")}</label><input id="famWho" placeholder="${L("ex. Mamie Rose","e.g. Grandma Rose")}" value="${esc(s.famWho||"")}"></div>`:`<div class="two">
@@ -2218,7 +2217,7 @@ function viewScan(){
       ${s.pdf||mode==="pdf"?"":`<div class="field"><label for="pageIn">Page</label><input id="pageIn" inputmode="numeric" placeholder="p." value="${esc(s.page)}"></div>`}
     </div>`}
     ${s.busy?(s.prog?`<div class="status"><span class="spin"></span><div style="min-width:0">${s.pdf?"Pages":L("Photos","Photos")} ${s.prog.a}–${s.prog.b} sur ${s.prog.to}<br><span class="muted" style="font-size:.88rem">${EN()?`${s.prog.found} recipe${s.prog.found>1?"s":""} found${s.auto?` · ${s.prog.saved} saved`:""}${s.prog.dup?` · ${s.prog.dup} already in your cookbook`:""}`:`${s.prog.found} recette${s.prog.found>1?"s":""} trouvée${s.prog.found>1?"s":""}${s.auto?` · ${s.prog.saved} enregistrée${s.prog.saved>1?"s":""}`:""}${s.prog.dup?` · ${s.prog.dup} déjà dans le carnet`:""}`}</span></div><button class="iconbtn" data-act="stop" style="margin-left:auto">Arrêter</button></div>`
-        :`<div class="status"><span class="spin"></span><div>Claude lit la page et réorganise la recette… <span class="muted">(20 à 60 s)</span></div><button class="iconbtn" data-act="stop" style="margin-left:auto">Arrêter</button></div>`)
+        :`<div class="status"><span class="spin"></span><div>Mijonote lit la page et réorganise la recette… <span class="muted">(20 à 60 s)</span></div><button class="iconbtn" data-act="stop" style="margin-left:auto">Arrêter</button></div>`)
       :(s.pdf?`<button class="btn block" data-act="extract" ${!sample||!s.pdf.doc?"disabled":""}>Lire les pages ${s.pdf.from} à ${s.pdf.to}</button>`
         :mode==="pdf"?"":`<button class="btn block" data-act="extract" ${!s.files.length||!sample?"disabled":""}>${isBatch(s)?L(`Lire les ${s.files.length} photos`,`Read the ${s.files.length} photos`):L("Lire la recette","Read the recipe")}</button>`)}`}
     ${s.err?`<div class="err">${esc(s.err)}</div>`:""}
@@ -2253,14 +2252,14 @@ function viewAsk(){
   const a=st.ask;
   const ideas=["J'ai envie de pâtes","Un truc réconfortant","Dessert au chocolat","Rapide, moins de 30 min","Pour recevoir 6 personnes","Quelque chose de léger"];
   return `
-  <div class="pagehead"><button class="iconbtn" data-go="lib" style="margin-bottom:.6rem">${L("‹ Carnet","‹ Cookbook")}</button><span class="emo pemo" aria-hidden="true">🤤</span><div class="hand">Demander à Claude</div><h1>J'ai envie de…</h1><p>Décris ton envie avec tes mots, Claude choisit dans tes livres.</p></div>
+  <div class="pagehead"><button class="iconbtn" data-go="lib" style="margin-bottom:.6rem">${L("‹ Carnet","‹ Cookbook")}</button><span class="emo pemo" aria-hidden="true">🤤</span><div class="hand">Demander à Mijonote</div><h1>J'ai envie de…</h1><p>Décris ton envie avec tes mots, Mijonote choisit dans tes livres.</p></div>
   ${noAiNote()}
   <div class="stack">
     <textarea id="askIn" placeholder="ex. j'ai envie de pâtes crémeuses, pas trop long">${esc(a.q)}</textarea>
     <div class="prompts">${ideas.map(t=>`<button class="chip" data-idea="${esc(tr(t))}">${esc(t)}</button>`).join("")}</div>
-    ${a.busy?`<div class="status"><span class="spin"></span>Claude feuillette tes livres…<button class="iconbtn" data-act="stop" style="margin-left:auto">Arrêter</button></div>`
+    ${a.busy?`<div class="status"><span class="spin"></span>Mijonote feuillette tes livres…<button class="iconbtn" data-act="stop" style="margin-left:auto">Arrêter</button></div>`
       :`<button class="btn block" data-act="ask" ${!sample||!a.q.trim()?"disabled":""}>Trouver une recette</button>`}
-    ${!recettes.length&&loaded?`<p class="muted" style="margin:0;font-size:.9rem">Ton carnet est encore vide : Claude te proposera une idée hors des livres en attendant.</p>`:""}
+    ${!recettes.length&&loaded?`<p class="muted" style="margin:0;font-size:.9rem">Ton carnet est encore vide : Mijonote te proposera une idée hors des livres en attendant.</p>`:""}
     ${a.err?`<div class="err">${esc(a.err)}</div>`:""}
     ${a.res?resultsHTML(a.res,false):""}
   </div>`;
@@ -2280,7 +2279,7 @@ function viewFridge(){
     ${thumbsHTML(f.files,"fridge")}
     <div class="field"><label for="frExtra">Autre chose à dire ? <span class="muted" style="font-weight:400">(facultatif)</span></label>
       <input id="frExtra" placeholder="ex. j'ai aussi du riz et des pâtes, plutôt un dessert" value="${esc(f.extra)}"></div>
-    ${f.busy?`<div class="status"><span class="spin"></span>Claude regarde ton frigo et cherche dans tes livres…<button class="iconbtn" data-act="stop" style="margin-left:auto">Arrêter</button></div>`
+    ${f.busy?`<div class="status"><span class="spin"></span>Mijonote regarde ton frigo et cherche dans tes livres…<button class="iconbtn" data-act="stop" style="margin-left:auto">Arrêter</button></div>`
       :`<button class="btn block" data-act="fridge" ${!sample||!f.files.length?"disabled":""}>Que puis-je cuisiner ?</button>`}
     ${f.err?`<div class="err">${esc(f.err)}</div>`:""}
     ${f.res?resultsHTML(f.res,true):""}
@@ -2477,7 +2476,7 @@ async function albumUpload(inp){
 }
 async function albumIllu(id,btn){
   const r=recettes.find(x=>x.id===id);if(!r||!sample||!assets||!db)return;
-  btn.classList.add("busy");btn.lastChild.textContent=" "+L("Claude dessine…","Claude is drawing…");
+  btn.classList.add("busy");btn.lastChild.textContent=" "+L("Mijonote dessine…","Mijonote is drawing…");
   const ings=arr(r.ingredients).flatMap(g=>arr(g.items).map(i=>i.nom)).slice(0,12).join(", ");
   const prompt=`Tu es illustrateur de livres de cuisine. Dessine en SVG le plat fini « ${r.titre} » (ingrédients principaux : ${ings}), servi joliment, vu de trois quarts, comme une illustration aquarelle d'un beau livre de recettes de famille.
 Style : formes douces, dégradés légers (linearGradient, radialGradient), contours fins #5a4030 un peu irréguliers, couleurs naturelles et appétissantes fidèles aux vrais ingrédients, assiette ou plat adapté, nappe ou planche en bois discrète, quelques ingrédients bruts autour. Fond crème #fbf4ea sur tout le cadre. Pas de texte, pas de visage, pas de mains.
@@ -2501,7 +2500,7 @@ async function albumSave(){
 let pdfLibs=null;
 function loadScript(src){return new Promise((ok,ko)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=()=>ko(new Error("script"));document.head.appendChild(s)})}
 function albumLibs(){
-  return pdfLibs||(pdfLibs=Promise.all([loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"),loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js")]).catch(e=>{pdfLibs=null;throw e}));
+  return pdfLibs||(pdfLibs=Promise.all([loadScript(window.MJ_PWA?"vendor/jspdf.umd.min.js":"https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"),loadScript(window.MJ_PWA?"vendor/html2canvas.min.js":"https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js")]).catch(e=>{pdfLibs=null;throw e}));
 }
 // A5 pages, laid out in the DOM then photographed one by one into the PDF
 const PW=520,PH=736;
@@ -2714,7 +2713,7 @@ function bind(root){
   root.querySelectorAll("[data-save]").forEach(b=>b.onclick=()=>saveFound(+b.dataset.save,b));
   root.querySelectorAll("[data-drop]").forEach(b=>b.onclick=()=>{st.scan.found.splice(+b.dataset.drop,1);if(!st.scan.found.length)st.scan.found=null;render()});
   root.querySelectorAll("[data-peek]").forEach(b=>b.onclick=()=>{const f=st.scan.found[+b.dataset.peek];showRecipe(f.lien?{...f,livre:host(f.lien)}:f._src?{...f,livre:f._src}:{...f,livre:st.scan.livre,page:st.scan.page},{temp:true})});
-  root.querySelectorAll("[data-idea-open]").forEach(b=>b.onclick=()=>{const r=(b.dataset.ideaOpen==="fridge"?st.fridge:st.ask).res?.idee;if(!r)return;showRecipe({...r,livre:"Idée de Claude"},{temp:true,idea:true})});
+  root.querySelectorAll("[data-idea-open]").forEach(b=>b.onclick=()=>{const r=(b.dataset.ideaOpen==="fridge"?st.fridge:st.ask).res?.idee;if(!r)return;showRecipe({...r,livre:"Idée de Mijonote"},{temp:true,idea:true})});
   const q=root.querySelector("#q");if(q&&!q.oninput){let tq;const later=()=>{clearTimeout(tq);tq=setTimeout(()=>{if(document.getElementById("q")===q)render()},200)};q.oninput=e=>{st.q=q.value;const go=q.form?.querySelector(".envie-go");if(go)go.disabled=!q.value.trim();if(!e.isComposing)later()};q.oncompositionend=()=>{st.q=q.value;later()}}
   const ef=root.querySelector("#envieForm");if(ef)ef.onsubmit=e=>{e.preventDefault();if(!st.q.trim())return;
     const w=st.q.trim().split(/\s+/).length;
@@ -2778,7 +2777,7 @@ function authorOf(livre){
 }
 const byLine=r=>[r.livre||"",r.auteur&&!(r.livre||"").includes(r.auteur)?L("de ","by ")+r.auteur:""].filter(Boolean).join(" ");
 // where a recipe comes from, in a few words: [icon, label]
-function provOf(r){const l=r.livre||"";return r.provenance||(r.video||(r.lien&&platformOf(r.lien))?"reseau":r.lien?"site":/^(Idée de Claude|Claude's idea)$/.test(l)?"claude":/^(Recette perso|Personal recipe)$/.test(l)?"texte":l?"livre":"")}
+function provOf(r){const l=r.livre||"";return r.provenance||(r.video||(r.lien&&platformOf(r.lien))?"reseau":r.lien?"site":/^(Idée de (Claude|Mijonote)|(Claude|Mijonote)'s idea)$/.test(l)?"claude":/^(Recette perso|Personal recipe)$/.test(l)?"texte":l?"livre":"")}
 // family & personal recipes: the only ones that can go into a printed book (cookbooks and creators' recipes are protected by copyright)
 function isPerso(r){const o=provOf(r);return r.perso===true||["manuscrit","famille","texte","claude"].includes(o)||(o==="livre"&&/manuscrit|famille|mamie|maman|papi|grand-mere/.test(norm(arr(r.themes).join(" "))))}
 function srcOf(r){
@@ -2788,8 +2787,8 @@ function srcOf(r){
   if(o==="site")return ["🔗",L(`Trouvée sur ${host(r.lien)||l}`,`Found on ${host(r.lien)||l}`)];
   if(o==="manuscrit")return ["✍️",L(`Recette de ${l||"famille"}`,`${l||"Family"}'s recipe`)];
   if(o==="famille")return ["🎥",L(`Filmée avec ${l}`,`Filmed with ${l}`)];
-  if(o==="claude")return ["✨",L("Idée de Claude","Claude's idea")];
-  if(o==="suggestion")return ["✨",L("Recette classique proposée par Claude","Classic recipe suggested by Claude")];
+  if(o==="claude")return ["✨",L("Idée de Mijonote","Mijonote's idea")];
+  if(o==="suggestion")return ["✨",L("Recette classique proposée par Mijonote","Classic recipe suggested by Mijonote")];
   if(o==="texte")return ["💬",/^(Recette perso|Personal recipe)$/.test(l)?L("Texte copié-collé","Pasted text"):L(`Message de ${l}`,`Message from ${l}`)];
   if(o==="pdf")return ["📄",L(`PDF « ${l} »`,`PDF “${l}”`)+(a?L(` de ${a}`,` by ${a}`):"")+pg];
   if(l)return ["📖",L(`Livre « ${l} »`,`Book “${l}”`)+(a&&!l.includes(a)?L(` de ${a}`,` by ${a}`):"")+pg];
@@ -2967,7 +2966,7 @@ ${L("Tout en français.","Free text in English; fixed-list values stay in French
       const rs=raw.reseau;if(rs&&rs.plateforme){const c=String(rs.createur||"").trim();hide(r,"_social",{plat:String(rs.plateforme),createur:c&&!c.startsWith("@")?"@"+c:c})}
       list.push(r);
     }
-    // the dish photo always ends up as a cover: on the recipe Claude chose, else on the main one
+    // the dish photo always ends up as a cover: on the recipe Mijonote chose, else on the main one
     const dishN=s.files.length+1,used=arr(out?.recettes).some(x=>Number(x?.photo?.image)===dishN);
     const main=list.find(r=>!r.base)||list[0];
     if(s.dish&&main&&!used){const b=await cropBlob(s.dish.file,[0,0,1,1]);if(b){hide(main,"_photo",b);main._preview=URL.createObjectURL(b)}}
@@ -2985,7 +2984,7 @@ ${L("Tout en français.","Free text in English; fixed-list values stay in French
 let pdfjsP=null;
 function loadPdfJs(){
   if(pdfjsP)return pdfjsP;
-  const base="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+  const base=window.MJ_PWA?"vendor/":"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
   const add=src=>new Promise((res,rej)=>{const el=document.createElement("script");el.src=src;el.onload=res;el.onerror=()=>rej(new Error("load"));document.head.appendChild(el)});
   pdfjsP=add(base+"pdf.min.js").then(()=>add(base+"pdf.worker.min.js")).then(()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc=base+"pdf.worker.min.js";return window.pdfjsLib}).catch(e=>{pdfjsP=null;throw e});
   return pdfjsP;
@@ -2998,7 +2997,7 @@ async function openPdf(file){
   render();
   try{
     const lib=await loadPdfJs();
-    const doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+    const doc=await lib.getDocument({isEvalSupported:false,data:new Uint8Array(await file.arrayBuffer())}).promise;
     if(st.scan.pdf?.name!==file.name)return;
     Object.assign(s.pdf,{doc,n:doc.numPages,from:1,to:doc.numPages});
   }catch(e){s.pdf.err=e?.name==="PasswordException"?"Ce PDF est protégé par un mot de passe.":"Impossible d'ouvrir ce PDF. Essaie avec des photos des pages."}
@@ -3021,7 +3020,7 @@ async function renderPage(doc,n){
 const batchSize=()=>Math.max(1,Math.min(imgLimits?.maxCount||4,4));
 const READ_CONC=3;
 const readMinutes=n=>{const B=batchSize(),st=B>=4?B-2:B>1?B-1:1,w=Math.max(1,Math.ceil(Math.max(0,n-B)/st)+1);return Math.max(1,Math.round(Math.ceil(w/READ_CONC)*0.7))};
-// image envoyée à Claude pour la lecture : plus légère (l'originale sert au recadrage de la photo du plat)
+// image envoyée à Mijonote pour la lecture : plus légère (l'originale sert au recadrage de la photo du plat)
 async function shrinkForRead(blob,max=1600){
   try{
     const bm=await createImageBitmap(blob),k=Math.min(1,max/Math.max(bm.width,bm.height));
@@ -3252,7 +3251,7 @@ async function saveOne(r){
     for(const c of arr(r.composants)){
       if(!c.recette){comps.push({nom:c.nom,achat:!!c.achat,id:c.id||null});continue}
       const {proposee,...sub}=c.recette;
-      const ref=await db.collection("recettes").add({lang:LANG,...sub,astuces:[...(proposee?[L(`Recette classique proposée par Claude pour « ${r.titre} » : la vidéo ne la détaille pas. Adapte-la à ton goût.`,`Classic recipe suggested by Claude for “${r.titre}”: the video doesn't show it. Adjust it to your taste.`)]:[]),...arr(sub.astuces)],origine:{titre:r.titre},livre:r._social.plat,page:"",provenance:proposee?"suggestion":(r._social.fam?"famille":"reseau"),ajoute:Date.now()});
+      const ref=await db.collection("recettes").add({lang:LANG,...sub,astuces:[...(proposee?[L(`Recette classique proposée par Mijonote pour « ${r.titre} » : la vidéo ne la détaille pas. Adapte-la à ton goût.`,`Classic recipe suggested by Mijonote for “${r.titre}”: the video doesn't show it. Adjust it to your taste.`)]:[]),...arr(sub.astuces)],origine:{titre:r.titre},livre:r._social.plat,page:"",provenance:proposee?"suggestion":(r._social.fam?"famille":"reseau"),ajoute:Date.now()});
       comps.push({nom:c.nom,achat:false,id:ref?.id||null});
     }
     await db.collection("recettes").add(await withPhoto(r,{...(comps.length?{composants:comps}:{}),livre:r._social.plat,...(r._social.createur?{auteur:r._social.createur}:{}),...(vid?{videoAsset:vid,videoDur:Math.round(r._dur*10)/10,...(r._cut?.length?{videoCut:r._cut}:{})}:{}),page:"",video:true,provenance:r._social.fam?"famille":"reseau",ajoute:Date.now()}));
@@ -3560,7 +3559,7 @@ function showRecipe(r,opt={}){
     <div class="bar"><button class="iconbtn" id="closeSh">‹ Retour</button>
       ${opt.temp?((opt.idea||opt.fam||opt.lien)&&db?`<button class="btn" id="saveIdea" style="padding:.5rem 1rem">Ajouter au carnet</button>`:"<span></span>"):`<span class="row" style="gap:.4rem"><button class="iconbtn" id="shareR">${L("Partager","Share")}</button><button class="iconbtn" id="editR">Modifier</button></span>`}</div>
     ${r.photo||r._preview?`<div class="coverphoto"><img src="${r.photo?pic(r.photo):r._preview}" alt="${esc(r.titre)}"></div>`:`<div class="bigart">${icoOf(r)}</div>`}
-    ${!opt.temp&&db&&assets?`<div class="row coverbtns"><label class="stepadd">${emo("📷")} ${r.photo?L("Changer la photo","Change photo"):L("Ajouter une photo","Add a photo")}<input type="file" accept="image/*" id="coverIn" hidden></label>${!r.photo&&sample?`<button class="stepadd tip" id="coverIllu">${emo("🎨")} ${L("Illustration par Claude","Illustration by Claude")}</button>`:""}</div>`:""}
+    ${!opt.temp&&db&&assets?`<div class="row coverbtns"><label class="stepadd">${emo("📷")} ${r.photo?L("Changer la photo","Change photo"):L("Ajouter une photo","Add a photo")}<input type="file" accept="image/*" id="coverIn" hidden></label>${!r.photo&&sample?`<button class="stepadd tip" id="coverIllu">${emo("🎨")} ${L("Illustration créée par IA","AI illustration")}</button>`:""}</div>`:""}
     <div class="hero">
       <div class="row" style="gap:.4rem"><span class="tag ${isBase(r)?"base":esc(r.type)}">${isBase(r)?"sauce & base":esc(r.type)}</span><span class="tag plain" style="background:var(--surface)">${esc(r.categorie)}</span>${r.difficulte?`<span class="tag plain" style="background:var(--surface)">${esc(r.difficulte)}</span>`:""}</div>
       <h1>${esc(r.titre)}</h1>
@@ -3657,7 +3656,7 @@ function showRecipe(r,opt={}){
   const si=$("#saveIdea");if(si)si.onclick=async()=>{si.disabled=true;si.textContent="Ajout…";
     if(opt.lien){try{const L0=opt.lien;await addShared(arr(L0.d.recettes)[0],L0.d.de);closeSheet();toast(L("Ajoutée à ton carnet","Added to your cookbook"));if(L0.recu)recuDrop(L0.tok,true)}catch{si.disabled=false;si.textContent=L("Réessayer","Retry")}return}
     if(opt.fam){try{await saveFamRecipe(r,opt.fam);closeSheet();toast(L("Ajoutée à ton carnet","Added to your cookbook"))}catch{si.disabled=false;si.textContent=L("Réessayer","Retry")}return}
-    try{const ref=await db.collection("recettes").add({lang:LANG,...clean(r),...(r.photo?{photo:r.photo}:{}),livre:r.livre||L("Idée de Claude","Claude's idea"),page:"",...(r.livre?{}:{provenance:"claude"}),ajoute:Date.now()});closeSheet();toast("Ajoutée au carnet")}
+    try{const ref=await db.collection("recettes").add({lang:LANG,...clean(r),...(r.photo?{photo:r.photo}:{}),livre:r.livre||L("Idée de Mijonote","Mijonote's idea"),page:"",...(r.livre?{}:{provenance:"claude"}),ajoute:Date.now()});closeSheet();toast("Ajoutée au carnet")}
     catch(e){si.disabled=false;si.textContent="Réessayer"}};
 }
 async function stepPhoto(r,i,inp){
@@ -3734,7 +3733,7 @@ const drawing=new Set(),drawFail=new Set();
 async function drawSchemas(r){
   if(!sample||!assets||!db||drawing.has(r.id))return;
   const btn=()=>openId===r.id?$("#drawSteps"):null,say=(t,busy)=>{const b=btn();if(b){b.classList.toggle("busy",busy);b.lastChild.textContent=" "+t}};
-  drawing.add(r.id);drawFail.delete(r.id);say("Claude dessine…",true);
+  drawing.add(r.id);drawFail.delete(r.id);say("Mijonote dessine…",true);
   const steps=arr((r._raw||r).etapes);
   const prompt=`Tu es illustrateur culinaire. Pour la recette « ${r.titre} », dessine un schéma SVG simple et clair pour chaque étape ci-dessous, comme dans un livre de cuisine pédagogique.
 Style : dessin plat et propre, traits arrondis épaisseur 3 à 4, couleur de trait #3a2a20, aplats doux parmi #ffe9d6 #e6f2df #ffe5dc #fff0d1 #f0e3d2, accents #e0553a #3f7a4a #e39b1c. Fond #fffaf3 sur tout le cadre.
@@ -3748,13 +3747,13 @@ Réponds UNIQUEMENT avec ce JSON : {"schemas":[ un SVG (chaîne) par étape, dan
     const svgs=arr(out?.schemas),made=new Map();
     for(let i=0;i<steps.length;i++){
       const svg=String(svgs[i]||"").trim();
-      if(!stepIds(steps[i]).length&&/^<svg[\s>]/i.test(svg)&&/<\/svg>$/i.test(svg)){
+      if(!stepIds(steps[i]).length&&/^<svg[\s>]/i.test(svg)&&/<\/svg>$/i.test(svg)&&!/<(script|image|foreignObject|iframe|use)|href=|on\w+=|javascript:/i.test(svg)){
         try{made.set(i,(await assets.upload(new Blob([svg],{type:"image/svg+xml"}),{type:"image/svg+xml"})).id)}catch{}
       }
     }
     if(!made.size)throw {code:"invalid_json"};
     // le dessin a pris du temps : on repart de la recette telle qu'elle est maintenant, et un schéma ne va que sur une étape
-    // restée sans photo (des photos ou des astuces ont pu être ajoutées pendant que Claude dessinait)
+    // restée sans photo (des photos ou des astuces ont pu être ajoutées pendant que Mijonote dessinait)
     const raw=freshRaw(r);let n=0;
     const etapes=arr(raw.etapes).map((e,i)=>{const id=made.get(i);if(!id||stepIds(e).length||e.titre!==steps[i].titre||e.texte!==steps[i].texte)return {...e};n++;return {...e,image:id}});
     if(n)await db.collection("recettes").doc(r.id).update({etapes});
@@ -3851,7 +3850,7 @@ function stepsHeadHTML(r,opt){
       :E.some(e=>stepIds(e).some(x=>ia.has(x)))?L("Images créées par l'IA, pour donner une idée.","AI-made pictures, to give an idea."):"";
     return (note?`<p class="note imgnote" role="status">${note}</p>`:"")+gen;
   }
-  return (sample?`<button class="stepadd draw${drawing.has(r.id)?" busy":""}" id="drawSteps">${emo("✏️")} ${drawing.has(r.id)?"Claude dessine…":drawFail.has(r.id)?"Réessayer les schémas":"Dessiner les schémas des étapes"}</button>`:"")+gen;
+  return (sample?`<button class="stepadd draw${drawing.has(r.id)?" busy":""}" id="drawSteps">${emo("✏️")} ${drawing.has(r.id)?"Mijonote dessine…":drawFail.has(r.id)?"Réessayer les schémas":"Dessiner les schémas des étapes"}</button>`:"")+gen;
 }
 function stepsHeadBind(){
   const ds=$("#drawSteps");if(ds)ds.onclick=()=>{if(cur)drawSchemas(cur.r)};
@@ -4342,7 +4341,7 @@ function renderShop(){
       h+=`<div class="notice good">${emo("✅")} ${EN()?`${S.done.n} product${S.done.n>1?"s":""} added to your Carrefour basket${S.done.total!=null?` (${euro(S.done.total)})`:""}.${S.done.rej?` ${S.done.rej} product${S.done.rej>1?"s":""} couldn't be added.`:""}`:`${S.done.n} produit${S.done.n>1?"s":""} ajouté${S.done.n>1?"s":""} à ton panier Carrefour${S.done.total!=null?` (${euro(S.done.total)})`:""}.${S.done.rej?` ${S.done.rej} produit${S.done.rej>1?"s n'ont":" n'a"} pas pu être ajouté${S.done.rej>1?"s":""}.`:""}`}</div>
       <a class="btn block" href="${esc(S.done.link)}" target="_blank" rel="noopener" data-sh="pay" style="margin-top:.6rem">Payer et choisir le créneau sur Carrefour.fr ↗</a>
       <button class="btn soft block" data-sh="copylink" style="margin-top:.4rem">${emo("🔗")} Copier le lien du panier</button>
-      <p class="note" style="margin:.4rem 0 0">Si le bouton ne s'ouvre pas, copie le lien et colle-le dans Safari ou Chrome. Connecte-toi avec le même compte Carrefour que dans Claude pour retrouver ton panier.</p>`;
+      <p class="note" style="margin:.4rem 0 0">Si le bouton ne s'ouvre pas, copie le lien et colle-le dans Safari ou Chrome. Connecte-toi avec le même compte Carrefour que dans Mijonote pour retrouver ton panier.</p>`;
     }else{
       h+=`<button class="btn block" data-sh="cart" ${S.busy||!chosen.length?"disabled":""} style="margin-top:.7rem">${S.busy==="cart"?"Ajout au panier…":S.busy==="search"?"Recherche des produits…":`Ajouter au panier Carrefour${tot?" · "+euro(tot):""}`}</button>`;
     }
@@ -4479,7 +4478,7 @@ const VARIANTS={
 async function proteinVersion(r,btn,kind="prot"){
   const V=VARIANTS[kind]||VARIANTS.prot;
   const z=$("#protZone");document.querySelectorAll("[data-variant]").forEach(b=>b.disabled=true);
-  z.innerHTML=`<div class="status" style="margin-top:.6rem"><span class="spin"></span>Claude adapte la recette… <span class="muted">(20 à 40 s)</span></div>`;
+  z.innerHTML=`<div class="status" style="margin-top:.6rem"><span class="spin"></span>Mijonote adapte la recette… <span class="muted">(20 à 40 s)</span></div>`;
   const src={titre:r.titre,portions:r.portions,ingredients:r.ingredients,etapes:arr(r.etapes).map(({images,...e})=>e),miseEnPlace:r.miseEnPlace,nutrition:r.nutrition};
   const prompt=`Voici une recette d'un livre de cuisine (JSON) :
 ${JSON.stringify(src)}
@@ -4591,7 +4590,7 @@ async function mjCall(body,signal){
   if(!r.ok)throw {code:r.status===429?"rate_limited":"api_error",mjText:out.error?L("Ça n'a pas marché : ","It didn't work: ")+out.error:undefined};
   return out;
 }
-// an audio + a prompt, read on the server (Claude here cannot listen): returns the JSON answer
+// an audio + a prompt, read on the server (Mijonote here cannot listen): returns the JSON answer
 async function readAudio(blob,prompt,signal){
   if(blob.size>20*1024*1024)throw {code:"too_big",mjText:L("L'enregistrement est trop long (20 Mo max). Fais-en un plus court.","The recording is too long (20 MB max).")};
   const out=await mjCall({action:"audio",prompt,audio:{mime:audioType(blob),data:await b64Of(blob)}},signal);
@@ -4846,7 +4845,7 @@ async function famAct(k){
   if(k==="creer"){const n=prompt(L("Le nom de votre carnet (ex. Famille Disegni)","Your cookbook's name"),"");if(!n||!n.trim())return;const p=nomMoi();if(!p)return;
     const {error}=await sb.rpc("mj_creer_famille",{p_nom:n.trim().slice(0,60),p_prenom:p.slice(0,40)});if(error){toast(L("Création impossible. Réessaie.","Could not create it."));return}
     await famLoad(true);toast(L("Carnet de famille créé : invite les tiens","Family cookbook created: invite your family"))}
-  else if(k==="rejoindre"){const c=prompt(L("Le code à 6 lettres qu'on t'a envoyé","The 6-letter code you got"),"");if(!c||!c.trim())return;famJoin(c)}
+  else if(k==="rejoindre"){const c=prompt(L("Le code qu'on t'a envoyé (6 ou 10 caractères)","The code you got (6 or 10 characters)"),"");if(!c||!c.trim())return;famJoin(c)}
   else if(k==="inviter"&&famille)shareLink(APP_URL+"?famille="+famille.code,L("Notre carnet de famille","Our family cookbook"),L(`Rejoins « ${famille.nom} » sur Mijonote : on y met toutes nos recettes de famille. Code : ${famille.code}`,`Join “${famille.nom}” on Mijonote, our family recipes. Code: ${famille.code}`));
   else if(k==="quitter"&&famille){if(!confirm(L("Quitter le carnet de famille ? Tes recettes partagées en seront retirées (elles restent dans ton carnet).","Leave? Your shared recipes are removed from it (they stay in your cookbook).")))return;
     famille.partage=false;await famSync();await sb.from("mj_membres").delete().eq("famille",famille.id).eq("membre",UID());famille=null;famRecs=[];render();toast(L("Tu as quitté le carnet de famille","You left the family cookbook"))}
@@ -4855,6 +4854,7 @@ async function famJoin(code){
   const sb=SB();if(!sb)return;const p=prenomMoi()||(prompt(L("Ton prénom (les autres le verront)","Your first name (others will see it)"))||"").trim();if(!p)return;
   if(!prenomMoi()){const pr=profile();pr.prenom=p;ls.set("profil",pr)}
   const {data,error}=await sb.rpc("mj_rejoindre",{p_code:String(code).trim().toUpperCase(),p_prenom:p.slice(0,40)});
+  if(error&&/essais/.test(error.message||"")){toast(L("Trop d'essais aujourd'hui. Réessaie demain.","Too many tries today. Try again tomorrow."));return}
   if(error||!data){toast(L("Code inconnu. Vérifie-le avec la personne qui t'a invité.","Unknown code."));return}
   await famLoad(true);toast(L("Bienvenue dans le carnet de famille","Welcome to the family cookbook!"));
 }
@@ -4897,10 +4897,12 @@ function overlay(html){
 function shareSheet(list){
   list=list.filter(Boolean);if(!list.length)return;
   const one=list.length===1,on=ONLINE(),me=UID(),proches=famille?famille.membres.filter(m=>m.membre!==me):[];
+  // un lien est public (toute personne qui l'a peut l'ouvrir) : seules les Recettes de cœur y vont, pas les pages des livres de chefs ni des réseaux (droit d'auteur)
+  const pub=list.filter(isPerso),priv=list.length-pub.length;
   const {o,close}=overlay(`<span class="hand">${L("Partager","Share")}</span>
     <h2>${one?"« "+esc(list[0].titre)+" »":L(`${list.length} recettes`,`${list.length} recipes`)}</h2>
     <div class="sharewhat" style="width:100%">
-      ${on?`<button class="swopt" data-s="lien"><b>${emo("🔗")} ${L("Envoyer un lien","Send a link")}</b><small>${L("Par WhatsApp, SMS, mail… La personne voit la recette même sans l'appli, et l'ajoute à son carnet en un geste si elle a Mijonote.","By WhatsApp, text, email… They can read it without the app, and add it to their cookbook in one tap if they have Mijonote.")}</small></button>`:""}
+      ${on&&pub.length?`<button class="swopt" data-s="lien"><b>${emo("🔗")} ${L("Envoyer un lien","Send a link")}</b><small>${L("Par WhatsApp, SMS, mail… La personne voit la recette même sans l'appli, et l'ajoute à son carnet en un geste si elle a Mijonote.","By WhatsApp, text, email… They can read it without the app, and add it to their cookbook in one tap if they have Mijonote.")}${priv?`<br>${L(`Seules tes Recettes de cœur partent par lien (${pub.length} sur ${list.length}).`,`Only your heart recipes go by link (${pub.length} of ${list.length}).`)}`:""}</small></button>`:on?`<p class="note" style="margin:0">${L("Les recettes de livres de chefs et des réseaux ne partent pas par lien public (droit d'auteur) : envoie-les à un proche du carnet de famille.","Cookbook and social media recipes can't go by public link (copyright): send them to a family member instead.")}</p>`:""}
       ${proches.map(m=>`<button class="swopt" data-s="pour" data-m="${esc(m.membre)}"><b>${emo("📥")} ${L("Envoyer à ","Send to ")}${esc(m.prenom||"?")}</b><small>${L("Ça arrive directement dans son appli, sur son accueil.","It lands straight in their app, on their home screen.")}</small></button>`).join("")}
       ${one?`<button class="swopt" data-s="texte"><b>${emo("📋")} ${L("Envoyer le texte","Send as text")}</b><small>${L("La recette écrite, à coller dans n'importe quel message.","The written recipe, to paste in any message.")}</small></button>`:""}
       ${on&&!famille?`<button class="swopt" data-s="fam"><b>${emo("👪")} ${L("Me relier à mes proches","Connect with my loved ones")}</b><small>${L("Avec le carnet de famille, vous voyez automatiquement les recettes des uns et des autres, et vous pouvez vous en envoyer d'un bouton.","With the family cookbook you automatically see each other's recipes, and can send them with one tap.")}</small></button>`:""}
@@ -4915,7 +4917,7 @@ function shareSheet(list){
     if(k==="fam"){close();closeSheet();go("compte");setTimeout(()=>document.querySelector("[data-fam]")?.scrollIntoView({behavior:"smooth",block:"center"}),200);return}
     o.querySelectorAll("button").forEach(x=>x.disabled=true);b.querySelector("small").textContent=L("Préparation…","Preparing…");
     const m=k==="pour"?proches.find(x=>x.membre===b.dataset.m):null;
-    const tok=await sendRecipes(list,m?m.membre:null,t=>{const s=b.querySelector("small");if(s)s.textContent=t});
+    const tok=await sendRecipes(m?list:pub,m?m.membre:null,t=>{const s=b.querySelector("small");if(s)s.textContent=t});
     close();if(!tok)return;
     if(m){toast(L(`Envoyé à ${m.prenom} : ça arrive dans son appli`,`Sent to ${m.prenom}`));return}
     const de=prenomMoi();
@@ -5284,9 +5286,9 @@ function ring(){
 /* ---------- tutoriel : au premier lancement, onglet par onglet, puis à la première recette ouverte ---------- */
 const hasPlats=()=>recettes.some(r=>!isBase(r));
 const TOUR_MAIN=[
-  {tab:"lib",sel:null,k:["Bienvenue sur Mijonote","Welcome to Mijonote"],t:["Le carnet de tes livres et de tes proches","The notebook of your books and your family"],d:["Photographie tes livres de cuisine et les recettes de tes proches (famille, amis), écrites à la main ou filmées : Claude les lit, les range, et tu en fais un livre à offrir. Réseaux, idée du jour, courses : c'est le bonus. On fait le tour en 1 minute ?","Photograph your cookbooks and your family's handwritten recipes: Claude reads and files them, and you turn them into a real family book to give. Social media, today's idea, shopping: that's the bonus. Shall we take a 1-minute tour?"],go:["C'est parti","Let's go"]},
+  {tab:"lib",sel:null,k:["Bienvenue sur Mijonote","Welcome to Mijonote"],t:["Le carnet de tes livres et de tes proches","The notebook of your books and your family"],d:["Photographie tes livres de cuisine et les recettes de tes proches (famille, amis), écrites à la main ou filmées : Mijonote les lit, les range, et tu en fais un livre à offrir. Réseaux, idée du jour, courses : c'est le bonus. On fait le tour en 1 minute ?","Photograph your cookbooks and your family's handwritten recipes: Mijonote reads and files them, and you turn them into a real family book to give. Social media, today's idea, shopping: that's the bonus. Shall we take a 1-minute tour?"],go:["C'est parti","Let's go"]},
   {tab:"lib",sel:"#tabs [data-v='lib']",k:["Recettes","Recipes"],t:["L'accueil","Home"],d:["Tout ton carnet est ici : tes recettes de cœur, tes livres de cuisine et l'idée du jour.","Your whole cookbook lives here: family recipes, cookbooks and today's idea."]},
-  {tab:"lib",sel:".envie",k:["Recettes","Recipes"],t:["Ta barre « Envie »","Your “Craving” bar"],d:["Un mot cherche dans tes recettes. Une phrase, et Claude devine ce qui te ferait plaisir.","One word searches your recipes. A sentence, and Claude guesses what you'd enjoy."]},
+  {tab:"lib",sel:".envie",k:["Recettes","Recipes"],t:["Ta barre « Envie »","Your “Craving” bar"],d:["Un mot cherche dans tes recettes. Une phrase, et Mijonote devine ce qui te ferait plaisir.","One word searches your recipes. A sentence, and Mijonote guesses what you'd enjoy."]},
   {tab:"lib",sel:".empty",when:()=>!hasPlats(),k:["Recettes","Recipes"],t:["Ton carnet est vide","Your cookbook is empty"],d:["Normal pour un début : on le remplit dans l'onglet Ajouter, à la fin du tour.","That's normal at first: you'll fill it from the Add tab, at the end of the tour."]},
   {tab:"lib",when:hasPlats,sel:".feature",k:["Recettes","Recipes"],t:["L'idée du jour","Today's idea"],d:["Choisie pour toi selon la saison, le jour et tes habitudes. « Selon ta journée » l'affine : sport, grosse journée, froid…","Picked for you from the season, the day and your habits. “Tailor to your day” refines it: workout, busy day, cold…"]},
   {tab:"lib",sel:".avatar",k:["Recettes","Recipes"],t:["Ton compte","Your account"],d:["Ton adresse et ton magasin, pour faire les courses en un geste.","Your address and store, for one-tap groceries."]},
@@ -5294,11 +5296,11 @@ const TOUR_MAIN=[
   {tab:"lib",sel:"#themeBtn",k:["Recettes","Recipes"],t:["Clair ou sombre","Light or dark"],d:["Le mode sombre, pour cuisiner le soir.","Dark mode, for cooking in the evening."]},
   {tab:"sauces",sel:"#tabs [data-v='sauces']",k:["Sauces","Sauces"],t:["Sauces & bases","Sauces & bases"],d:["Toutes les sauces, crèmes et pâtes de tes livres, même celles cachées dans un plat.","Every sauce, cream and dough in your books, even the ones hidden inside a dish."]},
   {tab:"sauces",sel:".suse",up:1,when:()=>recettes.filter(isBase).length>2,k:["Sauces","Sauces"],t:["Par usage, puis par envie","By use, then by craving"],d:["Mayos, crèmes, caramels… Touche une famille ou une envie pour filtrer.","Mayos, creams, caramels… Tap a family or a craving to filter."]},
-  {tab:"fridge",sel:"#tabs [data-v='fridge']",k:["Frigo","Fridge"],t:["Ton frigo","Your fridge"],d:["Une photo du frigo, et Claude te dit quoi cuisiner.","One photo of your fridge, and Claude tells you what to cook."]},
+  {tab:"fridge",sel:"#tabs [data-v='fridge']",k:["Frigo","Fridge"],t:["Ton frigo","Your fridge"],d:["Une photo du frigo, et Mijonote te dit quoi cuisiner.","One photo of your fridge, and Mijonote tells you what to cook."]},
   {tab:"fridge",sel:"label[for='frfile']",k:["Frigo","Fridge"],t:["Prends la photo ici","Take the photo here"],d:["Porte ouverte, étagères visibles. Il te dit aussi ce qu'il manque.","Door open, shelves visible. It also tells you what's missing."]},
   {tab:"album",sel:"#tabs [data-v='album']",k:["Livre","Book"],t:["Ton livre à offrir","Your book to give"],d:["Tes recettes de cœur, mises en page comme un livre de cuisine : en PDF ou imprimé et relié.","Your family recipes, laid out like a real book: as a PDF or printed and bound."]},
   {tab:"scan",sel:"#tabs [data-v='scan']",k:["Ajouter","Add"],t:["Ajoute tes recettes","Add your recipes"],d:["C'est ici que ton carnet se remplit.","This is where your cookbook fills up."]},
-  {tab:"scan",sel:()=>document.querySelector("[data-act='mode']")?.parentElement,k:["Ajouter","Add"],t:["Photo, PDF, lien ou texte","Photo, PDF, link or text"],d:["Une page de livre, un site, un message : Claude lit et range tout.","A book page, a website, a message: Claude reads and files it all."]},
+  {tab:"scan",sel:()=>document.querySelector("[data-act='mode']")?.parentElement,k:["Ajouter","Add"],t:["Photo, PDF, lien ou texte","Photo, PDF, link or text"],d:["Une page de livre, un site, un message : Mijonote lit et range tout.","A book page, a website, a message: Mijonote reads and files it all."]},
   {tab:"scan",when:()=>!!sample,sel:".coverbtn",k:["Ajouter","Add"],t:["La couverture du livre","The book cover"],d:["Prends-la en photo : le livre est reconnu, ses recettes sont rangées avec.","Snap it: the book is recognised and its recipes are filed together."]},
   {tab:"scan",sel:null,when:()=>!hasPlats(),k:["C'est à toi","Your turn"],t:["Ajoute ta première recette","Add your first recipe"],d:["Ouvre un livre, prends une page en photo. Bonne cuisine","Open a book and snap a page. Happy cooking!"],go:["Terminer","Finish"]},
   {tab:"lib",sel:null,when:hasPlats,k:["C'est à toi","Your turn"],t:["Bonne cuisine","Happy cooking!"],d:["Ouvre une recette : on te montre ce qu'elle cache.","Open a recipe: we'll show you what it can do."],go:["Terminer","Finish"]}
@@ -5377,7 +5379,7 @@ async function ownerCode(code){const buf=await crypto.subtle.digest("SHA-256",ne
   const h=Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,"0")).join("");if(h!==OWNER_H)return false;ls.set("mj_owner",true);return true}
 {const q=new URLSearchParams(location.search).get("proprio");if(q)ownerCode(q).finally(()=>{try{history.replaceState(null,"",location.pathname+location.hash)}catch{}})}
 async function shareApp(custom){if(!isOwner())return;if(window.Gate){window.Gate.invite();return}
-  const text=custom||L("Mijonote, mon carnet de recettes : photographie tes livres et les recettes de tes proches, Claude les range pour toi. Ouvre le lien puis ajoute-le à ton écran d'accueil.","Mijonote, my recipe notebook: snap your cookbooks and family recipes, Claude files them for you. Open the link, then add it to your home screen.");
+  const text=custom||L("Mijonote, mon carnet de recettes : photographie tes livres et les recettes de tes proches, Mijonote les range pour toi. Ouvre le lien puis ajoute-le à ton écran d'accueil.","Mijonote, my recipe notebook: snap your cookbooks and family recipes, Mijonote files them for you. Open the link, then add it to your home screen.");
   if(navigator.share){try{await navigator.share({title:"Mijonote",text,url:APP_URL});return}catch(e){if(e?.name==="AbortError")return}}
   try{await navigator.clipboard.writeText(text+" "+APP_URL);toast(L("Lien copié : colle-le dans un message","Link copied: paste it in a message"))}
   catch{prompt(L("Copie ce lien :","Copy this link:"),APP_URL)}

@@ -7,8 +7,7 @@
 <meta name="theme-color" content="#fbf4ea">
 <title>Ta recette · Mijonote</title>
 <link rel="icon" href="icons/icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="vendor/fonts/fonts.css" rel="stylesheet">
 <style>
 :root{--bg:#fbf4ea;--surface:#fffdf9;--ink:#2b211b;--muted:#7a6c62;--line:#eadfd2;--tomato:#c4492f;--basil:#3f6b3a;--shadow:0 6px 22px rgba(60,40,20,.08);--display:"Fraunces",Georgia,serif;--hand:"Caveat",cursive}
 *{box-sizing:border-box}
@@ -41,6 +40,7 @@ textarea{min-height:140px;resize:vertical}
 .err{background:#fde9e4;color:#8a2b17;border-radius:14px;padding:.8rem 1rem;margin:0 0 14px}
 .done{text-align:center;padding:40px 10px}.done .big{font-size:3rem}
 .foot{text-align:center;color:var(--muted);font-size:.8rem;margin-top:22px}
+label.ok{display:flex;gap:.6rem;align-items:flex-start;font-size:.9rem;line-height:1.4;margin:0 0 14px;cursor:pointer}label.ok input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--tomato)}
 </style>
 </head>
 <body>
@@ -49,7 +49,7 @@ textarea{min-height:140px;resize:vertical}
 const FN="https://vvxkkqcmjrwytagbxdfg.supabase.co/functions/v1/mijonote",KEY="sb_publishable_A-kJQIoJXxdXmjHF8iM40g_RP6myhMo";
 const token=location.hash.slice(1).replace(/[^a-z0-9]/gi,"");
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
-const st={qui:"",de:"",photos:[],audio:null,dur:0,busy:false,err:"",done:false,rec:null};
+const st={qui:"",de:"",photos:[],audio:null,dur:0,busy:false,err:"",done:false,rec:null,ok:false};
 async function call(body){
   const r=await fetch(FN,{method:"POST",headers:{"content-type":"application/json",apikey:KEY},body:JSON.stringify(body)});
   const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||("Erreur "+r.status));return j;
@@ -81,8 +81,9 @@ function draw(){
   <div class="card"><h2>✍️ Par écrit</h2><p class="sub">Le nom du plat, puis la recette, avec tes mots.</p>
     <input id="ti" type="text" placeholder="Le nom de ta recette (ex. Le gâteau du dimanche)" maxlength="120" style="margin-bottom:.6rem">
     <textarea id="tx" placeholder="Les ingrédients, comment tu fais, tes petits secrets…" maxlength="8000"></textarea></div>
+  <label class="ok"><input type="checkbox" id="ok" ${st.ok?"checked":""}><span>J'accepte que ${st.de?esc(st.de):"cette personne"} garde ma recette${st.audio?", ma voix":""}${st.photos.length?" et mes photos":""} dans son carnet Mijonote, et puisse les mettre dans un livre ou les partager avec sa famille. Je peux lui demander de les retirer à tout moment.</span></label>
   <button class="btn big" id="send" ${st.busy?"disabled":""}>${st.busy?"Envoi en cours…":"💌 Envoyer ma recette"}</button>
-  <p class="foot">Ta recette va seulement à ${st.de?esc(st.de):"la personne qui t'a envoyé ce lien"}.</p>`}`;
+  <p class="foot">Ta recette va seulement à ${st.de?esc(st.de):"la personne qui t'a envoyé ce lien"}. Les photos et la voix sont lues par une intelligence artificielle pour écrire la recette. <a href="confidentialite.html" target="_blank" rel="noopener" style="color:inherit">Confidentialité</a></p>`}`;
   const keep=["ti","tx"].map(id=>[id,sessionStorage.getItem("pr_"+id)||""]);keep.forEach(([id,v])=>{const el=$("#"+id);if(el){el.value=v;el.oninput=()=>sessionStorage.setItem("pr_"+id,el.value)}});
   const ph=$("#ph");if(ph)ph.onchange=async()=>{for(const f of ph.files){if(st.photos.length>=8){st.err="8 photos maximum.";break}const b=await shrink(f);st.photos.push({blob:b,url:URL.createObjectURL(b)})}draw()};
   document.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{st.photos.splice(+b.dataset.rm,1);draw()});
@@ -90,6 +91,7 @@ function draw(){
   const pl=$("#play");if(pl)pl.onclick=()=>new Audio(URL.createObjectURL(st.audio)).play();
   const rd=$("#redo");if(rd)rd.onclick=()=>{st.audio=null;st.dur=0;draw()};
   const rb=$("#recb");if(rb)rb.onclick=toggleRec;
+  const okb=$("#ok");if(okb)okb.onchange=()=>{st.ok=okb.checked};
   $("#send")&&($("#send").onclick=send);
 }
 async function toggleRec(){
@@ -105,13 +107,14 @@ async function toggleRec(){
 async function send(){
   const titre=($("#ti").value||"").trim(),texte=($("#tx").value||"").trim();
   if(!st.photos.length&&!st.audio&&!texte){st.err="Ajoute une photo, ta voix ou quelques lignes avant d'envoyer.";draw();return}
+  if(!st.ok){st.err="Coche la case « J'accepte… » juste au-dessus du bouton pour envoyer.";draw();return}
   st.busy=true;st.err="";draw();
   try{
     const fichiers=[];for(const p of st.photos)fichiers.push({type:"image/jpeg",data:await b64(p.blob)});
     if(st.audio)fichiers.push({type:(st.audio.type||"audio/mp4").split(";")[0],data:await b64(st.audio)});
     await call({action:"envoi",token,titre,texte,fichiers});
     sessionStorage.removeItem("pr_ti");sessionStorage.removeItem("pr_tx");st.done=true;
-  }catch(e){st.err="L'envoi n'a pas marché ("+e.message+"). Vérifie ta connexion et réessaie."}
+  }catch(e){const m=String(e.message||"");st.err=/trop lourd/.test(m)?"C'est un peu trop lourd : envoie moins de photos, ou un enregistrement plus court.":/trop d'envois|expiré/.test(m)?"Ce lien a déjà beaucoup servi. Demande-en un nouveau à "+(st.de||"la personne")+".":/inconnu/.test(m)?"Ce lien ne marche plus. Demande-en un nouveau à "+(st.de||"la personne")+".":"L'envoi n'a pas marché. Vérifie ta connexion et réessaie."}
   st.busy=false;draw();
 }
 (async()=>{
