@@ -127,7 +127,9 @@ function syncAccount(){
    Une fois par jour au plus, après la synchro ; les 7 jours laissent le temps à « Annuler » et aux autres appareils. ---------- */
 async function gcBlobs(){
   try{
-    const now=Date.now();if(now-lsGet("mj_gc_at",0)<864e5)return;lsSet("mj_gc_at",now);
+    const now=Date.now();if(now-lsGet("mj_gc_at",0)<864e5)return;
+    // connecté : seulement juste après une synchro réussie et sans changement en attente (sinon une recette pas encore reçue ferait croire qu'une photo ne sert plus)
+    const A=window.Account;if(A&&A.user&&(now-lastSync>3e5||A.pending().length))return;lsSet("mj_gc_at",now);
     const m=await loadAll();if(!m.size)return;
     let text="";for(const v of m.values())text+=JSON.stringify(v);
     try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k!=="mj_orph")text+=localStorage.getItem(k)||""}}catch{}
