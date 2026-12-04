@@ -8,8 +8,7 @@
 <meta name="theme-color" content="#fbf4ea">
 <title>Une recette pour toi · Mijonote</title>
 <link rel="icon" href="icons/icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="vendor/fonts/fonts.css" rel="stylesheet">
 <style>
 :root{--bg:#fbf4ea;--surface:#fffdf9;--ink:#2b211b;--muted:#7a6c62;--line:#eadfd2;--tomato:#c4492f;--basil:#3f6b3a;--shadow:0 6px 22px rgba(60,40,20,.08);--display:"Fraunces",Georgia,serif;--hand:"Caveat",cursive}
 *{box-sizing:border-box}
@@ -76,7 +75,7 @@ async function main(){
     :`<h1>Pour ton carnet</h1><p class="muted">Touche une recette pour l'ouvrir.</p>
       ${R.map(r=>`<details><summary>${r._photo?`<img src="${esc(pub(r._photo))}" alt="" loading="lazy">`:`<span class="ph">${ico(r)}</span>`}<span><b>${esc(r.titre)}</b><small>${esc(r.livre||"")}</small></span></summary><div class="card">${body(r)}</div></details>`).join("")}`}
     <div class="bar"><div>${ios?`<button class="btn" id="cp">Ajouter à mon carnet Mijonote</button><small id="cpt">Tu n'as pas encore Mijonote ? Demande à ${de?esc(de):"la personne"} de t'inviter.</small>`
-      :`<a class="btn" href="${APP}?recette=${token}">Ajouter à mon carnet Mijonote</a><small>Tu n'as pas encore Mijonote ? Demande à ${de?esc(de):"la personne"} de t'inviter.</small>`}</div></div>`;
+      :`<a class="btn" href="${APP}?recette=${token}">Ajouter à mon carnet Mijonote</a><small>Tu n'as pas encore Mijonote ? Demande à ${de?esc(de):"la personne"} de t'inviter.</small>`}<small><a href="mailto:contact@officinadisegni.fr?subject=${encodeURIComponent("Signaler un partage Mijonote")}&body=${encodeURIComponent("Lien : "+location.href+"\n\nPourquoi ce contenu pose problème :\n")}" style="color:inherit">Signaler ce contenu</a> · <a href="confidentialite.html" style="color:inherit">Confidentialité</a></small></div></div>`;
   const cp=$("#cp");if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(location.href)}catch{}
     cp.textContent="Lien copié ✓";$("#cpt").innerHTML="Ouvre maintenant <b>Mijonote</b> depuis ton écran d'accueil : touche <b>Ajouter</b> › <b>Lien</b> et colle-le. Les recettes arrivent dans ton carnet.";};
 }

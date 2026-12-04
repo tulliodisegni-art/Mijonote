@@ -73,9 +73,16 @@ const assets=Object.freeze({
 });
 
 /* ---------- compte : sauvegarde en ligne (recettes, photos, préférences) et récupération sur un autre appareil ---------- */
-const LSYNC=["profil","gouts","habits","shopcfg","shopfavs","famwho","livre","auteur","auteurLivre","lang","source","type"];
+/* Réglages recopiés sur le compte. Le profil (prénom, téléphone), les adresses, les magasins, les habitudes et les goûts
+   (régime, allergies, objectif : des données de santé) restent sur le téléphone : ils ne partent plus en ligne (RGPD, 2026-12). */
+const LSYNC=["famwho","livre","auteur","auteurLivre","lang","source","type"];
+const LOCAL_ONLY=["profil","gouts","habits","shopcfg","shopfavs"];
 window.MJ_LSYNC=LSYNC;
 let syncing=null;
+const LSK=()=>"acct.mijonote."+(window.Account&&window.Account.user?window.Account.user.id:"x");
+const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let lastSync=0;
 function syncAccount(){
   const Acc=window.Account;if(!Acc||syncing)return syncing;
   syncing=(async()=>{await Acc.ready;
@@ -88,12 +95,26 @@ function syncAccount(){
       for(const k of LSYNC){const v=localStorage.getItem(k);if(v!=null&&!rmap.has("ls/"+k))try{Acc.push("ls/"+k,JSON.parse(v))}catch{}}
       await Acc.flush()}
     // effacements faits sur un autre appareil : seulement si la réponse est fiable, et quelques-uns à la fois (jamais tout d'un coup)
-    else if(rmap.size){const gone=[...m.keys()].filter(k=>!rmap.has(k)&&!pend.has(k));if(gone.length<=3)for(const k of gone){m.delete(k);await tx("docs","readwrite",s=>s.delete(k));changed.push(k)}}
+    else if(rmap.size){
+      // Une clé vue en ligne à la synchro d'avant et absente maintenant = effacée sur un autre appareil : on l'efface ici aussi.
+      // Une clé jamais vue en ligne = créée ici sans être partie (réseau coupé…) : on la renvoie.
+      // Garde-fou : si la réponse a perdu plus de la moitié des clés d'un coup, elle n'est pas fiable et on n'efface rien.
+      const known=lsGet(LSK()+".keys",null),seen=new Set(known||[]);
+      const gone=[...m.keys()].filter(k=>!rmap.has(k)&&!pend.has(k));
+      // première synchro avec cette version : pas encore de liste, on garde l'ancienne règle (3 effacements au plus, rien de renvoyé)
+      const del=known?gone.filter(k=>seen.has(k)):gone.length<=3?gone:[],send=known?gone.filter(k=>!seen.has(k)):[];
+      const trust=del.length<=3||rmap.size>=seen.size/2;
+      if(trust)for(const k of del){m.delete(k);await tx("docs","readwrite",s=>s.delete(k));changed.push(k)}
+      for(const k of send)Acc.push(k,m.get(k));
+      if(send.length)await Acc.flush();
+    }
     else return;
+    // les réglages qui restent sur le téléphone : on retire leur ancienne copie en ligne
+    for(const n of LOCAL_ONLY)if(rmap.has("ls/"+n)){Acc.push("ls/"+n,undefined);rmap.delete("ls/"+n)}
     for(const [k,v] of rmap){if(pend.has(k))continue;
       if(k.startsWith("ls/")){const n=k.slice(3);if(!LSYNC.includes(n))continue;const cur=localStorage.getItem(n),nv=JSON.stringify(v);if(cur!==nv){try{localStorage.setItem(n,nv)}catch{}lsChanged=true}continue}
       if(JSON.stringify(m.get(k))!==JSON.stringify(v)){m.set(k,v);await tx("docs","readwrite",s=>s.put(v,k));changed.push(k)}}
-    Acc.markSynced();changed.forEach(notify);if(lsChanged||changed.length)document.dispatchEvent(new Event("mj-sync"));
+    Acc.markSynced();{const pn=new Set(Acc.pending());lsSet(LSK()+".keys",[...new Set([...rmap.keys(),...m.keys()])].filter(k=>!k.startsWith("ls/")&&(rmap.has(k)||!pn.has(k))))}lastSync=Date.now();changed.forEach(notify);if(lsChanged||changed.length)document.dispatchEvent(new Event("mj-sync"));
     // photos : on envoie celles qui manquent en ligne, on récupère celles qui manquent ici
     const local=await tx("blobs","readonly",s=>s.getAllKeys());const online=new Set(await Acc.listBlobs());
     for(const id of local)if(!online.has(id)){const b=await tx("blobs","readonly",s=>s.get(id));if(b)await Acc.putBlob(id,b).catch(()=>{})}
@@ -101,9 +122,39 @@ function syncAccount(){
   })().catch(()=>{}).finally(()=>{syncing=null});
   return syncing;
 }
-if(window.Account){syncAccount();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")syncAccount()})}
+/* ---------- ménage des photos : une photo qui n'est plus citée par aucune recette, aucun livre, aucun brouillon
+   pendant 7 jours de suite est effacée du téléphone et du compte (avant : une recette supprimée gardait ses photos pour toujours).
+   Une fois par jour au plus, après la synchro ; les 7 jours laissent le temps à « Annuler » et aux autres appareils. ---------- */
+async function gcBlobs(){
+  try{
+    const now=Date.now();if(now-lsGet("mj_gc_at",0)<864e5)return;
+    // connecté : seulement juste après une synchro réussie et sans changement en attente (sinon une recette pas encore reçue ferait croire qu'une photo ne sert plus)
+    const A=window.Account;if(A&&A.user&&(now-lastSync>3e5||A.pending().length))return;lsSet("mj_gc_at",now);
+    const m=await loadAll();if(!m.size)return;
+    let text="";for(const v of m.values())text+=JSON.stringify(v);
+    try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k!=="mj_orph")text+=localStorage.getItem(k)||""}}catch{}
+    const ids=await tx("blobs","readonly",s=>s.getAllKeys());
+    const cand=lsGet("mj_orph",{})||{},next={};
+    for(const id of ids){if(text.includes(String(id)))continue;next[id]=cand[id]||now}
+    const old=Object.keys(next).filter(id=>now-next[id]>7*864e5);
+    for(const id of old){try{await tx("blobs","readwrite",s=>s.delete(id))}catch{}
+      if(window.Account&&window.Account.user)try{await window.Account.delBlob(id)}catch{}delete next[id]}
+    lsSet("mj_orph",next);
+  }catch{}
+}
+// au retour dans l'appli, une synchro au plus toutes les 2 minutes (avant : tout le carnet était relu à chaque retour)
+window.MJ._sync=syncAccount;window.MJ._gc=gcBlobs; // pour les essais automatiques
+setTimeout(()=>{(window.Account?(syncAccount()||Promise.resolve()):Promise.resolve()).then(gcBlobs)},20000);
+if(window.Account){syncAccount();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&Date.now()-lastSync>120000)syncAccount()})}
+if(window.Account&&window.Account.setReader)window.Account.setReader(async k=>{
+  if(k.startsWith("ls/")){const v=localStorage.getItem(k.slice(3));return v==null?undefined:JSON.parse(v)}
+  return clone((await loadAll()).get(k))});
 window.MJ.account=()=>window.Account&&window.Account.user?window.Account.user.email:null;
-window.MJ.signOut=()=>window.Account&&window.Account.signOut(async()=>{await tx("docs","readwrite",s=>s.clear());await tx("blobs","readwrite",s=>s.clear());try{for(const k of LSYNC)localStorage.removeItem(k);for(const k of Object.keys(localStorage))if(k.startsWith("acct.mijonote"))localStorage.removeItem(k)}catch{}});
+window.MJ.signOut=async()=>{const A=window.Account;if(!A)return;
+  // des changements pas encore partis (réseau coupé) seraient perdus : on essaie de les envoyer, sinon on prévient
+  try{await A.flush()}catch{}
+  if(A.pending().length&&!confirm("Certains changements ne sont pas encore enregistrés en ligne (pas de réseau ?). Si tu te déconnectes maintenant, ils seront perdus. Te déconnecter quand même ?"))return;
+  return A.signOut(async()=>{await tx("docs","readwrite",s=>s.clear());await tx("blobs","readwrite",s=>s.clear());try{for(const k of LSYNC)localStorage.removeItem(k);for(const k of Object.keys(localStorage))if(k.startsWith("acct.mijonote"))localStorage.removeItem(k)}catch{}})};
 window.MJ.deleteAccount=()=>window.Account&&window.Account.deleteAccount(async()=>{await tx("docs","readwrite",s=>s.clear());await tx("blobs","readwrite",s=>s.clear());try{for(const k of LSYNC)localStorage.removeItem(k);for(const k of Object.keys(localStorage))if(k.startsWith("acct.mijonote"))localStorage.removeItem(k)}catch{}});
 
 /* ---------- downloads ---------- */

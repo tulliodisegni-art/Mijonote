@@ -16,9 +16,13 @@
 
   /* ---------- envoi des modifications (avec file d'attente hors ligne) ---------- */
   let flushing = null;
+  // L'appli peut donner une fonction qui relit la valeur au moment de l'envoi : la file d'attente ne garde alors que le nom
+  // de ce qui a changé (avant, chaque recette modifiée hors ligne était recopiée dans le petit stockage du navigateur, ~5 Mo,
+  // et tout ce qui dépassait était perdu sans prévenir).
+  let reader = null;
   function push(key, val) {
     if (!user) { ready.then((u) => u && push(key, val)); return; }
-    const ob = LS.get(okey(), {}); ob[key] = val === undefined ? { del: 1 } : { v: val }; LS.set(okey(), ob);
+    const ob = LS.get(okey(), {}); ob[key] = val === undefined ? { del: 1 } : reader ? { s: 1 } : { v: val }; LS.set(okey(), ob);
     clearTimeout(push.t); push.t = setTimeout(flush, 400);
   }
   function flush() {
@@ -27,7 +31,10 @@
       const ob = LS.get(okey(), {});
       for (const [key, op] of Object.entries(ob)) {
         const path = A + key, col = A + key.slice(0, Math.max(0, key.lastIndexOf("/")));
-        const r = op.del ? await sb.from("docs").delete().eq("path", path) : await sb.from("docs").upsert({ owner: user.id, path, col, data: op.v, updated_at: new Date().toISOString() });
+        let val = op.v;
+        if (op.s) { try { val = reader ? await reader(key) : undefined; } catch (e) { break; } }
+        const del = op.del || val === undefined;
+        const r = del ? await sb.from("docs").delete().eq("path", path) : await sb.from("docs").upsert({ owner: user.id, path, col, data: val, updated_at: new Date().toISOString() });
         if (r.error) break;
         const cur = LS.get(okey(), {}); if (JSON.stringify(cur[key]) === JSON.stringify(op)) { delete cur[key]; LS.set(okey(), cur); }
       }
@@ -71,15 +78,17 @@
 .ac-card .err{min-height:1.2em;font-size:.88rem;text-align:center;color:#C8352B} .ac-card .err.ok{color:#15803D}`;
   const st = document.createElement("style"); st.textContent = css; (document.head || document.documentElement).appendChild(st);
 
+  // couleurs de l'appli (sinon : bleu nuit et jaune)
+  const colors = (el) => { if (C.bg) el.style.setProperty("--ac-bg", C.bg); if (C.accent) el.style.setProperty("--ac-acc", C.accent); if (C.onAccent) el.style.setProperty("--ac-on", C.onAccent); };
   function login() {
     return new Promise((res) => {
-      const d = document.createElement("div"); d.className = "ac-ov";
+      const d = document.createElement("div"); d.className = "ac-ov"; colors(d);
       d.innerHTML = `<div class="ac-card">${C.logo ? `<img src="${esc(C.logo)}" alt="">` : ""}<h1>${esc(C.name)}</h1>
         <p>Connecte-toi pour retrouver tes données sur tous tes appareils. Le même compte marche pour toutes les applis.</p>
         <label>E-mail<input id="ac-mail" type="email" autocomplete="username" inputmode="email" autocapitalize="off"></label>
         <label>Mot de passe<input id="ac-pass" type="password" autocomplete="current-password"></label>
         <div class="err" id="ac-err" role="alert"></div>
-        <button id="ac-in">Se connecter</button><button class="ghost" id="ac-up">Créer mon compte</button><button class="link" id="ac-fg">Mot de passe oublié</button>${C.privacy ? `<p style="font-size:.8rem">En créant un compte, tu acceptes la <a href="${esc(C.privacy)}" target="_blank" rel="noopener" style="color:inherit">politique de confidentialité</a>.</p>` : ""}</div>`;
+        <button id="ac-in">Se connecter</button><button class="ghost" id="ac-up">Créer mon compte</button><button class="link" id="ac-fg">Mot de passe oublié</button>${C.privacy ? `<p style="font-size:.8rem">En créant un compte, tu acceptes ${C.terms ? `les <a href="${esc(C.terms)}" target="_blank" rel="noopener" style="color:inherit">conditions d'utilisation</a> et ` : ""}la <a href="${esc(C.privacy)}" target="_blank" rel="noopener" style="color:inherit">politique de confidentialité</a>. Il faut avoir 15 ans ou l'accord d'un parent.</p>` : ""}</div>`;
       document.body.appendChild(d);
       const $ = (s) => d.querySelector(s), err = $("#ac-err");
       const say = (t, ok) => { err.textContent = t; err.className = "err" + (ok ? " ok" : ""); };
@@ -87,7 +96,7 @@
       const go = async (up) => {
         const { email, password } = creds();
         if (!/.+@.+\..+/.test(email)) return say("Entre ton adresse e-mail.");
-        if (password.length < 6) return say("Mot de passe : 6 caractères minimum.");
+        if (password.length < 6 || (up && password.length < 10)) return say(up ? "Mot de passe : 10 caractères minimum." : "Mot de passe : 6 caractères minimum.");
         say("Un instant…", true);
         const r = up ? await sb.auth.signUp({ email, password, options: { emailRedirectTo: C.link } }) : await sb.auth.signInWithPassword({ email, password });
         if (r.error) {
@@ -107,9 +116,28 @@
     });
   }
   // lien « nouveau mot de passe » reçu par e-mail
+  // (avant : une petite fenêtre système « prompt », peu claire et absente de certaines applis emballées)
+  function newPassword() {
+    const d = document.createElement("div"); d.className = "ac-ov"; colors(d);
+    d.innerHTML = `<div class="ac-card"><h1>Nouveau mot de passe</h1><p>Choisis un mot de passe d'au moins 10 caractères.</p>
+      <label>Nouveau mot de passe<input id="ac-np" type="password" autocomplete="new-password"></label>
+      <div class="err" id="ac-err" role="alert"></div><button id="ac-ok">Enregistrer</button><button class="link" id="ac-x">Plus tard</button></div>`;
+    document.body.appendChild(d);
+    const err = d.querySelector("#ac-err"), inp = d.querySelector("#ac-np"); setTimeout(() => inp.focus(), 100);
+    d.querySelector("#ac-x").onclick = () => d.remove();
+    const go = async () => {
+      if (inp.value.length < 10) { err.className = "err"; err.textContent = "10 caractères minimum."; return; }
+      err.className = "err ok"; err.textContent = "Un instant…";
+      const r = await sb.auth.updateUser({ password: inp.value });
+      if (r.error) { err.className = "err"; err.textContent = "Impossible de changer le mot de passe. Réessaie."; return; }
+      err.textContent = "Mot de passe changé ✓"; setTimeout(() => d.remove(), 1200);
+    };
+    d.querySelector("#ac-ok").onclick = go; inp.onkeydown = (e) => { if (e.key === "Enter") go(); };
+  }
   sb.auth.onAuthStateChange((ev) => {
     if (ev !== "PASSWORD_RECOVERY") return;
-    setTimeout(async () => { const p = prompt("Choisis ton nouveau mot de passe (6 caractères minimum)"); if (p && p.length >= 6) { const r = await sb.auth.updateUser({ password: p }); alert(r.error ? "Impossible de changer le mot de passe." : "Mot de passe changé."); } }, 300);
+    const show = () => setTimeout(newPassword, 300);
+    if (document.body) show(); else document.addEventListener("DOMContentLoaded", show);
   });
 
   async function start() {
@@ -155,6 +183,7 @@
 
   window.Account = {
     ready, push, flush, pullAll, pending, putBlob, getBlob, delBlob, listBlobs, signOut, deleteAccount, sb,
+    setReader: (fn) => { reader = fn; },
     get user() { return user; },
     isFirstSync: () => !LS.get(syncedKey(), false), markSynced: () => LS.set(syncedKey(), true),
   };
