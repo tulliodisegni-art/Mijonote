@@ -4933,7 +4933,7 @@ async function sendRecipes(list,pour,step,invite){
   const one=async r=>{
     const rec=packShare(r);
     if(r.photo){try{const f=await (await fetch(pic(r.photo))).blob(),sm=await shrinkPhoto(new File([f],"p.jpg",{type:f.type||"image/jpeg"}),1000);
-      const path=`${uid}/l/${tok}/${hstr(r.id||r.titre)}.jpg`;const up=await sb.storage.from("mj-public").upload(path,sm,{contentType:"image/jpeg",upsert:true});if(!up.error)rec._photo=path}catch{}
+      const path=`${uid}/l/${tok}/${hstr(r.id||r.titre)}.jpg`;const up=await sb.storage.from("mj-public").upload(path,sm,{contentType:"image/jpeg",upsert:false});if(!up.error)rec._photo=path}catch{}
       done++;step&&withPh>3&&step(L(`Photos ${done} / ${withPh}…`,`Photos ${done} / ${withPh}…`))}
     return rec;
   };
