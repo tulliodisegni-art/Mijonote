@@ -5,7 +5,7 @@
    - Le propriétaire de l'appli n'est pas compté.
    Tant que POSTHOG_KEY est vide, ce fichier ne fait rien. */
 (function () {
-  var POSTHOG_KEY = "";
+  var POSTHOG_KEY = "phc_y5cWoGTcpHRKDv9aSehcBT9c93CXSmsN2TqcGBN4W3wj";
   var APP = "mijonote";
   window.mesure = function () {};
   if (!POSTHOG_KEY) return;
