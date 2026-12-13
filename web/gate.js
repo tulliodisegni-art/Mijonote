@@ -23,6 +23,8 @@
   const ownerMail = () => { try { const a = JSON.parse(localStorage.getItem("td.auth") || "null"); return !!(a && a.user && a.user.id === OWNER_ID); } catch (e) { return false; } };
   const isOwner = () => !!adminKey() || ownerMail() || (typeof C.isOwner === "function" && (() => { try { return !!C.isOwner(); } catch (e) { return false; } })());
   const allowed = () => isOwner() || ls.get("ok") === "1";
+  // le bouton « Je suis le propriétaire » n'apparaît qu'avec ?proprio dans l'adresse (avant : visible de tout le monde)
+  const ownerLink = /[?&]proprio\b/.test(location.search);
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
   /* ---------- styles ---------- */
@@ -57,7 +59,7 @@
       <p>Cette appli est sur invitation. Entre le code que tu as reçu.</p>
       <input id="gt-code" placeholder="XXXX-XXXX" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12">
       <button class="gt-btn" id="gt-go">Entrer</button><div class="gt-err" id="gt-err" role="alert"></div>
-      <button class="gt-ghost" id="gt-own">Je suis le propriétaire</button>`);
+      ${ownerLink ? `<button class="gt-ghost" id="gt-own">Je suis le propriétaire</button>` : ""}`);
     const inp = q(lockEl, "#gt-code"), err = q(lockEl, "#gt-err"), go = q(lockEl, "#gt-go");
     const fromUrl = new URLSearchParams(location.search).get("invite"); if (fromUrl) inp.value = fromUrl.toUpperCase();
     setTimeout(() => inp.focus(), 150);
@@ -72,7 +74,7 @@
       go.disabled = false;
     };
     go.onclick = submit; inp.onkeydown = (e) => { if (e.key === "Enter") submit(); };
-    q(lockEl, "#gt-own").onclick = () => ownerLogin().then((ok) => { if (ok) unlock(); });
+    if (ownerLink) q(lockEl, "#gt-own").onclick = () => ownerLogin().then((ok) => { if (ok) unlock(); });
   }
   function unlock() { if (lockEl) { lockEl.remove(); lockEl = null; } try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} document.dispatchEvent(new Event("gate-open")); }
 

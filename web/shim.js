@@ -34,12 +34,15 @@ function notify(key){
     for(const fn of subs.get(key)||[])setTimeout(()=>fn(snapDoc(m,key)));
   });
 }
+/* Documents gardés sur l'appareil seulement : les goûts (régime, allergies = données de santé) ne partent jamais sur le compte. */
+const LOCAL_DOCS=new Set(["reglages/gouts"]);
+const isLocalDoc=k=>LOCAL_DOCS.has(k);
 async function write(key,val){
   const m=await loadAll();
   if(val===undefined){m.delete(key);await tx("docs","readwrite",s=>s.delete(key))}
   else{val=clone(val);m.set(key,val);await tx("docs","readwrite",s=>s.put(val,key))}
   notify(key);
-  if(window.Account)window.Account.push(key,val);
+  if(window.Account&&!isLocalDoc(key))window.Account.push(key,val);
 }
 function deepMerge(a,b){const o=isObj(a)?{...a}:{};for(const k in b)o[k]=isObj(b[k])&&isObj(o[k])?deepMerge(o[k],b[k]):b[k];return o}
 function sub(key,fn,init){let set=subs.get(key);if(!set)subs.set(key,set=new Set());set.add(fn);loadAll().then(m=>{if(set.has(fn))fn(init(m))});return ()=>set.delete(fn)}
@@ -91,7 +94,9 @@ function syncAccount(){
     const m=await loadAll();
     await Acc.flush();const remote=await Acc.pullAll();const rmap=new Map(remote.map(r=>[r.key,r.data]));const pend=new Set(Acc.pending());const changed=[];let lsChanged=false;
     const first=Acc.isFirstSync();
-    if(first){for(const [k,v] of m)if(!rmap.has(k))Acc.push(k,v);
+    // une ancienne copie en ligne des goûts (avant décembre 2026) : effacée, et jamais recopiée ici
+    for(const k of LOCAL_DOCS)if(rmap.has(k)){Acc.push(k,undefined);rmap.delete(k)}
+    if(first){for(const [k,v] of m)if(!rmap.has(k)&&!isLocalDoc(k))Acc.push(k,v);
       for(const k of LSYNC){const v=localStorage.getItem(k);if(v!=null&&!rmap.has("ls/"+k))try{Acc.push("ls/"+k,JSON.parse(v))}catch{}}
       await Acc.flush()}
     // effacements faits sur un autre appareil : seulement si la réponse est fiable, et quelques-uns à la fois (jamais tout d'un coup)
@@ -100,7 +105,7 @@ function syncAccount(){
       // Une clé jamais vue en ligne = créée ici sans être partie (réseau coupé…) : on la renvoie.
       // Garde-fou : si la réponse a perdu plus de la moitié des clés d'un coup, elle n'est pas fiable et on n'efface rien.
       const known=lsGet(LSK()+".keys",null),seen=new Set(known||[]);
-      const gone=[...m.keys()].filter(k=>!rmap.has(k)&&!pend.has(k));
+      const gone=[...m.keys()].filter(k=>!rmap.has(k)&&!pend.has(k)&&!isLocalDoc(k));
       // première synchro avec cette version : pas encore de liste, on garde l'ancienne règle (3 effacements au plus, rien de renvoyé)
       const del=known?gone.filter(k=>seen.has(k)):gone.length<=3?gone:[],send=known?gone.filter(k=>!seen.has(k)):[];
       const trust=del.length<=3||rmap.size>=seen.size/2;
@@ -114,7 +119,7 @@ function syncAccount(){
     for(const [k,v] of rmap){if(pend.has(k))continue;
       if(k.startsWith("ls/")){const n=k.slice(3);if(!LSYNC.includes(n))continue;const cur=localStorage.getItem(n),nv=JSON.stringify(v);if(cur!==nv){try{localStorage.setItem(n,nv)}catch{}lsChanged=true}continue}
       if(JSON.stringify(m.get(k))!==JSON.stringify(v)){m.set(k,v);await tx("docs","readwrite",s=>s.put(v,k));changed.push(k)}}
-    Acc.markSynced();{const pn=new Set(Acc.pending());lsSet(LSK()+".keys",[...new Set([...rmap.keys(),...m.keys()])].filter(k=>!k.startsWith("ls/")&&(rmap.has(k)||!pn.has(k))))}lastSync=Date.now();changed.forEach(notify);if(lsChanged||changed.length)document.dispatchEvent(new Event("mj-sync"));
+    Acc.markSynced();{const pn=new Set(Acc.pending());lsSet(LSK()+".keys",[...new Set([...rmap.keys(),...m.keys()])].filter(k=>!k.startsWith("ls/")&&!isLocalDoc(k)&&(rmap.has(k)||!pn.has(k))))}lastSync=Date.now();changed.forEach(notify);if(lsChanged||changed.length)document.dispatchEvent(new Event("mj-sync"));
     // photos : on envoie celles qui manquent en ligne, on récupère celles qui manquent ici
     const local=await tx("blobs","readonly",s=>s.getAllKeys());const online=new Set(await Acc.listBlobs());
     for(const id of local)if(!online.has(id)){const b=await tx("blobs","readonly",s=>s.get(id));if(b)await Acc.putBlob(id,b).catch(()=>{})}
@@ -170,6 +175,53 @@ const downloads=Object.freeze({save:async({filename,data})=>{
 /* ---------- IA : Claude avec la clé de la personne ---------- */
 const MODELS={quick:"claude-haiku-5-5",default:"claude-sonnet-5-5",complex:"claude-opus-5-5"};
 const err=(code,text)=>{const e=new Error(text||code);e.code=code;if(text)e.mjText=text;return e};
+
+/* ---------- accord avant l'IA (App Store 5.1.2(i), RGPD) ----------
+   Rien ne part vers un service d'IA tant que la personne n'a pas dit oui sur cet appareil. Le oui se retire dans Mon compte.
+   Les travaux de fond (images des étapes) ne demandent jamais : ils attendent le oui donné pendant une action de la personne. */
+const IA_OK="mj_ia_ok";
+const iaEN=()=>{try{return JSON.parse(localStorage.getItem("lang")||'"fr"')==="en"}catch{return false}};
+const iaL=(fr,en)=>iaEN()?en:fr;
+const iaYes=()=>{try{return !!localStorage.getItem(IA_OK)}catch{return false}};
+const iaSet=v=>{try{v?localStorage.setItem(IA_OK,JSON.stringify(new Date().toISOString())):localStorage.removeItem(IA_OK)}catch{}document.dispatchEvent(new Event("mj-ia"))};
+const IA_NO=()=>iaL("Sans ton accord, Mijonote n'utilise pas l'IA. Tu peux l'activer dans Mon compte › Intelligence artificielle.","Without your consent, Mijonote doesn't use AI. You can turn it on in My account › Artificial intelligence.");
+let iaAsking=null,iaNoUntil=0;
+function iaAsk(){
+  if(iaYes())return Promise.resolve(true);
+  // « Pas maintenant » vient d'être touché : les demandes qui suivent dans la même action ne redemandent pas
+  if(Date.now()<iaNoUntil)return Promise.resolve(false);
+  if(iaAsking)return iaAsking;
+  iaAsking=new Promise(res=>{
+    const w=document.createElement("div");
+    w.setAttribute("role","dialog");w.setAttribute("aria-modal","true");w.setAttribute("aria-labelledby","mjIaT");
+    w.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(58,36,24,.45);display:flex;align-items:flex-end;justify-content:center;padding:12px;font-family:Figtree,-apple-system,system-ui,sans-serif";
+    const li="margin:0 0 4px";
+    w.innerHTML=`<div style="background:#fffdfa;color:#3a2a20;border-radius:22px;max-width:440px;width:100%;max-height:92vh;overflow:auto;padding:22px 20px calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 20px 60px rgba(58,36,24,.3)">
+      <h3 id="mjIaT" style="margin:0 0 10px;font:400 1.35rem 'Young Serif',Georgia,serif">${iaL("Mijonote utilise l'IA","Mijonote uses AI")}</h3>
+      <p style="margin:0 0 10px;line-height:1.45;font-size:.95rem">${iaL("Pour lire tes recettes (photos, vidéos, liens, messages vocaux), te proposer des idées et illustrer les étapes, Mijonote envoie ces contenus à des services d'intelligence artificielle :","To read your recipes (photos, videos, links, voice messages), suggest ideas and illustrate the steps, Mijonote sends this content to artificial intelligence services:")}</p>
+      <ul style="margin:0 0 10px;padding-left:1.2rem;line-height:1.4;font-size:.92rem">
+        <li style="${li}"><b>Google Gemini</b>${iaL(", par défaut ;",", by default;")}</li>
+        <li style="${li}"><b>Anthropic Claude</b>${iaL(", seulement si tu ajoutes ta propre clé ;",", only if you add your own key;")}</li>
+        <li style="${li}"><b>Cloudflare</b>${iaL(", pour les images des étapes, à partir du texte de la recette seulement.",", for the step pictures, from the recipe text only.")}</li>
+      </ul>
+      <p style="margin:0 0 10px;line-height:1.45;font-size:.9rem;color:#776252">${iaL("Ton e-mail et ton nom ne sont jamais envoyés. Des personnes chez Google peuvent relire ces contenus : évite les photos avec des infos personnelles. Tu peux retirer ton accord à tout moment dans Mon compte.","Your email and name are never sent. People at Google may review this content: avoid photos with personal details. You can withdraw your consent at any time in My account.")}
+        <a href="confidentialite.html" target="_blank" rel="noopener" style="color:#a63d27">${iaL("En savoir plus","Learn more")}</a></p>
+      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px">
+        <button data-c style="min-height:48px;padding:.7rem 1.1rem;border-radius:999px;border:1px solid #e6d3bd;background:transparent;color:#3a2a20;font:inherit;font-weight:600;font-size:.95rem;cursor:pointer">${iaL("Pas maintenant","Not now")}</button>
+        <button data-o style="min-height:48px;padding:.7rem 1.3rem;border-radius:999px;border:0;background:#c4492f;color:#fff;font:inherit;font-weight:600;font-size:.95rem;cursor:pointer">${iaL("J'accepte","I agree")}</button>
+      </div></div>`;
+    document.body.appendChild(w);
+    const yes=w.querySelector("[data-o]");setTimeout(()=>yes.focus(),50);
+    const done=v=>{w.remove();if(v)iaSet(true);else iaNoUntil=Date.now()+30000;res(v)};
+    w.querySelector("[data-c]").onclick=()=>done(false);
+    yes.onclick=()=>done(true);
+    w.addEventListener("keydown",e=>{if(e.key==="Escape")done(false)});
+  }).finally(()=>{iaAsking=null});
+  return iaAsking;
+}
+// avant chaque demande à l'IA : bg = travail de fond (jamais de fenêtre, il attend le oui)
+async function iaGate(bg){if(iaYes())return;if(bg||!(await iaAsk()))throw err("ai_refused",IA_NO())}
+window.MJ.ia={ok:iaYes,ask:iaAsk,gate:iaGate,set:iaSet};
 function askKey(){
   return new Promise(res=>{
     const w=document.createElement("div");
@@ -238,6 +290,7 @@ async function callServer(input,o){
   return {text,truncated:false,modelApplied:"serveur"};
 }
 async function call(input,o={}){
+  await iaGate(!!o.serveur);
   // serveur:true = travail de fond (ex. préparer les images des étapes) : jamais facturé sur la clé de la personne
   if(!getKey()||o.serveur)return callServer(input,o);
   const msgs=typeof input==="string"?[{role:"user",content:input}]:input.map(m=>({role:m.role,content:m.content}));
@@ -292,6 +345,7 @@ function parseJSON(t){
    du service d'images. Offre gratuite uniquement : un nombre limité d'images par jour, puis « quota » jusqu'au lendemain. ---------- */
 const IMG_URL="https://vvxkkqcmjrwytagbxdfg.supabase.co/functions/v1/image";
 async function image(prompt,o={}){
+  await iaGate(true);
   let r;
   try{r=await fetch(IMG_URL,{method:"POST",signal:o.signal,headers:{"content-type":"application/json",apikey:IA.key},
     body:JSON.stringify({prompt:String(prompt||"").slice(0,1500),...(Number.isInteger(o.seed)?{seed:o.seed}:{})})})}

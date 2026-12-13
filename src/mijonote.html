@@ -20,6 +20,16 @@
   --r:20px; --shadow:0 1px 2px rgba(120,70,30,.06),0 8px 22px rgba(120,70,30,.08);
   --glow:#ffd9b8; --glow-saffron:#ffe1a8; --glow-basil:#d6ecc9; --field:#f3dcc6;
 }
+/* écrans d'invitation et de connexion : clairs, aux couleurs de Mijonote (fond crème réglé dans scripts/build.py) */
+.gt-ov:not(.light){color:#3a2a20}
+.gt-ov:not(.light) .gt-card h1{color:#3a2a20;font-family:"Young Serif",Georgia,serif;font-weight:400}
+.gt-ov:not(.light) .gt-card p{color:#776252;opacity:1}
+.gt-ov:not(.light) .gt-card input{border-color:#e6d3bd;background:#fffdfa}
+.gt-ov:not(.light) .gt-err{color:#b3261e}
+.gt-ov:not(.light) .gt-ghost{color:#776252;opacity:1}
+.gt-card img{box-shadow:0 8px 22px rgba(120,70,30,.18)!important}
+.ac-card{box-shadow:0 1px 2px rgba(120,70,30,.06),0 8px 22px rgba(120,70,30,.12)!important}
+.ac-card h1{font-family:"Young Serif",Georgia,serif;font-weight:400;color:#3a2a20}
 :root[data-theme="dark"]{
   color-scheme:dark;
   --bg:#171411; --surface:#221e1a; --ink:#f3ece3; --muted:#a99d91; --line:#3a332c;
@@ -775,6 +785,8 @@ const curTheme=()=>document.documentElement.dataset.theme==="dark"?"dark":"light
 /* ---------- langue : français par défaut, anglais au choix ---------- */
 let LANG=ls.get("lang","fr")==="en"?"en":"fr";
 const EN=()=>LANG==="en";
+// le bouton « Propriétaire ? » de Mon compte n'apparaît qu'avec ?proprio dans l'adresse (avant : visible de tout le monde)
+const PROPRIO=/[?&]proprio\b/.test(location.search);
 const L=(fr,en)=>LANG==="en"?en:fr;
 document.documentElement.lang=LANG;
 const I18N={
@@ -863,7 +875,7 @@ const I18N={
 "Pour un magasin drive, choisis-le depuis une liste de courses puis touche « ⭐ Favori ».":"For a pick-up store, choose it from a shopping list and tap “⭐ Favourite”.",
 "Courses":"Groceries","Enseigne":"Retailer","Carrefour":"Carrefour","Paiement":"Payment","Sur Carrefour.fr":"On Carrefour.fr",
 "L'appli ne stocke aucune carte bancaire : tu paies directement sur le site de l'enseigne, avec ton compte chez elle.":"The app never stores a bank card: you pay directly on the retailer's website, with your account there.",
-"Données":"Data","Aide":"Help","Effacer mes infos de cet appareil":"Erase my info from this device","Effacer ton profil, tes adresses et tes habitudes ? Tes recettes restent.":"Erase your profile, addresses and habits? Your recipes stay.","Oui, effacer":"Yes, erase","Infos effacées":"Info erased","Adresse enregistrée":"Address saved","Ajoute le code postal à l'adresse":"Add the postcode to the address",
+"Données":"Data","Aide":"Help","Effacer mes infos de cet appareil":"Erase my info from this device","Effacer ton profil, tes goûts, tes adresses et tes habitudes ? Tes recettes restent.":"Erase your profile, tastes, addresses and habits? Your recipes stay.","Oui, effacer":"Yes, erase","Infos effacées":"Info erased","Adresse enregistrée":"Address saved","Ajoute le code postal à l'adresse":"Add the postcode to the address",
 "Tes infos restent sur ce téléphone. Elles servent à préparer tes courses plus vite.":"Your info stays on this phone. It's used to prepare your groceries faster.",
 "Langue":"Language","Français":"Français","English":"English",
 "Porte ouverte, étagères visibles. Ajoute le placard aussi si tu veux (jusqu'à 4 photos).":"Door open, shelves visible. Add the cupboard too if you like (up to 4 photos).",
@@ -1583,6 +1595,8 @@ function viewAccount(){
     <div class="eyebrow">${L("Mon objectif","My goal")}</div>
     <div class="chips">${GOALS_ME.map(([k,f,e])=>`<button class="qf" data-gout="objectif" data-v="${k}" aria-pressed="${(gouts.objectif||"")===k}">${esc(EN()?e:f)}</button>`).join("")}</div>
     ${arr(gouts.allergies).length?`<p class="note" style="margin:.2rem 0 0">${L("Les allergies sont repérées dans les ingrédients écrits. Vérifie toujours les étiquettes des produits.","Allergens are detected in the written ingredients. Always check product labels.")}</p>`:""}
+    <p class="note" style="margin:.4rem 0 0">${L("Tes goûts restent sur ce téléphone : ils ne vont pas sur ton compte. Mijonote trie lui-même les recettes qui ne te conviennent pas.","Your tastes stay on this phone: they don't go to your account. Mijonote itself sorts out the recipes that don't suit you.")}</p>
+    ${window.MJ&&window.MJ.ia?`<label class="row" style="gap:.5rem;cursor:pointer;flex-wrap:nowrap;margin-top:.3rem"><input type="checkbox" id="goutsIa" ${goutsIA()?"checked":""} style="width:18px;height:18px;flex:none;accent-color:var(--basil)">${L("Envoyer aussi mes goûts à l'IA avec mes demandes d'idées, pour des idées sur mesure","Also send my tastes to the AI with my idea requests, for tailored ideas")}</label>`:""}
   </section>
   <section class="acc"><h2>Mes adresses et magasins</h2>
     ${F.length?`<ul class="addrs">${F.map((f,i)=>`<li><span class="ai">${emo(f.mode==="DRIVE"?"🏪":"🏠")}</span><span class="at"><b>${esc(f.label)}</b><small>${esc(f.mode==="DRIVE"?"Drive · "+(f.name||""):(f.where||""))}</small></span><button class="linkbtn" data-acc="rmaddr" data-i="${i}" aria-label="Supprimer ${esc(f.label)}">Supprimer</button></li>`).join("")}</ul>`:`<p class="note" style="margin:0">Aucune adresse pour l'instant.</p>`}
@@ -1605,6 +1619,10 @@ function viewAccount(){
     <button class="btn ghost block" data-go="album">${emo("🎁")} ${L("Mon livre de recettes (PDF)","My recipe book (PDF)")}</button>
     <button class="btn ghost block" data-acc="tuto">${emo("🧭")} ${L("Revoir le tutoriel","Replay the tutorial")}</button>
   </section>
+  ${window.MJ&&window.MJ.ia?`<section class="acc"><h2>${L("Intelligence artificielle","Artificial intelligence")}</h2>
+    <p class="note" style="margin:0 0 .4rem">${L("Pour lire tes recettes, te proposer des idées et illustrer les étapes, Mijonote envoie tes photos, textes et messages vocaux à Google Gemini (ou à Claude si tu as mis ta clé) et le texte des étapes à Cloudflare pour les images. Ton e-mail et ton nom ne sont jamais envoyés.","To read your recipes, suggest ideas and illustrate the steps, Mijonote sends your photos, texts and voice messages to Google Gemini (or Claude if you added your key) and the step text to Cloudflare for the pictures. Your email and name are never sent.")}</p>
+    <label class="row" style="gap:.5rem;cursor:pointer;flex-wrap:nowrap"><input type="checkbox" id="iaOk" ${window.MJ.ia.ok()?"checked":""} style="width:18px;height:18px;flex:none;accent-color:var(--basil)">${L("J'accepte que Mijonote utilise l'IA","I agree that Mijonote uses AI")}</label>
+  </section>`:""}
   ${imgAccHTML()}
   ${window.MJ_PWA&&(isOwner()||window.MJ.hasKey())?`<section class="acc"><h2>${L("Lecture des recettes","Recipe reading")}</h2>
     <p class="note" style="margin:0 0 .4rem">${L("La lecture des photos, vidéos et liens est incluse : tu n'as rien à faire ni à payer. Facultatif : si tu as une clé Anthropic, colle-la ici pour que la lecture passe directement par Claude (facturée sur ton compte).","Reading photos, videos and links is included: nothing to set up or pay. Optional: paste an Anthropic key here to read directly with Claude (billed to your account).")}</p>
@@ -1621,17 +1639,19 @@ function viewAccount(){
   </section>
   <section class="acc"><h2>Données</h2>
     <button class="btn danger block" data-acc="wipe">Effacer mes infos de cet appareil</button>
-    ${st.wipeAsk?`<div class="notice" style="margin-top:.6rem">Effacer ton profil, tes adresses et tes habitudes ? Tes recettes restent.<div class="row" style="gap:.5rem;margin-top:.5rem"><button class="btn danger" data-acc="wipeyes">Oui, effacer</button><button class="btn ghost" data-acc="wipeno">Annuler</button></div></div>`:""}
+    ${st.wipeAsk?`<div class="notice" style="margin-top:.6rem">Effacer ton profil, tes goûts, tes adresses et tes habitudes ? Tes recettes restent.<div class="row" style="gap:.5rem;margin-top:.5rem"><button class="btn danger" data-acc="wipeyes">Oui, effacer</button><button class="btn ghost" data-acc="wipeno">Annuler</button></div></div>`:""}
     ${window.MJ&&window.MJ.account&&window.MJ.account()?`<button class="btn danger block" data-acc="delacc" style="margin-top:.5rem" ${st.delBusy?"disabled":""}>${st.delBusy?L("Suppression en cours…","Deleting…"):L("Supprimer mon compte","Delete my account")}</button>
     ${st.delAsk?`<div class="notice" style="margin-top:.6rem">${L("Supprimer ton compte pour de bon ? Tes recettes, photos, partages et sauvegardes en ligne sont effacés, sur Mijonote et sur les autres applis qui utilisent ce compte. Fais une sauvegarde avant si tu veux garder ton carnet.","Delete your account for good? Your online recipes, photos, shares and backups are erased, in Mijonote and the other apps using this account. Back up first if you want to keep your cookbook.")}<div class="row" style="gap:.5rem;margin-top:.5rem"><button class="btn danger" data-acc="delyes">${L("Oui, tout supprimer","Yes, delete everything")}</button><button class="btn ghost" data-acc="delno">${L("Annuler","Cancel")}</button></div></div>`:""}`:""}
     <p class="note" style="margin:.6rem 0 0"><a href="confidentialite.html" target="_blank" rel="noopener">${L("Confidentialité et utilisation de l'IA","Privacy and use of AI")}</a> · <a href="conditions.html" target="_blank" rel="noopener">${L("Conditions d'utilisation","Terms of use")}</a> · <a href="mentions-legales.html" target="_blank" rel="noopener">${L("Mentions légales","Legal notice")}</a></p>
-  </section>${isOwner()?"":`<button class="btn ghost" data-acc="ownercode" style="opacity:.55;font-size:.8rem;border:0;display:block;margin:1rem auto 0">${L("Propriétaire ?","Owner?")}</button>`}`;
+  </section>${isOwner()||!PROPRIO?"":`<button class="btn ghost" data-acc="ownercode" style="opacity:.55;font-size:.8rem;border:0;display:block;margin:1rem auto 0">${L("Propriétaire ?","Owner?")}</button>`}`;
 }
 function bindAccount(root){
   const save=()=>{const p=profile();p.prenom=($("#pfPrenom")?.value||"").trim();p.tel=($("#pfTel")?.value||"").trim();ls.set("profil",p)};
   ["pfPrenom","pfTel"].forEach(id=>{const el=root.querySelector("#"+id);if(el)el.onchange=()=>{save();toast("Enregistré")}});
   root.querySelectorAll("[data-gout]").forEach(b=>b.onclick=()=>{const k=b.dataset.gout,v=b.dataset.v,g={...gouts};
     if(k==="allergies"){const a=new Set(arr(g.allergies));a.has(v)?a.delete(v):a.add(v);g.allergies=[...a]}else g[k]=v;setGouts(g);render()});
+  const iaB=root.querySelector("#iaOk");if(iaB)iaB.onchange=()=>{window.MJ.ia.set(iaB.checked);toast(iaB.checked?L("IA activée","AI turned on"):L("IA coupée : plus rien n'est envoyé","AI turned off: nothing is sent anymore"))};
+  const gIa=root.querySelector("#goutsIa");if(gIa)gIa.onchange=()=>{ls.set("goutsia",gIa.checked);toast(gIa.checked?L("Tes goûts partiront avec tes demandes d'idées","Your tastes will go with your idea requests"):L("Tes goûts restent sur ce téléphone","Your tastes stay on this phone"))};
   const ia=root.querySelector("#imgAuto");if(ia)ia.onchange=()=>{ls.set("imgia",ia.checked);toast(ia.checked?L("Les images se créent toutes seules","Pictures are made automatically"):L("Les images ne se créent plus toutes seules","Pictures are no longer made automatically"));stepPicsSync();render();if(ia.checked)imgSoon(300)};
   const ii=root.querySelector("#importIn");if(ii)ii.onchange=()=>{const f=ii.files&&ii.files[0];ii.value="";if(f)importCarnet(f)};
   const pn=root.querySelector("#pfNo");if(pn)pn.onchange=()=>{setGouts({...gouts,pasAime:pn.value.trim()});toast(L("Enregistré","Saved"))};
@@ -1659,7 +1679,7 @@ function bindAccount(root){
     else if(a==="delacc")st.delAsk=true;
     else if(a==="delno")st.delAsk=false;
     else if(a==="delyes"){st.delAsk=false;st.delBusy=true;render();Promise.resolve(window.MJ.deleteAccount&&window.MJ.deleteAccount()).catch(()=>{st.delBusy=false;render();toast(L("La suppression n'a pas marché. Réessaie avec du réseau.","Deletion failed. Try again online."))});return}
-    else if(a==="wipeyes"){["profil","shopfavs","shopcfg","habits","jour","gouts","reroll"].forEach(k=>{try{localStorage.removeItem(k)}catch{}});st.wipeAsk=false;toast("Infos effacées")}
+    else if(a==="wipeyes"){["profil","shopfavs","shopcfg","habits","jour","gouts","goutsia","reroll"].forEach(k=>{try{localStorage.removeItem(k)}catch{}});gouts={};if(db)db.collection("reglages").doc("gouts").delete().catch(()=>{});st.wipeAsk=false;toast("Infos effacées")}
     render();
   });
 }
@@ -1759,7 +1779,9 @@ function notForMe(r,g=gouts){
   return bad.length?bad:null;
 }
 const forMe=list=>list.filter(r=>arr(r.ingredients).length&&arr(r.etapes).length&&!/^(Recette sans titre|Untitled recipe)$/.test(r.titre)&&!notForMe(r));
-const goutsLine=()=>{const g=gouts,p=[];const d=DIETS.find(x=>x[0]===(g.regime||""));if(g.regime)p.push(L("régime : ","diet: ")+d[1]);if(arr(g.allergies).length)p.push(L("allergies / à éviter absolument : ","allergies / strictly avoid: ")+g.allergies.map(a=>(ALLERG.find(x=>x[0]===a)||[0,a])[1]).join(", "));if(g.pasAime)p.push(L("n'aime pas : ","dislikes: ")+g.pasAime);if(g.objectif)p.push(L("objectif : ","goal: ")+GOALS_ME.find(x=>x[0]===g.objectif)[1]);return p.join(" ; ")};
+// les goûts ne partent vers l'IA (demande d'idée) que si la personne l'a coché dans Mes goûts ; sinon le tri se fait ici, sur l'appareil
+const goutsIA=()=>ls.get("goutsia",false)===true;
+const goutsLine=()=>{if(!goutsIA())return "";const g=gouts,p=[];const d=DIETS.find(x=>x[0]===(g.regime||""));if(g.regime)p.push(L("régime : ","diet: ")+d[1]);if(arr(g.allergies).length)p.push(L("allergies / à éviter absolument : ","allergies / strictly avoid: ")+g.allergies.map(a=>(ALLERG.find(x=>x[0]===a)||[0,a])[1]).join(", "));if(g.pasAime)p.push(L("n'aime pas : ","dislikes: ")+g.pasAime);if(g.objectif)p.push(L("objectif : ","goal: ")+GOALS_ME.find(x=>x[0]===g.objectif)[1]);return p.join(" ; ")};
 
 /* ---------- idée du jour : selon ta journée, la saison, le jour et tes habitudes ---------- */
 // two groups, one choice in each (so at most two tags, and they never contradict)
@@ -2302,7 +2324,8 @@ function viewFridge(){
 }
 function resultsHTML(res,fridge,t){
   const byId=Object.fromEntries(recettes.map(r=>[r.id,r]));
-  let picks=arr(res.recettes).filter(p=>byId[p.id]&&(!t||t==="tout"||byId[p.id].type===t));
+  let picks=arr(res.recettes).filter(p=>byId[p.id]&&(!t||t==="tout"||byId[p.id].type===t)&&!notForMe(byId[p.id]));
+  const ideaBad=res.idee?notForMe(res.idee):null;
   const split=t==="tout"&&new Set(picks.map(p=>byId[p.id].type)).size>1;
   if(split)picks=[...picks.filter(p=>byId[p.id].type==="salé"),...picks.filter(p=>byId[p.id].type!=="salé")];
   return `<div class="stack" style="margin-top:.4rem">
@@ -2315,7 +2338,7 @@ function resultsHTML(res,fridge,t){
       ${fridge?(miss.length?`<span class="miss">Il te manque : ${esc(miss.join(", "))}</span>`:`<span class="ok">Tu as tout ce qu'il faut</span>`):""}
     </button>`}).join("")}
     ${res.idee?`<div class="eyebrow">Une idée hors des livres</div>
-      <button class="pick idea" data-idea-open="${fridge?"fridge":"ask"}"><span class="t">${esc(res.idee.titre)}</span><span>${esc(res.idee.resume)}</span><span class="muted" style="font-size:.85rem">${mins(total(res.idee))} · ${res.idee.etapes.length} étapes — touche pour la voir</span></button>`:""}
+      <button class="pick idea" data-idea-open="${fridge?"fridge":"ask"}"><span class="t">${esc(res.idee.titre)}</span><span>${esc(res.idee.resume)}</span><span class="muted" style="font-size:.85rem">${mins(total(res.idee))} · ${res.idee.etapes.length} étapes — touche pour la voir</span>${ideaBad?`<span class="miss">${L("Attention, d'après tes goûts : ","Careful, given your tastes: ")}${esc(ideaBad.join(", "))}</span>`:""}</button>`:""}
   </div>`;
 }
 
@@ -4086,7 +4109,10 @@ const imgCounted=()=>{const s=imgDay();ls.set("imgia_day",{d:s.d,n:s.n+1})};
 const imgBackFull=(going=0)=>imgDay().n+going>=IMG_DAY_BACK;
 const imgAuto=()=>ls.get("imgia",true)!==false;
 // le service existe et n'a pas dit qu'il était fermé
-const imgOpen=()=>imgAvail()&&!IMG.off;
+const iaOn=()=>!(window.MJ&&window.MJ.ia)||window.MJ.ia.ok();
+const imgOpen=()=>imgAvail()&&!IMG.off&&iaOn();
+// accord donné ou retiré (fenêtre d'accord, Mon compte) : les images des étapes démarrent ou s'arrêtent
+document.addEventListener("mj-ia",()=>{try{if(iaOn())imgSoon(800);if(st.view==="compte")render()}catch(e){}});
 // plus d'images pour l'instant (le service gratuit a répondu « quota » il y a moins d'une heure)
 const imgQuota=()=>Date.now()<IMG.wait;
 // des images peuvent être créées en ce moment (slack : une courte attente avant un nouvel essai ne change rien à l'écran)
@@ -4879,6 +4905,7 @@ async function mjCall(body,signal){
 // an audio + a prompt, read on the server (Mijonote here cannot listen): returns the JSON answer
 async function readAudio(blob,prompt,signal){
   if(blob.size>20*1024*1024)throw {code:"too_big",mjText:L("L'enregistrement est trop long (20 Mo max). Fais-en un plus court.","The recording is too long (20 MB max).")};
+  if(window.MJ&&window.MJ.ia)await window.MJ.ia.gate(false);
   const out=await mjCall({action:"audio",prompt,audio:{mime:audioType(blob),data:await b64Of(blob)}},signal);
   return parseJ(out.text);
 }
