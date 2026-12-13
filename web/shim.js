@@ -166,7 +166,7 @@ window.MJ.deleteAccount=()=>window.Account&&window.Account.deleteAccount(async()
 const downloads=Object.freeze({save:async({filename,data})=>{
   const blob=data instanceof Blob?data:new Blob([data]);
   const file=new File([blob],filename,{type:blob.type||"application/octet-stream"});
-  if(navigator.canShare&&navigator.canShare({files:[file]})&&/iPhone|iPad|Android/i.test(navigator.userAgent)){
+  if(navigator.canShare&&navigator.canShare({files:[file]})&&(window.MJ_NATIVE||/iPhone|iPad|Android/i.test(navigator.userAgent))){
     try{await navigator.share({files:[file],title:filename});return}catch(e){if(e&&e.name==="AbortError"){const x=new Error("Annulé");x.code="declined";throw x}}
   }
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
@@ -375,7 +375,8 @@ const caps={db,assets,downloads,sample};
 window.claude=Object.freeze({use:name=>Promise.resolve(caps[name]||null)});
 
 /* ---------- appli installable ---------- */
-if("serviceWorker" in navigator){
+// (pas dans l'appli iPhone / Android : native.js y sert les photos lui-même)
+if("serviceWorker" in navigator&&!window.MJ_NATIVE){
   const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register("sw.js").catch(()=>{});
   // la première fois, les photos ne s'affichent qu'une fois le service worker aux commandes
