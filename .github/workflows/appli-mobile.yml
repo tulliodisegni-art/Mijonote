@@ -1,0 +1,80 @@
+name: Appli mobile (versions de test)
+
+# Fabrique l'appli Android (APK à installer sur un téléphone) et l'appli iPhone pour le simulateur,
+# sur les serveurs de GitHub (un PC Windows ne peut pas fabriquer d'appli iPhone).
+# Les fichiers sont à télécharger en bas de la page du passage, rubrique « Artifacts ».
+# Pour TestFlight et l'App Store, il faudra ajouter la signature Apple (voir APPLI-MOBILE.md).
+
+on:
+  push:
+    branches: [main]
+    paths: ["src/**", "web/**", "scripts/**", "ios/**", "android/**", "package.json", "package-lock.json", "capacitor.config.json", ".github/workflows/appli-mobile.yml"]
+  pull_request:
+    paths: ["ios/**", "android/**", "package.json", "package-lock.json", "capacitor.config.json", "web/native.js", "scripts/build_www.mjs", ".github/workflows/appli-mobile.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: appli-mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Android (APK de test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - name: Copier l'appli web dans le projet Android
+        run: python scripts/build.py && node scripts/build_www.mjs && npx cap sync android
+      - name: Fabriquer l'APK
+        working-directory: android
+        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mijonote-android-test
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
+
+  ios:
+    name: iPhone (simulateur)
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Copier l'appli web dans le projet iPhone
+        run: python scripts/build.py && node scripts/build_www.mjs && npx cap sync ios
+      - name: Fabriquer l'appli pour le simulateur (sans signature)
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -n 40
+          test -d build/Build/Products/Debug-iphonesimulator/App.app
+          cd build/Build/Products/Debug-iphonesimulator && zip -qry "$GITHUB_WORKSPACE/Mijonote-simulateur.zip" App.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mijonote-ios-simulateur
+          path: Mijonote-simulateur.zip
+          retention-days: 30

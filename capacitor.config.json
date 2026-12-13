@@ -1,0 +1,21 @@
+{
+  "appId": "fr.officinadisegni.mijonote",
+  "appName": "Mijonote",
+  "webDir": "www",
+  "backgroundColor": "#fff8ef",
+  "ios": {
+    "contentInset": "never",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 600,
+      "launchAutoHide": true,
+      "backgroundColor": "#fff8ef",
+      "showSpinner": false
+    }
+  }
+}

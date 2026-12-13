@@ -11,6 +11,7 @@ html = html.replace('"/_blob/"', '"_blob/"')
 html = html.replace("<html>", '<html lang="fr">', 1)
 html = re.sub(r'<link rel="apple-touch-icon" href="data:[^"]*">', "", html)
 head = (
+    '<script src="native.js"></script>'
     '<link rel="manifest" href="manifest.webmanifest">'
     '<meta name="description" content="Ton carnet de recettes : livres de cuisine et recettes de famille.">'
     '<meta property="og:type" content="website"><meta property="og:locale" content="fr_FR">'

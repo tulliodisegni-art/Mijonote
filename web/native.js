@@ -1,0 +1,139 @@
+/* Appli iPhone / Android (Capacitor) : ce fichier ne fait rien dans Safari ou Chrome.
+   Dans l'appli installée depuis l'App Store ou Google Play, il :
+   - sert les photos du carnet (« _blob/… ») depuis le téléphone : sur le web c'est le service worker qui le fait,
+     mais une appli iPhone n'a pas de service worker ;
+   - partage et enregistre les fichiers (PDF du livre, sauvegarde) avec la feuille de partage du téléphone ;
+   - ouvre les pages légales et les liens externes dans le navigateur ;
+   - gère le bouton retour d'Android et la barre d'état.
+   Chargé en premier, avant tous les autres scripts. */
+(function () {
+  const Cap = window.Capacitor;
+  const native = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
+  window.MJ_NATIVE = native;
+  if (!native) return;
+  const platform = Cap.getPlatform(); // "ios" ou "android"
+  const SITE = "https://tulliodisegni-art.github.io/Mijonote/";
+  const plugin = (n) => (Cap.Plugins && Cap.Plugins[n]) || (Cap.registerPlugin ? Cap.registerPlugin(n) : null);
+  document.documentElement.classList.add("native", "native-" + platform);
+
+  /* ---------- photos et sons du carnet, gardés dans la base du téléphone (IndexedDB « mijonote », rayon « blobs ») ---------- */
+  let dbp = null;
+  const openDb = () => dbp || (dbp = new Promise((ok, ko) => {
+    const r = indexedDB.open("mijonote", 1);
+    r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains("docs")) d.createObjectStore("docs"); if (!d.objectStoreNames.contains("blobs")) d.createObjectStore("blobs"); };
+    r.onsuccess = () => ok(r.result); r.onerror = () => { dbp = null; ko(r.error); };
+  }));
+  const getBlob = (id) => openDb().then((d) => new Promise((ok, ko) => { const g = d.transaction("blobs").objectStore("blobs").get(id); g.onsuccess = () => ok(g.result || null); g.onerror = () => ko(g.error); }));
+  const same = (u) => { try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; } };
+  const blobId = (u) => { if (!u || !same(u)) return null; const m = /(?:^|\/)_blob\/([^?#]+)/.exec(String(u)); return m ? decodeURIComponent(m[1]) : null; };
+  const urls = new Map();
+  async function objUrl(id) {
+    if (urls.has(id)) return urls.get(id);
+    const b = await getBlob(id); if (!b) return null;
+    const u = URL.createObjectURL(b); urls.set(id, u); return u;
+  }
+  // fetch("_blob/…") : lu directement dans la base du téléphone
+  const realFetch = window.fetch.bind(window);
+  window.fetch = function (input, init) {
+    const id = blobId(typeof input === "string" ? input : input && input.url);
+    if (!id) return realFetch(input, init);
+    return getBlob(id).then((b) => b ? new Response(b, { headers: { "content-type": b.type || "application/octet-stream" } }) : new Response("", { status: 404 }));
+  };
+  // <img src="_blob/…">, <video>, <audio> : remplacés par l'adresse locale de la photo dès qu'ils apparaissent
+  const fix = (el) => {
+    const s = el.getAttribute && el.getAttribute("src"), id = blobId(s);
+    if (!id) return;
+    const u = urls.get(id); if (u) { el.setAttribute("src", u); return; }
+    objUrl(id).then((v) => { if (v && el.getAttribute("src") === s) el.setAttribute("src", v); }).catch(() => {});
+  };
+  const SEL = "img[src*='_blob/'],video[src*='_blob/'],audio[src*='_blob/'],source[src*='_blob/']";
+  const scan = (n) => { if (n.nodeType !== 1) return; if (n.matches(SEL)) fix(n); n.querySelectorAll(SEL).forEach(fix); };
+  new MutationObserver((ms) => { for (const m of ms) { if (m.type === "attributes") fix(m.target); else m.addedNodes.forEach(scan); } })
+    .observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["src"] });
+  // new Audio("_blob/…") (la voix d'un proche) : jamais dans la page, on le traite ici
+  const RealAudio = window.Audio;
+  if (RealAudio) {
+    const A = function (src) {
+      const a = new RealAudio(), id = blobId(src);
+      if (!id) { if (src != null) a.src = src; return a; }
+      const wait = objUrl(id).then((u) => { if (u) a.src = u; });
+      const play = a.play.bind(a);
+      a.play = () => wait.then(() => play());
+      return a;
+    };
+    A.prototype = RealAudio.prototype;
+    window.Audio = A;
+  }
+
+  /* ---------- partage et enregistrement de fichiers : feuille de partage du téléphone ---------- */
+  const Share = plugin("Share"), FS = plugin("Filesystem");
+  const b64 = (blob) => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = () => ko(r.error); r.readAsDataURL(blob); });
+  const safeName = (n) => String(n || "fichier").replace(/[^\w.\-]+/g, "_").slice(-80) || "fichier";
+  if (Share) {
+    navigator.canShare = (d) => !!d && (!d.files || !d.files.length || !!FS);
+    navigator.share = async (d = {}) => {
+      const files = [];
+      try {
+        for (const f of d.files || []) {
+          const w = await FS.writeFile({ path: "partage/" + Date.now() + "-" + safeName(f.name), data: await b64(f), directory: "CACHE", recursive: true });
+          files.push(w.uri);
+        }
+        await Share.share({ title: d.title, text: d.text, url: d.url, files: files.length ? files : undefined, dialogTitle: "Partager" });
+      } catch (e) {
+        const err = new Error(String((e && e.message) || e));
+        if (/cancel/i.test(err.message)) err.name = "AbortError";
+        throw err;
+      }
+    };
+  }
+
+  /* ---------- liens : pages légales et sites externes dans le navigateur ---------- */
+  document.addEventListener("click", (ev) => {
+    const a = ev.target && ev.target.closest && ev.target.closest("a[href]");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    // lien de téléchargement d'un fichier préparé par l'appli (sauvegarde) : feuille de partage
+    if (/^blob:/i.test(href)) {
+      if (!a.hasAttribute("download") || !navigator.share) return;
+      ev.preventDefault();
+      realFetch(href).then((r) => r.blob()).then((b) => navigator.share({ files: [new File([b], a.getAttribute("download") || "fichier", { type: b.type })] })).catch(() => {});
+      return;
+    }
+    if (!href || href.startsWith("#") || /^(mailto|tel|sms|data):/i.test(href)) return;
+    let u; try { u = new URL(href, location.href); } catch (e) { return; }
+    if (u.origin !== location.origin) return; // les sites externes s'ouvrent déjà dans le navigateur
+    if (/(^|\/)(index\.html)?$/.test(u.pathname)) return;
+    ev.preventDefault();
+    window.open(SITE + u.pathname.replace(/^\//, "") + u.search + u.hash, "_blank");
+  }, true);
+
+  /* ---------- bouton retour d'Android : ferme d'abord ce qui est ouvert ---------- */
+  const App = plugin("App");
+  if (App && platform === "android") {
+    const esc = () => (document.activeElement || document.body).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    App.addListener("backButton", () => {
+      const cook = document.getElementById("cook");
+      if (cook && !cook.hidden && typeof window.stopCook === "function") { window.stopCook(); return; }
+      if (document.querySelector('#tour,[aria-modal="true"]')) { esc(); return; }
+      const sheet = document.getElementById("sheet");
+      if (sheet && !sheet.hidden && typeof window.closeSheet === "function") { window.closeSheet(); return; }
+      const back = document.querySelector(".backlink");
+      if (back) { back.click(); return; }
+      App.exitApp();
+    });
+  }
+
+  /* ---------- barre d'état assortie au thème ---------- */
+  const Bar = plugin("StatusBar");
+  const syncBar = () => {
+    if (!Bar) return;
+    const dark = document.documentElement.dataset.theme === "dark";
+    Bar.setStyle({ style: dark ? "DARK" : "LIGHT" }).catch(() => {});
+    if (platform === "android") Bar.setBackgroundColor({ color: dark ? "#171411" : "#fff8ef" }).catch(() => {});
+  };
+  syncBar();
+  new MutationObserver(syncBar).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+  /* ---------- mesure d'audience : distinguer l'appli des stores du site ---------- */
+  addEventListener("load", () => { try { window.posthog && window.posthog.register({ appli: "store", plateforme: platform }); } catch (e) {} });
+})();
