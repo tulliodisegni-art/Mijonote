@@ -1,0 +1,4 @@
+{
+  "natifs": [],
+  "aide": "Numéros de l'appli installée (version Android / iPhone, ex. 1.0) qui reçoivent le nouveau code du site sans repasser par les stores. Ajouter un numéro seulement quand Apple ET Google ont validé cette version. Retirer un ancien numéro quand le code a besoin d'un module natif qu'il n'a pas."
+}
