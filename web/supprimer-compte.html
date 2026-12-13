@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Supprimer mon compte · Mijonote</title>
+<meta name="description" content="Supprimer son compte Mijonote et toutes ses données.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="legal.css">
+</head>
+<body>
+<main>
+<header class="top"><img src="icons/icon-192.png" alt=""><a href="./">Mijonote</a></header>
+<h1>Supprimer mon compte</h1>
+<p>Cette page permet de supprimer votre compte Mijonote, édité par Tullio Disegni (Officina Disegni), sans passer par l'application.</p>
+
+<h2>Ce qui est supprimé</h2>
+<ul>
+<li>Votre compte (e-mail et mot de passe).</li>
+<li>Votre carnet : recettes, livres, photos, notes et journal.</li>
+<li>Les voix et recettes envoyées par vos proches, vos partages et votre place dans le carnet de famille.</li>
+<li>Vos sauvegardes et les appareils enregistrés pour les notifications.</li>
+</ul>
+<p>La suppression est immédiate et définitive. Le même compte sert aussi aux applis Repz, Jobolino et au site Cozy Spots : leurs données sont supprimées en même temps.</p>
+
+<h2>Le faire dans l'application</h2>
+<p>Mon compte › Données › <b>Supprimer mon compte</b>.</p>
+
+<h2>Le faire ici</h2>
+<div class="card">
+<form id="del">
+  <label>E-mail du compte<input type="email" id="mail" autocomplete="username" required></label>
+  <label>Mot de passe<input type="password" id="pass" autocomplete="current-password" required></label>
+  <label class="check"><input type="checkbox" id="sure" required> Je comprends que la suppression est définitive.</label>
+  <button class="danger" type="submit" id="go">Supprimer mon compte</button>
+  <div class="msg" id="msg" role="status"></div>
+</form>
+</div>
+
+<h2>Mot de passe oublié ou autre demande</h2>
+<p>Écrivez à <a href="mailto:contact@officinadisegni.fr?subject=Suppression%20de%20mon%20compte%20Mijonote">contact@officinadisegni.fr</a> depuis l'adresse de votre compte. Nous le supprimons sous 30 jours au plus et vous le confirmons par e-mail.</p>
+
+<footer><a href="./">Mijonote</a><a href="confidentialite.html">Confidentialité</a><a href="conditions.html">Conditions d'utilisation</a><a href="mentions-legales.html">Mentions légales</a></footer>
+</main>
+<script src="vendor/supabase.js"></script>
+<script>
+(function () {
+  // Projet de comptes commun aux applis (clé publique : les droits sont contrôlés par Supabase).
+  const URL_SB = "https://vvxkkqcmjrwytagbxdfg.supabase.co", CLE = "sb_publishable_A-kJQIoJXxdXmjHF8iM40g_RP6myhMo";
+  const $ = (id) => document.getElementById(id), msg = $("msg");
+  const say = (t, ok) => { msg.textContent = t; msg.className = "msg " + (ok ? "ok" : "err"); };
+  $("del").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!$("sure").checked) return;
+    $("go").disabled = true; say("Vérification…", true);
+    const sb = window.supabase.createClient(URL_SB, CLE, { auth: { persistSession: false, storageKey: "suppr.compte" } });
+    try {
+      const { data, error } = await sb.auth.signInWithPassword({ email: $("mail").value.trim(), password: $("pass").value });
+      if (error || !data.user) throw new Error(/invalid/i.test((error && error.message) || "") ? "E-mail ou mot de passe incorrect." : "Connexion impossible, réessayez.");
+      const uid = data.user.id;
+      say("Suppression des fichiers…", true);
+      // mêmes étapes que « Supprimer mon compte » dans les applis : d'abord les fichiers, puis le compte et ses données
+      const wipeDir = async (bucket, prefix) => {
+        const st = sb.storage.from(bucket);
+        for (let g = 0; g < 50; g++) {
+          const { data: l, error: le } = await st.list(prefix, { limit: 1000 });
+          if (le || !l || !l.length) return;
+          const files = l.filter((f) => f.id).map((f) => prefix + "/" + f.name);
+          for (const d of l.filter((f) => !f.id)) await wipeDir(bucket, prefix + "/" + d.name);
+          if (!files.length) return;
+          const { error: re } = await st.remove(files);
+          if (re) return;
+        }
+      };
+      await wipeDir("fichiers", uid); await wipeDir("mj-public", uid); await wipeDir("mj-envois", uid);
+      try { const { data: fams } = await sb.from("mj_membres").select("famille").eq("membre", uid); for (const f of fams || []) await wipeDir("mj-famille", f.famille + "/" + uid); } catch (x) {}
+      say("Suppression du compte…", true);
+      const { error: de } = await sb.rpc("delete_my_account");
+      if (de) throw new Error("La suppression a échoué. Écrivez-nous à contact@officinadisegni.fr.");
+      await sb.auth.signOut({ scope: "local" }).catch(() => {});
+      $("del").reset(); say("Votre compte et toutes ses données ont été supprimés.", true);
+    } catch (x) { say(x.message || "Erreur, réessayez."); $("go").disabled = false; }
+  });
+})();
+</script>
+</body>
+</html>
