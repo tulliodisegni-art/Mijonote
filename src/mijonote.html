@@ -327,6 +327,10 @@ textarea{resize:vertical;min-height:4.5rem}
 .spin{width:18px;height:18px;border-radius:50%;border:2.5px solid var(--line);border-top-color:var(--basil);animation:sp .9s linear infinite;flex:none}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
+/* Squelettes : blocs gris à la forme des recettes pendant le chargement (paraît plus rapide qu'une roue) */
+.skel{display:grid;gap:.6rem;margin-top:1rem}.skel-row{display:grid;grid-template-columns:52px 1fr;gap:.85rem;align-items:center;background:var(--surface);padding:.6rem .85rem .6rem .6rem;border-radius:16px;box-shadow:var(--shadow)}.skel-b{display:block;border-radius:8px;background:linear-gradient(90deg,var(--line) 0%,color-mix(in srgb,var(--line) 45%,var(--surface)) 50%,var(--line) 100%);background-size:200% 100%;animation:skel 1.3s ease-in-out infinite}.skel-row>.skel-b{width:52px;height:52px;border-radius:12px}.skel-t{height:.8rem;width:70%;margin-bottom:.45rem}.skel-t+.skel-b{height:.65rem;width:42%}.skel-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@keyframes skel{from{background-position:100% 0}to{background-position:-100% 0}}
+@media (prefers-reduced-motion:reduce){.skel-b{animation:none}}
 .err{color:var(--danger);font-size:.92rem}
 .preview{background:var(--surface);border-radius:var(--r);padding:1rem;display:flex;flex-direction:column;gap:.6rem;box-shadow:var(--shadow)}
 .preview ul{margin:0;padding-left:1.1rem;font-size:.9rem;color:var(--muted)}
@@ -718,6 +722,8 @@ section.block>h2 .hand{color:var(--saffron);font-size:1.2rem}
 <div id="cook" class="cook" hidden></div>
 
 <script>
+function skelHTML(n=4){return `<div class="skel" role="status"><span class="skel-sr">${L("On ouvre ton carnet…","Opening your cookbook…")}</span>${Array.from({length:n},()=>`<div class="skel-row" aria-hidden="true"><span class="skel-b"></span><div><span class="skel-b skel-t"></span><span class="skel-b"></span></div></div>`).join("")}</div>`}
+
 const APP_LOGO="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDI0IDEwMjQiPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0iZ2IiIHgxPSIwIiB5MT0iMCIgeDI9Ii4zIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZTg2YjQ1Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjYjg0MDJjIi8+PC9saW5lYXJHcmFkaWVudD48cmFkaWFsR3JhZGllbnQgaWQ9ImdsIiBjeD0iLjMiIGN5PSIuMTUiIHI9Ii43NSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZkNTlhIiBzdG9wLW9wYWNpdHk9Ii41Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZmZkNTlhIiBzdG9wLW9wYWNpdHk9IjAiLz48L3JhZGlhbEdyYWRpZW50PjxsaW5lYXJHcmFkaWVudCBpZD0id29vZCIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjAiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2U5YjI2YSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2M5OGE0NSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHdpZHRoPSIxMDI0IiBoZWlnaHQ9IjEwMjQiIHJ4PSIyMjgiIGZpbGw9InVybCgjZ2IpIi8+PHJlY3Qgd2lkdGg9IjEwMjQiIGhlaWdodD0iMTAyNCIgcng9IjIyOCIgZmlsbD0idXJsKCNnbCkiLz48cGF0aCBkPSJNNTEyIDMzMGMtMTItMTQtNDAtNTItNDAtODAgMC0yMCAxNi0zNiAzNC0zNiAzIDAgNSAwIDYgMSAxLTEgMy0xIDYtMSAxOCAwIDM0IDE2IDM0IDM2IDAgMjgtMjggNjYtNDAgODB6IiBmaWxsPSIjZmZmNGUyIiBvcGFjaXR5PSIwIi8+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmNGUyIiBzdHJva2Utd2lkdGg9IjMwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIG9wYWNpdHk9Ii45NSI+PHBhdGggZD0iTTUxMiAzNTJjLTY0LTQyLTEwNC04Ni0xMDQtMTI4IDAtMzQgMjYtNTggNTYtNTggMjIgMCAzOCAxMiA0OCAzMCAxMC0xOCAyNi0zMCA0OC0zMCAzMCAwIDU2IDI0IDU2IDU4IDAgNDItNDAgODYtMTA0IDEyOHoiLz48L2c+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmNGUyIiBzdHJva2Utd2lkdGg9IjIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9Ii43NSI+PHBhdGggZD0iTTM3MiA0MjBjLTMwLTI2IDIyLTUyLTQtODYiLz48cGF0aCBkPSJNNjUyIDQyMGMtMzAtMjYgMjItNTItNC04NiIvPjwvZz48ZWxsaXBzZSBjeD0iNTEyIiBjeT0iODEyIiByeD0iMzAwIiByeT0iMjQiIGZpbGw9IiM2YjFmMTAiIG9wYWNpdHk9Ii4zIi8+PHBhdGggZD0iTTUxMiA0NTJjLTgwLTQ2LTE5MC01Ni0yOTItMzR2MzQ2YzEwMi0yMiAyMTItMTIgMjkyIDM0eiIgZmlsbD0iI2ZmZjhlZSIvPjxwYXRoIGQ9Ik01MTIgNDUyYzgwLTQ2IDE5MC01NiAyOTItMzR2MzQ2Yy0xMDItMjItMjEyLTEyLTI5MiAzNHoiIGZpbGw9IiNmZmVmZDkiLz48cGF0aCBkPSJNNTEyIDQ1MnYzNDYiIHN0cm9rZT0iI2U3YzlhNCIgc3Ryb2tlLXdpZHRoPSI4Ii8+PGcgc3Ryb2tlPSIjZjBiNDhjIiBzdHJva2Utd2lkdGg9IjE2IiBzdHJva2UtbGluZWNhcD0icm91bmQiPjxwYXRoIGQ9Ik0yODIgNTIwYzU2LTggMTEyLTQgMTcwIDEyIi8+PHBhdGggZD0iTTI4MiA1ODZjNTYtOCAxMTItNCAxNzAgMTIiLz48cGF0aCBkPSJNMjgyIDY1MmM1Ni04IDExMi00IDE0MCA4Ii8+PC9nPjxnIHRyYW5zZm9ybT0icm90YXRlKC0zOCA2NjAgNjEwKSI+PHJlY3QgeD0iNjQyIiB5PSI0NzAiIHdpZHRoPSIzNiIgaGVpZ2h0PSIzMDAiIHJ4PSIxOCIgZmlsbD0idXJsKCN3b29kKSIvPjxlbGxpcHNlIGN4PSI2NjAiIGN5PSI0MzAiIHJ4PSI2MiIgcnk9Ijg0IiBmaWxsPSJ1cmwoI3dvb2QpIi8+PGVsbGlwc2UgY3g9IjY2MCIgY3k9IjQyNCIgcng9IjQwIiByeT0iNjAiIGZpbGw9IiNkNzk3NGYiIG9wYWNpdHk9Ii41NSIvPjwvZz48L3N2Zz4=";
 const CATS={
   "salé":["Apéritif","Entrée","Soupe","Salade","Plat","Pâtes & riz","Tarte salée & quiche","Accompagnement","Sauce","Pain & pâte"],
@@ -1407,7 +1413,7 @@ function viewSauces(){
   const head=`<div class="sauce-head"><span class="hand">${L("Juste la sauce","Just the sauce")}</span><h1 class="lux-title">${L("Sauces & bases","Sauces & bases")}</h1>
     <p class="lux-sub">${L("Toutes celles de tes livres, même cachées dans un plat.","Every one in your books, even those hidden inside a dish.")}</p>
     <label class="ssearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="sq" type="search" autocomplete="off" placeholder="${L("Mayonnaise, pesto, caramel…","Mayonnaise, pesto, caramel…")}" value="${esc(st.sq||"")}" aria-label="${L("Chercher une sauce","Search for a sauce")}"></label></div>`;
-  if(!loaded&&db)return head+`<div class="status" style="margin-top:1rem"><span class="spin"></span>${L("Chargement du carnet…","Loading your cookbook…")}</div>`;
+  if(!loaded&&db)return head+skelHTML();
   if(!pool.length)return head+noDbNote()+`<div class="sempty">${emo("🥣")}<h2>${L("Pas encore de sauce","No sauces yet")}</h2><p>${L("Quand tu ajoutes une recette, ses sauces, crèmes et pâtes arrivent ici toutes seules, prêtes à faire à part.","When you add a recipe, its sauces, creams and doughs land here on their own, ready to make separately.")}</p><button class="btn" data-go="scan">${L("Ajouter une recette","Add a recipe")}</button></div>`;
   return `${head}${noDbNote()}
   <div class="sseg" role="group" aria-label="Type">${[["tout",L("Tout","All"),pool.length],["salé",L("Salées","Savoury"),nS],["sucré",L("Sucrées","Sweet"),nD]].map(([k,l,n])=>`<button data-act="stype" data-t="${k}" aria-pressed="${type===k}">${l}<span>${n}</span></button>`).join("")}</div>
@@ -1492,7 +1498,7 @@ function libView(sauces){
     ${present.length>1?`<div class="chips">${present.map(c=>`<button class="chip" data-act="${sauces?"scat":"cat"}" data-c="${esc(c)}" aria-pressed="${st[ck]===c}">${esc(c)}</button>`).join("")}</div>`:""}
     ${livres.length>1?`<select id="livre" aria-label="Filtrer par livre"><option value="">Tous les livres</option>${livres.map(l=>`<option ${st.livre===l?"selected":""}>${esc(l)}</option>`).join("")}</select>`:""}
   </div>
-  ${!loaded&&db?`<div class="status" style="margin-top:1rem"><span class="spin"></span>Chargement du carnet…</div>`:""}
+  ${!loaded&&db?skelHTML():""}
   ${loaded&&!recettes.length?`<div class="empty"><h2>Ton carnet est vide</h2>
     <ol><li>Ouvre un livre à une recette qui te tente.</li><li>Prends la page en photo, ou choisis un PDF.</li><li>Mijonote la lit, la classe et la réécrit en étapes claires.</li></ol>
     <button class="btn" data-go="scan">Ajouter une première recette</button></div>`:""}
@@ -1906,7 +1912,7 @@ function homeView(){
       ${localSec(local)}</section>`:""}
     ${!asked&&sample?`<button class="askclaude" data-act="askq" style="margin-top:16px">${emo("✨")}<span><b>Laisser Mijonote trouver</b><small>Elle comprend « ${esc(q)} » comme une envie</small></span></button>`:""}`;
   }
-  if(!loaded&&db)return `${top}${envie}<div class="status" style="margin-top:1rem"><span class="spin"></span>Chargement du carnet…</div>`;
+  if(!loaded&&db)return `${top}${envie}${skelHTML()}`;
   if(loaded&&!plats.length)return `${top}${noDbNote()}${envie}${typeof demandesHTML==="function"?demandesHTML()+recusHTML()+famShelfHTML():""}<div class="empty bookhero"><span class="emo">📚</span><h2>${L("Ton carnet commence par tes livres","Your notebook starts with your books")}</h2>
     <p>${L("Photographie tes livres de cuisine et les recettes écrites à la main de tes proches. Mijonote les lit, même l'écriture de mamie, et les range ici, en étapes claires.","Photograph your cookbooks and your family's handwritten recipes. Mijonote reads them, even grandma's handwriting, and files them here in clear steps.")}</p>
     <div class="row" style="gap:.5rem;justify-content:center"><button class="btn" data-act="addbook">${emo("📖")} ${L("Un livre de cuisine","A cookbook")}</button><button class="btn soft" data-act="addfam">${emo("✍️")} ${L("Une recette de cœur","A heart recipe")}</button></div>
