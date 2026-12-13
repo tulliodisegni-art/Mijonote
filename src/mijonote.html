@@ -2968,6 +2968,7 @@ async function albumPdf(){
       if(i)doc.addPage(fmt);
       doc.addImage(cv.toDataURL("image/jpeg",.86),"JPEG",0,0,pw,ph);
     }
+    mq("livre_pdf_cree",{imprimeur:!!BL});
     const blob=doc.output("blob"),name=(a.titre||"Mon livre").replace(/[\\/:*?"<>|]+/g," ").trim()+(BL?" (imprimeur)":"")+".pdf";
     let saved=false;
     if(downloads){try{await downloads.save({filename:name,data:blob});saved=true;toast(L("PDF enregistré","PDF saved"))}catch(e){if(e?.code==="declined"){saved=true}}}
@@ -3220,6 +3221,7 @@ const RULES=`1. Recopie fidèlement les quantités et ingrédients, sans rien in
 6. Seulement si la page donne en plus une base classique qu'on refait souvent seule, sous son nom habituel (béchamel, mayonnaise, vinaigrette, pâte brisée ou sucrée, crème pâtissière), ajoute-la AUSSI comme recette séparée, avec seulement ses ingrédients et ses étapes, "base": true et "origine": titre de la recette principale. Jamais pour une partie propre à ce dessert ou ce plat (ganache, crème au fromage, biscuit, garniture, glaçage…). Dans le doute, ne l'ajoute pas.
 7. RELIS-TOI avant de répondre, ligne par ligne contre la page : chaque quantité, chaque température (avec le mode : chaleur tournante, sole, gril…), chaque durée, chaque taille de moule, chaque repère et chaque étape du livre doit se retrouver dans ta recette. Reformuler ne doit jamais faire perdre une information.`;
 async function extract(){
+  mq("lecture_lancee",{type:"photo"});
   const s=st.scan;s.busy=true;s.err="";s.found=null;s.report="";s.saved=null;render();
   ctl=new AbortController();
   const prompt=`Tu es un chef qui transcrit des recettes de livres de cuisine pour une appli mobile.
@@ -3339,6 +3341,7 @@ function closeCam(){
   const s=st.scan;if(isBatch(s))setDish(null);s.err="";render();
 }
 async function extractPdf(kind){
+  mq("lecture_lancee",{type:"pdf"});
   const shots=kind==="photos";
   const s=st.scan,p=shots?{from:1,to:s.files.length}:s.pdf;if(!shots&&!p?.doc)return;
   const B=batchSize(),step=shots&&B>=4?B-2:B>1?B-1:1;
@@ -3521,6 +3524,9 @@ async function withPhoto(r,extra){
   }
   return doc;
 }
+// mesure d'audience anonyme (voir mesure.js) : étapes clés seulement, jamais le contenu des recettes
+function mq(n,p){try{window.mesure&&window.mesure(n,p)}catch(e){}}
+function mqRecette(r,extra){mq("recette_ajoutee",{source:r&&r._social?"video":r&&r.lien?"lien":r&&r._src?"texte":r&&r.manuscrit?"manuscrit":"photo",...(extra||{})})}
 async function saveOne(r){
   const s=st.scan;
   if(r._social){
@@ -3573,6 +3579,7 @@ async function fireImport(){
   importing=false;render();
 }
 async function extractLink(){
+  mq("lecture_lancee",{type:"link"});
   {const m=String((st.scan.mode==="lien"?st.scan.url:st.scan.text)||"").match(/recette\.html#([0-9a-f]{32})|[?&]recette=([0-9a-f]{32})/);if(m&&typeof openLien==="function"){openLien(m[1]||m[2]);return}}
   const s=st.scan,url=s.mode==="lien"?normUrl(s.url):"",site=host(url),text=s.text.trim(),fromMsg=s.mode==="texte";
   s.busy=true;s.err="";s.found=null;s.report="";s.saved=null;render();
@@ -3677,6 +3684,7 @@ async function contactSheets(frames){
   return sheets;
 }
 async function extractSocial(){
+  mq("lecture_lancee",{type:"social"});
   const s=st.scan,S=s.social,fam=S.fam,who=S.who.trim(),url=fam?"":normUrl(S.url),plat=fam?"":platformOf(url)||(url?host(url):""),text=fam?"":S.text.trim(),said=fam?S.said.trim():"",fr=S.frames;
   s.busy=true;s.err="";s.found=null;s.report="";s.saved=null;render();
   ctl=new AbortController();
@@ -3750,7 +3758,7 @@ ${L("Tout en français.","Free text in English; fixed-list values stay in French
 async function saveFound(i,btn){
   const s=st.scan,r=s.found[i];btn.disabled=true;btn.textContent="Enregistrement…";
   try{
-    await saveOne(r);
+    await saveOne(r);mqRecette(r);
     const k=s.found?s.found.indexOf(r):-1;if(k>=0)s.found.splice(k,1);
     if(s.found&&!s.found.length){dropDraft();s.found=null;s.files.forEach(f=>URL.revokeObjectURL(f.url));s.files=[];setDish(null);s.page="";s.url="";s.text="";envoiDone()}
     render();toast("Recette ajoutée au carnet");
@@ -3760,14 +3768,14 @@ async function saveAll(btn){
   const s=st.scan;btn.disabled=true;btn.textContent="Enregistrement…";
   let n=0;
   while(s.found&&s.found.length){
-    try{await saveOne(s.found[0]);s.found.shift();n++}catch(e){s.err="Certaines recettes n'ont pas pu être enregistrées. Réessaie.";break}
+    try{const r0=s.found[0];await saveOne(r0);mqRecette(r0);s.found.shift();n++}catch(e){s.err="Certaines recettes n'ont pas pu être enregistrées. Réessaie.";break}
   }
   if(s.found&&!s.found.length){dropDraft();s.found=null;s.files.forEach(f=>URL.revokeObjectURL(f.url));s.files=[];setDish(null);s.page="";s.url="";s.text="";envoiDone()}
   render();toast(n+" recette"+(n>1?"s":"")+" ajoutée"+(n>1?"s":""));
 }
 const ETYPES=[["tout","Les deux","Both"],["salé","Salé","Savoury"],["sucré","Sucré","Sweet"]];
 async function ask(){
-  const a=st.ask;if(!a.q.trim())return;a.busy=true;a.err="";a.res=null;a.t=st.etype;render();
+  const a=st.ask;if(!a.q.trim())return;mq("idee_demandee");a.busy=true;a.err="";a.res=null;a.t=st.etype;render();
   const typeLine=a.t==="tout"?"":`Il veut du ${a.t} : ne propose QUE des recettes de type « ${a.t} » (et une idée hors des livres ${a.t}e si besoin), jamais de ${a.t==="salé"?"sucré":"salé"}.\n`;
   ctl=new AbortController();
   const prompt=`Tu aides quelqu'un à choisir quoi cuisiner parmi les recettes de SES livres de cuisine.
@@ -4949,6 +4957,7 @@ function bindVoix(r){
 }
 /* « Elle me la raconte » : la recette dictée à voix haute devient une recette écrite, avec sa voix */
 async function extractVoice(pre){
+  mq("lecture_lancee",{type:"voice"});
   const s=st.scan,who=(s.famWho||"").trim(),got=pre||await recorder(who);if(!got)return;
   s.busy=true;s.err="";s.found=null;s.report="";s.saved=null;render();
   ctl=new AbortController();
@@ -5386,6 +5395,7 @@ async function importOne(raw){
   const pickNew=()=>recettes.filter(r=>url?r.lien===url:r.titre===first).sort((a,b)=>(b.ajoute||0)-(a.ajoute||0))[0];
   let r=null;for(let i=0;i<10&&!(r=pickNew());i++)await new Promise(ok=>setTimeout(ok,200));
   if(r&&n===1)openRecipe(r.id);
+  mq("recette_ajoutee",{source:"partage",nombre:n});
   toast(n>1?L(`${n} recettes ajoutées ✓`,`${n} recipes added ✓`):L(`« ${first} » ajoutée ✓ Vérifie-la quand tu veux`,`“${first}” added ✓`));
   return true;
 }

@@ -89,7 +89,7 @@
         <label>Mot de passe<input id="ac-pass" type="password" autocomplete="current-password"></label>
         <div class="err" id="ac-err" role="alert"></div>
         <button id="ac-in">Se connecter</button><button class="ghost" id="ac-up">Créer mon compte</button><button class="link" id="ac-fg">Mot de passe oublié</button>${C.privacy ? `<p style="font-size:.8rem">En créant un compte, tu acceptes ${C.terms ? `les <a href="${esc(C.terms)}" target="_blank" rel="noopener" style="color:inherit">conditions d'utilisation</a> et ` : ""}la <a href="${esc(C.privacy)}" target="_blank" rel="noopener" style="color:inherit">politique de confidentialité</a>. Il faut avoir 15 ans ou l'accord d'un parent.</p>` : ""}</div>`;
-      document.body.appendChild(d);
+      document.body.appendChild(d); try { window.mesure && mesure("ecran_connexion"); } catch (e) {} 
       const $ = (s) => d.querySelector(s), err = $("#ac-err");
       const say = (t, ok) => { err.textContent = t; err.className = "err" + (ok ? " ok" : ""); };
       const creds = () => ({ email: $("#ac-mail").value.trim(), password: $("#ac-pass").value });
@@ -103,6 +103,7 @@
           const m = r.error.message || "";
           return say(/invalid login/i.test(m) ? "E-mail ou mot de passe incorrect." : /already registered|already exists/i.test(m) ? "Ce compte existe déjà : connecte-toi." : /confirm/i.test(m) ? "Confirme d'abord ton e-mail avec le lien reçu." : /network|fetch/i.test(m) ? "Pas de connexion. Réessaie avec du réseau." : m);
         }
+        try { window.mesure && mesure(up ? "compte_cree" : "connexion"); } catch (e) {} 
         if (!r.data.session) return say("Compte créé : ouvre le lien reçu par e-mail, puis connecte-toi ici.", true);
         d.remove(); res(r.data.user);
       };
