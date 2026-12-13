@@ -589,6 +589,15 @@ section.block>h2 .hand{color:var(--saffron);font-size:1.2rem}
 .swatch{display:inline-flex;align-items:center;gap:.4rem;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:.35rem .75rem .35rem .4rem;font:inherit;font-size:.88rem;font-weight:600;cursor:pointer}
 .swatch span{width:22px;height:22px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 4px var(--bg)}
 .swatch[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.autochips{display:flex;flex-wrap:wrap;gap:.45rem}.autofiles{position:relative;cursor:pointer}.autofiles input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.albthumbs .more{display:grid;place-items:center;font-size:.8rem;color:var(--muted);background:var(--bg)}
+.autobar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:.6rem 0}.autobar span{display:block;height:100%;background:var(--tomato);transition:width .4s}
+.autocard{display:flex;flex-direction:column;gap:.55rem}.automain{position:relative;height:190px;border-radius:12px;overflow:hidden;background:var(--bg);border:1px solid var(--line)}.automain img{width:100%;height:100%;object-fit:cover}.automain span{position:absolute;left:8px;bottom:8px;background:var(--surface);color:var(--ink);border-radius:8px;padding:3px 8px;font-size:.78rem;font-weight:600}
+.automain.none{height:auto;padding:1rem;display:flex;gap:.4rem;align-items:center;justify-content:center;color:var(--muted);border-style:dashed}
+.autoalts{display:flex;gap:.45rem;overflow-x:auto;padding-bottom:2px}.autoalts button{flex:none;width:64px;height:64px;padding:0;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--bg);cursor:pointer}.autoalts button[aria-pressed="true"]{border:3px solid var(--tomato)}.autoalts img{width:100%;height:100%;object-fit:cover;display:block}
+.albph .pb[aria-pressed="true"]{border-color:var(--tomato);color:var(--tomato)}
+.albchat .chatlog{display:flex;flex-direction:column;gap:.4rem;margin-bottom:.6rem}.albchat .chatlog p{margin:0;max-width:86%;padding:.5rem .7rem;border-radius:14px;font-size:.92rem;line-height:1.35}.albchat .chatlog .you{align-self:flex-end;background:var(--ink);color:var(--bg)}.albchat .chatlog .me{align-self:flex-start;background:var(--hero)}
+.albchat .chatin{gap:.4rem;margin-top:.6rem}.albchat .chatin input{flex:1;min-width:0}.albchat .chatin .btn{flex:none;width:48px;padding:0;font-size:1.3rem}
 .albpick{display:flex;flex-direction:column;max-height:46vh;overflow:auto;margin-top:.6rem;border:1px solid var(--line);border-radius:14px}
 .albitem{display:flex;gap:.7rem;align-items:center;padding:.65rem .85rem;border-bottom:1px solid var(--line);cursor:pointer}.albitem:last-child{border-bottom:0}
 .albitem input{width:20px;height:20px;flex:none;accent-color:var(--tomato)}.albitem b{display:block;font-weight:600}.albitem small{display:block;color:var(--muted);font-size:.8rem}
@@ -2315,13 +2324,263 @@ function resultsHTML(res,fridge,t){
 const ALBUM_THEMES=[["terra","Terracotta","#b5532f","#fbf1e8"],["sauge","Sauge","#4f6b4a","#f1f4ec"],["nuit","Bleu nuit","#24324d","#eef1f6"],["creme","Crème","#8a6a3b","#fbf7ef"]];
 const newAlbum=()=>({id:null,titre:L("Nos recettes de famille","Our family recipes"),sous:L("Transmises avec amour","Passed down with love"),par:(profile().prenom||"").trim(),dedicace:"",theme:"terra",recettes:[],notes:{}});
 const albumTheme=a=>{const t=ALBUM_THEMES.find(t=>t[0]===a.theme)||ALBUM_THEMES[0],c=a.theme==="perso"&&/^#[0-9a-f]{6}$/i.test(a.color||"")?a.color:t[2];return [t[0],t[1],c,/^#[0-9a-f]{6}$/i.test(a.bgc||"")?a.bgc:(c===t[2]?t[3]:tint(c,.06))]};
+/* ---------- « Livre automatique » : Mijonote compose le livre seule. La personne coche un lot de photos de sa galerie
+   (une appli ne peut pas fouiller la galerie toute seule), Mijonote reconnaît le plat sur chacune, garde la plus belle
+   par recette et propose les autres ; ensuite un petit chat change le livre avec des mots. ---------- */
+const AUTO_MAX=150;
+const AUTO_STYLES=[["auto",["Laisse Mijonote choisir","Let Mijonote choose"]],["retro",["Rétro de famille","Family vintage"]],["epure",["Épuré moderne","Clean modern"]]];
+function autoBooks(){const plats=recettes.filter(r=>!isBase(r)&&isPerso(r)),m=new Map();plats.forEach(r=>{if(r.livre)m.set(r.livre,(m.get(r.livre)||0)+1)});return [...m].filter(([,n])=>n>1).sort((x,y)=>y[1]-x[1]).slice(0,8)}
+function autoRecipes(X){
+  const plats=recettes.filter(r=>!isBase(r)&&isPerso(r)&&(X.pick==="all"||r.livre===X.pick));
+  // salé avant sucré (les desserts à la fin, comme dans un livre de cuisine), puis par proche
+  const rk=r=>r.type==="sucré"?1:0;
+  return plats.sort((x,y)=>rk(x)-rk(y)||(x.livre||"").localeCompare(y.livre||"","fr")||x.titre.localeCompare(y.titre,"fr"));
+}
+async function autoThumb(file,max=512){
+  const bmp=await createImageBitmap(file,{imageOrientation:"from-image"});const s=Math.min(1,max/Math.max(bmp.width,bmp.height));
+  const c=document.createElement("canvas");c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);bmp.close&&bmp.close();
+  return await new Promise(r=>c.toBlob(r,"image/jpeg",.8));
+}
+// une belle image du plat fini : vraie image créée par le service d'images (quota du jour), sinon un dessin
+async function autoDish(r){
+  const ings=arr(r.ingredients).flatMap(g=>arr(g.items).map(i=>i.nom)).slice(0,10).join(", ");
+  if(sample&&sample.image){
+    try{
+      let d="";
+      try{const o=await sample.json(`Décris en anglais, en une phrase de 40 mots au plus, à quoi ressemble le plat fini « ${r.titre} » (${r.categorie||r.type||""} ; ingrédients : ${ings} ; étapes : ${arr(r.etapes).map(e=>e.titre||"").filter(Boolean).join(", ").slice(0,300)}), pour qu'un photographe culinaire le photographie : forme, couleurs, ce qu'on voit dans l'assiette ou le plat. Réponds UNIQUEMENT avec ce JSON : {"en":"..."}`,{noLang:true,rapide:true,cache:false});d=String(o?.en||"").slice(0,600)}catch{}
+      const prompt=`Professional food photography for a family cookbook: ${d||`${r.titre}, a homemade dish made with ${ings}`}. Finished homemade dish, beautifully served, rustic wooden table, soft natural window light, appetizing, realistic, shallow depth of field. No text, no people, no hands.`;
+      const b=await sample.image(prompt,{seed:Math.floor(Math.random()*2147483647)});
+      const bb=await cropBlob(b,[0,0,1,1])||b;
+      return (await assets.upload(bb,{type:bb.type||"image/jpeg"})).id;
+    }catch(e){if(e&&e.code==="cancelled")throw e}
+  }
+  const btn=document.createElement("button");btn.append(document.createTextNode(""));
+  return await albumIllu(r.id,btn,true);
+}
+function autoStart(){
+  const A=st.album;autoFree();
+  A.auto={step:"setup",pick:"all",style:"auto",files:[],prog:"",res:{},order:[]};
+}
+function autoFree(){const X=st.album.auto;if(!X)return;X.stop=true;arr(X.files).forEach(f=>{try{f.url&&URL.revokeObjectURL(f.url)}catch{}})}
+function viewAuto(){
+  const A=st.album,X=A.auto,rs=autoRecipes(X),books=autoBooks();
+  const head=`<button class="backlink" data-alb="autoback">‹ ${L("Mes livres","My books")}</button>`;
+  if(X.step==="sort"||X.step==="make"){
+    const n=X.files.length,done=X.done||0,pct=X.step==="make"?100:n?Math.round(done*100/n):0;
+    const found=Object.values(X.res).filter(o=>o.opts.some(p=>p.f!=null)).length;
+    return `${head}<div class="pagehead"><div class="hand">${X.step==="make"?L("Presque fini","Almost done"):L(`${n} photos reçues`,`${n} photos received`)}</div><h1>${X.step==="make"?L("Mijonote met en page…","Mijonote is laying out…"):L("Mijonote reconnaît tes plats…","Mijonote is spotting your dishes…")}</h1></div>
+    <div class="autobar"><span style="width:${pct}%"></span></div>
+    <p class="note">${esc(X.prog||"")}</p>
+    ${X.step==="sort"?`<p class="note">${L(`Déjà ${found} recette${found>1?"s":""} avec une photo trouvée. Les photos sans plat (selfies, paysages…) sont laissées de côté.`,`${found} recipe${found>1?"s":""} with a photo so far. Photos without a dish (selfies, landscapes…) are left aside.`)}</p>
+    <button class="linkbtn" data-alb="autoskip">${L("Arrêter et voir ce qui est trouvé","Stop and see what was found")}</button>`:""}`;
+  }
+  if(X.step==="choose"){
+    const ids=X.order.filter(id=>recettes.some(r=>r.id===id)),withP=ids.filter(id=>{const o=X.res[id];return o&&o.sel!=="none"}).length;
+    return `${head}<div class="pagehead"><h1>${L("Ses choix de photos","Its photo picks")}</h1><p>${L(`Touche une autre photo pour changer. ${withP} recette${withP>1?"s":""} sur ${ids.length} ${withP>1?"ont":"a"} une photo ou un dessin.`,`Tap another photo to switch. ${withP} of ${ids.length} recipes have a photo or drawing.`)}</p></div>
+    ${X.err?`<p class="notice">${esc(X.err)}</p>`:""}
+    ${sample&&ids.some(id=>(X.res[id]||{}).sel==="none")?`<button class="btn soft block" data-alb="autoall">${emo("✨")} ${L(`Une belle image pour les ${ids.filter(id=>(X.res[id]||{}).sel==="none").length} recettes sans photo`,`A nice image for the ${ids.filter(id=>(X.res[id]||{}).sel==="none").length} recipes without a photo`)}</button><p class="note" style="margin:.3rem 0 .8rem">${L("Mijonote crée une image réaliste du plat fini. Le service gratuit en fait une soixantaine par jour : s'il est vide, tu auras un joli dessin à la place.","Mijonote creates a realistic image of the finished dish. The free service makes about sixty a day: if it's used up, you get a nice drawing instead.")}</p>`:""}
+    <div class="stack">${ids.map(id=>{const r=recettes.find(x=>x.id===id),o=X.res[id]||{opts:[],sel:"none"},cur=o.opts.find(p=>p.k===o.sel);
+      const nf=o.opts.filter(p=>p.f!=null).length;
+      return `<section class="block autocard"><div class="row" style="justify-content:space-between;align-items:baseline;gap:.5rem"><b>${esc(r.titre)}</b><small class="muted">${nf?L(`${nf} trouvée${nf>1?"s":""}`,`${nf} found`):r.photo?L("sa photo actuelle","its current photo"):L("aucune photo","no photo")}</small></div>
+        ${cur?`<div class="automain"><img src="${esc(cur.url)}" alt="">${cur.f!=null&&cur.best?`<span>${L("Choix de Mijonote","Mijonote's pick")}</span>`:""}</div>`:o.sel==="dessin"?`<div class="automain none">${emo("✨")} ${L("Mijonote créera une belle image du plat","Mijonote will create a nice image of the dish")}</div>`:`<div class="automain none">${L("Sans photo","No photo")}</div>`}
+        ${o.opts.length>1||(o.opts.length&&o.sel!==o.opts[0].k)?`<div class="autoalts">${o.opts.map(p=>`<button data-alb="autosel" data-id="${esc(id)}" data-k="${esc(p.k)}" aria-pressed="${o.sel===p.k}" aria-label="${L("Choisir cette photo","Pick this photo")}"><img src="${esc(p.url)}" alt=""></button>`).join("")}</div>`:""}
+        <div class="albph" style="flex-wrap:wrap"><label class="pb">${emo("📷")} ${L("Ajouter une photo","Add a photo")}<input type="file" accept="image/*" data-auadd="${esc(id)}"></label>${sample?`<button class="pb" data-alb="autosel" data-id="${esc(id)}" data-k="dessin" aria-pressed="${o.sel==="dessin"}">${emo("✨")} ${L("Une belle image","A nice image")}</button>`:""}<button class="pb" data-alb="autosel" data-id="${esc(id)}" data-k="none" aria-pressed="${o.sel==="none"}">${L("Sans photo","No photo")}</button></div>
+      </section>`}).join("")}</div>
+    <div class="cookbar albbar"><button class="btn block" data-alb="automake" ${ids.length?"":"disabled"}>${emo("📖")} ${L("Faire le livre","Make the book")}</button></div>`;
+  }
+  return `${head}<div class="pagehead"><div class="hand">${L("Sans te prendre la tête","No fuss")}</div><h1>${L("Mijonote fait ton livre toute seule","Mijonote makes your book for you")}</h1>
+    <p>${L("Tu choisis les recettes et un paquet de photos. Mijonote met la bonne photo sur chaque recette et met tout en page. Ensuite tu valides, tu retouches à la main, ou tu lui dis ce que tu veux changer.","Pick the recipes and a batch of photos. Mijonote puts the right photo on each recipe and lays it all out. Then approve it, retouch by hand, or tell it what to change.")}</p></div>
+  <section class="block albsec"><h2>1. ${L("Quelles recettes ?","Which recipes?")}</h2>
+    <div class="autochips"><button class="qf" data-alb="autopick" data-av="all" aria-pressed="${X.pick==="all"}">${L("Toutes mes recettes de cœur","All my family recipes")} (${recettes.filter(r=>!isBase(r)&&isPerso(r)).length})</button>${books.map(([b,n])=>`<button class="qf" data-alb="autopick" data-av="${esc(b)}" aria-pressed="${X.pick===b}">${esc(b)} (${n})</button>`).join("")}</div>
+    ${rs.length?"":`<p class="note">${L("Aucune recette de cœur pour l'instant : ajoute d'abord les recettes de tes proches.","No family recipe yet: add your loved ones' recipes first.")}</p>`}
+  </section>
+  <section class="block albsec"><h2>2. ${L("Tes photos","Your photos")}</h2>
+    <p class="note" style="margin-top:0">${L(`Dans ta galerie, ouvre ton album de cuisine (ou fais défiler) et coche tout d'un coup en glissant le doigt sur les photos. Jusqu'à ${AUTO_MAX} photos.`,`In your gallery, open your food album (or scroll) and tick them all at once by sliding your finger. Up to ${AUTO_MAX} photos.`)}</p>
+    <label class="btn block autofiles">${emo("🖼️")} ${X.files.length?L(`${X.files.length} photos choisies · changer`,`${X.files.length} photos picked · change`):L("Choisir mes photos","Pick my photos")}<input type="file" accept="image/*" multiple id="auFiles"></label>
+    ${X.files.length?`<div class="albthumbs">${X.files.slice(0,10).map(f=>`<span><img src="${esc(f.url)}" alt=""></span>`).join("")}${X.files.length>10?`<span class="more">+${X.files.length-10}</span>`:""}</div>`:""}
+    <p class="note">${L("Pas de photo ? Mijonote garde celles déjà dans tes recettes.","No photos? Mijonote keeps the ones already in your recipes.")}</p>
+    <p class="note">${emo("🔒")} ${L("Ton téléphone ne laisse aucune appli fouiller ta galerie toute seule (c'est pour ta vie privée) : c'est pour ça que tu coches les photos.","Your phone lets no app browse your gallery on its own (for your privacy): that's why you tick the photos.")}</p>
+  </section>
+  <section class="block albsec"><h2>3. ${L("Le style","The style")}</h2>
+    <div class="autochips">${AUTO_STYLES.map(([k,n])=>`<button class="qf" data-alb="autostyle" data-av="${k}" aria-pressed="${X.style===k}">${L(n[0],n[1])}</button>`).join("")}</div>
+  </section>
+  <div class="cookbar albbar"><button class="btn block" data-alb="autogo" ${rs.length&&(sample||!X.files.length)?"":"disabled"}>${emo("✨")} ${L("Faire mon livre","Make my book")}${rs.length?` · ${rs.length} ${L("recettes","recipes")}`:""}</button></div>`;
+}
+async function autoSort(){
+  const A=st.album,X=A.auto,rs=autoRecipes(X);if(!X)return;
+  X.order=rs.map(r=>r.id);X.res={};
+  rs.forEach(r=>{X.res[r.id]={opts:r.photo?[{k:"r",url:pic(r.photo),photo:r.photo}]:[],sel:r.photo?"r":"none"}});
+  const hits={};
+  if(X.files.length&&sample){
+    X.step="sort";X.done=0;X.prog=L("Je prépare les photos…","Preparing the photos…");render();
+    for(const f of X.files){if(X.stop)return;if(!f.th){try{f.th=await autoThumb(f.file);try{URL.revokeObjectURL(f.url)}catch{};f.url=URL.createObjectURL(f.th)}catch{f.bad=true}}}
+    const keys=new Map(rs.map((r,i)=>["R"+(i+1),r.id]));
+    let list=rs.map((r,i)=>`R${i+1} : ${r.titre}${r.livre?` (de ${r.livre})`:""} — ${arr(r.ingredients).flatMap(g=>arr(g.items).map(x=>x.nom)).slice(0,6).join(", ")}`).join("\n");
+    if(list.length>24000)list=list.slice(0,24000);
+    const good=X.files.map((f,i)=>({f,i})).filter(x=>!x.f.bad),per=Math.max(1,Math.min(4,imgLimits?.images?.maxCount||4));
+    const batches=[];for(let i=0;i<good.length;i+=per)batches.push(good.slice(i,i+per));
+    let fails=0;
+    const run=async b=>{
+      const prompt=`Tu aides à faire un beau livre de recettes de famille. Voici les recettes du livre (code : titre — ingrédients principaux) :
+${list}
+
+Voici ${b.length} photo${b.length>1?"s":""} de la galerie de la personne, numérotées de 1 à ${b.length} dans l'ordre. Pour chaque photo, dis quelle recette de la liste elle montre : le plat fini, le plat en préparation, ou une personne en train de le cuisiner. Si elle ne montre aucune de ces recettes (selfie, paysage, autre plat, papier, capture d'écran), mets null. Ne devine pas : en cas de vrai doute, null.
+Note aussi la photo pour un livre de cuisine, de 0 à 10 : 9-10 = nette, bien cadrée, appétissante, plat fini entier ; 5 = correcte ; 0-3 = floue, sombre, en vrac. "personne" = true si on voit surtout quelqu'un qui cuisine.
+Réponds UNIQUEMENT avec ce JSON : {"photos":[{"n":1,"recette":"R3","note":7,"personne":false}]}`;
+      let out=null;
+      for(let t=0;t<2&&!out;t++){try{out=await sample.json(prompt,{images:b.map(x=>x.f.th),noLang:true,rapide:true,cache:false})}catch(e){if(e?.code==="rate_limited")await new Promise(r=>setTimeout(r,4000))}}
+      if(!out){fails+=b.length}
+      else arr(out.photos).forEach(p=>{const x=b[(+p.n||0)-1],id=keys.get(String(p.recette||"").trim());if(!x||!id)return;(hits[id]=hits[id]||[]).push({i:x.i,note:Math.max(0,Math.min(10,+p.note||0)),pers:!!p.personne})});
+      X.done=Math.min(good.length,(X.done||0)+b.length);X.prog=L(`${X.done} photos sur ${good.length} regardées`,`${X.done} of ${good.length} photos checked`);if(!X.stop)render();
+    };
+    let k=0;const worker=async()=>{while(k<batches.length&&!X.stop&&!X.skip)await run(batches[k++])};
+    await Promise.all([worker(),worker()]);
+    if(X.stop)return;
+    if(fails)X.err=L(`${fails} photo${fails>1?"s":""} n'${fails>1?"ont":"a"} pas pu être regardée${fails>1?"s":""} (serveur occupé). Ajoute-les à la main si besoin.`,`${fails} photo(s) could not be checked (server busy). Add them by hand if needed.`);
+  }
+  // la meilleure photo du plat d'abord (une personne qui cuisine passe après le plat), puis les autres en choix
+  for(const id of X.order){
+    const o=X.res[id],h=(hits[id]||[]).sort((a,b)=>(a.pers-b.pers)||(b.note-a.note)||(a.i-b.i)),fs=h.map((x,j)=>({k:"f"+x.i,f:x.i,url:X.files[x.i].url,best:j===0}));
+    o.opts=[...fs.slice(0,6),...o.opts];if(fs.length)o.sel=fs[0].k;
+  }
+  X.step="choose";render();window.scrollTo(0,0);
+}
+async function autoMake(){
+  const A=st.album,X=A.auto;if(!X||!db)return;
+  X.step="make";X.prog=L("J'enregistre les photos…","Saving the photos…");render();window.scrollTo(0,0);
+  const ids=X.order.filter(id=>recettes.some(r=>r.id===id)),rs=ids.map(id=>recettes.find(r=>r.id===id));
+  const a=newAlbum();a.recettes=ids;a.main={};
+  const who=[...new Set(rs.map(r=>r.livre).filter(Boolean))];
+  if(X.pick!=="all"||who.length===1){const w=X.pick!=="all"?X.pick:who[0];a.titre=L(`Les recettes de ${w}`,`${w}'s recipes`)}
+  const sty=X.style==="retro"?{theme:"terra",tfont:"main",bfont:"classique",bulle:"postit",frame:"filet",pforme:"polaroid",clay:"haut"}
+    :X.style==="epure"?{theme:"nuit",tfont:"elegant",bfont:"moderne",bulle:"ronde",frame:"aucun",pforme:"carre",clay:"plein"}
+    :{theme:"terra",tfont:"serif",bfont:"moderne",bulle:"bulle",frame:"aucun",pforme:"arrondie",clay:"haut"};
+  Object.assign(a,sty,{format:"a5",ing:"deux"});
+  let n=0;const draw=[];
+  for(const id of ids){
+    const o=X.res[id]||{},r=recettes.find(x=>x.id===id);
+    if(o.sel==="dessin"){draw.push(id);continue}
+    const p=arr(o.opts).find(p=>p.k===o.sel);
+    if(!p){if(r.photo)a.main[id]="-";continue}
+    if(p.f==null)continue; // sa photo actuelle
+    n++;X.prog=L(`J'enregistre les photos… (${n})`,`Saving the photos… (${n})`);render();
+    try{const f=X.files[p.f].file,b=await cropBlob(f,[0,0,1,1])||f,pid=(await assets.upload(b,{type:b.type||"image/jpeg"})).id;
+      // une recette sans photo garde aussi celle-ci dans le carnet ; sinon la photo ne sert qu'à ce livre
+      if(!r.photo)await albumSetPhoto(id,pid);else a.main[id]=pid}catch{}
+  }
+  let di=0;
+  for(const id of draw){di++;X.prog=L(`Mijonote crée les images des plats… (${di} sur ${draw.length})`,`Mijonote is creating the dish images… (${di} of ${draw.length})`);render();
+    const r=recettes.find(x=>x.id===id);
+    // l'image créée ne remplace jamais la photo que la recette a déjà dans le carnet
+    try{const pid=await autoDish(r);if(pid){if(!r.photo)await albumSetPhoto(id,pid);else a.main[id]=pid}else if(r.photo)a.main[id]="-"}catch{}}
+  // une page pleine pour chaque photo quand presque toutes les recettes en ont une (style épuré)
+  if(X.style==="epure")a.pleine=ids.filter(id=>{const m=a.main[id];return m?m!=="-":recettes.find(x=>x.id===id)?.photo}).length>=ids.length*.7;
+  autoFree();A.auto=null;A.cur=a;A.link="";A.q="";
+  await albumSave();
+  if(a.id&&!A.list.some(x=>x.id===a.id))A.list.unshift(JSON.parse(JSON.stringify(a)));
+  A.chat=[{m:1,t:L("Voilà ton livre ! Regarde l'aperçu. Si quelque chose ne te plaît pas, dis-le-moi ici avec tes mots, ou retouche à la main plus bas.","Here's your book! Look at the preview. If something's off, tell me here in your own words, or retouch by hand below.")}];
+  render();window.scrollTo(0,0);
+  try{await albumPreview()}catch{}
+}
+/* le petit chat : une consigne en mots → réglages du livre, ordre, bulles */
+const ALB_CHAT_SUGG=[["Mets les desserts à la fin","Put the desserts at the end"],["Une couverture plus chaleureuse","A warmer cover"],["Écriture à la main pour les titres","Handwritten titles"],["Format carré","Square format"],["Photos en pleine page","Full-page photos"]];
+function albChatHTML(a){
+  if(!sample)return "";
+  const A=st.album,msgs=arr(A.chat).slice(-6);
+  return `<section class="block albsec albchat"><h2>${emo("✨")} ${L("Dis à Mijonote ce que tu veux changer","Tell Mijonote what to change")}</h2>
+    ${msgs.length?`<div class="chatlog">${msgs.map(x=>`<p class="${x.m?"me":"you"}">${esc(x.t)}</p>`).join("")}</div>`:""}
+    ${A.chatBusy?`<div class="status"><span class="spin"></span>${L("Mijonote modifie ton livre…","Mijonote is changing your book…")}</div>`:`<div class="autochips">${ALB_CHAT_SUGG.map(s=>`<button class="qf" data-alb="chatsugg" data-av="${esc(L(s[0],s[1]))}">${esc(L(s[0],s[1]))}</button>`).join("")}</div>
+    <div class="row chatin"><input id="alChat" value="${esc(A.chatQ||"")}" placeholder="${L("Ex. : enlève la soupe, couverture verte…","E.g. remove the soup, green cover…")}" aria-label="${L("Ta consigne","Your instruction")}"><button class="btn" data-alb="chat" aria-label="${L("Envoyer","Send")}">›</button></div>`}
+  </section>`;
+}
+async function albChat(text){
+  const A=st.album,a=A.cur;text=String(text||"").trim();if(!a||!text||!sample||A.chatBusy)return;
+  A.chat=[...arr(A.chat),{t:text}];A.chatQ="";A.chatBusy=true;render();
+  const plats=recettes.filter(r=>!isBase(r)&&isPerso(r)),code=new Map(),back=new Map();
+  plats.forEach((r,i)=>{code.set(r.id,"R"+(i+1));back.set("R"+(i+1),r.id)});
+  const inB=a.recettes.filter(id=>code.has(id)),inSet=new Set(inB);
+  const desc=r=>`${code.get(r.id)} : ${r.titre} [${r.type||""}${r.livre?", de "+r.livre:""}]`;
+  let others=plats.filter(r=>!inSet.has(r.id)).map(desc).join("\n");if(others.length>8000)others=others.slice(0,8000);
+  const opts=list=>list.map(o=>`"${o[0]}" (${o[1][0]})`).join(", ");
+  const cur={titre:a.titre,sous:a.sous,par:a.par,dedicace:a.dedicace,theme:a.theme,couleur:a.color||"",fond:a.bgc||"",format:a.format||"a5",clay:a.clay||"haut",frame:a.frame||"aucun",tfont:a.tfont||"serif",bfont:a.bfont||"moderne",bulle:a.bulle||"bulle",pforme:a.pforme||"arrondie",ing:a.ing||"deux",pleine:!!a.pleine,portraits:a.portraits!==false};
+  const prompt=`Tu règles un livre de recettes de famille dans l'appli Mijonote, d'après la consigne de la personne.
+Réglages actuels : ${JSON.stringify(cur)}
+Choix possibles :
+- theme : ${ALBUM_THEMES.map(t=>`"${t[0]}" (${t[1]})`).join(", ")}, ou "perso" avec "couleur" en #rrggbb ; "fond" = couleur des pages #rrggbb ou ""
+- format : ${opts(ALB_FMT)}
+- clay (couverture) : ${opts(ALB_CLAY)}
+- frame : ${opts(ALB_FRAME)}
+- tfont (titres) : ${opts(ALB_TFONT)}
+- bfont (texte) : ${opts(ALB_BFONT)}
+- bulle : ${opts(ALB_SHAPE)}
+- pforme (photos) : ${opts(ALB_PSHAPE)}
+- ing : ${opts(ALB_ING)}
+- pleine (photo du plat en pleine page) : true/false ; portraits (page portrait par proche) : true/false
+- titre, sous, par, dedicace : textes
+Recettes du livre, dans l'ordre :
+${plats.filter(r=>inSet.has(r.id)).sort((x,y)=>inB.indexOf(x.id)-inB.indexOf(y.id)).map(desc).join("\n")}
+${others?`Autres recettes de cœur qu'on peut ajouter :\n${others}\n`:""}
+${arr(A.chat).slice(-7,-1).length?`Échange précédent :\n${arr(A.chat).slice(-7,-1).map(x=>(x.m?"Mijonote : ":"Personne : ")+x.t).join("\n")}\n`:""}
+Consigne : « ${text} »
+
+Ne change QUE ce que la consigne demande. Si elle touche l'ordre, ajoute ou retire des recettes, donne "ordre" = la liste COMPLÈTE des codes du livre dans le nouvel ordre ; sinon "ordre": null. "bulles" = petites phrases à ajouter sur une recette (souvenir, clin d'œil), seulement si on te le demande, sans rien inventer sur la famille. Si tu ne peux pas faire quelque chose (déplacer un élément précis, changer une photo), dis-le dans "message" et conseille le bouton « Modifier » de l'aperçu.
+Réponds UNIQUEMENT avec ce JSON : {"message":"phrase courte et sympa en français qui dit ce que tu as fait","reglages":{},"ordre":null,"bulles":{}}`;
+  const was=JSON.parse(JSON.stringify(a));
+  try{
+    const out=await sample.json(prompt,{noLang:true,cache:false});
+    const g=out&&typeof out.reglages==="object"&&out.reglages||{},ok=(list,v)=>list.some(o=>o[0]===v);
+    const hex=v=>/^#[0-9a-f]{6}$/i.test(String(v||""));
+    const ch=[];const set=(k,v)=>{if(a[k]!==v){a[k]=v;ch.push(k)}};
+    for(const [k,list] of [["format",ALB_FMT],["clay",ALB_CLAY],["frame",ALB_FRAME],["tfont",ALB_TFONT],["bfont",ALB_BFONT],["bulle",ALB_SHAPE],["pforme",ALB_PSHAPE],["ing",ALB_ING]])if(g[k]!=null&&ok(list,g[k]))set(k,g[k]);
+    if(g.theme==="perso"&&hex(g.couleur)){set("theme","perso");set("color",g.couleur)}else if(g.theme&&ALBUM_THEMES.some(t=>t[0]===g.theme))set("theme",g.theme);else if(hex(g.couleur)&&g.couleur!==cur.couleur){set("theme","perso");set("color",g.couleur)}
+    if(g.fond!=null&&(g.fond===""||hex(g.fond)))set("bgc",g.fond);
+    for(const k of ["titre","sous","par","dedicace"])if(typeof g[k]==="string")set(k,g[k].slice(0,400));
+    if(typeof g.pleine==="boolean")set("pleine",g.pleine);if(typeof g.portraits==="boolean")set("portraits",g.portraits);
+    if(Array.isArray(out.ordre)){const ids=[...new Set(out.ordre.map(c=>back.get(String(c).trim())).filter(Boolean))];
+      if(ids.length&&ids.join()!==inB.join()){const lost=a.recettes.filter(id=>!code.has(id));a.recettes=[...ids,...lost];ch.push("ordre")}}
+    if(out.bulles&&typeof out.bulles==="object")for(const [c,l] of Object.entries(out.bulles)){const id=back.get(String(c).trim());const t=arr(l).map(x=>String(x).trim().slice(0,200)).filter(Boolean);
+      if(id&&a.recettes.includes(id)&&t.length){a.bulles=a.bulles||{};a.bulles[id]=[...arr(a.bulles[id]),...t];ch.push("bulles")}}
+    const msg=String(out.message||"").trim()||(ch.length?L("C'est fait.","Done."):L("Je n'ai rien trouvé à changer. Dis-le autrement ?","I found nothing to change. Say it another way?"));
+    A.chat=[...A.chat,{m:1,t:msg}];A.chatBusy=false;
+    if(ch.length){await albumSave();render();toast(L("Livre modifié","Book updated"),{fn:()=>{Object.assign(a,was);if(!was.bulles)delete a.bulles;albumSave();render()}});try{await albumPreview()}catch{}}
+    else render();
+  }catch(e){A.chatBusy=false;A.chat=[...A.chat,{m:1,t:errText(e)}];render()}
+}
+function bindAuto(root){
+  const A=st.album,X=A.auto;
+  const ci=root.querySelector("#alChat");if(ci){ci.oninput=()=>{A.chatQ=ci.value};ci.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();albChat(ci.value)}}}
+  if(!X)return;
+  const fi=root.querySelector("#auFiles");if(fi)fi.onchange=()=>{const fs=[...(fi.files||[])].slice(0,AUTO_MAX);if(!fs.length)return;autoFree();X.stop=false;
+    X.files=fs.map(file=>({file,url:URL.createObjectURL(file)}));if((fi.files||[]).length>AUTO_MAX)toast(L(`Je garde les ${AUTO_MAX} premières photos`,`Keeping the first ${AUTO_MAX} photos`));render()};
+  root.querySelectorAll("[data-auadd]").forEach(inp=>inp.onchange=async()=>{const f=inp.files&&inp.files[0],id=inp.dataset.auadd;if(!f||!X.res[id])return;
+    let th=null;try{th=await autoThumb(f)}catch{}
+    const i=X.files.length;X.files.push({file:f,th,url:URL.createObjectURL(th||f)});
+    const o=X.res[id];o.opts=[{k:"f"+i,f:i,url:X.files[i].url},...o.opts];o.sel="f"+i;render()});
+}
+function albMP(a,r){const m=((a&&a.main)||{})[r.id];return m==="-"?"":m||r.photo||""}
+function autoClick(k,b){const A=st.album,X=A.auto;
+  if(k==="autonew"){autoStart();render();window.scrollTo(0,0);return}
+  if(k==="chat"){const i=document.getElementById("alChat");albChat(i?i.value:A.chatQ);return}
+  if(k==="chatsugg"){albChat(b.dataset.av);return}
+  if(!X)return;
+  if(k==="autoback"){autoFree();A.auto=null}
+  else if(k==="autopick")X.pick=b.dataset.av;
+  else if(k==="autostyle")X.style=b.dataset.av;
+  else if(k==="autogo"){X.stop=false;X.skip=false;X.err="";autoSort();return}
+  else if(k==="autoskip"){X.skip=true;X.prog=L("J'arrête…","Stopping…")}
+  else if(k==="autosel"){const o=X.res[b.dataset.id];if(o)o.sel=b.dataset.k}
+  else if(k==="autoall"){Object.values(X.res).forEach(o=>{if(o.sel==="none")o.sel="dessin"})}
+  else if(k==="automake"){autoMake();return}
+  render();if(k==="autoback")window.scrollTo(0,0);
+}
 function viewAlbum(){
   const A=st.album,a=A.cur,plats=recettes.filter(r=>!isBase(r)&&isPerso(r));
   const head=`${a?`<button class="backlink" data-alb="back">‹ ${L("Mes livres","My books")}</button>`:""}
     <div class="pagehead"><span class="emo pemo" aria-hidden="true">🎁</span><div class="hand">${L("À offrir ou à garder","To give or to keep")}</div><h1>${L("Mon livre de recettes","My recipe book")}</h1>
     <p>${L("Choisis tes recettes, ajoute un mot, et Mijonote en fait un beau livre en PDF : à imprimer, à faire relier ou à offrir.","Pick your recipes, add a note, and Mijonote turns them into a beautiful PDF book: to print, bind or give.")}</p></div>`;
   if(!a){
-    return `${head}<button class="btn block" data-alb="new">${emo("➕")} ${L("Créer un nouveau livre","Create a new book")}</button>
+    if(A.auto)return viewAuto();
+    return `${head}${plats.length?`<button class="btn block" data-alb="autonew">${emo("✨")} ${L("Mijonote fait mon livre toute seule","Mijonote makes my book for me")}</button>`:""}<button class="btn ${plats.length?"soft ":""}block" data-alb="new" style="margin-top:.5rem">${emo("➕")} ${L("Créer un nouveau livre","Create a new book")}</button>
     ${A.list.length?`<section class="lux-sec"><div class="lux-h"><h2>${L("Mes livres créés","Books I made")}</h2></div><div class="stack">${A.list.map(x=>`<button class="albrow" data-alb="open" data-id="${esc(x.id)}" style="--ac:${albumTheme(x)[2]}"><span class="albcov">${emo("📕")}</span><span><b>${esc(x.titre)}</b><small>${arr(x.recettes).length} ${L("recettes","recipes")}${x.par?" · "+esc(x.par):""}</small></span><span class="muted">›</span></button>`).join("")}</div></section>`:""}`;
   }
   const sel=new Set(a.recettes),q=norm(A.q.trim());
@@ -2329,7 +2588,7 @@ function viewAlbum(){
   const list=plats.filter(r=>!hits||hits.has(r)).sort((x,y)=>(x.livre||"").localeCompare(y.livre||"","fr")||x.titre.localeCompare(y.titre,"fr"));
   const livres=[...new Set(plats.map(r=>r.livre).filter(Boolean))];
   const chosen=a.recettes.map(id=>recettes.find(r=>r.id===id)).filter(r=>r&&isPerso(r));
-  return `${head}
+  return `${head}${albChatHTML(a)}
   <section class="block albsec"><h2>1. ${L("La couverture","The cover")}</h2>
     <div class="field"><label for="alT">${L("Titre","Title")}</label><input id="alT" value="${esc(a.titre)}"></div>
     <div class="field"><label for="alS">${L("Sous-titre","Subtitle")} <span class="muted" style="font-weight:400">(${L("facultatif","optional")})</span></label><input id="alS" value="${esc(a.sous)}"></div>
@@ -2354,7 +2613,7 @@ function viewAlbum(){
     ${chosen.some(r=>arr((r._raw||r).voix).length)?(ONLINE()?`<label class="albchk"><input type="checkbox" id="alQr" ${a.qrOk?"checked":""}><span><b>${emo("🎙️")} ${L("Un QR code pour réécouter leur voix","A QR code to hear their voice")}</b><small>${L("Sous chaque recette enregistrée. Toute personne qui scanne le code peut l'écouter : demande-leur leur accord avant d'imprimer.","Under each recorded recipe. Anyone who scans it can listen: ask them first.")}</small></span></label>`:`<p class="note">${emo("🎙️")} ${L("Le QR code pour réécouter leur voix se crée depuis l'appli Mijonote en ligne.","The voice QR code is made from the online Mijonote app.")}</p>`):""}
     <label class="albchk"><input type="checkbox" id="alF" ${a.pleine?"checked":""}><span><b>${L("Photos en pleine page","Full-page photos")}</b><small>${L("Comme dans un livre de cuisine : la photo du plat en grand, en face de la recette.","Like a real cookbook: the dish photo full size, facing the recipe.")}</small></span></label>
     <ol class="albord">${chosen.map((r,i)=>`<li><div class="row" style="gap:.4rem;align-items:center"><b style="flex:1">${esc(r.titre)}</b><button class="iconbtn" data-alb="up" data-i="${i}" ${i?"":"disabled"} aria-label="${L("Monter","Up")}">↑</button><button class="iconbtn" data-alb="down" data-i="${i}" ${i<chosen.length-1?"":"disabled"} aria-label="${L("Descendre","Down")}">↓</button><button class="iconbtn" data-alb="rm" data-i="${i}" aria-label="${L("Retirer","Remove")}">✕</button></div>
-      <div class="albph"><span class="th">${r.photo?`<img src="${pic(r.photo)}" alt="">`:icoOf(r)}</span>
+      <div class="albph"><span class="th">${albMP(a,r)?`<img src="${pic(albMP(a,r))}" alt="">`:icoOf(r)}</span>
         <label class="pb">${emo("📷")} ${r.photo?L("Changer la photo","Change photo"):L("Ma photo","My photo")}<input type="file" accept="image/*" data-alphoto="${esc(r.id)}"></label>
         ${!r.photo&&sample?`<button class="pb" data-alillu="${esc(r.id)}">${emo("🎨")} ${L("Faire dessiner","Get it drawn")}</button>`:""}</div>
       <div class="albph" style="flex-wrap:wrap"><label class="pb">${emo("🖼️")} ${L("＋ Photos","＋ Photos")}<input type="file" accept="image/*" multiple data-almore="${esc(r.id)}"></label><button class="pb" data-alb="bubadd" data-id="${esc(r.id)}">${emo("💬")} ${L("＋ Bulle","＋ Bubble")}</button></div>
@@ -2379,7 +2638,7 @@ function viewAlbum(){
     ${a.id?`<button class="linkbtn" data-alb="del" style="align-self:center">${L("Supprimer ce livre","Delete this book")}</button>`:""}</div>`;
 }
 function bindAlbum(root){
-  const A=st.album,a=A.cur;
+  const A=st.album,a=A.cur;bindAuto(root);
   const inp=(id,k)=>{const el=root.querySelector("#"+id);if(el)el.oninput=()=>{a[k]=el.value;albumDirty()}};
   const fl=root.querySelector("#alF");if(fl)fl.onchange=()=>{a.pleine=fl.checked;albumDirty()};
   const po=root.querySelector("#alPo");if(po)po.onchange=()=>{a.portraits=po.checked;albumDirty()};
@@ -2397,6 +2656,7 @@ function bindAlbum(root){
   root.querySelectorAll("[data-note]").forEach(t=>t.oninput=()=>{a.notes[t.dataset.note]=t.value;albumDirty()});
   root.querySelectorAll("[data-alb]").forEach(b=>b.onclick=async()=>{
     const k=b.dataset.alb,i=+b.dataset.i;
+    if(/^(auto|chat)/.test(k)){autoClick(k,b);return}
     if(k==="back"){if(a){await albumSave();A.cur=null;A.link=""}else go("lib");render();window.scrollTo(0,0);return}
     if(k==="new"){A.cur=newAlbum();A.link="";A.q=""}
     else if(k==="open"){const x=A.list.find(x=>x.id===b.dataset.id);if(x){A.cur={...newAlbum(),...JSON.parse(JSON.stringify(x))};A.link="";A.q=""}}
@@ -2466,7 +2726,7 @@ const PRINTER_AFF={};
 const PRINTERS=[["Coollibri","https://www.coollibri.com","🇫🇷",["Imprimeur français (Toulouse), livre broché ou relié dès 1 exemplaire, tous formats.","French printer, paperback or hardcover from 1 copy, any size."]],["Bookelis","https://www.bookelis.com","🇫🇷",["Impression à la demande en France, avec aide à la couverture.","Print on demand in France, with cover help."]],["CEWE","https://www.cewe.fr/livre-photo.html","🇩🇪",["Le livre photo de référence en Europe : couverture rigide, papier photo, formats carrés et à l'italienne.","Europe's reference photo book: hardcover, photo paper, square and landscape sizes."]],["Photobox","https://www.photobox.fr/livre-photo","🇫🇷",["Livres photo reliés, souvent en promotion.","Bound photo books, often on sale."]],["Saal Digital","https://www.saal-digital.fr/livre-photo/","🇩🇪",["Livres photo haut de gamme, ouverture à plat (layflat).","Premium photo books, layflat opening."]],["Lulu","https://www.lulu.com/fr","🌍",["Imprimé en France pour la France, couverture rigide possible.","Printed in France for France, hardcover available."]],["Blurb","https://www.blurb.fr","🌍",["Beaux livres photo et livres de recettes reliés.","Photo books and bound recipe books."]]];
 async function albumSetPhoto(id,photo){
   const r=recettes.find(x=>x.id===id);if(!r)return;
-  await db.collection("recettes").doc(id).update({photo});r.photo=photo;if(r._raw)r._raw.photo=photo;render();
+  await db.collection("recettes").doc(id).update({photo});r.photo=photo;if(r._raw)r._raw.photo=photo;const c=st.album.cur;if(c&&c.main&&c.main[id]){delete c.main[id];albumDirty()}render();
 }
 async function albumPhoto(id,inp){
   const f=inp.files&&inp.files[0],lab=inp.closest("label");if(!f||!assets||!db)return;
@@ -2480,7 +2740,7 @@ async function albumUpload(inp){
   for(const f of fs){try{const b=await cropBlob(f,[0,0,1,1])||f;ids.push((await assets.upload(b,{type:b.type||"image/jpeg"})).id)}catch{toast(L("Une photo n'a pas pu être envoyée","A photo could not be uploaded"))}}
   return ids;
 }
-async function albumIllu(id,btn){
+async function albumIllu(id,btn,only){
   const r=recettes.find(x=>x.id===id);if(!r||!sample||!assets||!db)return;
   btn.classList.add("busy");btn.lastChild.textContent=" "+L("Mijonote dessine…","Mijonote is drawing…");
   const ings=arr(r.ingredients).flatMap(g=>arr(g.items).map(i=>i.nom)).slice(0,12).join(", ");
@@ -2493,6 +2753,7 @@ Réponds UNIQUEMENT avec ce JSON : {"svg":"<svg ...>...</svg>"}`;
     const svg=String(out?.svg||"").trim();
     if(!/^<svg[\s>]/i.test(svg)||!/<\/svg>$/i.test(svg)||/<(script|image|foreignObject)|href=|on\w+=/i.test(svg))throw {code:"invalid_json"};
     const pid=(await assets.upload(new Blob([svg],{type:"image/svg+xml"}),{type:"image/svg+xml"})).id;
+    if(only)return pid;
     await albumSetPhoto(id,pid);toast(L("Illustration ajoutée","Illustration added"));
   }catch(e){btn.classList.remove("busy");btn.lastChild.textContent=" "+L("Réessayer","Try again");toast(errText(e))}
 }
@@ -2500,7 +2761,7 @@ let albumT=null;
 function albumDirty(){clearTimeout(albumT);albumT=setTimeout(albumSave,1200)}
 async function albumSave(){
   clearTimeout(albumT);const a=st.album.cur;if(!a||!db)return;
-  const data={titre:a.titre,sous:a.sous,par:a.par,dedicace:a.dedicace,theme:a.theme,imprimeur:!!a.imprimeur,pleine:!!a.pleine,portraits:a.portraits!==false,format:a.format||"a5",tfont:a.tfont||"serif",bfont:a.bfont||"moderne",bulle:a.bulle||"bulle",clay:a.clay||"haut",frame:a.frame||"aucun",pforme:a.pforme||"arrondie",ing:a.ing||"deux",color:a.color||"",bgc:a.bgc||"",cover:a.cover||"",photos:Object.fromEntries(Object.entries(a.photos||{}).filter(([id,l])=>arr(l).length&&a.recettes.includes(id))),bulles:Object.fromEntries(Object.entries(a.bulles||{}).filter(([id,l])=>arr(l).length&&a.recettes.includes(id))),sty:a.sty||{},edits:a.edits||{},pos:a.pos||{},recettes:a.recettes,notes:Object.fromEntries(Object.entries(a.notes).filter(([id,t])=>t&&a.recettes.includes(id))),maj:Date.now()};
+  const data={titre:a.titre,sous:a.sous,par:a.par,dedicace:a.dedicace,theme:a.theme,imprimeur:!!a.imprimeur,pleine:!!a.pleine,portraits:a.portraits!==false,format:a.format||"a5",tfont:a.tfont||"serif",bfont:a.bfont||"moderne",bulle:a.bulle||"bulle",clay:a.clay||"haut",frame:a.frame||"aucun",pforme:a.pforme||"arrondie",ing:a.ing||"deux",color:a.color||"",bgc:a.bgc||"",cover:a.cover||"",main:Object.fromEntries(Object.entries(a.main||{}).filter(([id,v])=>v&&a.recettes.includes(id))),photos:Object.fromEntries(Object.entries(a.photos||{}).filter(([id,l])=>arr(l).length&&a.recettes.includes(id))),bulles:Object.fromEntries(Object.entries(a.bulles||{}).filter(([id,l])=>arr(l).length&&a.recettes.includes(id))),sty:a.sty||{},edits:a.edits||{},pos:a.pos||{},recettes:a.recettes,notes:Object.fromEntries(Object.entries(a.notes).filter(([id,t])=>t&&a.recettes.includes(id))),maj:Date.now()};
   try{if(!a.id&&a.recettes.length)a.id=db.collection("albums").doc().id;if(a.id)await db.collection("albums").doc(a.id).set(data)}catch{}
 }
 let pdfLibs=null;
@@ -2548,7 +2809,7 @@ function albumPages(a){
   const tx=(k,d,tag,cls="",br,m)=>{const v=String(E(k,d)??"");return v.trim()?`<${tag}${cls?` class="${cls}"`:""} data-ek="${k}"${m?" "+mv(k):""}>${br?esc(v).replace(/\n/g,"<br>"):esc(v)}</${tag}>`:""};
   const frame=a.frame&&a.frame!=="aucun"?" fr-"+a.frame:"",ingc=a.ing&&a.ing!=="deux"?" ing-"+a.ing:"",phc=" ph-"+(a.pforme||"arrondie");
   const pages=[],P=(cls,html)=>pages.push(`<div class="apg ${cls}${frame}" style="${sty}">${html}</div>`);
-  const cp=a.cover||(rs.find(r=>r.photo)||{}).photo,clay=a.clay||"haut";
+  const cp=a.cover||albMP(a,rs.find(r=>albMP(a,r))||{}),clay=a.clay||"haut";
   P("cover"+(clay==="plein"&&cp?" full":clay==="sans"||!cp?" nophoto":""),`${clay!=="sans"&&cp?`<div class="acph"><img src="${pic(cp)}" crossorigin="anonymous" alt=""></div>`:`<div class="acorn">${emo("📖")}</div>`}<div class="actx" ${mv("ctx")}>${tx("ct",a.titre,"h1","",0,1)}${tx("cs",a.sous,"p","asub",0,1)}${tx("cp",a.par,"p","apar",0,1)}</div>`);
   if(String(E("dd",a.dedicace)).trim())P("ded",tx("dd",a.dedicace,"p","",1,1));
   const tocAt=pages.length;P("toc","");
@@ -2565,8 +2826,9 @@ function albumPages(a){
     const bub=(k,t,side,sig)=>{const v=String(E(k,t)||"");return v.trim()?`<div class="abub ${side} s-${shape[0]}" ${mv(k,side==="l"?-shape[2]:shape[2])}><p data-ek="${k}">${esc(v)}</p>${sig&&who?`<span>${esc(who)}</span>`:""}</div>`:""};
     if(r.histoire)blocks.push(bub(K("h"),"« "+r.histoire+" »","l",1));
     arr((a.bulles||{})[id]).forEach((t,i)=>blocks.push(bub(K("b"+i),t,i%2?"l":"r")));
-    if(r.photo&&a.pleine)pages.push(`<div class="apg photo${frame}" style="${sty}"><img src="${pic(r.photo)}" crossorigin="anonymous" alt=""></div>`);
-    else if(r.photo)blocks.push(`<div class="arph${phc}" ${mv(K("p"))}><img src="${pic(r.photo)}" crossorigin="anonymous" alt=""></div>`);
+    const mp=albMP(a,r);
+    if(mp&&a.pleine)pages.push(`<div class="apg photo${frame}" style="${sty}"><img src="${pic(mp)}" crossorigin="anonymous" alt=""></div>`);
+    else if(mp)blocks.push(`<div class="arph${phc}" ${mv(K("p"))}><img src="${pic(mp)}" crossorigin="anonymous" alt=""></div>`);
     arr((a.photos||{})[id]).forEach(p=>blocks.push(`<div class="arph x${phc}" ${mv(K("x"+p))}><img src="${pic(p)}" crossorigin="anonymous" alt=""></div>`));
     blocks.push(tx(K("hi"),L("Ingrédients","Ingredients"),"h3","",0,1));
     arr(r.ingredients).forEach((g,gi)=>{if(arr(g.items).length)blocks.push(`${g.groupe?tx(K(`g${gi}`),g.groupe,"h4","",0,1):""}<ul class="aing" ${mv(K(`ig${gi}`))}>${g.items.map((i,j)=>tx(K(`i${gi}_${j}`),ingLine(i),"li")).join("")}</ul>`)});
