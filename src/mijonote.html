@@ -4701,7 +4701,7 @@ const qrLoad=()=>qrLib||(qrLib=loadScript(window.MJ_PWA?"vendor/qrcode.js":"http
 const ecouteUrl=(v,who,titre)=>APP_URL+"ecoute.html?v="+encodeURIComponent(v.pub)+"&n="+encodeURIComponent(who||"")+"&t="+encodeURIComponent(titre||"");
 async function voixPublic(r,v){
   if(v.pub)return v.pub;const sb=SB(),uid=UID();if(!sb||!uid)return null;
-  const b=await (await fetch(pic(v.id))).blob(),type=v.type||audioType(b),path=`${uid}/${hstr(v.id+Date.now())}${Math.random().toString(36).slice(2,10)}.${audioExt(type)}`;
+  const b=await (await fetch(pic(v.id))).blob(),type=/^audio\//.test(v.type||"")?v.type:audioType(b).replace(/^(?!audio\/).*/,"audio/mp4"),path=`${uid}/${hstr(v.id+Date.now())}${Math.random().toString(36).slice(2,10)}.${audioExt(type)}`;
   const up=await sb.storage.from("mj-public").upload(path,b,{contentType:type,upsert:false});if(up.error)throw up.error;
   const raw=recRaw.find(x=>x.id===r.id);if(raw){const V=arr(raw.voix).map(x=>x.id===v.id?{...x,pub:path}:x);await db.collection("recettes").doc(r.id).update({voix:V});raw.voix=V}
   return path;
@@ -4806,7 +4806,7 @@ async function famSync(){
       rec.etapes=arr(rec.etapes).map(({image,images,...e})=>e);
       const h=hstr(JSON.stringify(rec)+"|"+(photo||"")+"|"+prenomMoi());if(cache[id]===h)continue;
       let ph=null;
-      if(photo){try{const b=await (await fetch(pic(photo))).blob();ph=`${famille.id}/${uid}/${id}.jpg`;const up=await sb.storage.from("mj-famille").upload(ph,b,{contentType:b.type||"image/jpeg",upsert:true});if(up.error)ph=null}catch{ph=null}}
+      if(photo){try{const b=await (await fetch(pic(photo))).blob();ph=`${famille.id}/${uid}/${id}.jpg`;const up=await sb.storage.from("mj-famille").upload(ph,b,{contentType:/^image\//.test(b.type)?b.type:"image/jpeg",upsert:true});if(up.error)ph=null}catch{ph=null}}
       const {error}=await sb.from("mj_partages").upsert({famille:famille.id,auteur:uid,id,auteur_nom:prenomMoi()||famille.prenom||"",recette:rec,photo:ph,maj:new Date().toISOString()});
       if(!error)cache[id]=h;
     }
