@@ -24,6 +24,7 @@
     person_profiles: "never",
     loaded: function (ph) { ph.register({ app: APP }); }
   });
+  posthog.register({ app: APP });
   /* Pour marquer une étape importante : mesure("recette_ajoutee") */
   window.mesure = function (nom, infos) { try { posthog.capture(nom, Object.assign({ app: APP }, infos || {})); } catch (e) {} };
 })();

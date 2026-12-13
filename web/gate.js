@@ -52,6 +52,7 @@
   let lockEl = null;
   function lock() {
     if (lockEl) return;
+    try { window.mesure && mesure("ecran_invitation"); } catch (e) {} 
     lockEl = ov(`${C.logo ? `<img src="${esc(C.logo)}" alt="">` : ""}<h1>${esc(C.name || "")}</h1>
       <p>Cette appli est sur invitation. Entre le code que tu as reçu.</p>
       <input id="gt-code" placeholder="XXXX-XXXX" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12">
@@ -65,7 +66,7 @@
       go.disabled = true; err.textContent = "Vérification…";
       try {
         const r = await rpc("app_redeem", { p_app: C.app, p_code: code, p_device: dev() });
-        if (r === "ok") { ls.set("ok", "1"); ls.set("code", code); unlock(); return; }
+        if (r === "ok") { try { window.mesure && mesure("invitation_validee"); } catch (e) {} ls.set("ok", "1"); ls.set("code", code); unlock(); return; }
         err.textContent = r === "used" ? "Ce code a déjà été utilisé sur un autre téléphone." : r === "revoked" ? "Ce code n'est plus valable." : "Code inconnu. Vérifie les lettres et les chiffres.";
       } catch (e) { err.textContent = "Pas de connexion. Réessaie avec du réseau."; }
       go.disabled = false;
