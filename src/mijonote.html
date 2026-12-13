@@ -2451,7 +2451,8 @@ async function autoMake(){
   const ids=X.order.filter(id=>recettes.some(r=>r.id===id)),rs=ids.map(id=>recettes.find(r=>r.id===id));
   const a=newAlbum();a.recettes=ids;a.main={};
   const who=[...new Set(rs.map(r=>r.livre).filter(Boolean))];
-  if(X.pick!=="all"||who.length===1){const w=X.pick!=="all"?X.pick:who[0];a.titre=L(`Les recettes de ${w}`,`${w}'s recipes`)}
+  if(X.pick!=="all"||who.length===1){const w=albName(X.pick!=="all"?X.pick:who[0]);
+    a.titre=L(`Les recettes de ${w}`,`${w}'s recipes`)}
   const sty=X.style==="retro"?{theme:"terra",tfont:"main",bfont:"classique",bulle:"postit",frame:"filet",pforme:"polaroid",clay:"haut"}
     :X.style==="epure"?{theme:"nuit",tfont:"elegant",bfont:"moderne",bulle:"ronde",frame:"aucun",pforme:"carre",clay:"plein"}
     :{theme:"terra",tfont:"serif",bfont:"moderne",bulle:"bulle",frame:"aucun",pforme:"arrondie",clay:"haut"};
@@ -2557,6 +2558,8 @@ function bindAuto(root){
     const i=X.files.length;X.files.push({file:f,th,url:URL.createObjectURL(th||f)});
     const o=X.res[id];o.opts=[{k:"f"+i,f:i,url:X.files[i].url},...o.opts];o.sel="f"+i;render()});
 }
+// « Livre maman » → « Maman » : dans le livre imprimé, le nom du proche sans le mot « livre » ou « carnet »
+function albName(n){const w=String(n||"").trim(),w2=w.replace(/^(le |mon )?(livre|carnet|cahier|recettes?)\s+(de\s+|d')?/i,"").trim();return w2?w2.charAt(0).toUpperCase()+w2.slice(1):w}
 function albMP(a,r){const m=((a&&a.main)||{})[r.id];return m==="-"?"":m||r.photo||""}
 function autoClick(k,b){const A=st.album,X=A.auto;
   if(k==="autonew"){autoStart();render();window.scrollTo(0,0);return}
@@ -2819,11 +2822,11 @@ function albumPages(a){
     const pp=a.portraits!==false&&r.livre&&!seenP.has(r.livre)?procheOf(r.livre):null;
     if(r.livre)seenP.add(r.livre);
     if(pp&&(pp.photo||pp.mot)){const pk=procheKey(r.livre),nb=rs.filter(x=>x.livre===r.livre).length;
-      P("portrait",`<div class="aport" ${mv("pp_"+pk)}>${pp.photo?`<div class="aporph"><img src="${pic(pp.photo)}" crossorigin="anonymous" alt=""></div>`:""}${tx("pn_"+pk,r.livre,"h2")}${tx("pm_"+pk,pp.mot||"","p","apmot",1)}<p class="apn">${L(`${nb} recette${nb>1?"s":""} de ${esc(r.livre)}`,`${nb} recipe${nb>1?"s":""} from ${esc(r.livre)}`)}</p></div>`)}
+      P("portrait",`<div class="aport" ${mv("pp_"+pk)}>${pp.photo?`<div class="aporph"><img src="${pic(pp.photo)}" crossorigin="anonymous" alt=""></div>`:""}${tx("pn_"+pk,albName(r.livre),"h2")}${tx("pm_"+pk,pp.mot||"","p","apmot",1)}<p class="apn">${L(`${nb} recette${nb>1?"s":""} de ${esc(r.livre)}`,`${nb} recipe${nb>1?"s":""} from ${esc(r.livre)}`)}</p></div>`)}
     const id=r.id,K=x=>`r_${id}_${x}`,blocks=[],x=srcOf(r),titre=E(K("t"),r.titre);titles.push(titre);
-    blocks.push(`<div class="arh" ${mv(K("hd"))}>${tx(K("t"),r.titre,"h2")}${tx(K("m"),[x?x[1]:"",r.portions?L(`Pour ${r.portions} personnes`,`Serves ${r.portions}`):"",total(r)?mins(total(r)):""].filter(Boolean).join(" · "),"p")}</div>`);
+    blocks.push(`<div class="arh" ${mv(K("hd"))}>${tx(K("t"),r.titre,"h2")}${tx(K("m"),[x?(r.livre?x[1].replace(r.livre,albName(r.livre)):x[1]):"",r.portions?L(`Pour ${r.portions} personnes`,`Serves ${r.portions}`):"",total(r)?mins(total(r)):""].filter(Boolean).join(" · "),"p")}</div>`);
     const who=secretWho(r),secs=arr(r.secrets);
-    const bub=(k,t,side,sig)=>{const v=String(E(k,t)||"");return v.trim()?`<div class="abub ${side} s-${shape[0]}" ${mv(k,side==="l"?-shape[2]:shape[2])}><p data-ek="${k}">${esc(v)}</p>${sig&&who?`<span>${esc(who)}</span>`:""}</div>`:""};
+    const bub=(k,t,side,sig)=>{const v=String(E(k,t)||"");return v.trim()?`<div class="abub ${side} s-${shape[0]}" ${mv(k,side==="l"?-shape[2]:shape[2])}><p data-ek="${k}">${esc(v)}</p>${sig&&who?`<span>${esc(albName(who))}</span>`:""}</div>`:""};
     if(r.histoire)blocks.push(bub(K("h"),"« "+r.histoire+" »","l",1));
     arr((a.bulles||{})[id]).forEach((t,i)=>blocks.push(bub(K("b"+i),t,i%2?"l":"r")));
     const mp=albMP(a,r);
@@ -2941,8 +2944,14 @@ async function albumPreview(at){
   rail.addEventListener("pointerdown",e=>{if(e.target.closest(".mvh"))return;const m=e.target.closest("[data-mv]"),t=e.target.closest("[data-ek]");ek=t||null;pick(m||null);if(!m)drawTb()});
   rail.querySelectorAll("[data-ek]").forEach(el=>el.addEventListener("focus",()=>{ek=el;drawTb()}));
 }
+// html2canvas redemande les photos dans une copie de la page où le service worker ne les sert pas : sans ça, les photos
+// (servies par « /_blob/… ») sortaient en blanc dans le PDF. On les met directement dans la page, une fois par photo.
+async function albInline(root,cache){
+  await Promise.all([...root.querySelectorAll("img")].map(async im=>{const s=im.getAttribute("src")||"";if(!/^\/?_blob\/|^blob:/.test(s))return;
+    try{let d=cache.get(s);if(!d){const b=await (await fetch(s)).blob();d=await new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>ko(r.error);r.readAsDataURL(b)});cache.set(s,d)}im.src=d}catch{}}));
+}
 async function albumPdf(){
-  const A=st.album,a=A.cur;A.busy=true;A.link="";A.prog=L("Je prépare la mise en page…","Preparing the layout…");render();
+  const A=st.album,a=A.cur,inl=new Map();A.busy=true;A.link="";A.prog=L("Je prépare la mise en page…","Preparing the layout…");render();
   await albumSave();
   const host=document.createElement("div");host.className="apghost";document.body.appendChild(host);
   try{
@@ -2953,6 +2962,7 @@ async function albumPdf(){
       A.prog=L(`Page ${i+1} sur ${flat.length}…`,`Page ${i+1} of ${flat.length}…`);const st2=document.querySelector(".albbar .status");if(st2)st2.lastChild.textContent=A.prog;
       host.innerHTML=flat[i];const pg=host.firstElementChild;
       const f=pg.querySelector(".afoot");if(f&&i>0)f.textContent=String(i+1);
+      await albInline(pg,inl);
       await Promise.all([...pg.querySelectorAll("img")].map(im=>im.complete?0:new Promise(ok=>{im.onload=im.onerror=ok;setTimeout(ok,4000)})));
       const cv=await html2canvas(pg,{scale:2,useCORS:true,backgroundColor:null,logging:false});
       if(i)doc.addPage(fmt);
