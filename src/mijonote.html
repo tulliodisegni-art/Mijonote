@@ -5025,10 +5025,28 @@ async function albumQr(a,rs){
 /* ---------- demander une recette à un proche + carnet de famille (appli en ligne uniquement) ---------- */
 let envois=[],famille=null,famRecs=[],famBusy=false,famSyncT=null,famLast=0;const famPhotos={};
 const prenomMoi=()=>(profile().prenom||"").trim();
-async function shareLink(url,title,text){
-  if(navigator.share){try{await navigator.share({title,text,url});return}catch(e){if(e&&e.name==="AbortError")return}}
-  try{await navigator.clipboard.writeText(text+"\n"+url);toast(L("Message et lien copiés : colle-les où tu veux","Message and link copied: paste them anywhere"))}catch{prompt(L("Copie ce lien :","Copy this link:"),url)}
+/* Sur iPhone, la feuille de partage et le presse-papiers ne s'ouvrent que juste après un toucher.
+   Quand la préparation a été longue (clé, recettes, photos), le toucher est « périmé » et Safari refuse :
+   on montre alors un bouton « Envoyer » qui repart d'un toucher tout neuf. Renvoie "ok", "annule" ou "copie". */
+async function shareNow(d,{qui=""}={}){
+  if(navigator.share){try{await navigator.share(d);return "ok"}catch(e){if(e&&e.name==="AbortError")return "annule"}}
+  try{await navigator.clipboard.writeText([d.text,d.url].filter(Boolean).join("\n"));toast(L("Message et lien copiés : colle-les où tu veux","Message and link copied: paste them anywhere"));return "copie"}catch{}
+  return await new Promise(done=>{
+    const full=[d.text,d.url].filter(Boolean).join("\n");
+    const {o,close}=overlay(`<span class="hand">${L("C'est prêt","It's ready")}</span><h2>${qui?L(`Envoie-le à ${esc(qui)}`,`Send it to ${esc(qui)}`):L("Envoie-le","Send it")}</h2>
+      ${navigator.share?`<button class="btn block" data-sn="share">${L("Envoyer","Send")}</button>`:""}
+      <button class="btn ${navigator.share?"ghost ":""}block" data-sn="copy">${L("Copier le message","Copy the message")}</button>
+      <textarea class="shq" readonly rows="5" style="width:100%;font-size:.85rem">${esc(full)}</textarea>`);
+    let fin=null;const end=r=>{if(fin)return;fin=r;close();done(r)};
+    const sh=o.querySelector('[data-sn="share"]');
+    if(sh)sh.onclick=()=>{navigator.share(d).then(()=>end("ok"),e=>{if(!(e&&e.name==="AbortError"))toast(L("Le partage n'a pas marché : copie le message","Sharing failed: copy the message"))})};
+    o.querySelector('[data-sn="copy"]').onclick=()=>{const ta=o.querySelector("textarea");
+      (navigator.clipboard?navigator.clipboard.writeText(full):Promise.reject()).catch(()=>{ta.focus();ta.select();if(!document.execCommand("copy"))throw 0})
+        .then(()=>{toast(L("Message copié : colle-le où tu veux","Message copied: paste it anywhere"));end("copie")},()=>{ta.focus();ta.setSelectionRange(0,full.length);toast(L("Sélectionné : touche Copier","Selected: tap Copy"))})};
+    new MutationObserver((m,ob)=>{if(!o.isConnected){ob.disconnect();if(!fin){fin="annule";done("annule")}}}).observe(document.body,{childList:true});
+  });
 }
+async function shareLink(url,title,text){await shareNow({title,text,url})}
 const audioDur=b=>new Promise(ok=>{const a=new Audio(URL.createObjectURL(b));a.onloadedmetadata=()=>ok(isFinite(a.duration)?a.duration:0);a.onerror=()=>ok(0);setTimeout(()=>ok(0),4000)});
 /* 📩 Demander à un proche : un lien, il envoie photos, texte ou voix sans rien installer */
 async function askProche(){
@@ -5498,8 +5516,10 @@ function inviteSheet(){
 1. Open the link in Safari, then Share › “Add to Home Screen”.
 2. Open Mijonote from your home screen, enter your key: ${code}, then create your account.${n?"\n3. My recipes arrive by themselves: tap “Add to my cookbook”.":""}`);
     go.disabled=false;msg.textContent=L(`Clé ${code} créée pour ${qui}.`,`Key ${code} created for ${qui}.`);
-    if(navigator.share){try{await navigator.share({title:"Mijonote",text,url});close();toast(L(`Invitation envoyée à ${qui}`,`Invitation sent to ${qui}`));return}catch(e){if(e&&e.name==="AbortError")return}}
-    try{await navigator.clipboard.writeText(text+"\n"+url);msg.textContent=L(`Message copié : colle-le à ${qui}. Sa clé : ${code}`,`Message copied: paste it to ${qui}. Key: ${code}`)}catch{msg.textContent=L(`Envoie-lui ce lien : ${url} et sa clé : ${code}`,`Send them: ${url} and key: ${code}`)}
+    msg.textContent=L(`Clé ${code} créée pour ${qui}. Si l'envoi ne part pas, envoie-lui ce lien : ${url} et sa clé : ${code}`,`Key ${code} created for ${qui}. If sending fails, send them: ${url} and key: ${code}`);
+    const r=await shareNow({title:"Mijonote",text,url},{qui});
+    if(r==="ok"){close();toast(L(`Invitation envoyée à ${qui}`,`Invitation sent to ${qui}`))}
+    else if(r==="copie")msg.textContent=L(`Message copié : colle-le à ${qui}. Sa clé : ${code}`,`Message copied: paste it to ${qui}. Key: ${code}`);
   };
 }
 // la personne invitée : les recettes offertes avec sa clé s'ouvrent toutes seules, une fois
