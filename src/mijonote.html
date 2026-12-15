@@ -1433,7 +1433,7 @@ function viewSauces(){
   const groups=usesP.map(u=>[u,grouped(list.filter(r=>sauceUse(r).k===u.k))]).filter(g=>g[1].length);
   const filtering=!!(q||st.scat||st.senv);
   const nS=pool.filter(r=>r.type!=="sucré").length,nD=pool.length-nS;
-  const head=`<div class="sauce-head"><span class="hand">${L("Juste la sauce","Just the sauce")}</span><h1 class="lux-title">${L("Sauces & bases","Sauces & bases")}</h1>
+  const head=`<div class="sauce-head"><h1 class="lux-title">${L("Sauces","Sauces")}</h1>
     <p class="lux-sub">${L("Toutes celles de tes livres, même cachées dans un plat.","Every one in your books, even those hidden inside a dish.")}</p>
     <label class="ssearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="sq" type="search" autocomplete="off" placeholder="${L("Mayonnaise, pesto, caramel…","Mayonnaise, pesto, caramel…")}" value="${esc(st.sq||"")}" aria-label="${L("Chercher une sauce","Search for a sauce")}"></label></div>`;
   if(!loaded&&db)return head+skelHTML();
@@ -2223,7 +2223,7 @@ function viewScan(){
   const mode=s.pdf?"pdf":s.mode;
   const segBtns=MODES.map(([k,l])=>`<button data-act="mode" data-m="${k}" aria-pressed="${(s.social.fam&&mode==="social"?"photo":mode)===k}" ${s.busy?"disabled":""}>${l}</button>`).join("");
   return `
-  <div class="pagehead"><span class="emo pemo" aria-hidden="true">📖</span><div class="hand">Ajouter au carnet</div><h1>Ajouter une recette</h1><p>${L("Tes livres, les recettes de tes proches et celles vues sur les réseaux : Mijonote les lit et les range pour toi.","Your books, your family's recipes and the ones you see on social media: Mijonote reads and files them for you.")}</p></div>
+  <div class="pagehead"><span class="emo pemo" aria-hidden="true">📖</span><h1>${L("Ajouter","Add")}</h1><p>${L("Tes livres, les recettes de tes proches et celles vues sur les réseaux : Mijonote les lit et les range pour toi.","Your books, your family's recipes and the ones you see on social media: Mijonote reads and files them for you.")}</p></div>
   ${noAiNote()}${noDbNote()}
   <div class="stack">
     <div class="seg" role="group" aria-label="Source de la recette" style="grid-template-columns:repeat(${MODES.length},1fr)">${segBtns}</div>
@@ -2305,7 +2305,7 @@ function viewAsk(){
 function viewFridge(){
   const f=st.fridge, max=imgLimits?.maxCount||4;
   return `
-  <div class="pagehead"><span class="emo pemo" aria-hidden="true">🥕</span><div class="hand">Avec ce qu'il y a</div><h1>Mon frigo</h1><p>Une photo du frigo, et tu sais quoi cuisiner, ou ce qu'il te manque.</p></div>
+  <div class="pagehead"><span class="emo pemo" aria-hidden="true">🥕</span><h1>${L("Frigo","Fridge")}</h1><p>${L("Une photo, et Mijonote te dit quoi cuisiner ou ce qui manque.","One photo, and Mijonote tells you what to cook or what's missing.")}</p></div>
   ${noAiNote()}
   <div class="stack">
     <div class="drop">
@@ -2603,8 +2603,8 @@ function autoClick(k,b){const A=st.album,X=A.auto;
 function viewAlbum(){
   const A=st.album,a=A.cur,plats=recettes.filter(r=>!isBase(r)&&isPerso(r));
   const head=`${a?`<button class="backlink" data-alb="back">‹ ${L("Mes livres","My books")}</button>`:""}
-    <div class="pagehead"><span class="emo pemo" aria-hidden="true">🎁</span><div class="hand">${L("À offrir ou à garder","To give or to keep")}</div><h1>${L("Mon livre de recettes","My recipe book")}</h1>
-    <p>${L("Choisis tes recettes, ajoute un mot, et Mijonote en fait un beau livre en PDF : à imprimer, à faire relier ou à offrir.","Pick your recipes, add a note, and Mijonote turns them into a beautiful PDF book: to print, bind or give.")}</p></div>`;
+    <div class="pagehead"><span class="emo pemo" aria-hidden="true">🎁</span><h1>${L("Livre","Book")}</h1>
+    <p>${L("Choisis tes recettes de cœur : Mijonote en fait un beau livre à offrir, en PDF ou imprimé et relié.","Pick your heart recipes: Mijonote turns them into a beautiful book to give, as a PDF or printed and bound.")}</p></div>`;
   if(!a){
     if(A.auto)return viewAuto();
     return `${head}${plats.length?`<button class="btn block" data-alb="autonew">${emo("✨")} ${L("Mijonote fait mon livre toute seule","Mijonote makes my book for me")}</button>`:""}<button class="btn ${plats.length?"soft ":""}block" data-alb="new" style="margin-top:.5rem">${emo("➕")} ${L("Créer un nouveau livre","Create a new book")}</button>
@@ -5626,14 +5626,14 @@ const TOUR_MAIN=[
   {tab:"scan",sel:"#tabs [data-v='scan']",t:["Ajouter","Add"],d:["On commence ici : c'est là que ton carnet se remplit.","Start here: this is where your cookbook fills up."]},
   {tab:"scan",sel:()=>document.querySelector("[data-act='mode']")?.parentElement,t:["Livre, réseaux, lien, texte ou PDF","Book, social, link, text or PDF"],d:["Une page de livre, une vidéo Insta, un site : Mijonote lit et range tout.","A book page, an Insta video, a website: Mijonote reads and files it all."]},
   {tab:"scan",when:()=>!!sample,sel:".coverbtn",t:["La couverture du livre","The book cover"],d:["En photo : le livre est reconnu et ses recettes rangées avec.","Snap it: the book is recognised and its recipes filed together."]},
-  {tab:"lib",sel:"#tabs [data-v='lib']",t:["Ton carnet","Your cookbook"],d:["Tes recettes de cœur, tes livres et l'idée du jour.","Your heart recipes, your books and today's idea."]},
+  {tab:"lib",sel:"#tabs [data-v='lib']",t:["Carnet","Cookbook"],d:["Tes recettes de cœur, tes livres de cuisine et l'idée du jour.","Your heart recipes, your cookbooks and today's idea."]},
   {tab:"lib",sel:".envie",t:["Ta barre « Envie »","Your “Craving” bar"],d:["Essaie « chocolat » ou « un truc léger et rapide ».","Try “chocolate” or “something light and quick”."]},
   {tab:"lib",sel:".empty",when:()=>!hasPlats(),t:["Ton carnet est vide","Your cookbook is empty"],d:["Normal pour un début : tu le remplis avec Ajouter.","That's normal at first: fill it with Add."]},
   {tab:"lib",when:hasPlats,sel:".feature",t:["L'idée du jour","Today's idea"],d:["Selon la saison et tes habitudes. « Selon ta journée » l'affine.","Based on the season and your habits. “Tailor to your day” refines it."]},
-  {tab:"sauces",sel:"#tabs [data-v='sauces']",t:["Sauces & bases","Sauces & bases"],d:["Celles de tes livres, même cachées dans un plat.","The ones in your books, even hidden inside a dish."]},
-  {tab:"fridge",sel:"#tabs [data-v='fridge']",t:["Ton frigo","Your fridge"],d:["Prends-le en photo : Mijonote te dit quoi cuisiner et ce qui manque.","Snap it: Mijonote tells you what to cook and what's missing."]},
-  {tab:"album",sel:"#tabs [data-v='album']",t:["Ton livre à offrir","Your book to give"],d:["Tes recettes de cœur mises en page : en PDF, ou imprimé et relié.","Your heart recipes laid out: as a PDF, or printed and bound."]},
-  {tab:"lib",sel:".lux-top .row",t:["Tes réglages","Your settings"],d:["Ton compte, la langue (FR ou EN) et le mode sombre.","Your account, the language (FR or EN) and dark mode."]},
+  {tab:"sauces",sel:"#tabs [data-v='sauces']",t:["Sauces","Sauces"],d:["Toutes celles de tes livres, même cachées dans un plat.","All the ones in your books, even hidden inside a dish."]},
+  {tab:"fridge",sel:"#tabs [data-v='fridge']",t:["Frigo","Fridge"],d:["Une photo, et Mijonote te dit quoi cuisiner et ce qui manque.","One photo, and Mijonote tells you what to cook and what's missing."]},
+  {tab:"album",sel:"#tabs [data-v='album']",t:["Livre","Book"],d:["Tes recettes de cœur mises en page, à offrir : en PDF, ou imprimé et relié.","Your heart recipes laid out as a gift: a PDF, or printed and bound."]},
+  {tab:"lib",sel:".lux-top .row",t:["Réglages","Settings"],d:["Ton compte, la langue (FR ou EN) et le mode sombre.","Your account, the language (FR or EN) and dark mode."]},
   {tab:"scan",sel:null,when:()=>!hasPlats(),k:["C'est à toi","Your turn"],t:["Ajoute ta première recette","Add your first recipe"],d:["Ouvre un livre, prends une page en photo. Bonne cuisine","Open a book and snap a page. Happy cooking!"],go:["Terminer","Finish"]},
   {tab:"lib",sel:null,when:hasPlats,k:["C'est à toi","Your turn"],t:["Bonne cuisine","Happy cooking!"],d:["Ouvre une recette : on te montre ce qu'elle cache.","Open a recipe: we'll show you what it can do."],go:["Terminer","Finish"]}
 ];
