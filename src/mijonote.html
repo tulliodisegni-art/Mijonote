@@ -1315,16 +1315,16 @@ const ICONS={"✨":'<path d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.04
 "📸":'<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
 "➕":'<path d="M5 12h14"/><path d="M12 5v14"/>'};
 const emo=e=>ICONS[e]?`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[e]}</svg>`:`<span class="emo" aria-hidden="true">${e}</span>`;
-// the picture of a recipe without a photo: from its title first, then its main ingredients, then its category
-const DISH_EMO=[["pizza","🍕"],["burgers?|hamburgers?","🍔"],["tacos?|fajitas?|burritos?|quesadillas?|nachos","🌮"],["wraps?","🌯"],["sushis?|makis?","🍣"],["ramen|pho|nouilles|noodles?|pad thai","🍜"],["curry|dal|dahl|tikka|masala","🍛"],["risotto|paella|riz|rice","🍚"],["pates|spaghettis?|lasagnes?|tagliatelles?|penne|gnocchis?|carbonara|bolognaise|macaronis?|ravioles?|raviolis?|linguine|pasta","🍝"],["soupe|veloute|potage|bouillon|gaspacho|soup","🥣"],["salade|taboule|salad","🥗"],["omelette|oeufs?|frittata|shakshuka|eggs?","🍳"],["quiche|tarte salee|tourte","🥧"],["croque|sandwich|panini|bagel|toasts?","🥪"],["fondue|raclette|tartiflette|fromage|cheese","🧀"],["crepes?|galettes?|pancakes?|blinis?","🥞"],["gaufres?|waffles?","🧇"],["pain|baguette|focaccia|bread","🥖"],["brioche|croissants?|viennoiserie","🥐"]];
+// the picture of a recipe without a photo (until its dish photo is made): from its title, then its category
+const DISH_EMO=[["foies?|terrines?|rillettes|pate de campagne|pate en croute|boudin","🍽️"],["pizza","🍕"],["burgers?|hamburgers?","🍔"],["tacos?|fajitas?|burritos?|quesadillas?|nachos","🌮"],["wraps?","🌯"],["sushis?|makis?","🍣"],["ramen|pho|nouilles|noodles?|pad thai","🍜"],["curry|dal|dahl|tikka|masala","🍛"],["risotto|paella|riz|rice","🍚"],["pates|spaghettis?|lasagnes?|tagliatelles?|penne|gnocchis?|carbonara|bolognaise|macaronis?|ravioles?|raviolis?|linguine|pasta","🍝"],["soupe|veloute|potage|bouillon|gaspacho|soup","🥣"],["salade|taboule|salad","🥗"],["omelette|oeufs?|frittata|shakshuka|eggs?","🍳"],["quiche|tarte salee|tourte","🥧"],["croque|sandwich|panini|bagel|toasts?","🥪"],["fondue|raclette|tartiflette|fromage|cheese","🧀"],["crepes?|galettes?|pancakes?|blinis?","🥞"],["gaufres?|waffles?","🧇"],["pain|baguette|focaccia|bread","🥖"],["brioche|croissants?|viennoiserie","🥐"]];
 const SWEET_EMO=[["cheesecakes?","🍰"],["cookies?|biscuits?|sables?|financiers?|madeleines?","🍪"],["cupcakes?|muffins?","🧁"],["donuts?|beignets?","🍩"],["glace|sorbet|ice cream","🍨"],["chocolat|brownies?|fondant|chocolate","🍫"],["mousse|creme|flan|panna cotta|tiramisu|riz au lait|pudding","🍮"],["cheesecake|gateau|cake|genoise|charlotte|fraisier|buche","🍰"],["tarte|tartelettes?|crumble|pie","🥧"],["smoothie|milkshake|jus|limonade","🥤"],["cocktail|mojito|sangria","🍹"]];
 const ING_EMO=[["saumon|poissons?|cabillaud|thon|truite|bar|dorade|merlu|colin|sardines?|maquereau|fish|salmon|tuna|cod","🐟"],["crevettes?|gambas|langoustines?|shrimps?|prawns?","🍤"],["moules|huitres|fruits de mer|calamars?|seiche|mussels?","🦪"],["poulet|volaille|dinde|canard|chicken|turkey|duck","🍗"],["boeuf|steak|bourguignon|veau|agneau|porc|filet mignon|cotes?|roti|beef|lamb|pork|veal","🥩"],["saucisses?|chorizo|jambon|lardons?|bacon|merguez","🥓"],["champignons?|cepes|girolles|mushrooms?","🍄"],["pommes? de terre|patates?|frites|puree|gratin dauphinois|potatoe?s?","🥔"],["tomates?|tomatoe?s?","🍅"],["aubergines?|eggplant","🍆"],["courgettes?|concombres?|zucchini|cucumber","🥒"],["carottes?|carrots?","🥕"],["avocats?|guacamole|avocado","🥑"],["brocolis?|chou|choux|broccoli","🥦"],["poivrons?|peppers?","🫑"],["potiron|citrouille|butternut|courge|pumpkin","🎃"],["mais|corn","🌽"],["pois chiches?|houmous|hummus|lentilles|haricots|feves|beans|lentils","🫘"],["olives?|tapenade","🫒"],["fraises?|strawberr(y|ies)","🍓"],["framboises?|myrtilles?|fruits rouges|mures|cassis|raspberr(y|ies)|blueberr(y|ies)","🫐"],["cerises?|cherr(y|ies)","🍒"],["pommes?|apples?","🍎"],["poires?|pears?","🍐"],["bananes?|bananas?","🍌"],["citrons?|lemons?|limes?","🍋"],["oranges?|clementines?|mandarines?","🍊"],["peches?|abricots?|brugnons?|nectarines?|peach(es)?|apricots?","🍑"],["ananas|pineapple","🍍"],["mangues?|mangoe?s?","🥭"],["noix de coco|coco|coconut","🥥"],["raisins?|grapes?","🍇"],["miel|honey","🍯"],["cafe|coffee|moka","☕"],["oignons?|onions?","🧅"],["fromage|mozzarella|chevre|comte|parmesan|feta|cheese","🧀"],["oeufs?|eggs?","🥚"]].map(([w,e])=>[new RegExp("\\b("+w+")\\b"),e]);
 const DISH_RX=DISH_EMO.map(([w,e])=>[new RegExp("\\b("+w+")\\b"),e]),SWEET_RX=SWEET_EMO.map(([w,e])=>[new RegExp("\\b("+w+")\\b"),e]);
 const CAT_EMO={...EMO,"Apéritif":"🍽️","Entrée":"🍽️","Plat":"🍽️","Accompagnement":"🍽️"};
 function dishEmo(r){
   const n=x=>norm(String(x||"").replace(/œ/gi,"oe").replace(/æ/gi,"ae")),t=n(((r._raw||r).titre||"")+" "+(r.titre||"")),sw=r.type==="sucré",hit=(rx,x)=>(rx.find(([re])=>re.test(x))||[])[1];
-  const main=arr(r.ingredients).flatMap(g=>arr(g.items)).slice(0,5).map(i=>n(i.nom)).join(" | ");
-  return (sw&&hit(SWEET_RX,t))||hit(DISH_RX,t)||hit(ING_EMO,t)||(sw&&hit(SWEET_RX,main))||hit(ING_EMO,main)||CAT_EMO[r.categorie]||(sw?"🍰":"🍽️");
+  // (seulement le titre : deviner d'après les ingrédients donnait des icônes fausses, une assiette vaut mieux qu'un mauvais plat)
+  return (sw&&hit(SWEET_RX,t))||hit(DISH_RX,t)||hit(ING_EMO,t)||CAT_EMO[r.categorie]||(sw?"🍰":"🍽️");
 }
 const icoOf=r=>emo(isBase(r)?sauceEmo(r):dishEmo(r));
 
@@ -3528,7 +3528,8 @@ const stepPicsHTML=(e,i,big)=>{const l=stepSrcs(e);return l.length?`<div class="
 // la recette sans les images de ses étapes : quand rien d'autre n'a changé, on remplace les images à l'écran sans redessiner la fiche
 const noPics=r=>JSON.stringify({...r,imgIA:0,imgNon:0,imgGen:0,etapes:arr(r.etapes).map(({image,images,...e})=>e)});
 // la recette sans ses images créées par l'IA (elles se recréent toutes seules) : pour le fichier de sauvegarde et les envois
-const sansIA=r=>{const g=new Set(arr(r.imgIA));if(!g.size&&r.imgIA===undefined&&r.imgNon===undefined&&r.imgGen===undefined)return r;const {imgIA,imgNon,imgGen,...x}=r;
+const sansIA=r0=>{let r=r0;if(r.photoIA!==undefined){const {photoIA,...y}=r;if(y.photo&&y.photo===photoIA)delete y.photo;r=y}
+  const g=new Set(arr(r.imgIA));if(!g.size&&r.imgIA===undefined&&r.imgNon===undefined&&r.imgGen===undefined)return r;const {imgIA,imgNon,imgGen,...x}=r;
   return {...x,etapes:arr(r.etapes).map(e=>{const ids=stepIds(e).filter(id=>!g.has(id)),{image,images,...y}=e;return {...y,...(ids[0]?{image:ids[0]}:{}),...(ids.length>1?{images:ids.slice(1)}:{})}})}};
 // une photo qui ne s'affiche pas (pas encore arrivée sur cet appareil) laisse une case douce, qu'on peut toujours ouvrir
 const stepPicsWatch=root=>root.querySelectorAll(".steppics img").forEach(im=>{im.onerror=()=>im.parentNode.classList.add("miss")});
@@ -4265,13 +4266,15 @@ function imgNext(){
     const j=pick(recRaw.find(x=>x.id===cook.id),Math.max(0,at));if(j)return j;
   }
   const front=[cook&&cook.id,openId,...IMG.force].filter(Boolean);
-  for(const id of front){const j=pick(recRaw.find(x=>x.id===id));if(j)return j}
+  for(const id of front){const raw=recRaw.find(x=>x.id===id),j=platPick(raw)||pick(raw);if(j)return j}
   // le reste du carnet attend pendant qu'on ajoute une recette (sa lecture passe avant) ou qu'on met en page le livre (rien ne doit bouger sous les doigts)
   if(!imgAuto()||st.view==="scan"||st.view==="album")return null;
   // la recette ouverte attend ses descriptions : les places lui sont gardées, ses images partiront toutes ensemble
   if(front.some(id=>IMG.reading.has(id)))return null;
   let back=0;for(const j of IMG.live.values())if(j.back)back++;
   if(back>=IMG_BACK||imgBackFull(back))return null; // (les images du carnet déjà en route comptent dans sa part du jour)
+  // d'abord la photo du plat de chaque recette (elle se voit partout : liste, fiche), ensuite les étapes
+  for(const raw of [...recRaw].sort((a,b)=>(b.ajoute||0)-(a.ajoute||0))){const j=platPick(raw);if(j)return {...j,back:true}}
   for(const raw of [...recRaw].sort((a,b)=>(b.ajoute||0)-(a.ajoute||0))){
     if(IMG.reading.size&&!IMG.prompts[raw.id])continue; // une seule lecture à la fois pour le reste du carnet
     const j=pick(raw);if(j)return {...j,back:true};
@@ -4291,7 +4294,7 @@ async function imgRun(){
         const job=imgNext();if(!job)break;
         IMG.live.set(job.key,job);
         // (une image qui ne répondrait jamais ne garde pas sa place : au bout du délai, la suite passe)
-        const p=imgWithin(IMG.T.job,imgOne(job),null).then(r=>{if(r===null)IMG.bad.add(job.key)},e=>{console.error(e)}).then(()=>{IMG.live.delete(job.key);live.delete(p)});
+        const p=imgWithin(IMG.T.job,job.plat?platOne(job):imgOne(job),null).then(r=>{if(r===null)IMG.bad.add(job.key)},e=>{console.error(e)}).then(()=>{IMG.live.delete(job.key);live.delete(p)});
         live.add(p);
       }
       if(!live.size)break;
@@ -4518,6 +4521,92 @@ async function imgOne({id,i,key,old}){
     return false;
   }
 }
+/* ---------- 📷 la photo du plat, créée toute seule pour chaque recette qui n'en a pas ----------
+   Une photo réaliste du plat fini, dans la liste du carnet et en haut de la fiche (avant : une icône, souvent fausse).
+   Même service gratuit et même part du jour que les images des étapes, et elle passe avant elles. Les descriptions sont écrites
+   par la lecture gratuite, dix recettes à la fois. Son identifiant est noté dans photoIA : hors sauvegarde (elle se recrée toute
+   seule) ; une photo mise par la personne la remplace pour de bon. photoNon = ne plus en créer pour cette recette. */
+const platIng=raw=>arr(raw.ingredients).flatMap(g=>arr(g.items).map(x=>x&&x.nom)).filter(Boolean).slice(0,14).join(", ");
+const platKey=raw=>raw.id+":plat:"+hstr((raw.titre||"")+"\n"+platIng(raw));
+const platNeeds=raw=>!!raw&&!raw.photo&&!raw.photoNon&&String(raw.titre||"").trim().length>1&&!IMG.bad.has(platKey(raw))&&!IMG.no.has(platKey(raw));
+const platPick=raw=>{if(!raw||!imgFor(raw)||imgHeld(raw.id)||!platNeeds(raw))return null;const key=platKey(raw);return IMG.live.has(key)?null:{id:raw.id,i:-1,key,plat:true}};
+const PLAT={p:(p=>p&&typeof p==="object"&&!Array.isArray(p)?p:{})(ls.get("imgia_plat",{})),q:null,qk:new Set()};
+function platPrompt(raw){
+  const k=platKey(raw);if(PLAT.p[k])return Promise.resolve(PLAT.p[k]);
+  if(PLAT.q){const was=PLAT.qk.has(k);return PLAT.q.catch(()=>{}).then(()=>{if(PLAT.p[k])return PLAT.p[k];if(was)throw {code:"invalid_json"};return platPrompt(raw)})}
+  const cut=(t,n)=>{t=String(t??"").replace(/\s+/g," ").trim();return t.length>n?t.slice(0,n)+"…":t};
+  const list=[raw,...[...recRaw].sort((a,b)=>(b.ajoute||0)-(a.ajoute||0)).filter(x=>x.id!==raw.id&&imgFor(x)&&platNeeds(x)&&!PLAT.p[platKey(x)]).slice(0,9)];
+  PLAT.qk=new Set(list.map(platKey));
+  PLAT.q=imgCall(IMG.T.read,signal=>sample.json(`Tu prépares les photos d'un carnet de recettes. Pour chaque recette ci-dessous, écris en ANGLAIS la description d'une photo réaliste du plat FINI, prêt à servir, comme la grande photo en tête de la recette dans un livre de cuisine.
+Règles :
+- montre exactement CE plat, tel qu'il est vraiment, d'après son titre ET ses ingrédients : sa forme, sa couleur, sa texture, sa garniture. Ne montre jamais un ingrédient cru tout seul à la place du plat (une recette de foies de volaille hachés est une préparation hachée tartinable, pas une cuisse de poulet). Un nom de famille ou un nom inconnu : décris le plat que donnent ses ingrédients ;
+- le plat dans le récipient où on le sert (assiette, bol, plat à gratin, cocotte, planche, verre, moule…), vu de trois quarts ou de dessus, sur une table, avec une lumière naturelle ;
+- une phrase de 25 à 45 mots, seulement ce qui se voit, les aliments nommés en anglais courant ;
+- jamais de personne, de main, de visage, de texte, d'étiquette, de marque ni de nom propre ;
+- aucun mot qui désigne aussi le corps, la peau ou la nudité (breast, thigh, leg, rump, skin, flesh, naked, bare, strip, rub…) : un filtre automatique refuserait la photo. Écris plutôt « chicken fillet », « poultry pieces », « peeled », « coated ».
+Recettes :
+${list.map((x,i)=>`${i+1}. « ${cut(x.titre,120)} »${x.categorie?` (${cut(x.categorie,40)}${x.type?", "+cut(x.type,10):""})`:""} : ${cut(platIng(x),400)||"ingrédients non précisés"}`).join("\n")}
+Réponds UNIQUEMENT avec ce JSON : {"photos":[ une description (chaîne) par recette, dans l'ordre, ${list.length} au total ]}`,{modelTier:"quick",cache:false,noLang:true,serveur:true,rapide:true,signal})).then(out=>{
+    imgAnswered(); // la lecture répond
+    const got=arr(out?.photos);let n=0;
+    list.forEach((x,i)=>{const t=typeof got[i]==="string"?cut(got[i],420):"";if(t.length>=12){PLAT.p[platKey(x)]=t;n++}});
+    if(!n)throw {code:"invalid_json"};
+    const ks=Object.keys(PLAT.p);while(ks.length>300)delete PLAT.p[ks.shift()];
+    ls.set("imgia_plat",PLAT.p);
+  }).finally(()=>{PLAT.q=null;PLAT.qk=new Set();if(IMG.poke)IMG.poke()});
+  return platPrompt(raw);
+}
+const platText=t=>`${t} Realistic food photo of the finished dish for a cookbook, appetizing, natural light, natural colors, sharp focus, the dish in the center of the frame.`.slice(0,1400);
+async function platOne({id,key}){
+  const raw=recRaw.find(x=>x.id===id);if(!platNeeds(raw))return false;
+  let text,got,aid=null,asked;
+  try{text=await platPrompt(raw)}
+  catch(err){
+    if(err?.soft)return false;
+    const c=err?.code;
+    if(c==="invalid_json"||c==="prompt_too_large"){IMG.bad.add(key);return false}
+    if(c==="timeout"){imgSlow(key,()=>{IMG.bad.add(key);IMG.slowBad.add(key)},()=>{IMG.bad.delete(key);IMG.slowBad.delete(key)});return false}
+    imgLater(c==="rate_limited"?60000:15000);
+    return false;
+  }
+  for(let step=0;;){
+    asked=Date.now();
+    try{got=await imgCall(IMG.T.image,signal=>sample.image(platText(text),{seed:imgSeed(id,"plat"),signal}));break}
+    catch(err){
+      if(err?.soft)return false;
+      const first=!IMG.probe;
+      if(imgStop(err)){if(err?.code==="quota"&&openId===id&&first)toast(IMG_QUOTA());return false}
+      if(err?.code==="timeout"||err?.code==="slow"){imgSlow(key,()=>{IMG.bad.add(key);IMG.slowBad.add(key)},()=>{IMG.bad.delete(key);IMG.slowBad.delete(key)});return false}
+      if(err?.code!=="refused"){imgLater(15000);return false}
+      imgAnswered();
+      if(step===0){step=1;const plain=imgPlain(text);if(plain.length>=12&&plain!==text){text=plain;continue}}
+      if(step>=2){imgNo(key);return false}
+      step=2;
+      try{text=await imgSofter(text)}
+      catch(e2){if(!e2?.soft)IMG.bad.add(key);return false}
+    }
+  }
+  if(text!==PLAT.p[key]){PLAT.p[key]=text;ls.set("imgia_plat",PLAT.p)}
+  IMG.fails=0;imgAnswered();
+  if(asked>IMG.quotaAt)IMG.probe=false;
+  imgCounted();
+  IMG.bad.add(key); // (une image reçue compte dans le quota du jour : pas d'autre demande pour cette recette avant la prochaine ouverture)
+  try{
+    const fit=await imgFit(got,1024);
+    aid=(await assets.upload(fit,{type:"image/jpeg"})).id;
+    // on repart de la recette telle qu'elle est enregistrée : une photo a pu être mise entre-temps
+    const go=async()=>{const snap=await db.collection("recettes").doc(id).get();if(!snap.exists)return false;const d=snap.data()||{};
+      if(d.photo||d.photoNon)return false;await db.collection("recettes").doc(id).update({photo:aid,photoIA:aid});return true};
+    const p=IMG.putq.then(go,go);IMG.putq=p.catch(()=>{});
+    const put=await p;
+    if(!put){try{await assets.delete(aid)}catch{}}
+    return put;
+  }catch(err){
+    if(aid){try{await assets.delete(aid)}catch{}}
+    if(err?.name==="QuotaExceededError"||++IMG.lost>=3)IMG.off=true;
+    return false;
+  }
+}
 // « Créer les images » sur une recette : aussi quand le réglage est coupé, et pour les étapes dont l'image avait été retirée
 function imgAsk(r){
   const raw=freshRaw(r);if(!imgOpen())return;
@@ -4561,10 +4650,12 @@ function imgAccHTML(){
   // redo = les images d'une génération d'avant (sans le geste), qui se refont toutes seules
   let total=0,done=0,left=0,redo=0;
   for(const r of recRaw)arr(r.etapes).forEach((e,i)=>{total++;if(stepIds(e).length){done++;if(imgAuto()&&imgOld(r,i))redo++}else if(imgNeeds(r,i))left++});
+  const plats=recRaw.length,platsOk=recRaw.filter(r=>r.photo).length;left+=recRaw.filter(platNeeds).length;
   const state=!imgAuto()?"":imgQuota()?IMG_QUOTA():total&&!left&&!redo?(done===total?L("Toutes les images sont créées.","All the pictures are made."):L("Rien d'autre à créer pour l'instant.","Nothing else to make for now.")):navigator.onLine===false?L("En pause : pas de connexion.","Paused: no connection."):(left||redo)&&!IMG.run&&imgBackFull()?L("Le reste du carnet continue demain. Les images qui restent aujourd'hui sont gardées pour la recette que tu ouvres.","The rest of the cookbook continues tomorrow. Today's remaining pictures are kept for the recipe you open."):IMG.fails>=3?L("En pause : le service d'images ne répond pas pour l'instant. Nouvel essai dans quelques minutes.","Paused: the picture service isn't answering right now. Trying again in a few minutes."):IMG.run?L("Création en cours…","Making pictures…"):"";
-  return `<section class="acc"><h2>${L("Images des étapes","Step pictures")}</h2>
-    <p class="note" style="margin:0">${L("Mijonote crée toute seule une image réaliste sous chaque étape de tes recettes, quand l'appli est ouverte : elle montre le geste à faire. C'est gratuit, avec un nombre limité d'images par jour : un grand carnet se remplit en quelques jours. Ces images sont créées par une IA à partir du texte de l'étape : elles donnent une idée, ce ne sont pas des photos de ta recette.","Mijonote makes a realistic picture under each step of your recipes by itself, while the app is open: it shows the gesture to make. It's free, with a limited number of pictures per day: a big cookbook fills up in a few days. These pictures are made by an AI from the step's text: they give an idea, they are not photos of your recipe.")}</p>
+  return `<section class="acc"><h2>${L("Photos des plats et des étapes","Dish and step pictures")}</h2>
+    <p class="note" style="margin:0">${L("Mijonote crée toute seule une photo de chaque plat qui n'en a pas, puis une image réaliste sous chaque étape, quand l'appli est ouverte : elle montre le geste à faire. C'est gratuit, avec un nombre limité d'images par jour : un grand carnet se remplit en quelques jours. Ces images sont créées par une IA à partir du texte de l'étape : elles donnent une idée, ce ne sont pas des photos de ta recette.","Mijonote makes a photo of each dish that has none, then a realistic picture under each step, by itself, while the app is open: it shows the gesture to make. It's free, with a limited number of pictures per day: a big cookbook fills up in a few days. These pictures are made by an AI from the step's text: they give an idea, they are not photos of your recipe.")}</p>
     <label class="row" style="gap:.5rem;cursor:pointer;flex-wrap:nowrap"><input type="checkbox" id="imgAuto" ${imgAuto()?"checked":""} style="width:18px;height:18px;flex:none;accent-color:var(--basil)">${L("Créer les images toutes seules","Make the pictures automatically")}</label>
+    ${plats?`<div class="kv"><span>${L("Recettes avec une photo","Recipes with a photo")}</span><b>${platsOk} / ${plats}</b></div>`:""}
     ${total?`<div class="kv"><span>${L("Étapes avec une image","Steps with a picture")}</span><b>${done} / ${total}</b></div>`:""}
     ${redo?`<div class="kv"><span>${L("Images à refaire, pour montrer le geste","Pictures to redo, to show the gesture")}</span><b>${redo}</b></div>`:""}
     ${state?`<p class="note" style="margin:0">${esc(state)}</p>`:""}
