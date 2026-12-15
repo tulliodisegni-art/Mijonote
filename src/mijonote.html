@@ -109,7 +109,7 @@ textarea{resize:vertical;min-height:4.5rem}
 #tour .tour-k{font-family:var(--hand);font-size:1.15rem;color:var(--tomato);line-height:1}
 #tour h3{font-family:var(--display);font-weight:400;font-size:1.3rem;margin:.3rem 0 .35rem;line-height:1.2}
 #tour .tour-bub.center h3{font-size:1.6rem}
-#tour p{margin:0;color:var(--muted);font-size:.98rem;line-height:1.45}
+#tour p{margin:0;color:var(--muted);font-size:.98rem;line-height:1.45;white-space:pre-line}
 #tour .tour-f{display:flex;align-items:center;gap:.6rem;margin-top:14px}
 #tour .tour-prog{flex:1;max-width:90px;height:4px;border-radius:2px;background:var(--line);overflow:hidden;margin-right:auto}
 #tour .tour-prog i{display:block;height:100%;background:var(--tomato);border-radius:2px;transition:width .3s}
@@ -309,7 +309,9 @@ textarea{resize:vertical;min-height:4.5rem}
 .tabs button svg .fill{fill:currentColor;stroke:none;opacity:0;transition:opacity .2s}
 .tabs button[aria-current="page"]{background:var(--basil-soft);color:var(--basil)}
 .tabs button[aria-current="page"] svg .fill{opacity:.22}
-.tabs button.add svg{width:29px;height:29px;margin-block:-1px}
+.tabs button.add{color:var(--basil)}
+.tabs button.add svg{width:52px;height:52px;margin:-22px 0 -4px;filter:drop-shadow(0 4px 10px rgba(60,40,20,.28))}
+.tabs button.add[aria-current="page"]{background:transparent}
 .tabs button.add .disc{fill:var(--basil);stroke:none}
 .tabs button.add .plus{stroke:var(--bg);stroke-width:2.2}
 .tabs button.add[aria-current="page"] .disc{fill:var(--basil)}
@@ -587,9 +589,9 @@ section.block>h2 .hand{color:var(--saffron);font-size:1.2rem}
 .apg.photo{padding:0}.apg.photo img{width:100%;height:100%;object-fit:cover;display:block}
 .famvid{display:flex;align-items:center;gap:.8rem;width:100%;border:1px solid var(--line);background:var(--surface);border-radius:16px;padding:.85rem 1rem;font:inherit;color:var(--ink);text-align:left;cursor:pointer}.famvid .emo{font-size:1.6rem}.famvid b{display:block;font-family:var(--display);font-weight:400;font-size:1.05rem}.famvid small{display:block;color:var(--muted);font-size:.85rem}.famvid .muted{margin-left:auto}
 .kindseg{margin-bottom:.7rem}
-.giftcard{display:grid;grid-template-columns:auto 1fr;gap:1rem;align-items:center;width:100%;margin-top:16px;border:0;border-radius:20px;padding:1.1rem 1.1rem 1.1rem 1rem;font:inherit;text-align:left;cursor:pointer;color:#fff;background:linear-gradient(135deg,#b5532f,#8c3b20);box-shadow:var(--shadow)}
-.giftcard .gbk{width:62px;height:82px;border-radius:4px 10px 10px 4px;background:#fbf1e8;box-shadow:inset 6px 0 0 rgba(0,0,0,.12),0 6px 14px rgba(0,0,0,.25);display:grid;place-items:center}.giftcard .gbk .emo{font-size:1.9rem;filter:none}
-.giftcard .hand{color:#ffd9c2;font-size:1.2rem}.giftcard b{display:block;font-family:var(--display);font-weight:400;font-size:1.25rem;line-height:1.2;margin:.1rem 0 .3rem}.giftcard small{display:block;font-size:.88rem;line-height:1.4;opacity:.92}
+.giftcard{display:grid;grid-template-columns:auto 1fr auto;gap:.8rem;align-items:center;width:100%;margin-top:16px;border:0;border-radius:20px;padding:.7rem 1rem .7rem .8rem;font:inherit;text-align:left;cursor:pointer;color:#fff;background:linear-gradient(135deg,#b5532f,#8c3b20);box-shadow:var(--shadow)}
+.giftcard .ggo{font-size:1.6rem;opacity:.85}.giftcard .gbk{width:36px;height:46px;border-radius:4px 10px 10px 4px;background:#fbf1e8;box-shadow:inset 6px 0 0 rgba(0,0,0,.12),0 6px 14px rgba(0,0,0,.25);display:grid;place-items:center}.giftcard .gbk .emo{font-size:1.2rem;filter:none}
+.giftcard .hand{color:#ffd9c2;font-size:1rem}.giftcard b{display:block;font-family:var(--display);font-weight:400;font-size:1.1rem;line-height:1.2;margin:0}.giftcard small{display:block;font-size:.88rem;line-height:1.4;opacity:.92}
 .giftcard .gsteps{grid-column:1/-1;display:flex;gap:.4rem;flex-wrap:wrap;font-size:.8rem;font-weight:600}.giftcard .gsteps span{background:rgba(255,255,255,.16);border-radius:999px;padding:.25rem .65rem}
 .filrouge{display:flex;justify-content:center;gap:.4rem;flex-wrap:wrap;margin:.2rem 0 1rem;font-size:.85rem;font-weight:600;color:var(--tomato)}.filrouge span{background:var(--surface);border-radius:999px;padding:.3rem .7rem;box-shadow:var(--shadow)}
 .albadd{display:inline-flex;align-items:center;gap:.4rem;align-self:flex-start;border:1px dashed var(--tomato);background:none;color:var(--tomato);border-radius:999px;padding:.35rem .85rem;font:inherit;font-size:.88rem;font-weight:600;cursor:pointer}.albadd .emo{font-size:1rem;filter:none}.albadd.in{border-style:solid;background:var(--surface)}
@@ -732,9 +734,9 @@ section.block>h2 .hand{color:var(--saffron);font-size:1.2rem}
 <div class="tabs"><nav id="tabs" aria-label="Navigation">
   <button data-v="lib" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5M12 6.5c2-1.5 5-2 8.5-1.5v13c-3.5-.5-6.5 0-8.5 1.5M12 6.5v13"/><path d="M6.5 9c1.2-.1 2.4.1 3 .4M6.5 12c1.2-.1 2.4.1 3 .4"/></svg>Carnet</button>
   <button data-v="sauces"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M4 11h13v4.5a4.5 4.5 0 0 1-4.5 4.5h-4A4.5 4.5 0 0 1 4 15.5z"/><path d="M4 11h13v4.5a4.5 4.5 0 0 1-4.5 4.5h-4A4.5 4.5 0 0 1 4 15.5z"/><path d="M17 12.5h3.5"/><path d="M8 7.5c0-1 .8-1.3.8-2.3M11.5 7.5c0-1 .8-1.3.8-2.3"/></svg>Sauces</button>
+  <button data-v="scan" class="add"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="disc" cx="12" cy="12" r="10"/><path class="plus" d="M12 7.5v9M7.5 12h9"/></svg>Ajouter</button>
   <button data-v="fridge"><svg viewBox="0 0 24 24" aria-hidden="true"><rect class="fill" x="5.5" y="2.5" width="13" height="19" rx="3"/><rect x="5.5" y="2.5" width="13" height="19" rx="3"/><path d="M5.5 9.5h13M8.5 5.5v1.5M8.5 12.5v3"/><path d="M9 21.5v.8M15 21.5v.8"/></svg>Frigo</button>
   <button data-v="album"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M5.5 3.5h11a2 2 0 0 1 2 2v15h-11a2 2 0 0 1-2-2z"/><path d="M5.5 18.5v-13a2 2 0 0 1 2-2h11v15h-11a2 2 0 0 0 0 4h11"/><path d="M12 13.2c-1.6-1-2.6-2-2.6-3.1 0-.9.7-1.5 1.4-1.5.6 0 1 .3 1.2.8.2-.5.6-.8 1.2-.8.7 0 1.4.6 1.4 1.5 0 1.1-1 2.1-2.6 3.1z"/></svg>Livre</button>
-  <button data-v="scan" class="add"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="disc" cx="12" cy="12" r="10"/><path class="plus" d="M12 7.5v9M7.5 12h9"/></svg>Ajouter</button>
 </nav></div>
 
 <div id="sheet" class="sheet" hidden></div>
@@ -1418,9 +1420,9 @@ function viewSauces(){
   const inType=pool.filter(r=>type==="tout"||(r.type==="sucré"?"sucré":"salé")===type);
   const uses=[...SAUCE_USES,SAUCE_OTHER["salé"],SAUCE_OTHER["sucré"]].filter(u=>type==="tout"||u.type===type);
   const count=k=>inType.filter(r=>sauceUse(r).k===k).length;
-  const usesP=uses.filter(u=>count(u.k)).sort((a,b)=>a.type===b.type?0:a.type==="salé"?-1:1);
+  const usesP=uses.filter(u=>count(u.k)).sort((a,b)=>(a.k.startsWith("autre")-b.k.startsWith("autre"))||L(...a.l).localeCompare(L(...b.l),LANG));
   if(st.scat&&!usesP.some(u=>u.k===st.scat))st.scat=null;
-  const envs=[...(type!=="sucré"?SAUCE_ENVIES["salé"]:[]),...(type!=="salé"?SAUCE_ENVIES["sucré"]:[]),SAUCE_QUICK].filter(e=>inType.some(r=>sauceEnvOk(r,e.k)));
+  const envs=[SAUCE_QUICK,...(type!=="sucré"?SAUCE_ENVIES["salé"]:[]),...(type!=="salé"?SAUCE_ENVIES["sucré"]:[])].filter(e=>inType.some(r=>sauceEnvOk(r,e.k)));
   if(st.senv&&!envs.some(e=>e.k===st.senv))st.senv=null;
   let list=inType;
   if(st.scat)list=list.filter(r=>sauceUse(r).k===st.scat);
@@ -1893,7 +1895,7 @@ function homeView(){
   const livres=[...new Set(plats.map(r=>r.livre).filter(Boolean))].sort();
   const goal=st.goal?GOALS.find(g=>g.k===st.goal):null;
   const browsing=!!(st.cat||st.livre||st.type!=="tout"||goal||st.quick||st.all);
-  const top=`<header class="lux-top"><span class="brand" data-notr="1">Mijonote</span><span class="row" style="gap:.5rem"><button class="roundbtn avatar" data-go="compte" aria-label="Mon compte">${esc((profile().prenom||"").trim().charAt(0).toUpperCase())||emo("👤")}</button><button class="roundbtn langbtn" data-lang="${EN()?"fr":"en"}" aria-label="${EN()?"Passer en français":"Switch to English"}">${EN()?"FR":"EN"}</button><button class="roundbtn" id="themeBtn" aria-label="${curTheme()==="dark"?"Passer en mode clair":"Passer en mode sombre"}">${emo(curTheme()==="dark"?"☀️":"🌙")}</button></span></header>`;
+  const top=`<header class="lux-top"><span class="brand" data-notr="1">Mijonote</span><span class="row" style="gap:.5rem"><button class="roundbtn avatar" data-go="compte" aria-label="Mon compte">${esc((profile().prenom||"").trim().charAt(0).toUpperCase())||emo("👤")}</button><button class="roundbtn langbtn" data-lang="${EN()?"fr":"en"}" aria-label="${EN()?"Language: English. Switch to French":"Langue : français. Passer en anglais"}">${EN()?"EN":"FR"}</button><button class="roundbtn" id="themeBtn" aria-label="${curTheme()==="dark"?"Passer en mode clair":"Passer en mode sombre"}">${emo(curTheme()==="dark"?"☀️":"🌙")}</button></span></header>`;
   if(browsing){
     let list=plats;
     if(st.type!=="tout")list=list.filter(r=>r.type===st.type);
@@ -2012,8 +2014,7 @@ function shelfHTML(plats){
       <button class="book add" data-act="addfam"><span class="plus">+</span><span>${L("Photographier ou filmer une recette de cœur","Photograph or film a family recipe")}</span></button>
       ${fams.map(b=>card(b,b.vid?"🎥":"✍️")).join("")}
     </div>
-    ${famR.length?`<button class="giftcard" data-go="album"><span class="gbk">${emo("🎁")}</span><span><span class="hand">${L("Le but de ton carnet","What your notebook is for")}</span><b>${L("Fais-en un livre à offrir","Turn it into a real family book")}</b><small>${L("Choisis vos recettes, ajoute vos souvenirs : Mijonote le met en page, tu le gardes en PDF ou tu le fais imprimer et relier pour l'offrir.","Pick your recipes, add your memories: Mijonote lays it out, you keep the PDF or get it printed and bound as a gift.")}</small></span>
-      <span class="gsteps"><span>📷 ${L("Numérise","Scan")}</span><span>📚 ${L("Range","File")}</span><span>🎁 ${L("Transmets","Pass it on")}</span></span></button>`:""}</section>
+    ${famR.length?`<button class="giftcard" data-go="album"><span class="gbk">${emo("🎁")}</span><span><span class="hand">${L("Le but de ton carnet","What your notebook is for")}</span><b>${L("Fais-en un livre à offrir","Turn it into a book to give")}</b></span><span class="ggo" aria-hidden="true">›</span></button>`:""}</section>
   <section class="lux-sec"><div class="lux-h"><h2>${L("Mes livres de cuisine","My cookbooks")}</h2><span class="lux-n">${books.length}</span></div>
     <div class="shelf books">
       <button class="book add" data-act="addbook"><span class="plus">+</span><span>${L("Photographier un livre de cuisine","Photograph a cookbook")}</span></button>
@@ -2222,7 +2223,7 @@ function viewScan(){
   const mode=s.pdf?"pdf":s.mode;
   const segBtns=MODES.map(([k,l])=>`<button data-act="mode" data-m="${k}" aria-pressed="${(s.social.fam&&mode==="social"?"photo":mode)===k}" ${s.busy?"disabled":""}>${l}</button>`).join("");
   return `
-  <div class="pagehead"><span class="emo pemo" aria-hidden="true">📖</span><div class="hand">Ajouter au carnet</div><h1>Ajouter une recette</h1><p>${L("<b>Le cœur de Mijonote :</b> tes livres de cuisine et les recettes de tes proches, écrites à la main ou filmées. Mijonote les lit et les range, et à la fin tu en fais un livre à offrir. En bonus : réseaux, liens, textes et PDF.","<b>The heart of Mijonote:</b> your cookbooks and your family's handwritten recipes. Mijonote reads and files them, and in the end you turn them into a real book to give. Bonus: social media, links, texts and PDFs.")}</p></div>
+  <div class="pagehead"><span class="emo pemo" aria-hidden="true">📖</span><div class="hand">Ajouter au carnet</div><h1>Ajouter une recette</h1><p>${L("Tes livres, les recettes de tes proches et celles vues sur les réseaux : Mijonote les lit et les range pour toi.","Your books, your family's recipes and the ones you see on social media: Mijonote reads and files them for you.")}</p></div>
   ${noAiNote()}${noDbNote()}
   <div class="stack">
     <div class="seg" role="group" aria-label="Source de la recette" style="grid-template-columns:repeat(${MODES.length},1fr)">${segBtns}</div>
@@ -2235,7 +2236,7 @@ function viewScan(){
     </div>`:`${draftHTML(s)}<div class="seg kindseg" role="group" style="grid-template-columns:1fr 1fr"><button data-act="kind" data-k="fam" aria-pressed="${!!s.fam}">${emo("✍️")} ${L("Recette de cœur","Heart recipe")}</button><button data-act="kind" data-k="livre" aria-pressed="${!s.fam}">${emo("📖")} ${L("Livre de cuisine","Cookbook")}</button></div>
     <div class="drop">
       <strong>${s.fam?emo("✍️")+" "+L("Une recette de cœur","A heart recipe"):emo("📖")+" "+L("Une page de livre de cuisine","A cookbook page")}</strong>
-      <span class="muted" style="font-size:.9rem">${s.fam?L("Une fiche, un cahier ou une lettre écrite à la main, même ancienne et tachée : Mijonote déchiffre l'écriture et garde ses secrets.","A card, notebook or letter written by hand, even old and stained: Mijonote deciphers it and keeps its secrets."):L("Une page de livre ou une recette écrite à la main, même ancienne : Mijonote déchiffre l'écriture. Pour un livre entier : enchaîne la recette, puis son image, puis la recette suivante.","A cookbook page or a handwritten recipe, even an old one: Mijonote deciphers the handwriting. For a whole book: shoot the recipe, then its picture, then the next one.")}</span>
+      <span class="muted" style="font-size:.9rem">${s.fam?L("Une fiche ou un cahier écrit à la main, même ancien : Mijonote déchiffre l'écriture.","A handwritten card or notebook, even an old one: Mijonote deciphers it."):L("Une page, ou un livre entier : la recette, son image, puis la suivante.","One page, or a whole book: the recipe, its picture, then the next one.")}</span>
       <label class="btn" for="camStart">${emo("📸")} ${L("Mode rafale","Burst mode")}</label>${camIn("camStart","recette")}
       <span class="muted" style="font-size:.82rem">${L("Astuce : recette et image côte à côte ? Prends les deux pages en une seule photo.","Tip: recipe and picture side by side? Shoot both pages in one photo.")}</span>
       <label class="btn ghost" for="scanfile">${L("Choisir dans mes photos","Choose from my photos")}</label>
@@ -5621,32 +5622,28 @@ function ring(){
 /* ---------- tutoriel : au premier lancement, onglet par onglet, puis à la première recette ouverte ---------- */
 const hasPlats=()=>recettes.some(r=>!isBase(r));
 const TOUR_MAIN=[
-  {tab:"lib",sel:null,k:["Bienvenue sur Mijonote","Welcome to Mijonote"],t:["Le carnet de tes livres et de tes proches","The notebook of your books and your family"],d:["Photographie tes livres de cuisine et les recettes de tes proches (famille, amis), écrites à la main ou filmées : Mijonote les lit, les range, et tu en fais un livre à offrir. Réseaux, idée du jour, courses : c'est le bonus. On fait le tour en 1 minute ?","Photograph your cookbooks and your family's handwritten recipes: Mijonote reads and files them, and you turn them into a real family book to give. Social media, today's idea, shopping: that's the bonus. Shall we take a 1-minute tour?"],go:["C'est parti","Let's go"]},
-  {tab:"lib",sel:"#tabs [data-v='lib']",k:["Recettes","Recipes"],t:["L'accueil","Home"],d:["Tout ton carnet est ici : tes recettes de cœur, tes livres de cuisine et l'idée du jour.","Your whole cookbook lives here: family recipes, cookbooks and today's idea."]},
-  {tab:"lib",sel:".envie",k:["Recettes","Recipes"],t:["Ta barre « Envie »","Your “Craving” bar"],d:["Un mot cherche dans tes recettes. Une phrase, et Mijonote devine ce qui te ferait plaisir.","One word searches your recipes. A sentence, and Mijonote guesses what you'd enjoy."]},
-  {tab:"lib",sel:".empty",when:()=>!hasPlats(),k:["Recettes","Recipes"],t:["Ton carnet est vide","Your cookbook is empty"],d:["Normal pour un début : on le remplit dans l'onglet Ajouter, à la fin du tour.","That's normal at first: you'll fill it from the Add tab, at the end of the tour."]},
-  {tab:"lib",when:hasPlats,sel:".feature",k:["Recettes","Recipes"],t:["L'idée du jour","Today's idea"],d:["Choisie pour toi selon la saison, le jour et tes habitudes. « Selon ta journée » l'affine : sport, grosse journée, froid…","Picked for you from the season, the day and your habits. “Tailor to your day” refines it: workout, busy day, cold…"]},
-  {tab:"lib",sel:".avatar",k:["Recettes","Recipes"],t:["Ton compte","Your account"],d:["Ton adresse et ton magasin, pour faire les courses en un geste.","Your address and store, for one-tap groceries."]},
-  {tab:"lib",sel:".langbtn",k:["Recettes","Recipes"],t:["Français ou anglais","French or English"],d:["Toute l'appli change de langue, recettes comprises.","The whole app switches language, recipes included."]},
-  {tab:"lib",sel:"#themeBtn",k:["Recettes","Recipes"],t:["Clair ou sombre","Light or dark"],d:["Le mode sombre, pour cuisiner le soir.","Dark mode, for cooking in the evening."]},
-  {tab:"sauces",sel:"#tabs [data-v='sauces']",k:["Sauces","Sauces"],t:["Sauces & bases","Sauces & bases"],d:["Toutes les sauces, crèmes et pâtes de tes livres, même celles cachées dans un plat.","Every sauce, cream and dough in your books, even the ones hidden inside a dish."]},
-  {tab:"sauces",sel:".suse",up:1,when:()=>recettes.filter(isBase).length>2,k:["Sauces","Sauces"],t:["Par usage, puis par envie","By use, then by craving"],d:["Mayos, crèmes, caramels… Touche une famille ou une envie pour filtrer.","Mayos, creams, caramels… Tap a family or a craving to filter."]},
-  {tab:"fridge",sel:"#tabs [data-v='fridge']",k:["Frigo","Fridge"],t:["Ton frigo","Your fridge"],d:["Une photo du frigo, et Mijonote te dit quoi cuisiner.","One photo of your fridge, and Mijonote tells you what to cook."]},
-  {tab:"fridge",sel:"label[for='frfile']",k:["Frigo","Fridge"],t:["Prends la photo ici","Take the photo here"],d:["Porte ouverte, étagères visibles. Il te dit aussi ce qu'il manque.","Door open, shelves visible. It also tells you what's missing."]},
-  {tab:"album",sel:"#tabs [data-v='album']",k:["Livre","Book"],t:["Ton livre à offrir","Your book to give"],d:["Tes recettes de cœur, mises en page comme un livre de cuisine : en PDF ou imprimé et relié.","Your family recipes, laid out like a real book: as a PDF or printed and bound."]},
-  {tab:"scan",sel:"#tabs [data-v='scan']",k:["Ajouter","Add"],t:["Ajoute tes recettes","Add your recipes"],d:["C'est ici que ton carnet se remplit.","This is where your cookbook fills up."]},
-  {tab:"scan",sel:()=>document.querySelector("[data-act='mode']")?.parentElement,k:["Ajouter","Add"],t:["Photo, PDF, lien ou texte","Photo, PDF, link or text"],d:["Une page de livre, un site, un message : Mijonote lit et range tout.","A book page, a website, a message: Mijonote reads and files it all."]},
-  {tab:"scan",when:()=>!!sample,sel:".coverbtn",k:["Ajouter","Add"],t:["La couverture du livre","The book cover"],d:["Prends-la en photo : le livre est reconnu, ses recettes sont rangées avec.","Snap it: the book is recognised and its recipes are filed together."]},
+  {tab:"lib",sel:null,k:["Bienvenue sur Mijonote","Welcome to Mijonote"],t:["Le carnet de tes livres et de tes proches","The notebook of your books and your family"],d:["Photographie tes livres de cuisine et les recettes de tes proches : Mijonote les lit, les range, et tu en fais un livre à offrir.\n\nTu gardes aussi les recettes vues sur Insta, TikTok ou Facebook.\n\nOn fait le tour en 1 minute ?","Photograph your cookbooks and your family's recipes: Mijonote reads and files them, and you turn them into a book to give.\n\nYou can also keep the recipes you see on Insta, TikTok or Facebook.\n\nShall we take a 1-minute tour?"],go:["C'est parti","Let's go"]},
+  {tab:"scan",sel:"#tabs [data-v='scan']",t:["Ajouter","Add"],d:["On commence ici : c'est là que ton carnet se remplit.","Start here: this is where your cookbook fills up."]},
+  {tab:"scan",sel:()=>document.querySelector("[data-act='mode']")?.parentElement,t:["Livre, réseaux, lien, texte ou PDF","Book, social, link, text or PDF"],d:["Une page de livre, une vidéo Insta, un site : Mijonote lit et range tout.","A book page, an Insta video, a website: Mijonote reads and files it all."]},
+  {tab:"scan",when:()=>!!sample,sel:".coverbtn",t:["La couverture du livre","The book cover"],d:["En photo : le livre est reconnu et ses recettes rangées avec.","Snap it: the book is recognised and its recipes filed together."]},
+  {tab:"lib",sel:"#tabs [data-v='lib']",t:["Ton carnet","Your cookbook"],d:["Tes recettes de cœur, tes livres et l'idée du jour.","Your heart recipes, your books and today's idea."]},
+  {tab:"lib",sel:".envie",t:["Ta barre « Envie »","Your “Craving” bar"],d:["Essaie « chocolat » ou « un truc léger et rapide ».","Try “chocolate” or “something light and quick”."]},
+  {tab:"lib",sel:".empty",when:()=>!hasPlats(),t:["Ton carnet est vide","Your cookbook is empty"],d:["Normal pour un début : tu le remplis avec Ajouter.","That's normal at first: fill it with Add."]},
+  {tab:"lib",when:hasPlats,sel:".feature",t:["L'idée du jour","Today's idea"],d:["Selon la saison et tes habitudes. « Selon ta journée » l'affine.","Based on the season and your habits. “Tailor to your day” refines it."]},
+  {tab:"sauces",sel:"#tabs [data-v='sauces']",t:["Sauces & bases","Sauces & bases"],d:["Celles de tes livres, même cachées dans un plat.","The ones in your books, even hidden inside a dish."]},
+  {tab:"fridge",sel:"#tabs [data-v='fridge']",t:["Ton frigo","Your fridge"],d:["Prends-le en photo : Mijonote te dit quoi cuisiner et ce qui manque.","Snap it: Mijonote tells you what to cook and what's missing."]},
+  {tab:"album",sel:"#tabs [data-v='album']",t:["Ton livre à offrir","Your book to give"],d:["Tes recettes de cœur mises en page : en PDF, ou imprimé et relié.","Your heart recipes laid out: as a PDF, or printed and bound."]},
+  {tab:"lib",sel:".lux-top .row",t:["Tes réglages","Your settings"],d:["Ton compte, la langue (FR ou EN) et le mode sombre.","Your account, the language (FR or EN) and dark mode."]},
   {tab:"scan",sel:null,when:()=>!hasPlats(),k:["C'est à toi","Your turn"],t:["Ajoute ta première recette","Add your first recipe"],d:["Ouvre un livre, prends une page en photo. Bonne cuisine","Open a book and snap a page. Happy cooking!"],go:["Terminer","Finish"]},
   {tab:"lib",sel:null,when:hasPlats,k:["C'est à toi","Your turn"],t:["Bonne cuisine","Happy cooking!"],d:["Ouvre une recette : on te montre ce qu'elle cache.","Open a recipe: we'll show you what it can do."],go:["Terminer","Finish"]}
 ];
 const TOUR_RECIPE=[
-  {sel:".serv",k:["Recette","Recipe"],t:["Le nombre de personnes","Number of people"],d:["Change-le : quantités et étapes se recalculent.","Change it: quantities and steps are recalculated."]},
-  {sel:".health",k:["Recette","Recipe"],t:["Les repères santé","Health benchmarks"],d:["Protéines, gras, saturés : comparés aux repères officiels.","Protein, fat, saturated fat: compared with official benchmarks."]},
-  {when:()=>!!sample,sel:".variants",k:["Recette","Recipe"],t:["Une autre version","Another version"],d:["Plus protéinée ou plus healthy, en un geste.","Higher-protein or healthier, in one tap."]},
-  {sel:".ing",k:["Recette","Recipe"],t:["Coche ce que tu as","Tick what you have"],d:["Le reste part dans ta liste de courses.","The rest goes on your shopping list."]},
-  {sel:"#shopGo",k:["Recette","Recipe"],t:["Les courses","Groceries"],d:["Ce qui manque part chez Carrefour, en drive ou en livraison.","What's missing goes to Carrefour, for pick-up or delivery."]},
-  {sel:"#cookGo",k:["Recette","Recipe"],t:["Le mode cuisine","Cooking mode"],d:["Une étape à la fois, en grand, avec minuteur.","One step at a time, in big type, with a timer."],go:["Compris","Got it"]}
+  {sel:".serv",t:["Le nombre de personnes","Number of people"],d:["Change-le : quantités et étapes se recalculent.","Change it: quantities and steps are recalculated."]},
+  {sel:".health",t:["Les repères santé","Health benchmarks"],d:["Protéines, gras, saturés : comparés aux repères officiels.","Protein, fat, saturated fat: compared with official benchmarks."]},
+  {when:()=>!!sample,sel:".variants",t:["Une autre version","Another version"],d:["Plus protéinée ou plus healthy, en un geste.","Higher-protein or healthier, in one tap."]},
+  {sel:".ing",t:["Coche ce que tu as","Tick what you have"],d:["Le reste part dans ta liste de courses.","The rest goes on your shopping list."]},
+  {sel:"#shopGo",t:["Les courses","Groceries"],d:["Ce qui manque part chez Carrefour, en drive ou en livraison.","What's missing goes to Carrefour, for pick-up or delivery."]},
+  {sel:"#cookGo",t:["Le mode cuisine","Cooking mode"],d:["Une étape à la fois, en grand, avec minuteur.","One step at a time, in big type, with a timer."],go:["Compris","Got it"]}
 ];
 let tour=null;
 const tourEl=sel=>{if(!sel)return null;const e=typeof sel==="function"?sel():document.querySelector(sel);if(!e)return null;const b=e.getBoundingClientRect();return b.width||b.height?e:null};
@@ -5675,7 +5672,7 @@ function tourDraw(s,el,i){
   const o=$("#tour");if(!o||!tour)return;
   const hole=o.querySelector(".tour-hole"),bub=o.querySelector(".tour-bub");
   const n=tour.steps.length,last=i===n-1;
-  bub.innerHTML=`<div class="tour-k">${esc(L(...s.k))}</div><h3>${esc(L(...s.t))}</h3><p>${esc(L(...s.d))}</p>
+  bub.innerHTML=`${s.k?`<div class="tour-k">${esc(L(...s.k))}</div>`:""}<h3>${esc(L(...s.t))}</h3><p>${esc(L(...s.d))}</p>
     <div class="tour-f"><span class="tour-prog" aria-label="${i+1} / ${n}"><i style="width:${Math.round((i+1)/n*100)}%"></i></span>
     ${last?"":`<button class="tour-skip" data-tour="skip">${L("Passer","Skip")}</button>`}<button class="tour-next" data-tour="next">${esc(s.go?L(...s.go):L("Suivant","Next"))}</button></div>`;
   const W=innerWidth,H=innerHeight,pad=8;
