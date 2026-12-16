@@ -383,9 +383,10 @@ textarea{resize:vertical;min-height:4.5rem}
 .facts span{font-size:.7rem;color:var(--muted);font-weight:600}
 .facts .adj{background:var(--saffron-soft,#fff4dc)}
 .adjnote{margin:-6px 0 0;font-size:.8rem}
-.nseg{display:inline-flex;background:var(--bg);border-radius:999px;padding:3px;gap:2px}
-.nseg button{border:0;background:none;font:inherit;font-size:.8rem;font-weight:600;padding:.3rem .7rem;border-radius:999px;color:var(--muted)}
-.nseg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.macros.small b{font-size:.92rem}
+.macros.small div{padding:.35rem .2rem}
+.nutri .npcopy{padding:.3rem .8rem;font-size:.8rem}
+.nutri .nh{align-items:center}
 .serv{display:flex;align-items:center;justify-content:space-between;background:var(--surface);border-radius:var(--r);padding:.55rem .6rem .55rem 1rem;margin-bottom:6px;box-shadow:var(--shadow)}
 .serv .ctl{display:flex;align-items:center;gap:.6rem}
 .serv button{width:38px;height:38px;border-radius:50%;border:0;background:var(--basil-soft);color:var(--basil);font-size:1.25rem;line-height:1;font-weight:600}
@@ -3902,7 +3903,7 @@ function normRes(o){
 }
 
 /* ---------- recipe sheet ---------- */
-let openId=null, cur=null, factor=1, wake=null, nutriAll=false;
+let openId=null, cur=null, factor=1, wake=null;
 function openRecipe(id,refresh){
   const r=recettes.find(x=>x.id===id);
   if(!r){if(refresh){closeSheet()}return}
@@ -3946,8 +3947,9 @@ function showRecipe(r,opt={}){
     ${CT.ajuste?`<p class="note adjnote">${emo("⏱️")} ${L(`Cuisson ajustée pour ${portions} pers. : ≈ ${mins(CT.min)} au lieu de ${mins(CT.avant)}. C'est une estimation, surveille la fin (pointe de couteau, couleur).`,`Cooking time adjusted for ${portions}: ≈ ${mins(CT.min)} instead of ${mins(CT.avant)}. It's an estimate, keep an eye on the end (knife tip, colour).`)}</p>`:""}
     <div class="serv"><span>Pour <strong>${portions}</strong> personne${portions>1?"s":""}${f!==1?` <span class="muted">(livre : ${r.portions})</span>`:""}</span>
       <div class="ctl"><button id="minus" aria-label="Moins de portions">−</button><output>${portions}</output><button id="plus" aria-label="Plus de portions">+</button></div></div>
-    ${r.nutrition&&!isBase(r)?`<section class="nutri"><div class="nh"><div class="nseg" role="group"><button data-nall="0" aria-pressed="${!nutriAll}">${L("1 portion","1 serving")}</button><button data-nall="1" aria-pressed="${nutriAll}">${L(`Tout le plat (${portions} pers.)`,`Whole dish (${portions})`)}</button></div><span class="muted">${L("estimation d'après les ingrédients","estimated from the ingredients")}</span></div>
-      ${(()=>{const n=r.nutrition,m=nutriAll?portions:1,v=x=>Math.round((+x||0)*m);return `<div class="macros"><div class="pro"><b>${v(n.proteines)} g</b><span>Protéines</span></div><div><b>${v(n.kcal)}</b><span>kcal</span></div><div><b>${v(n.glucides)} g</b><span>Glucides</span></div><div><b>${v(n.lipides)} g</b><span>Lipides</span></div></div>`})()}
+    ${r.nutrition&&!isBase(r)?`<section class="nutri">${(()=>{const n=r.nutrition,g=(x,m)=>Math.round((+x||0)*m),grid=(m,cl)=>`<div class="macros${cl}"><div class="pro"><b>${g(n.proteines,m)} g</b><span>${L("Protéines","Protein")}</span></div><div><b>${g(n.kcal,m)}</b><span>kcal</span></div><div><b>${g(n.glucides,m)} g</b><span>${L("Glucides","Carbs")}</span></div><div><b>${g(n.lipides,m)} g</b><span>${L("Lipides","Fat")}</span></div></div>`;
+        return `<div class="nh"><b>${L(`Tout le plat (${portions} pers.)`,`Whole dish (${portions})`)}</b><span class="muted">${L("estimation d'après les ingrédients","estimated from the ingredients")}</span></div>${grid(portions,"")}
+        <div class="nh"><b>${L("Par personne","Per person")}</b><button class="btn soft npcopy" id="nutriCopy">${L("Copier","Copy")}</button></div>${grid(1," small")}`})()}
       ${(()=>{const hn=healthNotes(r);return hn.length?`<ul class="health">${hn.map(([k,t])=>`<li class="${k>0?"ok":k<0?"warn":""}">${esc(t)}</li>`).join("")}</ul><p class="note" style="margin:0;font-size:.74rem">${L("Valeurs estimées à partir des ingrédients (marge d'environ 20 %). Repères ANSES, OMS, règlements européens 1924/2006 et 1169/2011, ISSN et ACSM.","Estimated from the ingredients (about 20% margin). Benchmarks: ANSES, WHO, EU regulations 1924/2006 and 1169/2011, ISSN and ACSM.")}</p>`:""})()}
       ${GOALS.some(g=>fits(r,g.k))?`<div class="row" style="gap:.35rem">${GOALS.filter(g=>fits(r,g.k)).map(g=>`<span class="tag sport">${esc(g.label)}</span>`).join("")}</div>`:""}
       ${sample&&!opt.temp?`<div class="variants"><button class="btn soft" data-variant="prot">Version plus protéinée</button><button class="btn soft" data-variant="healthy">Version plus healthy</button></div><div id="protZone"></div>`:""}
@@ -3995,7 +3997,7 @@ function showRecipe(r,opt={}){
   sh.querySelectorAll("[data-comp-i]").forEach(b=>b.onclick=()=>{const c=arr(r.composants)[+b.dataset.compI];if(c?.recette)showRecipe({...c.recette,livre:r.livre,provenance:"suggestion"},{temp:true,back:here})});
   sh.querySelectorAll("[data-ver]").forEach(b=>b.onclick=()=>{const v=recettes.find(x=>x.id===b.dataset.ver);if(v&&v.id!==r.id)showRecipe(v,{refresh:true})});
   sh.querySelectorAll("[data-go-r]").forEach(b=>b.onclick=()=>openRecipe(b.dataset.goR));
-  sh.querySelectorAll("[data-nall]").forEach(b=>b.onclick=()=>{nutriAll=b.dataset.nall==="1";showRecipe(r,{...opt,refresh:true})});
+  const nc=$("#nutriCopy");if(nc)nc.onclick=async()=>{const n=r.nutrition,t=`${r.titre} — ${L("par personne","per person")} : ${n.kcal} kcal · ${n.proteines} g ${L("protéines","protein")} · ${n.glucides} g ${L("glucides","carbs")} · ${n.lipides} g ${L("lipides","fat")} (${L("estimation","estimate")})`;try{await navigator.clipboard.writeText(t);toast(L("Copié ✓ Colle-le dans un message","Copied ✓"))}catch{toast(L("Copie impossible ici","Can't copy here"))}};
   $("#minus").onclick=()=>{if(portions>1){factor=(portions-1)/(r.portions||4);showRecipe(r,{...opt,refresh:true})}};
   $("#plus").onclick=()=>{factor=(portions+1)/(r.portions||4);showRecipe(r,{...opt,refresh:true})};
   $("#cookGo").onclick=()=>startCook(R);
