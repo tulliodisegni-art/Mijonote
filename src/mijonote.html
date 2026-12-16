@@ -381,6 +381,11 @@ textarea{resize:vertical;min-height:4.5rem}
 .facts div{background:var(--surface);padding:.6rem .3rem;text-align:center;border-radius:14px;box-shadow:var(--shadow)}
 .facts b{display:block;font-variant-numeric:tabular-nums;font-size:1.02rem}
 .facts span{font-size:.7rem;color:var(--muted);font-weight:600}
+.facts .adj{background:var(--saffron-soft,#fff4dc)}
+.adjnote{margin:-6px 0 0;font-size:.8rem}
+.nseg{display:inline-flex;background:var(--bg);border-radius:999px;padding:3px;gap:2px}
+.nseg button{border:0;background:none;font:inherit;font-size:.8rem;font-weight:600;padding:.3rem .7rem;border-radius:999px;color:var(--muted)}
+.nseg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
 .serv{display:flex;align-items:center;justify-content:space-between;background:var(--surface);border-radius:var(--r);padding:.55rem .6rem .55rem 1rem;margin-bottom:6px;box-shadow:var(--shadow)}
 .serv .ctl{display:flex;align-items:center;gap:.6rem}
 .serv button{width:38px;height:38px;border-radius:50%;border:0;background:var(--basil-soft);color:var(--basil);font-size:1.25rem;line-height:1;font-weight:600}
@@ -1116,6 +1121,53 @@ const UNIT_EN={"c. à s.":"tbsp","c. à c.":"tsp","pincée":"pinch","pincées":"
 const uL=u=>EN()&&UNIT_EN[u]||u;
 const mins=m=>{m=Number(m)||0;if(!m)return "–";if(m<60)return m+" min";const h=Math.floor(m/60),r=m%60;return h+" h"+(r?(" "+String(r).padStart(2,"0")):"")};
 const total=r=>(Number(r.prepa_min)||0)+(Number(r.cuisson_min)||0);
+/* Portions → cuisson. Pas bêtement proportionnel : un plat plus grand cuit un peu plus longtemps (plus épais),
+   des pièces (cookies, cannelés…) ou une poêlée/des pâtes cuisent pareil (on fait juste plus de fournées / plus d'eau). */
+const CK_PIECE=/cookie|cannel|madeleine|muffin|cupcake|financier|macaron|chouquette|\bchoux?\b|éclair|tartelette|sabl[ée]|biscuit|beignet|crêpe|gaufre|pancake|blini|galette|croissant|pain au chocolat|chausson|brioches? individuelles?|petits? pains?|boulettes?|nems?|samoussa|gyoza|raviol|brochette|verrine|ramequin|mini|bouchée|truffe|palmier|tuile|meringue|cr[eè]me brûlée|fondants? individuels?|moelleux individuels?|coulant|falafel|latke|croquette|nuggets?|steak|burger|œufs? cocotte/i;
+const CK_TART=/tarte|quiche|pizza|focaccia|clafoutis|tatin|crumble|galette des rois|flammekueche|tourte/i;
+const CK_ROAST=/rôti|roti\b|gigot|épaule|poulet entier|poulet rôti|dinde|chapon|carré d|côte de bœuf|filet mignon|rosbif|jambon/i;
+const CK_BAKE=/gâteau|cake|quatre-quarts|marbré|brownie|fondant|moelleux|flan|cheesecake|pain d'épices|savarin|baba|kouglof|brioche|pain\b|terrine|gratin|lasagne|parmentier|moussaka|tian|cannelloni|soufflé|clafoutis|charlotte|bûche|génoise|biscuit roulé|pudding|far\b|kugel/i;
+const CK_STEW=/mijot|ragoût|tajine|tagine|dafina|bouillon|blanquette|bourguignon|pot-au-feu|daube|curry|chili|soupe|potage|velouté|minestrone|couscous|navarin|cassoulet|confit|osso|goulash|hachis|sauce tomate|bolognaise|compote|confiture/i;
+function cookMode(r){
+  const t=String(r.titre||""),c=String(r.categorie||""),steps=arr(r.etapes).map(e=>e.texte).join(" ");
+  const perPiece=arr(r.ingredients).some(g=>arr(g.items).some(i=>/par (moule|pièce|boule|cookie|biscuit)/i.test(i.note||"")))||/(remplis|garnis)[^.]{0,40}(moules?|empreintes?|caissettes?)|par (moule|pièce|boule)|chaque (moule|pièce|boule|cookie)|en (boules|portions|petits tas)|sur la plaque[^.]{0,30}(espac|en tas)|plusieurs fournées/i.test(steps);
+  if(/Biscuit|Confiserie|Boisson|Glace|Crêpe|Apéritif|Salade|Sauce/.test(c)||perPiece||CK_PIECE.test(t))return null;
+  if(CK_ROAST.test(t))return {k:.5,quoi:"roti"};
+  if(CK_TART.test(t)||/Tarte/.test(c))return {k:.1,quoi:"tarte"};
+  if(CK_BAKE.test(t)||/Gâteau|Pain & pâte|Viennoiserie|Dessert/.test(c)&&/four|enfourn/i.test(steps))return {k:.4,quoi:"four"};
+  if(CK_STEW.test(t)||/Soupe/.test(c))return null; // morceaux de même taille : même temps (la montée en température rallonge à peine)
+  if(/Plat|Accompagnement|Entrée/.test(c)&&/enfourn|au four/i.test(steps)&&!/poêle|wok|sauteuse/i.test(steps))return {k:.3,quoi:"four"};
+  return null; // pâtes, poêlée, wok, friture, cru… : même temps
+}
+const roundMin=m=>m<20?Math.round(m):Math.round(m/5)*5;
+function cookMul(r,f){
+  if(!f||f===1)return 1;const m=cookMode(r);if(!m)return 1;
+  return Math.min(2,Math.max(.6,Math.pow(f,m.k)));
+}
+/* temps de cuisson du plat entier pour f fois les quantités : {min, ajuste, avant} */
+function cookTime(r,f){
+  const t=Number(r.cuisson_min)||0,k=cookMul(r,f);
+  if(!t||k===1)return {min:t,ajuste:false,avant:t};
+  const n=Math.max(1,roundMin(t*k));
+  return Math.abs(n-t)<3?{min:t,ajuste:false,avant:t}:{min:n,ajuste:true,avant:t};
+}
+const COOK_STEP=/four|enfourn|cuire|cuisson|cuit|mijot|frémi|rôti|braiser|gratiner|dorer au four/i;
+const isCookStep=(r,e)=>{const m=cookMode(r);if(!m)return false;const x=(e.titre||"")+" "+(e.texte||"");return COOK_STEP.test(x)&&(m.quoi!=="four"&&m.quoi!=="tarte"&&m.quoi!=="roti"||/four|enfourn|rôti|gratin/i.test(x))&&!/poêle|wok|bouillante|micro-ondes|casserole d'eau|refroidi/i.test(x)};
+/* durée d'une étape (minuteur, pastille) ajustée si c'est l'étape de cuisson du plat */
+function stepMin(r,e,f){
+  const d=Number(e.duree_min)||0;if(!d||!isCookStep(r,e))return d;
+  const k=cookMul(r,f);if(k===1)return d;const n=Math.max(1,roundMin(d*k));return Math.abs(n-d)<3?d:n;
+}
+/* les « 35 min » écrits dans le texte d'une étape de cuisson deviennent « ≈ 45 min » */
+function stepText(r,e,f,t){
+  if(!t||!isCookStep(r,e))return t;const k=cookMul(r,f);if(k===1)return t;
+  const adj=m=>{const n=Math.max(1,roundMin(m*k));return Math.abs(n-m)<3?m:n};
+  let ch=false;
+  const out=String(t).replace(/(\d+)\s?(?:à|-|–)\s?(\d+)\s?(min(?:utes?)?)\b|(\d+)\s?(min(?:utes?)?)\b/gi,(m,a,b,u1,c,u2)=>{
+    if(a){const x=adj(+a),y=adj(+b);if(x===+a&&y===+b)return m;ch=true;return `≈ ${x} à ${y} ${u1}`}
+    const x=adj(+c);if(x===+c)return m;ch=true;return `≈ ${x} ${u2}`});
+  return out;
+}
 function clean(r){
   const t=r.type==="sucré"?"sucré":"salé";
   return {titre:String(r.titre||L("Recette sans titre","Untitled recipe")).slice(0,140),type:t,
@@ -3850,7 +3902,7 @@ function normRes(o){
 }
 
 /* ---------- recipe sheet ---------- */
-let openId=null, cur=null, factor=1, wake=null;
+let openId=null, cur=null, factor=1, wake=null, nutriAll=false;
 function openRecipe(id,refresh){
   const r=recettes.find(x=>x.id===id);
   if(!r){if(refresh){closeSheet()}return}
@@ -3864,6 +3916,7 @@ function showRecipe(r,opt={}){
   const sh=$("#sheet"),headH=stepsHeadHTML(r,opt);
   const portions=Math.max(1,Math.round((r.portions||4)*factor));
   const f=portions/(r.portions||4);
+  const CT=cookTime(r,f);
   const vers=opt.temp?[]:versionsOf(r), parent=opt.temp?null:parentOf(r), kids=opt.temp?[]:childrenOf(r).filter(k=>!arr(r.composants).some(c=>c.id===k.id));
   sh.innerHTML=`
   <div class="cover ${fam(r)}"><div class="inner">
@@ -3886,14 +3939,15 @@ function showRecipe(r,opt={}){
     ${arr(r.themes).length||arr(r.envies).length?`<div class="row" style="gap:.35rem;margin-top:12px">${[...arr(r.envies),...arr(r.themes).filter(t=>t!=="recette de base")].map(t=>`<span class="tag plain">${esc(t)}</span>`).join("")}</div>`:""}
     <div class="facts">
       <div><b>${mins(r.prepa_min)}</b><span>Prépa</span></div>
-      <div><b>${mins(r.cuisson_min)}</b><span>Cuisson</span></div>
+      <div${CT.ajuste?' class="adj"':""}><b>${CT.ajuste?"≈ ":""}${mins(CT.min)}</b><span>Cuisson</span></div>
       <div><b>${mins(r.repos_min)}</b><span>Repos</span></div>
-      <div><b>${mins(total(r))}</b><span>Total</span></div>
+      <div><b>${mins((Number(r.prepa_min)||0)+CT.min)}</b><span>Total</span></div>
     </div>
+    ${CT.ajuste?`<p class="note adjnote">${emo("⏱️")} ${L(`Cuisson ajustée pour ${portions} pers. : ≈ ${mins(CT.min)} au lieu de ${mins(CT.avant)}. C'est une estimation, surveille la fin (pointe de couteau, couleur).`,`Cooking time adjusted for ${portions}: ≈ ${mins(CT.min)} instead of ${mins(CT.avant)}. It's an estimate, keep an eye on the end (knife tip, colour).`)}</p>`:""}
     <div class="serv"><span>Pour <strong>${portions}</strong> personne${portions>1?"s":""}${f!==1?` <span class="muted">(livre : ${r.portions})</span>`:""}</span>
       <div class="ctl"><button id="minus" aria-label="Moins de portions">−</button><output>${portions}</output><button id="plus" aria-label="Plus de portions">+</button></div></div>
-    ${r.nutrition&&!isBase(r)?`<section class="nutri"><div class="nh"><b>Par portion</b><span class="muted">estimation d'après les ingrédients</span></div>
-      <div class="macros"><div class="pro"><b>${r.nutrition.proteines} g</b><span>Protéines</span></div><div><b>${r.nutrition.kcal}</b><span>kcal</span></div><div><b>${r.nutrition.glucides} g</b><span>Glucides</span></div><div><b>${r.nutrition.lipides} g</b><span>Lipides</span></div></div>
+    ${r.nutrition&&!isBase(r)?`<section class="nutri"><div class="nh"><div class="nseg" role="group"><button data-nall="0" aria-pressed="${!nutriAll}">${L("1 portion","1 serving")}</button><button data-nall="1" aria-pressed="${nutriAll}">${L(`Tout le plat (${portions} pers.)`,`Whole dish (${portions})`)}</button></div><span class="muted">${L("estimation d'après les ingrédients","estimated from the ingredients")}</span></div>
+      ${(()=>{const n=r.nutrition,m=nutriAll?portions:1,v=x=>Math.round((+x||0)*m);return `<div class="macros"><div class="pro"><b>${v(n.proteines)} g</b><span>Protéines</span></div><div><b>${v(n.kcal)}</b><span>kcal</span></div><div><b>${v(n.glucides)} g</b><span>Glucides</span></div><div><b>${v(n.lipides)} g</b><span>Lipides</span></div></div>`})()}
       ${(()=>{const hn=healthNotes(r);return hn.length?`<ul class="health">${hn.map(([k,t])=>`<li class="${k>0?"ok":k<0?"warn":""}">${esc(t)}</li>`).join("")}</ul><p class="note" style="margin:0;font-size:.74rem">${L("Valeurs estimées à partir des ingrédients (marge d'environ 20 %). Repères ANSES, OMS, règlements européens 1924/2006 et 1169/2011, ISSN et ACSM.","Estimated from the ingredients (about 20% margin). Benchmarks: ANSES, WHO, EU regulations 1924/2006 and 1169/2011, ISSN and ACSM.")}</p>`:""})()}
       ${GOALS.some(g=>fits(r,g.k))?`<div class="row" style="gap:.35rem">${GOALS.filter(g=>fits(r,g.k)).map(g=>`<span class="tag sport">${esc(g.label)}</span>`).join("")}</div>`:""}
       ${sample&&!opt.temp?`<div class="variants"><button class="btn soft" data-variant="prot">Version plus protéinée</button><button class="btn soft" data-variant="healthy">Version plus healthy</button></div><div id="protZone"></div>`:""}
@@ -3917,8 +3971,8 @@ function showRecipe(r,opt={}){
     <div id="shopZone"></div>`:""}
     </section>
 
-    <section class="block"><h2>Étapes</h2><div id="stepsHead">${headH}</div>${f!==1?`<p class="note" style="margin-top:-.3rem">Quantités recalculées pour ${portions} pers. (le livre est pour ${r.portions}). Pour un plus grand plat, surveille la cuisson.</p>`:""}
-      <ol class="steps">${arr(R.etapes).map((e,ei)=>`<li data-step="${arr(full.etapes).indexOf(e)}"><div><div><span class="st">${esc(e.titre)}</span>${e.duree_min?`<span class="du">${mins(e.duree_min)}</span>`:""}</div><div>${esc(scaleText(e.texte,f))}</div>${arr(e.ingredients).length?`<div class="use">${esc(e.ingredients.map(x=>scaleText(x,f)).join(" · "))}</div>`:""}${stepPicsHTML(e,arr(full.etapes).indexOf(e))||(!opt.temp&&imgPending(full,arr(full.etapes).indexOf(e))?stepWaitHTML():"")}<div class="stepacts">${!opt.temp&&assets&&db&&stepIds(e).length<MAX_STEP_PICS?`<label class="stepadd">${emo("📷")} <span>${stepIds(e).length?L("Ajouter d'autres photos","Add more photos"):L("Ajouter des photos","Add photos")}</span><input type="file" accept="image/*" multiple data-stepimg="${arr(full.etapes).indexOf(e)}" hidden></label>`:""}${arr(e.astuces).length?`<div class="steptips">${e.astuces.map((t,ti)=>`<p ${!opt.temp&&db?`data-stip="${arr(full.etapes).indexOf(e)}:${ti}"`:""}>${emo("💡")} ${esc(t)}</p>`).join("")}</div>`:""}${!opt.temp&&db?`<button class="stepadd tip" data-stip="${arr(full.etapes).indexOf(e)}:new">${emo("💡")} ${L("Ajouter une astuce","Add a tip")}</button>`:""}</div></div></li>`).join("")}</ol>
+    <section class="block"><h2>Étapes</h2><div id="stepsHead">${headH}</div>${f!==1?`<p class="note" style="margin-top:-.3rem">Quantités recalculées pour ${portions} pers. (le livre est pour ${r.portions}).${CT.ajuste?L(" Temps de cuisson ajusté (≈), à surveiller."," Cooking time adjusted (≈), keep an eye on it."):cookMode(r)||!r.cuisson_min?"":L(" Même temps de cuisson."," Same cooking time.")}</p>`:""}
+      <ol class="steps">${arr(R.etapes).map((e,ei)=>`<li data-step="${arr(full.etapes).indexOf(e)}"><div><div><span class="st">${esc(e.titre)}</span>${e.duree_min?`<span class="du">${stepMin(full,e,f)!==Number(e.duree_min)?"≈ ":""}${mins(stepMin(full,e,f))}</span>`:""}</div><div>${esc(stepText(full,e,f,scaleText(e.texte,f)))}</div>${arr(e.ingredients).length?`<div class="use">${esc(e.ingredients.map(x=>scaleText(x,f)).join(" · "))}</div>`:""}${stepPicsHTML(e,arr(full.etapes).indexOf(e))||(!opt.temp&&imgPending(full,arr(full.etapes).indexOf(e))?stepWaitHTML():"")}<div class="stepacts">${!opt.temp&&assets&&db&&stepIds(e).length<MAX_STEP_PICS?`<label class="stepadd">${emo("📷")} <span>${stepIds(e).length?L("Ajouter d'autres photos","Add more photos"):L("Ajouter des photos","Add photos")}</span><input type="file" accept="image/*" multiple data-stepimg="${arr(full.etapes).indexOf(e)}" hidden></label>`:""}${arr(e.astuces).length?`<div class="steptips">${e.astuces.map((t,ti)=>`<p ${!opt.temp&&db?`data-stip="${arr(full.etapes).indexOf(e)}:${ti}"`:""}>${emo("💡")} ${esc(t)}</p>`).join("")}</div>`:""}${!opt.temp&&db?`<button class="stepadd tip" data-stip="${arr(full.etapes).indexOf(e)}:new">${emo("💡")} ${L("Ajouter une astuce","Add a tip")}</button>`:""}</div></div></li>`).join("")}</ol>
     </section>
 
     ${arr(r.secrets).length||r.histoire||!opt.temp?secretHTML(r):""}
@@ -3941,6 +3995,7 @@ function showRecipe(r,opt={}){
   sh.querySelectorAll("[data-comp-i]").forEach(b=>b.onclick=()=>{const c=arr(r.composants)[+b.dataset.compI];if(c?.recette)showRecipe({...c.recette,livre:r.livre,provenance:"suggestion"},{temp:true,back:here})});
   sh.querySelectorAll("[data-ver]").forEach(b=>b.onclick=()=>{const v=recettes.find(x=>x.id===b.dataset.ver);if(v&&v.id!==r.id)showRecipe(v,{refresh:true})});
   sh.querySelectorAll("[data-go-r]").forEach(b=>b.onclick=()=>openRecipe(b.dataset.goR));
+  sh.querySelectorAll("[data-nall]").forEach(b=>b.onclick=()=>{nutriAll=b.dataset.nall==="1";showRecipe(r,{...opt,refresh:true})});
   $("#minus").onclick=()=>{if(portions>1){factor=(portions-1)/(r.portions||4);showRecipe(r,{...opt,refresh:true})}};
   $("#plus").onclick=()=>{factor=(portions+1)/(r.portions||4);showRecipe(r,{...opt,refresh:true})};
   $("#cookGo").onclick=()=>startCook(R);
@@ -5668,17 +5723,17 @@ function drawCook(){
         :""}
       ${ckPicsHTML()}
       ${ck.i===0&&(recRaw.find(x=>x.id===r.id)||{}).maNote?`<div class="cknote">${emo("✍️")} <span><b>${L("Ta note","Your note")} :</b> ${esc(recRaw.find(x=>x.id===r.id).maNote)}</span></div>`:""}
-      <div class="txt">${esc(scaleText(e.texte,ck.f))}</div>
+      <div class="txt">${esc(stepText(r,e,ck.f,scaleText(e.texte,ck.f)))}</div>
       ${arr(e.ingredients).length?`<div class="use">${e.ingredients.map(x=>`<span>${esc(scaleText(x,ck.f))}</span>`).join("")}</div>`:""}
       ${arr(e.astuces).length?`<div class="steptips">${e.astuces.map(t=>`<p>${emo("💡")} ${esc(t)}</p>`).join("")}</div>`:""}
-      ${ck.left&&ck.ts!==ck.i?`<div class="timer"><b id="tm">${mm+":"+ss}</b><button id="tmBtn">${ck.run?"Pause":"Reprendre"}</button><span class="muted">${L("Étape","Step")} ${ck.ts+1}</span></div>`:e.duree_min?`<div class="timer"><b id="tm">${ck.left||ck.run?mm+":"+ss:mins(e.duree_min)}</b><button id="tmBtn">${ck.run?"Pause":(ck.left?"Reprendre":"Minuteur")}</button></div>`:""}
+      ${ck.left&&ck.ts!==ck.i?`<div class="timer"><b id="tm">${mm+":"+ss}</b><button id="tmBtn">${ck.run?"Pause":"Reprendre"}</button><span class="muted">${L("Étape","Step")} ${ck.ts+1}</span></div>`:e.duree_min?`<div class="timer"><b id="tm">${ck.left||ck.run?mm+":"+ss:(stepMin(r,e,ck.f)!==Number(e.duree_min)?"≈ ":"")+mins(stepMin(r,e,ck.f))}</b><button id="tmBtn">${ck.run?"Pause":(ck.left?"Reprendre":"Minuteur")}</button></div>`:""}
     </div>
     <div class="nav"><button class="prev" id="ckP" ${ck.i===0?"disabled":""}>Précédente</button><button id="ckN">${ck.i===n-1?"Terminé":"Suivante"}</button></div>`;
   $("#ckX").onclick=stopCook;
   ckPicsBind(c,r,e);
   $("#ckP").onclick=()=>{if(ck.i>0){ck.i--;drawCook()}};
   $("#ckN").onclick=async()=>{if(ck.i<n-1){ck.i++;drawCook()}else{stopCook();const ok=await markMade(r,true);toast(ok?L("Bon appétit, c'est noté dans ton carnet","Enjoy! Noted in your cookbook"):"Bon appétit");if(ok&&cur&&cur.r.id===r.id)showRecipe(cur.r,{...cur.opt,refresh:true})}};
-  const tb=$("#tmBtn");if(tb)tb.onclick=()=>toggleTimer(e.duree_min);
+  const tb=$("#tmBtn");if(tb)tb.onclick=()=>toggleTimer(stepMin(r,e,ck.f));
   const vv=$("#ckV"),seg=vSeg(r,ck.i);
   if(vv&&seg){
     vv.muted=true;
