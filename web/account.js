@@ -212,8 +212,15 @@
     location.reload();
   }
 
+  // « Mon compte » (compte.js, le même écran dans Jobello, Cozy Spots et Repz) : mot de passe, adresse e-mail, changer de compte.
+  function manage(o) {
+    if (!user || !window.Compte) return false;
+    window.Compte.open(Object.assign({ sb, email: user.email, app: C.name, shared: C.shared !== false, link: C.link, accent: C.accent, onAccent: C.onAccent }, o || {}));
+    return true;
+  }
+
   window.Account = {
-    ready, push, flush, pullAll, pending, putBlob, getBlob, delBlob, listBlobs, signOut, deleteAccount, sb,
+    ready, push, flush, pullAll, pending, putBlob, getBlob, delBlob, listBlobs, signOut, deleteAccount, manage, sb,
     setReader: (fn) => { reader = fn; },
     get user() { return user; },
     isFirstSync: () => !LS.get(syncedKey(), false), markSynced: () => LS.set(syncedKey(), true),

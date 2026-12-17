@@ -154,6 +154,7 @@ if(window.Account){syncAccount();document.addEventListener("visibilitychange",()
 if(window.Account&&window.Account.setReader)window.Account.setReader(async k=>{
   if(k.startsWith("ls/")){const v=localStorage.getItem(k.slice(3));return v==null?undefined:JSON.parse(v)}
   return clone((await loadAll()).get(k))});
+window.MJ.manage=()=>!!(window.Account&&window.Account.manage&&window.Account.manage({signOut:()=>window.MJ.signOut(),deleteAccount:()=>{const b=document.querySelector('[data-acc="delacc"]');if(b)b.click()}}));
 window.MJ.account=()=>window.Account&&window.Account.user?window.Account.user.email:null;
 window.MJ.signOut=async()=>{const A=window.Account;if(!A)return;
   // des changements pas encore partis (réseau coupé) seraient perdus : on essaie de les envoyer, sinon on prévient

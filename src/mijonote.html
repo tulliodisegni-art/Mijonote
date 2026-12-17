@@ -1694,7 +1694,8 @@ function viewAccount(){
   </section>`:""}
   ${window.MJ&&window.MJ.account&&window.MJ.account()?`<section class="acc"><h2>${L("Mon compte en ligne","My online account")}</h2>
     <p class="note" style="margin:0 0 .5rem">${L("Connecté : ","Signed in: ")}<b>${esc(window.MJ.account())}</b>. ${L("Tes recettes et tes photos sont sauvegardées et se retrouvent sur tes autres appareils.","Your recipes and photos are backed up and show up on your other devices.")}</p>
-    <button class="btn ghost block" data-acc="signout">${L("Se déconnecter","Sign out")}</button></section>`:""}
+    <button class="btn block" data-acc="manage">${L("Gérer mon compte (mot de passe, e-mail, changer de compte)","Manage my account (password, email, switch account)")}</button>
+    <button class="btn ghost block" data-acc="signout" style="margin-top:.5rem">${L("Se déconnecter","Sign out")}</button></section>`:""}
   <section class="acc"><h2>Profil</h2>
     <div class="field"><label for="pfPrenom">Prénom</label><input id="pfPrenom" autocomplete="given-name" value="${esc(p.prenom||"")}" placeholder="Ton prénom"></div>
     <div class="field"><label for="pfTel">Téléphone</label><input id="pfTel" type="tel" autocomplete="tel" inputmode="tel" value="${esc(p.tel||"")}" placeholder="06 12 34 56 78"></div>
@@ -1787,6 +1788,7 @@ function bindAccount(root){
     else if(a==="shareapp"){inviteSheet();return}
     else if(a==="sharelink"){st.shareOpen=false;render();shareApp();return}
     else if(a==="shareall"||a==="sharecoeur"){shareWithRecipes(a==="sharecoeur");return}
+    else if(a==="manage"){if(!(window.MJ.manage&&window.MJ.manage()))toast(L("Recharge l'appli pour ouvrir ton compte.","Reload the app to open your account."));return}
     else if(a==="signout"){if(confirm(L("Te déconnecter ? Tes recettes restent sauvegardées sur ton compte.","Sign out? Your recipes stay saved in your account.")))window.MJ.signOut();return}
     else if(a==="ownercode"&&window.Gate){window.Gate.ownerLogin().then(ok=>{if(ok)render()});return}
     else if(a==="ownercode"){const c=prompt(L("Code propriétaire","Owner code"));if(c)ownerCode(c).then(ok=>{toast(ok?L("Mode propriétaire activé","Owner mode on"):L("Code incorrect","Wrong code"));if(ok)render()});return}
