@@ -2928,13 +2928,13 @@ async function albumSetPhoto(id,photo){
 async function albumPhoto(id,inp){
   const f=inp.files&&inp.files[0],lab=inp.closest("label");if(!f||!assets||!db)return;
   lab.classList.add("busy");lab.childNodes[lab.childNodes.length-2].textContent=" "+L("Envoi…","Uploading…");
-  try{const b=await cropBlob(f,[0,0,1,1])||f;const pid=(await assets.upload(b,{type:b.type||"image/jpeg"})).id;await albumSetPhoto(id,pid);toast(L("Photo ajoutée","Photo added"))}
+  try{const b=await shrinkPhoto(f,2400)||f;const pid=(await assets.upload(b,{type:b.type||"image/jpeg"})).id;await albumSetPhoto(id,pid);toast(L("Photo ajoutée","Photo added"))}
   catch{lab.classList.remove("busy");toast(L("La photo n'a pas pu être envoyée","The photo could not be uploaded"));render()}
 }
 async function albumUpload(inp){
   const fs=[...(inp.files||[])],lab=inp.closest("label"),ids=[];if(!fs.length||!assets)return ids;
   if(lab){lab.classList.add("busy");lab.childNodes[lab.childNodes.length-2].textContent=" "+L("Envoi…","Uploading…")}
-  for(const f of fs){try{const b=await cropBlob(f,[0,0,1,1])||f;ids.push((await assets.upload(b,{type:b.type||"image/jpeg"})).id)}catch{toast(L("Une photo n'a pas pu être envoyée","A photo could not be uploaded"))}}
+  for(const f of fs){try{const b=await shrinkPhoto(f,3200)||f;ids.push((await assets.upload(b,{type:b.type||"image/jpeg"})).id)}catch{toast(L("Une photo n'a pas pu être envoyée","A photo could not be uploaded"))}}
   return ids;
 }
 async function albumIllu(id,btn,only){
