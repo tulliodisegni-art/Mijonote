@@ -2834,6 +2834,9 @@ Réponds UNIQUEMENT avec ce JSON : {"svg":"<svg ...>...</svg>"}`;
     if(!/^<svg[\s>]/i.test(svg)||!/<\/svg>$/i.test(svg)||/<(script|image|foreignObject)|href=|on\w+=/i.test(svg))throw {code:"invalid_json"};
     const pid=(await assets.upload(new Blob([svg],{type:"image/svg+xml"}),{type:"image/svg+xml"})).id;
     if(only)return pid;
+    // le dessin prend du temps : si une photo est arrivée entre-temps (la vraie photo de l'IA par exemple), on la garde
+    const snap=await db.collection("recettes").doc(id).get(),d=snap.exists?snap.data()||{}:{};
+    if(!snap.exists||d.photo){try{await assets.delete(pid)}catch{}btn.classList.remove("busy");if(d.photo)toast(L("La photo est déjà là, on la garde","There's already a photo, keeping it"));render();return}
     await albumSetPhoto(id,pid);toast(L("Illustration ajoutée","Illustration added"));
   }catch(e){btn.classList.remove("busy");btn.lastChild.textContent=" "+L("Réessayer","Try again");toast(errText(e))}
 }
@@ -3925,7 +3928,7 @@ function showRecipe(r,opt={}){
     <div class="bar"><button class="iconbtn" id="closeSh">‹ Retour</button>
       ${opt.temp?((opt.idea||opt.fam||opt.lien)&&db?`<button class="btn" id="saveIdea" style="padding:.5rem 1rem">Ajouter au carnet</button>`:"<span></span>"):`<span class="row" style="gap:.4rem"><button class="iconbtn" id="shareR">${L("Partager","Share")}</button><button class="iconbtn" id="editR">Modifier</button></span>`}</div>
     ${r.photo||r._preview?`<div class="coverphoto"><img src="${r.photo?pic(r.photo):r._preview}" alt="${esc(r.titre)}"></div>`:`<div class="bigart">${icoOf(r)}</div>`}
-    ${!opt.temp&&db&&assets?`<div class="row coverbtns"><label class="stepadd">${emo("📷")} ${r.photo?L("Changer la photo","Change photo"):L("Ajouter une photo","Add a photo")}<input type="file" accept="image/*" id="coverIn" hidden></label>${!r.photo&&sample?`<button class="stepadd tip" id="coverIllu">${emo("🎨")} ${L("Illustration créée par IA","AI illustration")}</button>`:""}</div>`:""}
+    ${!opt.temp&&db&&assets?`<div class="row coverbtns"><label class="stepadd">${emo("📷")} ${r.photo?L("Changer la photo","Change photo"):L("Ajouter une photo","Add a photo")}<input type="file" accept="image/*" id="coverIn" hidden></label>${!r.photo&&imgOpen()&&!(r._raw||r).photoNon?`<button class="stepadd tip" id="coverIA">${emo("📸")} ${IMG.force.has(r.id)?L("Photo en cours…","Photo on its way…"):L("Photo créée par l'IA","AI photo")}</button>`:!r.photo&&sample&&!imgAvail()?`<button class="stepadd tip" id="coverIllu">${emo("🎨")} ${L("Illustration créée par IA","AI illustration")}</button>`:""}</div>`:""}
     <div class="hero">
       <div class="row" style="gap:.4rem"><span class="tag ${isBase(r)?"base":esc(r.type)}">${isBase(r)?"sauce & base":esc(r.type)}</span><span class="tag plain" style="background:var(--surface)">${esc(r.categorie)}</span>${r.difficulte?`<span class="tag plain" style="background:var(--surface)">${esc(r.difficulte)}</span>`:""}</div>
       <h1>${esc(r.titre)}</h1>
@@ -4010,6 +4013,7 @@ function showRecipe(r,opt={}){
     try{await db.collection("recettes").doc(r.id).update(data);Object.assign(r._raw||r,data);showRecipe(loc(r._raw||r),{refresh:true});toast(L("Rangée dans tes recettes de cœur","Moved to your family recipes"))}catch{toast(L("Impossible d'enregistrer","Could not save"))}};
   const sa=$("#secAdd");if(sa)sa.onclick=()=>editSecret(r);
   const ci=$("#coverIn");if(ci)ci.onchange=async()=>{const f=ci.files&&ci.files[0];if(!f)return;toast(L("Envoi de la photo…","Uploading photo…"));try{const sm=await shrinkPhoto(f,1600);const id=(await assets.upload(sm,{type:"image/jpeg"})).id;await albumSetPhoto(r.id,id);showRecipe(loc((r._raw||r)),{...opt,refresh:true});toast(L("Photo ajoutée","Photo added"))}catch{toast(L("Impossible d'enregistrer","Could not save"))}};
+  const cia=$("#coverIA");if(cia)cia.onclick=()=>{cia.lastChild.textContent=" "+L("Photo en cours…","Photo on its way…");imgAsk(r)};
   const cil=$("#coverIllu");if(cil)cil.onclick=async()=>{cil.disabled=true;await albumIllu(r.id,cil);const x=recettes.find(y=>y.id===r.id);if(x)showRecipe(x,{...opt,refresh:true})};
   sh.querySelectorAll("[data-tip]").forEach(b=>b.onclick=()=>editTip(r,null,b.dataset.tip));
   sh.querySelectorAll("[data-stip]").forEach(b=>b.onclick=()=>{const [si,ti]=b.dataset.stip.split(":");editTip(r,+si,ti)});
@@ -4222,7 +4226,7 @@ function stepsHeadHTML(r,opt){
       :E.some(e=>stepIds(e).some(x=>ia.has(x)))?L("Images créées par l'IA, pour donner une idée.","AI-made pictures, to give an idea."):"";
     return (note?`<p class="note imgnote" role="status">${note}</p>`:"")+gen;
   }
-  return (sample?`<button class="stepadd draw${drawing.has(r.id)?" busy":""}" id="drawSteps">${emo("✏️")} ${drawing.has(r.id)?"Mijonote dessine…":drawFail.has(r.id)?"Réessayer les schémas":"Dessiner les schémas des étapes"}</button>`:"")+gen;
+  return (sample&&!imgOpen()?`<button class="stepadd draw${drawing.has(r.id)?" busy":""}" id="drawSteps">${emo("✏️")} ${drawing.has(r.id)?"Mijonote dessine…":drawFail.has(r.id)?"Réessayer les schémas":"Dessiner les schémas des étapes"}</button>`:"")+gen;
 }
 function stepsHeadBind(){
   const ds=$("#drawSteps");if(ds)ds.onclick=()=>{if(cur)drawSchemas(cur.r)};
