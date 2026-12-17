@@ -3028,6 +3028,7 @@ async function albInline(root,cache){
     try{let d=cache.get(s);if(!d){const b=await (await fetch(s)).blob();d=await new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>ko(r.error);r.readAsDataURL(b)});cache.set(s,d)}im.src=d}catch{}}));
 }
 async function albumPdf(){
+  if(window.MJ&&MJ.formule&&!(await MJ.formule.plus("livre")))return;
   const A=st.album,a=A.cur,inl=new Map();A.busy=true;A.link="";A.prog=L("Je prépare la mise en page…","Preparing the layout…");render();
   await albumSave();
   const host=document.createElement("div");host.className="apghost";document.body.appendChild(host);
@@ -3298,7 +3299,7 @@ const RULES=`1. Recopie fidèlement les quantités et ingrédients, sans rien in
 6. Seulement si la page donne en plus une base classique qu'on refait souvent seule, sous son nom habituel (béchamel, mayonnaise, vinaigrette, pâte brisée ou sucrée, crème pâtissière), ajoute-la AUSSI comme recette séparée, avec seulement ses ingrédients et ses étapes, "base": true et "origine": titre de la recette principale. Jamais pour une partie propre à ce dessert ou ce plat (ganache, crème au fromage, biscuit, garniture, glaçage…). Dans le doute, ne l'ajoute pas.
 7. RELIS-TOI avant de répondre, ligne par ligne contre la page : chaque quantité, chaque température (avec le mode : chaleur tournante, sole, gril…), chaque durée, chaque taille de moule, chaque repère et chaque étape du livre doit se retrouver dans ta recette. Reformuler ne doit jamais faire perdre une information.`;
 async function extract(){
-  mq("lecture_lancee",{type:"photo"});
+  if(window.MJ&&MJ.formule&&!(await MJ.formule.lecture()))return; mq("lecture_lancee",{type:"photo"});
   const s=st.scan;s.busy=true;s.err="";s.found=null;s.report="";s.saved=null;render();
   ctl=new AbortController();
   const prompt=`Tu es un chef qui transcrit des recettes de livres de cuisine pour une appli mobile.
@@ -3418,7 +3419,7 @@ function closeCam(){
   const s=st.scan;if(isBatch(s))setDish(null);s.err="";render();
 }
 async function extractPdf(kind){
-  mq("lecture_lancee",{type:"pdf"});
+  if(window.MJ&&MJ.formule&&!(await MJ.formule.lecture()))return; mq("lecture_lancee",{type:"pdf"});
   const shots=kind==="photos";
   const s=st.scan,p=shots?{from:1,to:s.files.length}:s.pdf;if(!shots&&!p?.doc)return;
   const B=batchSize(),step=shots&&B>=4?B-2:B>1?B-1:1;
@@ -3657,7 +3658,7 @@ async function fireImport(){
   importing=false;render();
 }
 async function extractLink(){
-  mq("lecture_lancee",{type:"link"});
+  if(window.MJ&&MJ.formule&&!(await MJ.formule.lecture()))return; mq("lecture_lancee",{type:"link"});
   {const m=String((st.scan.mode==="lien"?st.scan.url:st.scan.text)||"").match(/recette\.html#([0-9a-f]{32})|[?&]recette=([0-9a-f]{32})/);if(m&&typeof openLien==="function"){openLien(m[1]||m[2]);return}}
   const s=st.scan,url=s.mode==="lien"?normUrl(s.url):"",site=host(url),text=s.text.trim(),fromMsg=s.mode==="texte";
   s.busy=true;s.err="";s.found=null;s.report="";s.saved=null;render();
@@ -3762,7 +3763,7 @@ async function contactSheets(frames){
   return sheets;
 }
 async function extractSocial(){
-  mq("lecture_lancee",{type:"social"});
+  if(window.MJ&&MJ.formule&&!(await MJ.formule.lecture()))return; mq("lecture_lancee",{type:"social"});
   const s=st.scan,S=s.social,fam=S.fam,who=S.who.trim(),url=fam?"":normUrl(S.url),plat=fam?"":platformOf(url)||(url?host(url):""),text=fam?"":S.text.trim(),said=fam?S.said.trim():"",fr=S.frames;
   s.busy=true;s.err="";s.found=null;s.report="";s.saved=null;render();
   ctl=new AbortController();
@@ -3853,7 +3854,7 @@ async function saveAll(btn){
 }
 const ETYPES=[["tout","Les deux","Both"],["salé","Salé","Savoury"],["sucré","Sucré","Sweet"]];
 async function ask(){
-  const a=st.ask;if(!a.q.trim())return;mq("idee_demandee");a.busy=true;a.err="";a.res=null;a.t=st.etype;render();
+  const a=st.ask;if(!a.q.trim())return;if(window.MJ&&MJ.formule&&!(await MJ.formule.plus("idees")))return;mq("idee_demandee");a.busy=true;a.err="";a.res=null;a.t=st.etype;render();
   const typeLine=a.t==="tout"?"":`Il veut du ${a.t} : ne propose QUE des recettes de type « ${a.t} » (et une idée hors des livres ${a.t}e si besoin), jamais de ${a.t==="salé"?"sucré":"salé"}.\n`;
   ctl=new AbortController();
   const prompt=`Tu aides quelqu'un à choisir quoi cuisiner parmi les recettes de SES livres de cuisine.
