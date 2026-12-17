@@ -7,8 +7,9 @@ android {
         applicationId "fr.officinadisegni.mijonote"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // numéros donnés par le workflow « Envoi aux stores » (sinon 1 et 1.0, pour les versions de test)
+        versionCode((project.findProperty("versionCode") ?: "1").toString().toInteger())
+        versionName((project.findProperty("versionName") ?: "1.0").toString())
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,10 +17,24 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Clé d'envoi Google Play : fournie seulement par le workflow « Envoi aux stores » (secrets GitHub).
+    // Sans elle (sur un ordinateur, ou pour les versions de test), rien ne change.
+    def cleEnvoi = System.getenv("ANDROID_KEYSTORE_FILE")
+    signingConfigs {
+        if (cleEnvoi) {
+            envoi {
+                storeFile file(cleEnvoi)
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (cleEnvoi) signingConfig signingConfigs.envoi
         }
     }
 }
