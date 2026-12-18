@@ -53,9 +53,10 @@ Apple la signe au moment de l'envoi (« signature dans le nuage ») grâce à un
 2. App Store Connect › Utilisateurs et accès › Intégrations › Clés d'API de l'équipe : générer une clé avec l'accès
    **Admin** (exigé pour la signature dans le nuage) et télécharger le fichier `.p8` (une seule fois possible).
    La même clé sert pour Mijonote, Cozy Spots et Jobolino.
-3. Secrets du dépôt (Settings › Secrets and variables › Actions › New repository secret) : `APPLE_TEAM_ID`
-   (identifiant d'équipe, 10 caractères, page Membership du compte développeur), `ASC_KEY_ID` (ID de la clé),
-   `ASC_ISSUER_ID` (ID de l'émetteur, au-dessus de la liste des clés), `ASC_KEY_P8` (tout le contenu du `.p8`).
+3. Secret du dépôt (Settings › Secrets and variables › Actions › New repository secret) : `ASC_KEY_P8` (tout le
+   contenu du `.p8`). Les identifiants, qui ne sont pas secrets, sont déjà écrits dans le workflow : `APPLE_TEAM_ID`
+   `P5NW5SQ9Q9`, `ASC_KEY_ID` `KU6A4954ND` (clé « GitHub envoi », Admin, créée le 18/12/2026), `ASC_ISSUER_ID`
+   `e61306bc-0c51-486f-8c45-6239326e8e3e`. Un secret du même nom les remplace (par exemple avec une nouvelle clé).
 4. Lancer le workflow : la version arrive dans TestFlight après 10 à 30 minutes de traitement par Apple. S'ajouter
    comme testeur interne, puis l'installer avec l'appli TestFlight sur l'iPhone.
 
