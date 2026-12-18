@@ -122,9 +122,11 @@ jobs:
     timeout-minutes: 30
     env:
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      # Une seule clé d'envoi pour les 3 applis, créée par la page « Clé d'envoi Android » (sur l'ordinateur de Tullio, jamais vue par Claude) :
+      # seul ANDROID_KEYSTORE_BASE64 est à coller. Le mot de passe et le nom de la clé ont des valeurs par défaut (la clé elle-même reste secrète).
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || 'officina-envoi' }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || 'envoi' }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD || 'officina-envoi' }}
       PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
       VERSION: ${{ inputs.version || '1.0' }}
       ESSAI: ${{ github.event_name == 'pull_request' }}
@@ -134,8 +136,8 @@ jobs:
           echo "BUILD=$(( GITHUB_RUN_NUMBER * 10 + GITHUB_RUN_ATTEMPT ))" >> "$GITHUB_ENV"
           if [ "$ESSAI" = "true" ]; then echo "Essai à blanc : clé Android jetable, rien ne sera envoyé."; exit 0; fi
           manque=""
-          for s in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do [ -n "${!s}" ] || manque="$manque $s"; done
-          if [ -n "$manque" ]; then echo "::error::Secrets manquants :$manque (voir APPLI-MOBILE.md, rubrique « Envoi aux stores »)"; exit 1; fi
+          [ -n "$ANDROID_KEYSTORE_BASE64" ] || manque=" ANDROID_KEYSTORE_BASE64"
+          if [ -n "$manque" ]; then echo "::error::Secret manquant :$manque (la clé d'envoi Android, à coller dans Settings › Secrets › Actions)"; exit 1; fi
           echo "$VERSION" | grep -Eq '^[0-9]+(\.[0-9]+){1,2}$' || { echo "::error::Version « $VERSION » invalide (ex. 1.0 ou 1.0.1)"; exit 1; }
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
