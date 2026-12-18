@@ -26,11 +26,6 @@ jobs:
         with:
           python-version: "3.12"
       - run: python scripts/build.py
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Code de l'appli pour la mise à jour express (appli/maj.json, voir APPLI-MOBILE.md)
-        run: node scripts/paquet_appli.mjs _site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

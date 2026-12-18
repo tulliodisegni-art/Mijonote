@@ -4,8 +4,7 @@
      mais une appli iPhone n'a pas de service worker ;
    - partage et enregistre les fichiers (PDF du livre, sauvegarde) avec la feuille de partage du téléphone ;
    - ouvre les pages légales et les liens externes dans le navigateur ;
-   - gère le bouton retour d'Android et la barre d'état ;
-   - prend en silence le nouveau code publié avec le site (mise à jour express, voir APPLI-MOBILE.md).
+   - gère le bouton retour d'Android et la barre d'état.
    Chargé en premier, avant tous les autres scripts. */
 (function () {
   const Cap = window.Capacitor;
@@ -148,42 +147,4 @@
       }
     } catch (e) {}
   });
-
-  /* ---------- nouveau code de l'appli sans repasser par les stores (« mise à jour express ») ----------
-     À chaque mise en ligne, le site publie le code web de l'appli (appli/maj.json, fait par scripts/paquet_appli.mjs).
-     L'appli le télécharge en silence et le prend au démarrage suivant. Seuls les numéros d'appli listés dans
-     appli-natifs.json le reçoivent : une version en cours de vérification chez Apple ou Google garde son code d'origine.
-     Rien ne s'affiche à l'écran. Si un nouveau code ne démarre pas, le module revient seul au précédent. */
-  const Maj = plugin("CapacitorUpdater");
-  if (Maj) {
-    Maj.notifyAppReady().catch(() => {}); // ce code-ci a bien démarré
-    const MOI = window.APPLI_VERSION || "";
-    const lire = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
-    const garder = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-    const PRET = "appli.maj.pret", ESSAI = "appli.maj.essai";
-    const pret = lire(PRET);
-    if (pret && pret.version === MOI) garder(PRET, null); // le nouveau code tourne
-    else if (pret && lire(ESSAI) !== pret.version) {
-      garder(ESSAI, pret.version); // un seul essai par version : si elle ne démarre pas, on attend la suivante
-      Maj.set({ id: pret.id }).catch(() => { garder(PRET, null); garder(ESSAI, null); }); // relance l'appli sur le nouveau code
-    } else if (pret) garder(PRET, null);
-    let occupe = false;
-    const verifier = async () => {
-      if (occupe || !MOI) return;
-      occupe = true;
-      try {
-        const r = await fetch(SITE + "appli/maj.json?t=" + Date.now(), { cache: "no-store" });
-        const m = r.ok ? await r.json() : null;
-        if (!m || !m.version || m.version === MOI || m.version === lire(ESSAI) || !/^https:\/\//.test(m.url || "")) return;
-        if ((lire(PRET) || {}).version === m.version) return; // déjà téléchargé, pris au prochain démarrage
-        const nat = await Maj.getBuiltinVersion();
-        if (!Array.isArray(m.natifs) || !m.natifs.includes(nat && nat.version)) return;
-        const b = await Maj.download({ url: m.url, version: m.version, checksum: m.checksum });
-        if (b && b.id) garder(PRET, { id: b.id, version: m.version });
-      } catch (e) {} finally { occupe = false; }
-    };
-    setTimeout(verifier, 4000);
-    const AppMaj = plugin("App");
-    if (AppMaj) AppMaj.addListener("appStateChange", (s) => { if (s && s.isActive) verifier(); });
-  }
 })();
