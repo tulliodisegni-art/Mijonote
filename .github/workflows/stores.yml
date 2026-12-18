@@ -7,6 +7,7 @@ name: Envoi aux stores (TestFlight et Google Play)
 #   directement dans la Play Console (test interne, en brouillon) si le compte de service Google est fourni.
 # Se lance à la main : onglet Actions › « Envoi aux stores » › Run workflow. Sur une PR : essai à blanc, rien n'est envoyé.
 # Secrets à créer avant (Settings › Secrets and variables › Actions) : voir APPLI-MOBILE.md, « Envoi aux stores ».
+# Pour l'iPhone, un seul : ASC_KEY_P8.
 
 on:
   workflow_dispatch:
@@ -38,9 +39,11 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 60
     env:
-      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      # Identifiants Apple (pas secrets) : équipe OFFICINA DISEGNI et clé d'API « GitHub envoi » (créée le 18/12/2026).
+      # Seul ASC_KEY_P8 (le contenu du fichier .p8) est un vrai secret. Un secret du même nom remplace la valeur écrite ici.
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID || 'P5NW5SQ9Q9' }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID || 'KU6A4954ND' }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID || 'e61306bc-0c51-486f-8c45-6239326e8e3e' }}
       ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
       VERSION: ${{ inputs.version || '1.0' }}
       ESSAI: ${{ github.event_name == 'pull_request' }}
