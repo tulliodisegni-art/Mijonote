@@ -3,8 +3,8 @@
 // Juste avant la suppression, l'appli iPhone redemande un « code d'autorisation » à Apple (une touche) et l'envoie ici.
 // La fonction l'échange contre un jeton auprès d'Apple, puis demande à Apple de révoquer ce jeton.
 // Secrets à poser dans le projet Supabase (Edge Functions › Secrets) :
-//   APPLE_SIWA_KEY    = contenu du fichier .p8 de la clé « Sign in with Apple » (collé par Tullio, jamais lu par Claude)
-//   APPLE_SIWA_KEY_ID = identifiant de cette clé (10 caractères, affiché sur la page de la clé)
+//   APPLE_SIWA_KEY = contenu du fichier .p8 de la clé « Sign in with Apple » de l'appli (collé par Tullio, jamais lu par Claude)
+// (APPLE_SIWA_KEY_ID et APPLE_CLIENT_ID sont facultatifs : par défaut, valeurs de CLES et APPLIS ci-dessous.)
 // Sans clé, la fonction répond { ok: false } et la suppression du compte continue quand même.
 import { importPKCS8, SignJWT } from "npm:jose@5.9.6";
 
@@ -14,9 +14,16 @@ const APPLIS: Record<string, string> = {
   lgccirvrgrghlczdabch: "fr.officinadisegni.goodfood",
   plfxbkyxgjeovxlahasg: "fr.officinadisegni.jobolino",
 };
+// Identifiant de la clé « Sign in with Apple » de chaque appli (pas secret ; la clé elle-même est dans APPLE_SIWA_KEY).
+const CLES: Record<string, string> = {
+  vvxkkqcmjrwytagbxdfg: "YJ32343G9T", // Mijonote Connexion Apple
+  lgccirvrgrghlczdabch: "CKPGDSHPA5", // Cozy Spots Connexion Apple
+  plfxbkyxgjeovxlahasg: "894SSB98RV", // Jobolino Connexion Apple
+};
 const BASE = Deno.env.get("SUPABASE_URL") ?? "";
 const REF = (BASE.match(/^https:\/\/([a-z0-9]+)\./) ?? [])[1] ?? "";
 const CLIENT = Deno.env.get("APPLE_CLIENT_ID") || APPLIS[REF] || "";
+const KID = Deno.env.get("APPLE_SIWA_KEY_ID") || CLES[REF] || "";
 const ORIGINS = [/^capacitor:\/\/localhost$/, /^https?:\/\/localhost(:\d+)?$/, /^https:\/\/tulliodisegni-art\.github\.io$/];
 
 const headers = (origin: string) => ({
@@ -39,7 +46,7 @@ async function secretClient(): Promise<string> {
   const pem = brut.includes("BEGIN") ? brut : `-----BEGIN PRIVATE KEY-----\n${brut}\n-----END PRIVATE KEY-----`;
   const cle = await importPKCS8(pem, "ES256");
   return await new SignJWT({})
-    .setProtectedHeader({ alg: "ES256", kid: Deno.env.get("APPLE_SIWA_KEY_ID") ?? "" })
+    .setProtectedHeader({ alg: "ES256", kid: KID })
     .setIssuer(EQUIPE).setIssuedAt().setExpirationTime("10m")
     .setAudience("https://appleid.apple.com").setSubject(CLIENT)
     .sign(cle);
@@ -64,7 +71,7 @@ Deno.serve(async (req) => {
   let code = "";
   try { code = String((await req.json())?.code ?? "").trim(); } catch { /* vide */ }
   if (!code) return out({ ok: false, raison: "code" });
-  if (!CLIENT || !Deno.env.get("APPLE_SIWA_KEY") || !Deno.env.get("APPLE_SIWA_KEY_ID")) return out({ ok: false, raison: "cle-absente" });
+  if (!CLIENT || !KID || !Deno.env.get("APPLE_SIWA_KEY")) return out({ ok: false, raison: "cle-absente" });
 
   try {
     const secret = await secretClient();
