@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """App Store Connect depuis GitHub, sans Mac ni navigateur : TestFlight et fiche de l'App Store.
 
-  python3 stores/app-store/app_store.py Vérifier          lecture seule : appli, builds, groupes de test, fiche, captures
-  python3 stores/app-store/app_store.py TestFlight        dernier build -> groupe externe (lien public) + relecture bêta d'Apple
-  python3 stores/app-store/app_store.py "Fiche App Store" textes, catégories, âge et captures de stores/app-store/ (rien n'est envoyé à la relecture)
+  python3 app_store.py Vérifier          lecture seule : appli, builds, groupes de test, fiche, captures
+  python3 app_store.py TestFlight        dernier build -> groupe externe (lien public) + relecture bêta d'Apple
+  python3 app_store.py "Fiche App Store" textes, catégories, âge et captures de stores/app-store/ (rien n'est envoyé à la relecture)
 
 Réglages de l'appli : stores/app-store/fiche.json. Captures : stores/app-store/captures/<type d'écran Apple>/*.png.
+Compte de démonstration : fiche « relecture.compteDemo » = false (l'appli s'ouvre sans compte) ou l'e-mail du compte
+de revue ; seul l'e-mail est écrit, le mot de passe se tape dans App Store Connect.
 Clé d'API : ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (le contenu du .p8 n'est jamais affiché).
 Le mot de passe du compte de revue n'est jamais lu, affiché ni écrit ici : Tullio le tape lui-même dans App Store Connect.
 """
@@ -286,12 +288,32 @@ def testflight(asc, f):
     if t.get("connexion"):
         brd = asc.req("GET", f"/apps/{aid}/betaAppReviewDetail", ok=(200, 404), fatal=False) or {}
         bra = (brd.get("data") or {}).get("attributes") or {}
+        demo = (f.get("relecture") or {}).get("compteDemo")
+        if (brd.get("data") or {}).get("id") and isinstance(demo, str) and not bra.get("demoAccountPassword"):
+            compte_demo(asc, "betaAppReviewDetails", brd["data"]["id"], bra, demo, "TestFlight")
         if not (bra.get("demoAccountRequired") and bra.get("demoAccountName") and bra.get("demoAccountPassword")):
             print("   ⏸ Relecture pas demandée : l'appli demande un compte, et le mot de passe du compte de revue n'est pas encore "
                   "saisi dans TestFlight › Informations sur les tests (« Connexion requise »). Relance après.")
             return
     s = asc.post("betaAppReviewSubmissions", rels={"build": lien("builds", bid)}, fatal=False)
     print("   ✅ envoyé à la relecture bêta d'Apple" if s else "   ⚠ envoi à la relecture refusé (voir le message ci-dessus)")
+
+
+def compte_demo(asc, typ, ident, actuel, demo, ou):
+    """Le compte de démonstration pour la relecture d'Apple : jamais le mot de passe, seulement « oui/non » et l'e-mail."""
+    if demo is False:
+        if actuel.get("demoAccountRequired") is not False:
+            asc.patch(typ, ident, {"demoAccountRequired": False})
+        print(f"   compte de démonstration ({ou}) : pas nécessaire, l'appli s'ouvre sans compte")
+    elif isinstance(demo, str) and demo:
+        if actuel.get("demoAccountRequired") and actuel.get("demoAccountName") == demo:
+            print(f"   compte de démonstration ({ou}) : {demo}, mot de passe saisi : {'oui' if actuel.get('demoAccountPassword') else 'non'}")
+            return
+        ok = asc.patch(typ, ident, {"demoAccountRequired": True, "demoAccountName": demo}, fatal=False)
+        if ok:
+            print(f"   compte de démonstration ({ou}) : {demo} ; le mot de passe se tape dans App Store Connect")
+        else:
+            print(f"   compte de démonstration ({ou}) : Apple veut le nom et le mot de passe ensemble, à saisir dans App Store Connect")
 
 
 # ---------------------------------------------------------------- Fiche App Store
@@ -383,14 +405,17 @@ def fiche_app_store(asc, f):
     if textes:
         asc.patch("appStoreVersionLocalizations", l["id"], textes)
         print("   textes de la page :", ", ".join(textes))
-    rv = f.get("relecture")
+    rv = dict(f.get("relecture") or {})
     if rv:
+        demo = rv.pop("compteDemo", None)
         rd = asc.req("GET", f"/appStoreVersions/{v['id']}/appStoreReviewDetail", ok=(200, 404), fatal=False) or {}
-        if (rd.get("data") or {}).get("id"):
-            asc.patch("appStoreReviewDetails", rd["data"]["id"], rv)
+        rid = (rd.get("data") or {}).get("id")
+        if rid:
+            asc.patch("appStoreReviewDetails", rid, rv)
         else:
-            asc.post("appStoreReviewDetails", rv, {"appStoreVersion": lien("appStoreVersions", v["id"])})
-        print("   contact et notes pour la relecture (sans le compte de revue)")
+            rid = asc.post("appStoreReviewDetails", rv, {"appStoreVersion": lien("appStoreVersions", v["id"])})["id"]
+        print("   contact et notes pour la relecture")
+        compte_demo(asc, "appStoreReviewDetails", rid, (rd.get("data") or {}).get("attributes") or {}, demo, "App Store")
     racine = DOSSIER / "captures"
     if racine.is_dir():
         for d in sorted(x for x in racine.iterdir() if x.is_dir()):
