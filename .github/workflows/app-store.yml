@@ -1,0 +1,46 @@
+name: App Store Connect (TestFlight et fiche)
+
+# Parle directement à App Store Connect, sans Mac ni navigateur, avec la clé d'API « GitHub envoi »
+# (la même que « Envoi aux stores ») :
+# - « Vérifier » : lit l'état de l'appli (builds, groupes de test, fiche, captures). Rien n'est changé.
+# - « TestFlight » : le dernier build envoyé part au groupe externe « Testeurs » (lien public), avec le texte
+#   « À tester », puis à la relecture bêta d'Apple (si le compte de revue est prêt quand l'appli en demande un).
+# - « Fiche App Store » : textes, catégories, âge, contact et captures de stores/app-store/. Rien n'est envoyé
+#   à la relecture de l'App Store : c'est fait à la main, après les tests.
+# Le mot de passe du compte de revue n'est jamais lu, affiché ni écrit ici : il se tape dans App Store Connect.
+# Sur une PR qui touche ces fichiers : « Vérifier » seulement (lecture seule).
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Que faire ?"
+        type: choice
+        options: ["Vérifier", "TestFlight", "Fiche App Store"]
+        default: "Vérifier"
+  pull_request:
+    paths: [".github/workflows/app-store.yml", "stores/app-store/**"]
+
+concurrency:
+  group: app-store-connect-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  asc:
+    name: App Store Connect › ${{ inputs.action || 'Vérifier' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      # Clé d'API « GitHub envoi » (créée le 18/12/2026). Seul ASC_KEY_P8 est un vrai secret.
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID || 'KU6A4954ND' }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID || 'e61306bc-0c51-486f-8c45-6239326e8e3e' }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Outils
+        run: pip install --quiet "pyjwt[crypto]==2.*" "requests==2.*"
+      - name: ${{ inputs.action || 'Vérifier' }}
+        run: python3 stores/app-store/app_store.py "${{ inputs.action || 'Vérifier' }}"
