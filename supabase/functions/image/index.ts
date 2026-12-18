@@ -1,12 +1,10 @@
 // Fonction Supabase « image » : crée l'image réaliste d'une étape de recette pour Mijonote.
 // Elle demande l'image à Cloudflare Workers AI et garde le jeton côté serveur (jamais dans l'appli).
-// Depuis le 18/12/2026, le compte Cloudflare est en offre payante (Workers Paid, 5 $/mois) : les 10 000 « neurones » du jour
-// restent offerts (environ 170 images), la suite est facturée (environ 0,011 $ les 1 000 neurones, soit 0,0006 $ l'image).
-// Cloudflare n'a pas de plafond de dépense : c'est cette fonction qui en met un, IMAGE_PLAFOND_GLOBAL images par jour pour tout
-// le monde (1 500 par défaut, soit moins de 1 $ par jour au pire), en plus du plafond par adresse IP.
+// Compte Cloudflare en offre payante « Workers Paid » (depuis la version 9) : 10 000 « neurones » gratuits par jour, puis environ
+// 0,2 centime de dollar l'image. Cloudflare n'a pas de plafond de dépense pour Workers AI : c'est la garde ci-dessous qui en sert
+// (un plafond par adresse IP et un plafond pour tout le monde, par jour). Sans offre payante, Cloudflare refuse après le gratuit (« quota »).
 // Secrets : CLOUDFLARE_API_TOKEN (jeton « Workers AI ») et CLOUDFLARE_ACCOUNT_ID (l'identifiant du compte, 32 caractères).
 // (Sans le second, la fonction cherche le compte du jeton, mais un jeton « Workers AI » seul ne peut pas lister les comptes.)
-// Réglages facultatifs : IMAGE_PLAFOND_JOUR (par adresse IP, 100), IMAGE_PLAFOND_GLOBAL (pour tous, 1 500), IMAGE_SLOW_MS.
 // Appel : POST { prompt, seed? } avec l'en-tête apikey de l'appli -> l'image (image/jpeg) ; sinon { code } :
 //   quota (plus d'images aujourd'hui), off (pas branché ; « missing » nomme le secret absent, « bad » celui dont la valeur
 //   n'a pas la bonne forme), busy (réessayer plus tard), slow (Cloudflare n'a pas répondu dans les temps : redemander cette image),
@@ -22,19 +20,12 @@ const json = (body, status = 200) =>
 
 // Garde (ajoutée le 2026-11-26, contrôle de sécurité) : seules tes applis peuvent appeler la fonction
 // (sites tulliodisegni-art.github.io, applis mobiles Capacitor, tests en local), et chaque adresse IP a un plafond par jour,
-// pour qu'un inconnu qui récupère l'adresse ne puisse pas épuiser le quota. Depuis l'offre payante (18/12/2026), un plafond
-// du jour pour tout le monde s'ajoute, pour que la facture Cloudflare ne puisse pas s'envoler. Si le compteur ne répond pas, on laisse passer.
+// pour qu'un inconnu qui récupère l'adresse ne puisse pas épuiser le quota gratuit. Si le compteur ne répond pas, on laisse passer.
+// Version 9 : plafond par IP relevé à 400 (un gros carnet se remplit en deux ou trois jours), et un plafond pour TOUT le monde
+// (IMAGE_PLAFOND_TOTAL, 2000 par jour UTC par défaut, soit 3,80 $ au plus) : au-delà, « quota » et l'appli réessaie dans une heure.
 const ORIGINES = [/^https:\/\/tulliodisegni-art\.github\.io$/, /^capacitor:\/\/localhost$/, /^https?:\/\/localhost(:\d+)?$/, /^https?:\/\/127\.0\.0\.1(:\d+)?$/];
-const PLAFOND_JOUR = Number(Deno.env.get("IMAGE_PLAFOND_JOUR")) || 100;
-const PLAFOND_GLOBAL = Number(Deno.env.get("IMAGE_PLAFOND_GLOBAL")) || 1500;
-async function compte(url, sr, ip, fn, max) {
-  const r = await fetch(`${url}/rest/v1/rpc/fn_quota_hit`, {
-    method: "POST",
-    headers: { apikey: sr, ...(sr.startsWith("eyJ") ? { authorization: `Bearer ${sr}` } : {}), "content-type": "application/json" },
-    body: JSON.stringify({ p_ip: ip, p_fn: fn, p_max: max }),
-  });
-  return !(r.ok && (await r.json()) === false);
-}
+const PLAFOND_JOUR = Number(Deno.env.get("IMAGE_PLAFOND_JOUR")) || 400;
+const PLAFOND_TOTAL = Number(Deno.env.get("IMAGE_PLAFOND_TOTAL")) || 2000;
 async function garde(req, fn, max) {
   const origine = req.headers.get("origin") || "";
   if (!ORIGINES.some((r) => r.test(origine))) {
@@ -45,20 +36,31 @@ async function garde(req, fn, max) {
   const sr = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
   const url = Deno.env.get("SUPABASE_URL") || "";
   if (!sr || !url) return null;
-  try {
-    if (!(await compte(url, sr, ip, fn, max))) {
-      console.log(JSON.stringify({ garde: "plafond du jour atteint", fn }));
-      return "quota";
-    }
-    if (!(await compte(url, sr, "*tous*", fn, PLAFOND_GLOBAL))) {
-      console.log(JSON.stringify({ garde: "plafond du jour pour tous atteint", fn, max: PLAFOND_GLOBAL }));
-      return "quota";
-    }
-  } catch { /* compteur indisponible : on laisse passer */ }
+  // false = plafond atteint ; null = compteur indisponible (on laisse passer)
+  const hit = async (who, n) => {
+    try {
+      const r = await fetch(`${url}/rest/v1/rpc/fn_quota_hit`, {
+        method: "POST",
+        headers: { apikey: sr, ...(sr.startsWith("eyJ") ? { authorization: `Bearer ${sr}` } : {}), "content-type": "application/json" },
+        body: JSON.stringify({ p_ip: who, p_fn: fn, p_max: n }),
+      });
+      return r.ok ? (await r.json()) !== false : null;
+    } catch { return null; }
+  };
+  if ((await hit(ip, max)) === false) {
+    console.log(JSON.stringify({ garde: "plafond du jour atteint", fn }));
+    return "quota";
+  }
+  // (« *tout* » n'est jamais une adresse IP : c'est le compteur de tout le monde)
+  if (fn === "image" && (await hit("*tout*", PLAFOND_TOTAL)) === false) {
+    console.log(JSON.stringify({ garde: "plafond total du jour atteint", fn }));
+    return "quota";
+  }
   return null;
 }
 
-// FLUX.1 schnell : 4,8 neurones par tuile de 512 px + 9,6 par pas, soit environ 58 neurones l'image (1024 px, 4 pas).
+// FLUX.1 schnell : 4,8 neurones par tuile de 512 px + 9,6 par pas et par tuile, soit environ 173 neurones l'image (1024 px, 4 pas),
+// c'est-à-dire environ 0,0019 $ (mesuré : le gratuit tient 58 images par jour).
 const MODEL = "@cf/black-forest-labs/flux-1-schnell";
 const STEPS = 4;
 const MAX_PROMPT = 1500;
@@ -186,7 +188,7 @@ Deno.serve(async (req) => {
   // jamais de jeton dans les journaux : on retire du message de Cloudflare le jeton et tout ce qui ressemble à un secret
   const shown = text.split(token).join("<jeton>").replace(/[A-Za-z0-9_-]{33,}/g, "<…>");
   console.error("image: Cloudflare", r.status, codes.join(","), shown.slice(0, 300));
-  // 3036 = quota gratuit du jour atteint (offre gratuite seulement) ; 3040 = service saturé pour l'instant ; 408 / 3046 = Cloudflare n'a pas fini dans les temps
+  // 3036 = quota gratuit du jour atteint ; 3040 = service saturé pour l'instant ; 408 / 3046 = Cloudflare n'a pas fini dans les temps
   if (codes.includes(3036) || /daily free allocation/i.test(text)) return json({ code: "quota" }, 429);
   if (codes.includes(3040) || /capacity temporarily exceeded/i.test(text)) return json({ code: "busy" }, 503);
   if (r.status === 408 || codes.includes(3046) || /request timeout/i.test(text)) return json({ code: "slow" }, 504);
