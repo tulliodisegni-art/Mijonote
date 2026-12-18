@@ -676,7 +676,7 @@ section.block>h2 .hand{color:var(--saffron);font-size:1.2rem}
 .portrait .pbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:.3rem}.portrait .hand{color:var(--tomato);font-size:1.2rem}
 .portrait textarea{font-family:var(--hand);font-size:1.2rem;line-height:1.25;border:0;border-bottom:1px dashed var(--line);border-radius:0;background:transparent;padding:.2rem 0;min-height:2.6rem}
 .book.face img{object-position:center 30%}
-.apg.portrait{display:flex;align-items:center;justify-content:center;text-align:center}
+.apg.portrait{display:flex;align-items:center;justify-content:center;text-align:center;background:var(--bg);border-radius:0;box-shadow:none;margin:0;gap:0;padding:46px 46px 40px}
 .apg .aport{display:flex;flex-direction:column;align-items:center;gap:14px;max-width:80%}
 .apg .aporph{width:230px;height:230px;border-radius:50%;overflow:hidden;box-shadow:0 10px 24px rgba(0,0,0,.15);border:6px solid #fff}.apg .aporph img{width:100%;height:100%;object-fit:cover}
 .apg.portrait h2{font-size:34px;color:var(--c);margin:6px 0 0}
@@ -3051,6 +3051,11 @@ function albumPages(a,opt={}){
   if(String(E("dd",a.dedicace)).trim())P("ded",`${tx("dd",a.dedicace,"p","",1,1)}${orn?`<div class="adorn">${orn}</div>`:""}`);
   items.push({k:"toc"});
   const toc=[];const seenP=new Set();let chapN=0,lastChap=null;
+  const portraitPage=(r,side)=>{const pp=procheOf(r.livre),pk=procheKey(r.livre),nb=rs.filter(x=>x.livre===r.livre).length;
+    P("portrait",`<div class="aport" ${mv("pp_"+pk)}>${pp.photo?`<div class="aporph">${IMG(pp.photo)}</div>`:""}${tx("pn_"+pk,albName(r.livre),"h2")}${orn}${tx("pm_"+pk,pp.mot||"","p","apmot",1)}<p class="apn">${L(`${nb} recette${nb>1?"s":""} de ${esc(albName(r.livre))}`,`${nb} recipe${nb>1?"s":""} from ${esc(albName(r.livre))}`)}</p></div>`,{side})};
+  // un livre d'une seule personne rangé par chapitres salé / sucré : son portrait ouvre le livre, avant le premier chapitre
+  const solo=a.portraits!==false&&a.chap==="type"&&rs.length&&new Set(rs.map(r=>r.livre||"")).size===1?rs[0]:null;
+  if(solo&&solo.livre){const pp=procheOf(solo.livre);if(pp&&(pp.photo||pp.mot)){portraitPage(solo,"");seenP.add(solo.livre)}}
   for(const r of rs){
     const g=albChapOf(a,r);
     const pp=a.portraits!==false&&r.livre&&!seenP.has(r.livre)?procheOf(r.livre):null;
@@ -3063,8 +3068,7 @@ function albumPages(a,opt={}){
       else toc.push({t:E("pn_"+procheKey(r.livre),albName(r.livre)),chap:1,at:items.length});
     }
     if(r.livre)seenP.add(r.livre);
-    if(pp&&(pp.photo||pp.mot)){const pk=procheKey(r.livre),nb=rs.filter(x=>x.livre===r.livre).length;
-      P("portrait",`<div class="aport" ${mv("pp_"+pk)}>${pp.photo?`<div class="aporph">${IMG(pp.photo)}</div>`:""}${tx("pn_"+pk,albName(r.livre),"h2")}${orn}${tx("pm_"+pk,pp.mot||"","p","apmot",1)}<p class="apn">${L(`${nb} recette${nb>1?"s":""} de ${esc(r.livre)}`,`${nb} recipe${nb>1?"s":""} from ${esc(r.livre)}`)}</p></div>`,{side:a.chap==="proche"?"r":""})}
+    if(pp&&(pp.photo||pp.mot))portraitPage(r,a.chap==="proche"?"r":"");
     const id=r.id,K=x=>`r_${id}_${x}`,blocks=[],x=srcOf(r),titre=E(K("t"),r.titre);
     const mp=albMP(a,r);let lay=albRlay(a,r);if(!mp&&lay!=="sans")lay="sans";
     const nIng=arr(r.ingredients).reduce((n,g)=>n+arr(g.items).length+(g.groupe?1:0),0);
