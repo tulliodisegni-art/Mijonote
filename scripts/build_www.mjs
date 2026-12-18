@@ -22,5 +22,10 @@ const gate = /<script>window\.GATE_CFG=[\s\S]*?<\/script><script src="gate\.js">
 if (!gate.test(html)) throw new Error("index.html : réglages de l'écran d'invitation introuvables");
 html = html.replace(gate, "").replace('<link rel="manifest" href="manifest.webmanifest">', "");
 if (!html.includes('<script src="native.js"></script>')) throw new Error("index.html doit charger native.js");
+// iPhone : pas de zoom automatique quand on touche un champ (texte < 16 px). Sinon l'appli restait zoomée,
+// car Capacitor bloque le pincement : on ne pouvait plus dézoomer (signalé le 18/12/2026).
+const VIEWPORT = '<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">';
+const sansZoom = (h) => { const re = /<meta name="?viewport"? content="[^"]*">/; if (!re.test(h)) throw new Error("index.html : balise viewport introuvable"); return h.replace(re, VIEWPORT); };
+html = sansZoom(html);
 writeFileSync(page, html);
 console.log("www/ prêt");
