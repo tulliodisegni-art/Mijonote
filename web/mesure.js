@@ -3,6 +3,7 @@
    - Rien n'est gardé sur l'appareil (ni cookie ni stockage local) : pas de bandeau de consentement à afficher.
    - Pas d'enregistrement d'écran, pas de nom ni d'e-mail envoyés, pas de suivi entre sites.
    - Le propriétaire de l'appli n'est pas compté.
+   - Si l'appli plante chez quelqu'un, l'erreur est envoyée (événement « plantage ») : Tullio reçoit une alerte sur QG.
    Tant que POSTHOG_KEY est vide, ce fichier ne fait rien. */
 (function () {
   var POSTHOG_KEY = "phc_y5cWoGTcpHRKDv9aSehcBT9c93CXSmsN2TqcGBN4W3wj";
@@ -22,9 +23,26 @@
     capture_pageleave: true,
     autocapture: true,
     person_profiles: "never",
+    capture_exceptions: true,
     loaded: function (ph) { ph.register({ app: APP }); }
   });
   posthog.register({ app: APP });
   /* Pour marquer une étape importante : mesure("recette_ajoutee") */
   window.mesure = function (nom, infos) { try { posthog.capture(nom, Object.assign({ app: APP }, infos || {})); } catch (e) {} };
+  /* Plantages : erreurs JavaScript non rattrapées (5 au plus par ouverture de l'appli) */
+  var plantages = 0;
+  function plantage(message, source, ligne, pile) {
+    message = String(message || "").slice(0, 300);
+    if (!message || /^Script error\.?$|ResizeObserver loop|AbortError|NetworkError when attempting|Load failed$/i.test(message)) return;
+    if (++plantages > 5) return;
+    window.mesure("plantage", { message: message, source: String(source || "").slice(0, 200), ligne: ligne || 0,
+      pile: String(pile || "").slice(0, 1500), page: location.pathname + location.hash.slice(0, 40) });
+  }
+  window.addEventListener("error", function (e) {
+    if (e && e.message) plantage(e.message, e.filename, e.lineno, e.error && e.error.stack);
+  });
+  window.addEventListener("unhandledrejection", function (e) {
+    var r = e && e.reason;
+    plantage(r && r.message ? r.message : r, "promesse", 0, r && r.stack);
+  });
 })();
