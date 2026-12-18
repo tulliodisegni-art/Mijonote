@@ -23,9 +23,23 @@
   };
   const SOC_NAME = { google: "Google", apple: "Apple" };
   const native = () => { try { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); } catch (e) { return false; } };
+  // Appli iPhone : « Continuer avec Apple » par le module natif (ios/App/App/AppleConnexion.swift), sans mot de passe.
+  const appleNatif = () => { try { return !!(window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === "ios" && window.Capacitor.Plugins && window.Capacitor.Plugins.AppleConnexion); } catch (e) { return false; } };
   async function socialProviders(url, key) {
-    if (native()) return [];
-    try { const r = await fetch(url + "/auth/v1/settings", { headers: { apikey: key } }); const j = await r.json(); return ["apple", "google"].filter((p) => j && j.external && j.external[p]); } catch (e) { return []; }
+    const natif = !!(native());
+    if (natif && !appleNatif()) return [];
+    // Site : Google seulement (Apple sur le web demanderait un « Services ID » et un secret à renouveler tous les 6 mois).
+    try { const r = await fetch(url + "/auth/v1/settings", { headers: { apikey: key } }); const j = await r.json(); return (natif ? ["apple"] : ["google"]).filter((p) => j && j.external && j.external[p]); } catch (e) { return []; }
+  }
+  // Jeton d'Apple donné à Supabase : le nonce brut part ici, sa version hachée (SHA-256) part chez Apple (module natif).
+  // Même e-mail vérifié qu'un compte existant (si on choisit « Partager mon adresse e-mail ») : Supabase rattache Apple à ce compte.
+  async function appleNatifConnexion(sb) {
+    const brut = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+    const a = await window.Capacitor.Plugins.AppleConnexion.connecter({ nonce: brut });
+    const r = await sb.auth.signInWithIdToken({ provider: "apple", token: a.identityToken, nonce: brut });
+    const nom = [a.givenName, a.familyName].filter(Boolean).join(" "); // Apple ne le donne qu'à la toute première connexion
+    if (!r.error && nom && r.data && r.data.user && !(r.data.user.user_metadata || {}).full_name) { try { await sb.auth.updateUser({ data: { full_name: nom } }); } catch (e) {} }
+    return r;
   }
 
   /* ---------- envoi des modifications (avec file d'attente hors ligne) ---------- */
@@ -129,6 +143,11 @@
           box.innerHTML = ps.map((p) => `<button class="soc" data-p="${p}">${SOC_ICON[p]}Continuer avec ${SOC_NAME[p]}</button>`).join("") + '<div class="ac-or">ou avec ton e-mail</div>';
           box.querySelectorAll("[data-p]").forEach((b) => (b.onclick = async () => {
             say("Un instant…", true);
+            if (b.dataset.p === "apple" && appleNatif()) {
+              try { const r = await appleNatifConnexion(sb); if (r.error) throw r.error; try { window.mesure && mesure("connexion"); } catch (e) {} finish(r.data.user); }
+              catch (e) { const m = String((e && (e.code || e.message)) || ""); say(/ANNULE/.test(m) ? "" : offline(m) ? "Pas de connexion. Réessaie avec du réseau." : "Connexion avec Apple impossible pour l'instant."); }
+              return;
+            }
             const r = await sb.auth.signInWithOAuth({ provider: b.dataset.p, options: { redirectTo: C.link } });
             if (r.error) say(offline(r.error.message) ? "Pas de connexion. Réessaie avec du réseau." : "Connexion avec " + SOC_NAME[b.dataset.p] + " impossible pour l'instant.");
           }));
