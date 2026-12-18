@@ -180,7 +180,9 @@ const err=(code,text)=>{const e=new Error(text||code);e.code=code;if(text)e.mjTe
 /* ---------- accord avant l'IA (App Store 5.1.2(i), RGPD) ----------
    Rien ne part vers un service d'IA tant que la personne n'a pas dit oui sur cet appareil. Le oui se retire dans Mon compte.
    Les travaux de fond (images des étapes) ne demandent jamais : ils attendent le oui donné pendant une action de la personne. */
-const IA_OK="mj_ia_ok";
+// 18/12/2026 : clé « mj_ia_ok2 » = l'accord est redemandé une fois. Depuis le 16/12, la lecture des recettes passe par
+// Claude (Anthropic) et plus par Gemini par défaut : l'ancien accord parlait de Gemini seulement.
+const IA_OK="mj_ia_ok2";
 const iaEN=()=>{try{return JSON.parse(localStorage.getItem("lang")||'"fr"')==="en"}catch{return false}};
 const iaL=(fr,en)=>iaEN()?en:fr;
 const iaYes=()=>{try{return !!localStorage.getItem(IA_OK)}catch{return false}};
@@ -201,11 +203,11 @@ function iaAsk(){
       <h3 id="mjIaT" style="margin:0 0 10px;font:400 1.35rem 'Young Serif',Georgia,serif">${iaL("Mijonote utilise l'IA","Mijonote uses AI")}</h3>
       <p style="margin:0 0 10px;line-height:1.45;font-size:.95rem">${iaL("Pour lire tes recettes (photos, vidéos, liens, messages vocaux), te proposer des idées et illustrer les étapes, Mijonote envoie ces contenus à des services d'intelligence artificielle :","To read your recipes (photos, videos, links, voice messages), suggest ideas and illustrate the steps, Mijonote sends this content to artificial intelligence services:")}</p>
       <ul style="margin:0 0 10px;padding-left:1.2rem;line-height:1.4;font-size:.92rem">
-        <li style="${li}"><b>Google Gemini</b>${iaL(", par défaut ;",", by default;")}</li>
-        <li style="${li}"><b>Anthropic Claude</b>${iaL(", seulement si tu ajoutes ta propre clé ;",", only if you add your own key;")}</li>
+        <li style="${li}"><b>Anthropic Claude</b>${iaL(", pour lire tes recettes et répondre à tes demandes ;",", to read your recipes and answer your requests;")}</li>
+        <li style="${li}"><b>Google Gemini</b>${iaL(", pour les messages vocaux, les recherches sur le web, et en secours si Claude ne répond pas ;",", for voice messages, web searches, and as a backup if Claude doesn't answer;")}</li>
         <li style="${li}"><b>Cloudflare</b>${iaL(", pour les images des étapes, à partir du texte de la recette seulement.",", for the step pictures, from the recipe text only.")}</li>
       </ul>
-      <p style="margin:0 0 10px;line-height:1.45;font-size:.9rem;color:#776252">${iaL("Ton e-mail et ton nom ne sont jamais envoyés. Des personnes chez Google peuvent relire ces contenus : évite les photos avec des infos personnelles. Tu peux retirer ton accord à tout moment dans Mon compte.","Your email and name are never sent. People at Google may review this content: avoid photos with personal details. You can withdraw your consent at any time in My account.")}
+      <p style="margin:0 0 10px;line-height:1.45;font-size:.9rem;color:#776252">${iaL("Ton e-mail et ton nom ne sont jamais envoyés. Anthropic et Google ne s'en servent pas pour entraîner leurs modèles. Tu peux retirer ton accord à tout moment dans Mon compte.","Your email and name are never sent. Anthropic and Google don't use this content to train their models. You can withdraw your consent at any time in My account.")}
         <a href="confidentialite.html" target="_blank" rel="noopener" style="color:#a63d27">${iaL("En savoir plus","Learn more")}</a></p>
       <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px">
         <button data-c style="min-height:48px;padding:.7rem 1.1rem;border-radius:999px;border:1px solid #e6d3bd;background:transparent;color:#3a2a20;font:inherit;font-weight:600;font-size:.95rem;cursor:pointer">${iaL("Pas maintenant","Not now")}</button>
@@ -260,8 +262,8 @@ async function imgPart(blob){
   const b64=await new Promise((ok2,ko)=>{const r=new FileReader();r.onload=()=>ok2(String(r.result).split(",")[1]);r.onerror=()=>ko(r.error);r.readAsDataURL(out)});
   return {type:"image",source:{type:"base64",media_type:type,data:b64}};
 }
-/* Sans clé sur le téléphone : la lecture passe par la fonction « ia » partagée avec Good Food (Supabase),
-   qui garde la clé côté serveur (Gemini gratuit). Rien à payer ni à saisir pour la personne. */
+/* Sans clé sur le téléphone : la lecture passe par la fonction « ia » partagée (Supabase), qui garde les clés côté serveur :
+   Claude (Anthropic) d'abord, Gemini (Google) pour le web et en secours (depuis le 16/12/2026). Rien à payer ni à saisir pour la personne. */
 const IA={url:"https://vvxkkqcmjrwytagbxdfg.supabase.co/functions/v1/ia",key:"sb_publishable_A-kJQIoJXxdXmjHF8iM40g_RP6myhMo"};
 async function jpeg64(blob,max=1568,q=.82){
   // toujours réduite (comme Good Food) : un envoi trop lourd fait tomber le serveur avant qu'il ne réponde
