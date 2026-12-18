@@ -98,52 +98,119 @@
 
   // couleurs de l'appli (sinon : bleu nuit et jaune)
   const colors = (el) => { if (C.bg) el.style.setProperty("--ac-bg", C.bg); if (C.accent) el.style.setProperty("--ac-acc", C.accent); if (C.onAccent) el.style.setProperty("--ac-on", C.onAccent); };
+  /* Code reçu par e-mail (6 chiffres) : confirmer l'inscription, se connecter sans mot de passe, ou choisir un nouveau
+     mot de passe, sans quitter l'appli. Le même mail garde un lien pour le site ; dans l'appli iPhone / Android, ce lien
+     ouvrirait le site (sur invitation) au lieu de l'appli. */
+  let codeRecovery = false; // « mot de passe oublié » par code : l'écran du code demande lui-même le nouveau mot de passe
+  const isMail = (m) => /.+@.+\..+/.test(m);
+  const tooSoon = (m) => /security purposes|only request this after|rate limit|too many/i.test(m || "");
+  const offline = (m) => /network|fetch/i.test(m || "");
   function login() {
     return new Promise((res) => {
       const d = document.createElement("div"); d.className = "ac-ov"; colors(d);
-      d.innerHTML = `<div class="ac-card">${C.logo ? `<img src="${esc(C.logo)}" alt="">` : ""}<h1>${esc(C.name)}</h1>
+      document.body.appendChild(d); try { window.mesure && mesure("ecran_connexion"); } catch (e) {} 
+      const $ = (s) => d.querySelector(s);
+      const sayer = () => { const err = $("#ac-err"); return (t, ok) => { err.textContent = t; err.className = "err" + (ok ? " ok" : ""); }; };
+      const finish = (u) => { d.remove(); res(u); };
+      let lastMail = "";
+      function main(msg) {
+        d.innerHTML = `<div class="ac-card">${C.logo ? `<img src="${esc(C.logo)}" alt="">` : ""}<h1>${esc(C.name)}</h1>
         <p>Connecte-toi pour retrouver tes données sur tous tes appareils. Le même compte marche pour toutes les applis.</p>
         <div id="ac-soc" style="display:grid;gap:8px"></div>
-        <label>E-mail<input id="ac-mail" type="email" autocomplete="username" inputmode="email" autocapitalize="off"></label>
+        <label>E-mail<input id="ac-mail" type="email" autocomplete="username" inputmode="email" autocapitalize="off" value="${esc(lastMail)}"></label>
         <label>Mot de passe<span class="ac-pw"><input id="ac-pass" type="password" autocomplete="current-password"><button type="button" class="ac-eye" id="ac-eye" aria-pressed="false" aria-controls="ac-pass">Afficher</button></span></label>
         <div class="err" id="ac-err" role="alert"></div>
-        <button id="ac-in">Se connecter</button><button class="ghost" id="ac-up">Créer mon compte</button><button class="link" id="ac-fg">Mot de passe oublié</button>${C.privacy ? `<p style="font-size:.8rem">En créant un compte, tu acceptes ${C.terms ? `les <a href="${esc(C.terms)}" target="_blank" rel="noopener" style="color:inherit">conditions d'utilisation</a> et ` : ""}la <a href="${esc(C.privacy)}" target="_blank" rel="noopener" style="color:inherit">politique de confidentialité</a>. Il faut avoir 15 ans ou l'accord d'un parent.</p>` : ""}</div>`;
-      document.body.appendChild(d); try { window.mesure && mesure("ecran_connexion"); } catch (e) {} 
-      const $ = (s) => d.querySelector(s), err = $("#ac-err");
-      const say = (t, ok) => { err.textContent = t; err.className = "err" + (ok ? " ok" : ""); };
-      socialProviders(C.url, C.key).then((ps) => {
-        if (!ps.length) return;
-        const box = $("#ac-soc");
-        box.innerHTML = ps.map((p) => `<button class="soc" data-p="${p}">${SOC_ICON[p]}Continuer avec ${SOC_NAME[p]}</button>`).join("") + '<div class="ac-or">ou avec ton e-mail</div>';
-        box.querySelectorAll("[data-p]").forEach((b) => (b.onclick = async () => {
+        <button id="ac-in">Se connecter</button><button class="ghost" id="ac-up">Créer mon compte</button><button class="link" id="ac-otp">Me connecter sans mot de passe</button><button class="link" id="ac-fg">Mot de passe oublié</button>${C.privacy ? `<p style="font-size:.8rem">En créant un compte, tu acceptes ${C.terms ? `les <a href="${esc(C.terms)}" target="_blank" rel="noopener" style="color:inherit">conditions d'utilisation</a> et ` : ""}la <a href="${esc(C.privacy)}" target="_blank" rel="noopener" style="color:inherit">politique de confidentialité</a>. Il faut avoir 15 ans ou l'accord d'un parent.</p>` : ""}</div>`;
+        const say = sayer();
+        if (msg) say(msg, true);
+        socialProviders(C.url, C.key).then((ps) => {
+          if (!ps.length || !d.isConnected || !$("#ac-soc")) return;
+          const box = $("#ac-soc");
+          box.innerHTML = ps.map((p) => `<button class="soc" data-p="${p}">${SOC_ICON[p]}Continuer avec ${SOC_NAME[p]}</button>`).join("") + '<div class="ac-or">ou avec ton e-mail</div>';
+          box.querySelectorAll("[data-p]").forEach((b) => (b.onclick = async () => {
+            say("Un instant…", true);
+            const r = await sb.auth.signInWithOAuth({ provider: b.dataset.p, options: { redirectTo: C.link } });
+            if (r.error) say(offline(r.error.message) ? "Pas de connexion. Réessaie avec du réseau." : "Connexion avec " + SOC_NAME[b.dataset.p] + " impossible pour l'instant.");
+          }));
+        });
+        const creds = () => ({ email: $("#ac-mail").value.trim(), password: $("#ac-pass").value });
+        const go = async (up) => {
+          const { email, password } = creds(); lastMail = email;
+          if (!isMail(email)) return say("Entre ton adresse e-mail.");
+          if (password.length < 6 || (up && password.length < 10)) return say(up ? "Mot de passe : 10 caractères minimum." : "Mot de passe : 6 caractères minimum.");
           say("Un instant…", true);
-          const r = await sb.auth.signInWithOAuth({ provider: b.dataset.p, options: { redirectTo: C.link } });
-          if (r.error) say(/network|fetch/i.test(r.error.message || "") ? "Pas de connexion. Réessaie avec du réseau." : "Connexion avec " + SOC_NAME[b.dataset.p] + " impossible pour l'instant.");
-        }));
-      });
-      const creds = () => ({ email: $("#ac-mail").value.trim(), password: $("#ac-pass").value });
-      const go = async (up) => {
-        const { email, password } = creds();
-        if (!/.+@.+\..+/.test(email)) return say("Entre ton adresse e-mail.");
-        if (password.length < 6 || (up && password.length < 10)) return say(up ? "Mot de passe : 10 caractères minimum." : "Mot de passe : 6 caractères minimum.");
-        say("Un instant…", true);
-        const r = up ? await sb.auth.signUp({ email, password, options: { emailRedirectTo: C.link } }) : await sb.auth.signInWithPassword({ email, password });
-        if (r.error) {
-          const m = r.error.message || "";
-          return say(/invalid login/i.test(m) ? "E-mail ou mot de passe incorrect." : /already registered|already exists/i.test(m) ? "Ce compte existe déjà : connecte-toi." : /confirm/i.test(m) ? "Confirme d'abord ton e-mail avec le lien reçu." : /network|fetch/i.test(m) ? "Pas de connexion. Réessaie avec du réseau." : m);
+          const r = up ? await sb.auth.signUp({ email, password, options: { emailRedirectTo: C.link } }) : await sb.auth.signInWithPassword({ email, password });
+          if (r.error) {
+            const m = r.error.message || "";
+            if (!up && /not confirmed/i.test(m)) { // compte jamais confirmé : on renvoie un code
+              const s = await sb.auth.resend({ type: "signup", email, options: { emailRedirectTo: C.link } });
+              if (!s.error || tooSoon(s.error.message)) return codeStep("inscription", email);
+            }
+            return say(/invalid login/i.test(m) ? "E-mail ou mot de passe incorrect." : /already registered|already exists/i.test(m) ? "Ce compte existe déjà : connecte-toi." : /confirm/i.test(m) ? "Confirme d'abord ton e-mail avec le code reçu." : offline(m) ? "Pas de connexion. Réessaie avec du réseau." : m);
+          }
+          // adresse déjà inscrite : Supabase ne le dit pas et n'envoie rien
+          if (up && r.data.user && Array.isArray(r.data.user.identities) && !r.data.user.identities.length) return say("Ce compte existe déjà : connecte-toi, ou reçois un code de connexion.");
+          try { window.mesure && mesure(up ? "compte_cree" : "connexion"); } catch (e) {} 
+          if (!r.data.session) return codeStep("inscription", email);
+          finish(r.data.user);
+        };
+        // Envoie un code (connexion sans mot de passe, ou mot de passe oublié) puis passe à l'écran du code
+        const sendCode = async (kind) => {
+          const { email } = creds(); lastMail = email;
+          if (!isMail(email)) { say("Entre d'abord ton adresse e-mail."); $("#ac-mail").focus(); return; }
+          say("Envoi du code…", true);
+          const r = kind === "oubli" ? await sb.auth.resetPasswordForEmail(email, { redirectTo: C.link }) : await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: C.link } });
+          if (r.error && !tooSoon(r.error.message)) return say(offline(r.error.message) ? "Pas de connexion. Réessaie avec du réseau." : "Envoi impossible, réessaie dans un moment.");
+          codeStep(kind, email);
+        };
+        $("#ac-in").onclick = () => go(false); $("#ac-up").onclick = () => go(true);
+        $("#ac-otp").onclick = () => sendCode("connexion"); $("#ac-fg").onclick = () => sendCode("oubli");
+        $("#ac-pass").onkeydown = (e) => { if (e.key === "Enter") go(false); };
+        $("#ac-eye").onclick = () => { const p = $("#ac-pass"), show = p.type === "password"; p.type = show ? "text" : "password"; $("#ac-eye").textContent = show ? "Masquer" : "Afficher"; $("#ac-eye").setAttribute("aria-pressed", String(show)); p.focus(); };
+      }
+      // kind : "inscription" (confirmer l'adresse), "connexion" (sans mot de passe) ou "oubli" (nouveau mot de passe)
+      function codeStep(kind, email) {
+        const oubli = kind === "oubli";
+        d.innerHTML = `<div class="ac-card"><h1>Code reçu par e-mail</h1>
+        <p>On vient d'envoyer un code à 6 chiffres à <b>${esc(email)}</b>. ${oubli ? "Tape-le, puis choisis ton nouveau mot de passe." : "Tape-le ici pour continuer."} Regarde aussi dans les indésirables.</p>
+        <label>Code<input id="ac-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" autocapitalize="off"></label>
+        ${oubli ? `<label>Nouveau mot de passe (10 caractères minimum)<span class="ac-pw"><input id="ac-np" type="password" autocomplete="new-password"><button type="button" class="ac-eye" id="ac-eye" aria-pressed="false" aria-controls="ac-np">Afficher</button></span></label>` : ""}
+        <div class="err" id="ac-err" role="alert"></div>
+        <button id="ac-ok">Valider</button><button class="link" id="ac-again">Renvoyer le code</button><button class="link" id="ac-back">Retour</button></div>`;
+        const say = sayer(), code = $("#ac-code"), np = $("#ac-np"); setTimeout(() => code.focus(), 100);
+        const ok = async () => {
+          const token = code.value.replace(/\D/g, "");
+          if (token.length < 6) return say("Entre le code à 6 chiffres reçu par e-mail.");
+          if (oubli && np.value.length < 10) return say("Nouveau mot de passe : 10 caractères minimum.");
+          say("Un instant…", true);
+          if (oubli) codeRecovery = true;
+          let r = await sb.auth.verifyOtp({ email, token, type: oubli ? "recovery" : "email" });
+          if (r.error && kind === "inscription") r = await sb.auth.verifyOtp({ email, token, type: "signup" });
+          if (r.error) { codeRecovery = false; return say(offline(r.error.message) ? "Pas de connexion. Réessaie avec du réseau." : "Code incorrect ou expiré. Vérifie-le, ou demande un nouveau code."); }
+          try { window.mesure && mesure(kind === "inscription" ? "compte_confirme" : "connexion"); } catch (e) {} 
+          if (oubli) {
+            const u = await sb.auth.updateUser({ password: np.value }); codeRecovery = false;
+            if (u.error) { say("Tu es connecté. Ce mot de passe n'a pas été accepté : tu pourras le changer dans Mon compte."); setTimeout(() => finish(r.data.user), 2500); return; }
+          }
+          finish(r.data.user);
+        };
+        $("#ac-ok").onclick = ok;
+        code.onkeydown = (e) => { if (e.key === "Enter") (np ? np.focus() : ok()); };
+        code.oninput = () => { const t = code.value.replace(/\D/g, ""); if (t.length === 6 && !np) ok(); };
+        if (np) {
+          np.onkeydown = (e) => { if (e.key === "Enter") ok(); };
+          $("#ac-eye").onclick = () => { const show = np.type === "password"; np.type = show ? "text" : "password"; $("#ac-eye").textContent = show ? "Masquer" : "Afficher"; $("#ac-eye").setAttribute("aria-pressed", String(show)); np.focus(); };
         }
-        try { window.mesure && mesure(up ? "compte_cree" : "connexion"); } catch (e) {} 
-        if (!r.data.session) return say("Compte créé : ouvre le lien reçu par e-mail, puis connecte-toi ici.", true);
-        d.remove(); res(r.data.user);
-      };
-      $("#ac-in").onclick = () => go(false); $("#ac-up").onclick = () => go(true);
-      $("#ac-pass").onkeydown = (e) => { if (e.key === "Enter") go(false); };
-      $("#ac-eye").onclick = () => { const p = $("#ac-pass"), show = p.type === "password"; p.type = show ? "text" : "password"; $("#ac-eye").textContent = show ? "Masquer" : "Afficher"; $("#ac-eye").setAttribute("aria-pressed", String(show)); p.focus(); };
-      $("#ac-fg").onclick = async () => {
-        const { email } = creds(); if (!/.+@.+\..+/.test(email)) return say("Entre d'abord ton adresse e-mail.");
-        const r = await sb.auth.resetPasswordForEmail(email, { redirectTo: C.link });
-        say(r.error ? "Envoi impossible, réessaie." : "E-mail envoyé : suis le lien pour choisir un nouveau mot de passe.", !r.error);
-      };
+        $("#ac-again").onclick = async () => {
+          say("Envoi d'un nouveau code…", true);
+          const r = kind === "oubli" ? await sb.auth.resetPasswordForEmail(email, { redirectTo: C.link })
+            : kind === "inscription" ? await sb.auth.resend({ type: "signup", email, options: { emailRedirectTo: C.link } })
+            : await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: C.link } });
+          say(!r.error ? "Nouveau code envoyé." : tooSoon(r.error.message) ? "Attends une minute avant de redemander un code." : "Envoi impossible, réessaie dans un moment.", !r.error);
+        };
+        $("#ac-back").onclick = () => main();
+      }
+      main();
     });
   }
   // lien « nouveau mot de passe » reçu par e-mail
@@ -166,7 +233,7 @@
     d.querySelector("#ac-ok").onclick = go; inp.onkeydown = (e) => { if (e.key === "Enter") go(); };
   }
   sb.auth.onAuthStateChange((ev) => {
-    if (ev !== "PASSWORD_RECOVERY") return;
+    if (ev !== "PASSWORD_RECOVERY" || codeRecovery) return;
     const show = () => setTimeout(newPassword, 300);
     if (document.body) show(); else document.addEventListener("DOMContentLoaded", show);
   });
