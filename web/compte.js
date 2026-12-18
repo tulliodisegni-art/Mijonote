@@ -36,7 +36,7 @@
 @media (prefers-color-scheme:dark){.cpt-card{background:#181c26;color:#eef0f5}.cpt-who{background:#222735}.cpt-who b{color:#eef0f5}.cpt-card p,.cpt-card label,.cpt-card button.link,.cpt-card button.eye{color:#a8afc0}.cpt-card input{background:#222735;border-color:#323a4d;color:#eef0f5}.cpt-card button.ghost{border-color:#3a4256}.cpt-sep{background:#2c3242}}`;
   const st = document.createElement("style"); st.textContent = css; (document.head || document.documentElement).appendChild(st);
 
-  const pw = (id, label, ac) => `<label>${label}<span class="cpt-pw"><input id="${id}" type="password" autocomplete="${ac}"><button type="button" class="eye" data-eye="${id}">Afficher</button></span></label>`;
+  const pw = (id, label, ac) => `<label>${label}<span class="cpt-pw"><input id="${id}" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="${ac}"><button type="button" class="eye" data-eye="${id}">Afficher</button></span></label>`;
   function sheet(html, onClose) {
     const d = document.createElement("div"); d.className = "cpt-ov"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true");
     d.innerHTML = `<div class="cpt-card">${html}</div>`;
