@@ -449,6 +449,23 @@ def prix_et_pays(asc, aid, p):
             if asc.req("POST", "/appPriceSchedules", corps, fatal=False) is not None:
                 print("   prix : gratuit (pays de base : France)")
     exclure = set(p.get("exclure", []))
+    av = asc.req("GET", f"/apps/{aid}/appAvailabilityV2", ok=(200, 404), fatal=False) or {}
+    avid = (av.get("data") or {}).get("id")
+    if avid:
+        # déjà réglés : on ne corrige que les pays qui ont changé
+        tas = asc.tout(f"https://api.appstoreconnect.apple.com/v2/appAvailabilities/{avid}/territoryAvailabilities",
+                       include="territory")
+        changes = 0
+        for x in tas:
+            tid = (((x.get("relationships") or {}).get("territory") or {}).get("data") or {}).get("id")
+            veut = tid not in exclure
+            if tid and x["attributes"].get("available") != veut:
+                if asc.patch("territoryAvailabilities", x["id"], {"available": veut}, fatal=False) is not None:
+                    changes += 1
+        dispo = sum(1 for x in tas if ((((x.get("relationships") or {}).get("territory") or {}).get("data") or {}).get("id")
+                                       not in exclure))
+        print(f"   pays : {dispo} sur {len(tas)} ({p.get('pays', '')})" + (f", {changes} corrigé(s)" if changes else ", rien à changer"))
+        return
     terr = [t["id"] for t in asc.tout("/territories")]
     corps = {
         "data": {"type": "appAvailabilities", "attributes": {"availableInNewTerritories": True}, "relationships": {
