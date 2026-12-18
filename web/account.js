@@ -282,7 +282,7 @@
   // « Mon compte » (compte.js, le même écran dans Jobello, Cozy Spots et Repz) : mot de passe, adresse e-mail, changer de compte.
   function manage(o) {
     if (!user || !window.Compte) return false;
-    window.Compte.open(Object.assign({ sb, email: user.email, app: C.name, shared: C.shared !== false, link: C.link, accent: C.accent, onAccent: C.onAccent }, o || {}));
+    window.Compte.open(Object.assign({ sb, email: user.email, app: C.name, shared: !native() && C.shared !== false, link: C.link, accent: C.accent, onAccent: C.onAccent }, o || {}));
     return true;
   }
 
