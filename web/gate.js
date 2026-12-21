@@ -56,6 +56,7 @@
     if (lockEl) return;
     try { window.mesure && mesure("ecran_invitation"); } catch (e) {} 
     lockEl = ov(`${C.logo ? `<img src="${esc(C.logo)}" alt="">` : ""}<h1>${esc(C.name || "")}</h1>
+      ${C.pitch ? `<p class="gt-pitch" style="font-weight:600;margin:0 0 6px">${esc(C.pitch)}</p>` : ""}
       <p>Cette appli est sur invitation. Entre le code que tu as reçu.</p>
       <input id="gt-code" placeholder="XXXX-XXXX" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12">
       <button class="gt-btn" id="gt-go">Entrer</button><div class="gt-err" id="gt-err" role="alert"></div>
