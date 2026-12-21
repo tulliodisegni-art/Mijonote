@@ -4,6 +4,7 @@ L'appli des stores est la même appli que le site, emballée avec **Capacitor** 
 Elle se fabrique sur les serveurs de GitHub : pas besoin de Mac.
 
 ## Différences avec le site
+- **Partager › Mijonote** (Instagram, TikTok, Safari…) : iPhone = extension `ios/App/Partage` (cible « Partage », `fr.officinadisegni.mijonote.partage`), Android = menu Partager (`MainActivity.java`). Les deux ouvrent `mijonote://partage?texte=…`, que `web/native.js` passe à la page comme le partage du site (`?texte=…`).
 - **Pas de code d'invitation** : l'appli des stores est ouverte à tous, avec un compte (e-mail + mot de passe).
 - **Photos** : sur le site, le service worker les sert ; une appli iPhone n'en a pas, c'est `web/native.js` qui les sert.
 - **Partage et enregistrement** (livre PDF, sauvegarde) : feuille de partage du téléphone.

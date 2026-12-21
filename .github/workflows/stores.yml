@@ -80,6 +80,10 @@ jobs:
           test -d "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app"
       - name: Garder les autorisations de l'appli (ex. notifications) dans l'archive
         run: |
+          # l'extension « Partage » (menu Partager) d'abord : codesign refuse une appli dont une partie n'est pas signée
+          for ext in "$RUNNER_TEMP"/App.xcarchive/Products/Applications/App.app/PlugIns/*.appex; do
+            if [ -d "$ext" ]; then codesign --force --sign - "$ext"; fi
+          done
           if [ -f ios/App/App/App.entitlements ]; then
             codesign --force --sign - --entitlements ios/App/App/App.entitlements "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app"
           fi
