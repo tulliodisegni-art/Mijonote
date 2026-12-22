@@ -2258,10 +2258,10 @@ function linkModeHTML(s){
     </div>
     ${pending?`<div class="notice" style="display:flex;flex-direction:column;gap:.5rem">
       <strong>${pending} recette${pending>1?"s":""} en attente d'import</strong>
-      <span style="font-size:.9rem">${importing?"Lancement de l'import…":"Mijonote ouvre le site et range la recette dans ton carnet (2 à 3 min). Tu reçois une notification quand c'est fait."}</span>
+      <span style="font-size:.9rem">${importing?"Lancement de l'import…":mcp?"Mijonote ouvre le site et range la recette dans ton carnet (2 à 3 min). Tu reçois une notification quand c'est fait.":L("Touche un lien pour le lire maintenant.","Tap a link to read it now.")}</span>
       ${mcp?`<button class="btn soft" data-act="fireimport" ${importing?"disabled":""} style="align-self:flex-start;padding:.55rem 1rem">Relancer l'import</button>`:""}
       ${liens.map(l=>`<div class="row" style="flex-wrap:nowrap;gap:.5rem;background:var(--surface);border-radius:12px;padding:.45rem .5rem .45rem .8rem">
-        <span style="min-width:0;flex:1;font-size:.86rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>${esc(host(l.url))}</b> · ${esc(decodeURIComponent(l.url.replace(/^https?:\/\/[^/]+/,"")).replace(/[-_/]+/g," ").trim().slice(0,70))}</span>
+        <span ${mcp?"":`data-readlink="${esc(l.url)}" role="button" tabindex="0" `}style="min-width:0;flex:1;font-size:.86rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap${mcp?"":";cursor:pointer;text-decoration:underline"}"><b>${esc(host(l.url))}</b> · ${esc(decodeURIComponent(l.url.replace(/^https?:\/\/[^/]+/,"")).replace(/[-_/]+/g," ").trim().slice(0,70))}</span>
         <button class="iconbtn" data-rmlink="${esc(l.id)}" aria-label="Retirer ce lien" style="flex:none;padding:.3rem .65rem">×</button></div>`).join("")}
     </div>`:""}
     <details ${hasExtra?"open":""} style="background:var(--surface);border-radius:var(--r);padding:.8rem 1rem;box-shadow:var(--shadow)">
@@ -2452,7 +2452,7 @@ function resultsHTML(res,fridge,t){
     ${res.message?`<p class="answer" style="margin:.2rem 0">${esc(res.message)}</p>`:""}
     ${picks.length&&!split?`<div class="eyebrow">Dans tes livres</div>`:""}
     ${picks.map((p,i)=>{const r=byId[p.id];const miss=arr(p.manquants);return `${split&&(i===0||byId[picks[i-1].id].type!==r.type)?`<div class="eyebrow">${r.type==="salé"?L("Salé","Savoury"):L("Sucré","Sweet")}</div>`:""}<button class="pick" data-open="${esc(r.id)}">
-      <div class="row"><span class="tag ${esc(r.type)}">${esc(r.type)}</span><span class="muted" style="font-size:.85rem">${esc(r.livre?byLine({...r,auteur:r.auteur||authorOf(r.livre)}):"")}${r.page?" · p. "+esc(r.page):""}${total(r)?" · "+mins(total(r)):""}</span></div>
+      <div class="row"><span class="tag ${esc(r.type)}">${esc(r.type)}</span><span class="muted" style="font-size:.85rem">${[r.livre?esc(byLine({...r,auteur:r.auteur||authorOf(r.livre)})):"",r.page?"p. "+esc(r.page):"",total(r)?mins(total(r)):""].filter(Boolean).join(" · ")}</span></div>
       <span class="t">${esc(r.titre)}</span><span>${esc(p.raison||"")}</span>
       ${fridge?(miss.length?`<span class="miss">Il te manque : ${esc(miss.join(", "))}</span>`:`<span class="ok">Tu as tout ce qu'il faut</span>`):""}
     </button>`}).join("")}
@@ -3424,6 +3424,7 @@ function bind(root){
   const si=root.querySelector("#srcIn");if(si)si.oninput=()=>{st.scan.source=si.value;ls.set("source",si.value)};
   const ui=root.querySelector("#urlIn");if(ui)ui.oninput=()=>{if(ui.value.length>60&&!normUrl(ui.value)&&/\s/.test(ui.value.trim())){st.scan.text=ui.value;st.scan.url="";st.scan.mode="texte";ls.set("scanmode","texte");render();toast("C'est un texte : je l'ai mis dans l'onglet Texte");return}const was=!!normUrl(st.scan.url);st.scan.url=ui.value;if(was!==!!normUrl(ui.value)||!ui.value)render()};
   const ti=root.querySelector("#txtIn");if(ti)ti.oninput=()=>{const ok=v=>v.trim().length>30;const was=ok(st.scan.text);st.scan.text=ti.value;if(was!==ok(ti.value))render()};
+  root.querySelectorAll("[data-readlink]").forEach(b=>b.onclick=()=>{const u=b.dataset.readlink;st.scan.url=u;st.scan.text="";readLinkNow(u)});
   root.querySelectorAll("[data-rmlink]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{await db.collection("liens").doc(b.dataset.rmlink).delete()}catch{b.disabled=false;toast("Impossible de retirer ce lien")}});
 }
 function authorOf(livre){
@@ -3932,6 +3933,9 @@ async function saveOne(r){
 async function keepLink(btn){
   const s=st.scan,url=normUrl(s.url);if(!url||!db)return;
   if(liens.some(l=>l.url===url)){toast("Ce lien est déjà en attente");return}
+  // Appli des stores et site (sans Claude) : personne ne vient importer les liens gardés plus tard. La recette est lue tout de suite :
+  // le serveur ouvre la page (fonction « mijonote », action « legende »), sinon la recherche web de la fonction « ia » (22/12/2026).
+  if(!mcp){await readLinkNow(url);return}
   btn.disabled=true;
   try{await db.collection("liens").add({url,ajoute:Date.now(),statut:"à importer"});s.url="";render()}
   catch(e){btn.disabled=false;s.err="Impossible de garder le lien. Réessaie.";render();return}
@@ -3956,14 +3960,26 @@ async function fireImport(){
   }
   importing=false;render();
 }
-async function extractLink(){
+async function readLinkNow(url){
+  const s=st.scan;if(s.busy)return;
+  s.busy=true;s.err="";s.found=null;render();
+  let sh={txt:"",img:null};
+  if(ONLINE())sh=await sharedText(url);
+  s.busy=false;
+  if(s.mode!=="lien"||normUrl(s.url)!==url)return; // la personne a changé d'avis pendant ce temps
+  s.text=sh.txt.length>80?sh.txt.slice(0,60000):"";
+  await extractLink(!s.text);
+  if(sh.img&&s.found)s.found.forEach(r=>{if(!r._photo){hide(r,"_photo",sh.img);r._preview=URL.createObjectURL(sh.img)}});
+  if(s.found)render();
+}
+async function extractLink(web){
   if(window.MJ&&MJ.formule&&!(await MJ.formule.lecture()))return; mq("lecture_lancee",{type:"link"});
   {const m=String((st.scan.mode==="lien"?st.scan.url:st.scan.text)||"").match(/recette\.html#([0-9a-f]{32})|[?&]recette=([0-9a-f]{32})/);if(m&&typeof openLien==="function"){openLien(m[1]||m[2]);return}}
   const s=st.scan,url=s.mode==="lien"?normUrl(s.url):"",site=host(url),text=s.text.trim(),fromMsg=s.mode==="texte";
   s.busy=true;s.err="";s.found=null;s.report="";s.saved=null;render();
   ctl=new AbortController();
   const prompt=`Tu es un chef qui range des recettes trouvées sur internet dans une appli mobile de cuisine.
-${url?`La recette vient du site ${site} (${url}).`:fromMsg?"La recette a été copiée depuis un message, un mail ou une note. Elle peut être écrite en vrac, en abrégé, avec des fautes ou sans quantités précises : remets-la en ordre sans inventer ce qui manque.":"La recette vient d'un site internet."}
+${url?`La recette vient du site ${site} (${url}).${web?" Ouvre cette page et lis-y la recette (ingrédients avec leurs quantités et étapes) : ne l'invente pas. Si la page n'a pas de recette, réponds {\"recettes\":[]}.":""}`:fromMsg?"La recette a été copiée depuis un message, un mail ou une note. Elle peut être écrite en vrac, en abrégé, avec des fautes ou sans quantités précises : remets-la en ordre sans inventer ce qui manque.":"La recette vient d'un site internet."}
 ${text?`Voici le texte copié (il peut contenir d'autres choses autour, comme des menus, des publicités, des commentaires ou une conversation : ignore tout ce qui n'est pas la recette) :
 """
 ${text.slice(0,60000)}
@@ -3976,7 +3992,7 @@ Réponds UNIQUEMENT avec ce JSON : {"recettes":[ RECETTE, ... ]} où chaque RECE
 ${SCHEMA}
 ${L("Tout en français.","Free text in English; fixed-list values stay in French exactly as listed.")}`;
   try{
-    const opts={signal:ctl.signal,modelTier:s.files.length?"complex":"default"};
+    const opts={signal:ctl.signal,modelTier:s.files.length?"complex":"default",...(web===true&&url&&!text&&!s.files.length?{web:true}:{})};
     if(s.files.length)opts.images=s.files.map(f=>f.file);
     const out=await sample.json(prompt,opts);
     const list=[];
@@ -5880,7 +5896,7 @@ async function importOne(raw){
       S.text=txt.slice(0,8000);
       if(txt.length<=20){s.err=L(`${plat} ne laisse pas lire cette publication. Fais une capture d'écran de la légende et ajoute-la à l'étape 1, plus haut : le lien est gardé.`,`${plat} won't let this post be read. Add a screenshot of the caption below: the link is kept.`);render();return true}
       await extractSocial();
-    }else{s.text=txt;await extractLink()}
+    }else{s.text=txt;await extractLink(txt.length<=80)}
   }
   if(!s.found||!s.found.length){if(!s.err)s.err=L("Je n'ai pas trouvé de recette dans ce partage.","No recipe found in this share.");render();return true}
   if(cover)s.found.forEach(r=>{if(!r._photo){hide(r,"_photo",cover);r._preview=URL.createObjectURL(cover)}});
@@ -5909,6 +5925,8 @@ async function shareSetup(btn){
   st.shareUrl=shortcutUrl(tok);render();
 }
 function shareHelpHTML(){
+  // appli des stores : « Partager › Mijonote » est déjà dans le menu Partager du téléphone (extension iPhone, filtre Android) : pas de Raccourci à créer
+  if(window.MJ_NATIVE)return `<p class="muted" style="font-size:.88rem;margin:0">${emo("📲")} ${L("Plus rapide : sur Instagram, TikTok, Facebook ou un site, touche <b>Partager</b> › <b>Mijonote</b>. La recette s'ajoute toute seule.","Faster: on Instagram, TikTok, Facebook or a website, tap <b>Share</b> › <b>Mijonote</b>. The recipe is added on its own.")}</p>`;
   const ios=/iPhone|iPad|iPod/.test(navigator.userAgent),u=st.shareUrl;
   const iph=`<p class="muted" style="font-size:.86rem;margin:.4rem 0 0"><b>iPhone</b> (une seule fois, 2 minutes) :</p>
     ${u?`<div class="stack" style="gap:.35rem"><span class="muted" style="font-size:.84rem">${L("Ton lien personnel (garde-le pour toi) :","Your personal link (keep it private):")}</span><input readonly value="${esc(u)}" onfocus="this.select()" style="font-size:.78rem"><button class="btn soft" data-act="sharecopy" style="align-self:flex-start">${emo("📋")} ${L("Copier mon lien","Copy my link")}</button></div>`

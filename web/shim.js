@@ -279,7 +279,7 @@ async function callServer(input,o){
   const prompt=typeof input==="string"?input:input.map(m=>(m.role==="assistant"?"Ta réponse précédente : ":"")+m.content).join("\n\n");
   if(prompt.length>30000)throw err("prompt_too_large");
   const send=async(max,q)=>{const images=[];for(const b of (o.images||[]).slice(0,6))images.push(await jpeg64(b,max,q));
-    return fetch(IA.url,{method:"POST",signal:o.signal,headers:{"content-type":"application/json",apikey:IA.key},body:JSON.stringify({prompt,images,web:false,...(o.rapide?{rapide:true}:{})})})};
+    return fetch(IA.url,{method:"POST",signal:o.signal,headers:{"content-type":"application/json",apikey:IA.key},body:JSON.stringify({prompt,images,web:o.web===true,...(o.rapide?{rapide:true}:{})})})};
   let r;
   try{r=await send(1568,.82)}
   catch(e){if(o.signal&&o.signal.aborted)throw err("cancelled");
@@ -295,7 +295,8 @@ async function callServer(input,o){
 async function call(input,o={}){
   await iaGate(!!o.serveur);
   // serveur:true = travail de fond (ex. préparer les images des étapes) : jamais facturé sur la clé de la personne
-  if(!getKey()||o.serveur)return callServer(input,o);
+  // web:true = lire une page internet (recherche web du serveur) : seule la fonction du serveur sait le faire
+  if(!getKey()||o.serveur||o.web===true)return callServer(input,o);
   const msgs=typeof input==="string"?[{role:"user",content:input}]:input.map(m=>({role:m.role,content:m.content}));
   const imgs=o.images||[];
   if(imgs.length){const last=msgs[msgs.length-1];const parts=[];for(const b of imgs)parts.push(await imgPart(b));last.content=[...parts,{type:"text",text:String(last.content)}]}
