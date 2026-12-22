@@ -36,7 +36,7 @@ jobs:
   iphone:
     name: iPhone › TestFlight
     if: inputs.plateforme != 'Android'
-    runs-on: macos-26
+    runs-on: macos-15  # Mac plus disponibles chez GitHub (Xcode 26.3) ; macos-26 était souvent coupé faute de machine
     timeout-minutes: 60
     env:
       # Identifiants Apple (pas secrets) : équipe OFFICINA DISEGNI et clé d'API « GitHub envoi » (créée le 18/12/2026).
