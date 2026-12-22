@@ -1660,9 +1660,31 @@ function libView(sauces){
   ${!loaded&&db?skelHTML():""}
   ${loaded&&!recettes.length?`<div class="empty"><h2>Ton carnet est vide</h2>
     <ol><li>Ouvre un livre à une recette qui te tente.</li><li>Prends la page en photo, ou choisis un PDF.</li><li>Mijonote la lit, la classe et la réécrit en étapes claires.</li></ol>
-    <button class="btn" data-go="scan">Ajouter une première recette</button></div>`:""}
+    <button class="btn" data-go="scan">Ajouter une première recette</button></div>${exemplesHTML()}`:""}
   ${loaded&&recettes.length&&!groups.length?`<p class="muted" style="margin-top:1rem">Rien ne correspond. <button class="btn ghost" data-act="reset">Tout afficher</button></p>`:""}
   ${groups.map(([c,gs])=>`<div class="group"><h3>${esc(c)} <small data-compteur="g-${esc(c)}">${gs.length}</small></h3><div class="list" data-cascade>${gs.map(cardHTML).join("")}</div></div>`).join("")}`;
+}
+/* ---------- Recettes d'exemple (retour testeuse TestFlight du 22/12/2026 : « je pensais qu'il y avait déjà quelques recettes ») ----------
+   Affichées SEULEMENT dans un carnet vraiment vide, jamais enregistrées : ni dans la base, ni dans un carnet partagé, ni dans
+   un livre à imprimer. Elles disparaissent dès la 1re vraie recette, ou d'un geste (« Masquer les exemples »). Textes écrits pour Mijonote. */
+const EXEMPLES=()=>[
+  {emo:"🍝",titre:L("Pâtes au citron et parmesan","Lemon parmesan pasta"),info:L("15 min · 2 personnes","15 min · serves 2"),
+   ing:L("200 g de spaghetti|1 citron non traité|40 g de parmesan râpé|20 g de beurre|Poivre noir, sel","200 g spaghetti|1 unwaxed lemon|40 g grated parmesan|20 g butter|Black pepper, salt").split("|"),
+   et:L("Cuis les pâtes dans une grande casserole d'eau salée.|Pendant ce temps, râpe le zeste du citron et presse la moitié du jus.|Garde un verre d'eau de cuisson, puis égoutte les pâtes.|Remets-les dans la casserole hors du feu avec le beurre, le zeste, le jus, le parmesan et un peu d'eau de cuisson. Mélange jusqu'à ce que ce soit crémeux, poivre et sers.","Cook the pasta in a large pot of salted water.|Meanwhile, zest the lemon and squeeze half of it.|Keep a glass of the cooking water, then drain.|Back in the pot off the heat, add butter, zest, juice, parmesan and a splash of water. Stir until creamy, add pepper and serve.").split("|")},
+  {emo:"🥣",titre:L("Velouté de potimarron","Red kuri squash soup"),info:L("35 min · 4 personnes","35 min · serves 4"),
+   ing:L("1 potimarron (environ 1 kg)|1 oignon|1 pomme de terre|80 cl de bouillon de légumes|10 cl de crème|Huile d'olive, sel, poivre","1 red kuri squash (about 1 kg)|1 onion|1 potato|800 ml vegetable stock|100 ml cream|Olive oil, salt, pepper").split("|"),
+   et:L("Lave le potimarron (inutile de l'éplucher), retire les graines et coupe-le en cubes.|Fais revenir l'oignon émincé dans un filet d'huile.|Ajoute le potimarron, la pomme de terre en cubes et le bouillon. Laisse cuire 25 minutes.|Mixe avec la crème, sale, poivre et sers bien chaud.","Wash the squash (no need to peel), remove the seeds and dice it.|Soften the sliced onion in a little oil.|Add the squash, the diced potato and the stock. Simmer 25 minutes.|Blend with the cream, season and serve hot.").split("|")},
+  {emo:"🍰",titre:L("Gâteau au yaourt","Yogurt cake"),info:L("45 min · 6 parts","45 min · 6 slices"),
+   ing:L("1 pot de yaourt nature (le pot sert de mesure)|2 pots de sucre|3 pots de farine|½ pot d'huile|3 œufs|1 sachet de levure chimique","1 pot of plain yogurt (use the pot to measure)|2 pots of sugar|3 pots of flour|½ pot of oil|3 eggs|1 sachet of baking powder").split("|"),
+   et:L("Préchauffe le four à 180 °C.|Mélange le yaourt, le sucre et les œufs.|Ajoute la farine et la levure, puis l'huile.|Verse dans un moule beurré et fais cuire 35 minutes : la lame d'un couteau doit ressortir sèche.","Preheat the oven to 180 °C.|Mix the yogurt, sugar and eggs.|Add the flour and baking powder, then the oil.|Pour into a buttered tin and bake 35 minutes, until a knife comes out clean.").split("|")}
+];
+function exemplesHTML(){
+  if(ls.get("mj_exemples_off",false))return "";
+  return `<section class="exemples" style="margin-top:22px"><div class="lux-h"><h2>${L("Pour voir à quoi ça ressemble","To see what it looks like")}</h2><button class="btn ghost" data-act="exoff" style="font-size:.85rem">${L("Masquer les exemples","Hide examples")}</button></div>
+    <p class="note" style="margin:.2rem 0 .8rem">${L("3 recettes d'exemple, rangées comme Mijonote rangera les tiennes. Elles ne vont pas dans ton carnet et disparaissent dès ta première recette.","3 example recipes, laid out the way Mijonote will file yours. They aren't saved and disappear as soon as you add your first recipe.")}</p>
+    ${EXEMPLES().map(x=>`<details class="exemple" style="background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);padding:14px 16px;margin-bottom:10px"><summary style="cursor:pointer;list-style:none;display:flex;gap:.6rem;align-items:center"><span style="font-size:1.6rem">${emo(x.emo)}</span><span><b>${esc(x.titre)}</b><br><small class="muted">${esc(x.info)} · ${L("Exemple","Example")}</small></span></summary>
+      <h3 style="margin:.9rem 0 .3rem;font-size:1rem">${L("Ingrédients","Ingredients")}</h3><ul style="margin:0;padding-left:1.1rem">${x.ing.map(i=>`<li>${esc(i)}</li>`).join("")}</ul>
+      <h3 style="margin:.9rem 0 .3rem;font-size:1rem">${L("Étapes","Steps")}</h3><ol style="margin:0;padding-left:1.2rem">${x.et.map(e=>`<li style="margin-bottom:.3rem">${esc(e)}</li>`).join("")}</ol></details>`).join("")}</section>`;
 }
 /* ---------- home (Recettes) ---------- */
 const GOAL_EMO={"riche en protéines":"💪","récup après le sport":"🏋️","énergie avant le sport":"⚡","léger":"🥗","healthy":"🍏","végétarien":"🌱"};
@@ -2089,7 +2111,7 @@ function homeView(){
     <p>${L("Photographie tes livres de cuisine et les recettes écrites à la main de tes proches. Mijonote les lit, même l'écriture de mamie, et les range ici, en étapes claires.","Photograph your cookbooks and your family's handwritten recipes. Mijonote reads them, even grandma's handwriting, and files them here in clear steps.")}</p>
     <div class="row" style="gap:.5rem"><button class="btn" data-act="addbook">${emo("📖")} ${L("Un livre de cuisine","A cookbook")}</button><button class="btn soft" data-act="addfam">${emo("✍️")} ${L("Une recette de cœur","A heart recipe")}</button></div>
     <div class="filrouge" style="margin-top:1rem"><span>📷 ${L("Tu photographies","You photograph")}</span><span>📚 ${L("Mijonote range","Mijonote files")}</span><span>🎁 ${L("Tu en fais un livre","You make a real book")}</span></div>
-    <p class="note" style="margin-top:.8rem">${L("En bonus : recettes des réseaux, liens, textes et PDF.","Bonus: recipes from social media, links, texts and PDFs.")}</p></div>`;
+    <p class="note" style="margin-top:.8rem">${L("En bonus : recettes des réseaux, liens, textes et PDF.","Bonus: recipes from social media, links, texts and PDFs.")}</p></div>${exemplesHTML()}`;
   const season=seasonNow(),seasonal=plats.filter(r=>r.saison===season||r.saison==="toute l'année");
   const ds=dayState(),menu=menuToday(plats,ds.tags),feat=menu.find(m=>m.r)?.r;
   const inMenu=menu.map(m=>m.r).filter(Boolean),pool=forMe(seasonal.length>=4?seasonal:plats),rest=daily(pool.filter(r=>!inMenu.includes(r)),6,1);
@@ -3597,6 +3619,7 @@ async function act(a,b){
   else if(a==="sharecopy"){navigator.clipboard?.writeText(st.shareUrl||"").then(()=>toast(L("Lien copié ✓ Colle-le dans le raccourci","Link copied ✓")),()=>toast(L("Sélectionne le lien et copie-le","Select the link and copy it")))}
   else if(a==="rmvid"){clearFrames();render()}
   else if(a==="kind"){st.scan.fam=b.dataset.k==="fam";render()}
+  else if(a==="exoff"){ls.set("mj_exemples_off",true);render();toast(L("Exemples masqués","Examples hidden"))}
   else if(a==="addfam"){const s=st.scan;s.fam=true;s.social.fam=false;s.mode="photo";ls.set("scanmode","photo");go("scan")}
   else if(a==="famvoice"){extractVoice()}
   else if(a==="askproche"){askProche()}
