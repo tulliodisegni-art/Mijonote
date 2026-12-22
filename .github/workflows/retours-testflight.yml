@@ -1,0 +1,33 @@
+name: Retours TestFlight (chiffrés)
+
+# Récupère les retours des testeurs TestFlight des 3 applis (Mijonote, Jobolino, Cozy Spots) avec la clé
+# d'API « GitHub envoi ». Le dépôt est public : le résultat est chiffré (clé « sauvegardes »), gardé 1 jour,
+# et le journal n'affiche que des nombres.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  retours:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID || 'KU6A4954ND' }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID || 'e61306bc-0c51-486f-8c45-6239326e8e3e' }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Outils
+        run: |
+          sudo apt-get install -y -qq age > /dev/null
+          pip install --quiet "pyjwt[crypto]==2.*" "requests==2.*"
+      - name: Lire et chiffrer les retours
+        run: python3 stores/app-store/retours.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: retours-testflight-chiffres
+          path: retours.tar.age
+          retention-days: 1
