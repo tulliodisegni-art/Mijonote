@@ -335,6 +335,19 @@ textarea{resize:vertical;min-height:4.5rem}
 .field{display:flex;flex-direction:column;gap:.3rem}
 .field label{font-size:.85rem;font-weight:600}
 .two{display:grid;grid-template-columns:2fr 1fr;gap:.6rem}
+.elist,.egrp,.estep{display:flex;flex-direction:column;gap:.5rem}
+.elist{gap:1rem}
+.elist textarea{line-height:1.5}
+.eg-n,.es-t{font-weight:600}
+.estep{border-top:1px solid var(--line);padding-top:.7rem}
+.esh{display:flex;align-items:center;gap:1rem}
+.esh b{margin-right:auto}
+.field label.esd{display:flex;align-items:center;gap:.6rem;font-weight:400}
+.esd input{width:5rem}
+.field>.linkbtn{align-self:flex-start;padding:.5rem 0}
+.esh .linkbtn{padding:.4rem 0}
+#editZone[data-open]~.cookbar{display:none}
+.esave{position:sticky;bottom:0;background:var(--surface);padding:.6rem 0 calc(env(safe-area-inset-bottom,0px) + .6rem);z-index:2}
 .status{display:flex;gap:.7rem;align-items:center;padding:.9rem 1rem;border-radius:var(--r);background:var(--surface);box-shadow:var(--shadow)}
 .spin{width:18px;height:18px;border-radius:50%;border:2.5px solid var(--line);border-top-color:var(--basil);animation:sp .9s linear infinite;flex:none}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -1038,6 +1051,8 @@ function loc(r){
 }
 /* le titre d'une recette citée par son nom (ex. la recette d'où vient une sauce), dans la langue de lecture */
 const titleOf=t=>{const r=recRaw.find(x=>x.titre===t);return r?loc(r).titre:t};
+// quelqu'un est en train de corriger la recette affichée : rien ne doit effacer ce qui est tapé
+const editOpen=()=>!!document.querySelector("#editZone[data-open]");
 function relocalize(){recettes=recRaw.map(loc).sort((a,b)=>(a.titre||"").localeCompare(b.titre||"",LANG))}
 const escX=t=>String(t).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
 const sameShape=(a,b)=>!!b&&typeof b.titre==="string"&&arr(b.etapes).length===a.etapes.length&&arr(b.ingredients).length===a.ingredients.length&&a.ingredients.every((g,i)=>arr(b.ingredients[i]?.items).length===g.items.length);
@@ -1059,7 +1074,7 @@ async function trQueue(){
       try{await trOne(r,target)}catch(e){if(e?.code==="rate_limited"){await new Promise(z=>setTimeout(z,30000))}else trFail.add(r.id+target)}
       trDone++;trPill();
     }
-  }finally{trRun=false;trPill();relocalize();render();if(openId)openRecipe(openId,true);if(LANG!==target)trQueue()}
+  }finally{trRun=false;trPill();relocalize();render();if(openId&&!editOpen())openRecipe(openId,true);if(LANG!==target)trQueue()}
 }
 async function trOne(r,target){
   const h=trKey(r),prev=trOf(r,target),txt=prev?null:TR_TXT(r),steps=arr(r.etapes),imgs=[],labels={};
@@ -1129,7 +1144,7 @@ let ctl=null;
       for(const r of recRaw)if(typeof r.origine==="string"){const v=r.origine;r.origine=null;if(v&&!r.provenance)r.provenance=v;try{db.collection("recettes").doc(r.id).update({origine:null,...(v?{provenance:v}:{})}).catch(()=>{})}catch{}}
       relocalize();
       loaded=true;famSyncSoon();render();
-      if(openId){const now=recRaw.find(r=>r.id===openId);if(JSON.stringify(now)!==was){if(now&&noPics(now)===wasP)stepPicsSync(recettes.find(r=>r.id===openId));else openRecipe(openId,true)}}
+      if(openId){const now=recRaw.find(r=>r.id===openId);if(JSON.stringify(now)!==was){if(now&&noPics(now)===wasP)stepPicsSync(recettes.find(r=>r.id===openId));else if(!editOpen())openRecipe(openId,true)}}
       trQueue();imgSoon();
     },e=>{loaded=true;render()});
       db.collection("albums").onSnapshot(s=>{st.album.list=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.maj||0)-(a.maj||0));if(st.view==="album"&&!st.album.cur)render()},()=>{});
@@ -5317,8 +5332,109 @@ ${SCHEMA}`;
 }
 function closeSheet(){$("#sheet").hidden=true;$("#sheet").innerHTML="";openId=null;cur=null;document.body.style.overflow=""}
 
+/* ---------- corriger les ingrédients et les étapes : une ligne par ingrédient, comme sur un papier ---------- */
+const EDIT_FRAC={"½":.5,"¼":.25,"¾":.75,"⅓":1/3,"⅔":2/3,"⅛":.125};
+const MASS=/^(g|kg|mg|ml|cl|dl|l)$/i;
+const EDIT_UNITS=["kg","g","mg","ml","cl","dl","l","c. à s.","c. à c.","pincée","pincées","gousse","gousses","tranche","tranches","feuille","feuilles","sachet","sachets","pot","pots","botte","bottes","branche","branches","brin","brins","verre","verres","tasse","tasses","boîte","boîtes","paquet","paquets","tablette","tablettes","poignée","poignées"];
+// la quantité exacte (fmtQ arrondit pour la lecture : ici, rien ne doit changer si on ne touche à rien)
+function editQ(q,u){
+  if(q==null||q===""||isNaN(q))return "";
+  q=Number(q);
+  if(!MASS.test(u||"")){const w=Math.floor(q),f=Object.keys(EDIT_FRAC).find(k=>Math.abs(q-w-EDIT_FRAC[k])<.01);if(f)return (w||"")+f}
+  return String(Math.round(q*1000)/1000).replace(".",EN()?".":",");
+}
+const editLine=i=>[editQ(i.q,i.unite),uL(i.unite),i.nom].filter(Boolean).join(" ")+(i.note?", "+i.note:"");
+function parseLine(line,units){
+  const t=line.replace(/^\s*[-•*]\s+/,"").replace(/\s+/g," ").trim();
+  const cut=n=>{const k=n.indexOf(", ");return k<0?{nom:n,note:""}:{nom:n.slice(0,k).trim(),note:n.slice(k+2).trim()}};
+  const whole={q:null,unite:"",...cut(t)};
+  const m=t.match(/^(?:(\d+)\s?\/\s?(\d+)|(\d+(?:[.,]\d+)?)?\s?([½¼¾⅓⅔⅛])?)/);
+  if(!m||!m[0].trim())return whole;
+  const q=m[1]?(+m[2]?m[1]/m[2]:0):(m[3]?parseFloat(m[3].replace(",",".")):0)+(m[4]?EDIT_FRAC[m[4]]:0);
+  let rest=t.slice(m[0].length),glued=rest&&!/\s$/.test(m[0])&&!/^\s/.test(rest);rest=rest.trim();
+  if(!rest)return whole;
+  rest=rest.replace(/^(?:cuill(?:è|e)res?|cuill\.|c\.?)\s?(?:à|a)\s?(?:soupe|s\b\.?)/i,"c. à s.").replace(/^(?:cuill(?:è|e)res?|cuill\.|c\.?)\s?(?:à|a)\s?(?:café|cafe|c\b\.?)/i,"c. à c.").replace(/^c(?:à|a)?s\b/i,"c. à s.").replace(/^c(?:à|a)?c\b/i,"c. à c.").replace(/^tbsp\b/i,"c. à s.").replace(/^tsp\b/i,"c. à c.");
+  let unite="";
+  for(const [txt,u] of units)if(rest.toLowerCase().startsWith(txt.toLowerCase())&&/^(\s|$)/.test(rest.slice(txt.length))){unite=u;rest=rest.slice(txt.length).trim();break}
+  // « 2 à 3 oignons », « 1 kg 500 », « 70% » : on garde la ligne telle quelle plutôt que de mal la comprendre
+  if((glued&&!unite)||!rest||/^\d|^(à|a|ou|-|–|to|or)\s?\d/i.test(rest))return whole;
+  if(unite)rest=rest.replace(/^(?:de |of |d['’])/i,"");
+  return {q,unite,...cut(rest)};
+}
+// une ligne corrigée est aussi corrigée dans le petit rappel « ingrédients » sous chaque étape
+function fixUse(list,pairs){
+  return arr(list).map(x=>{let t=String(x);
+    for(const [a,b] of pairs){
+      if(!a.nom||!b.nom)continue;
+      const k=t.toLowerCase().indexOf(a.nom.toLowerCase());
+      if(k<0||/[a-zà-ÿœ]/i.test(t[k-1]||"")||/[a-zà-ÿœ]/i.test(t[k+a.nom.length]||""))continue;
+      const qa=[[editQ(a.q,a.unite),a.unite],[fmtQ(a.q,a.unite),a.unite]].map(z=>z.filter(Boolean).join(" ")).find(z=>z&&t.startsWith(z+" ")),qb=[editQ(b.q,b.unite),b.unite].filter(Boolean).join(" ");
+      let head=t.slice(0,k),tail=t.slice(k+a.nom.length);
+      if(qa)head=(qb+head.slice(qa.length)).trimStart();
+      t=head+b.nom+tail;break;
+    }
+    return t;
+  });
+}
+const editIngHTML=(g,named)=>`<div class="egrp">${named?`<input class="eg-n" aria-label="${L("Nom de la partie","Part name")}" placeholder="${L("Nom de la partie, ex. Pour la pâte","Part name, e.g. For the dough")}" value="${esc(g.groupe||"")}">`:""}<textarea class="eg-t" aria-label="${L("Ingrédients","Ingredients")}" rows="${Math.max(3,arr(g.items).length+1)}" placeholder="${L("200 g farine","200 g flour")}">${esc(arr(g.items).map(editLine).join("\n"))}</textarea></div>`;
+const editStepHTML=(e,i)=>`<div class="estep" data-i="${i}"><div class="esh"><b></b><button type="button" class="linkbtn es-up">${L("Monter","Move up")}</button><button type="button" class="linkbtn es-del">${L("Retirer","Remove")}</button></div>
+  <input class="es-t" aria-label="${L("Titre de l'étape","Step title")}" placeholder="${L("Titre de l'étape","Step title")}" value="${esc(e.titre||"")}"><textarea class="es-x" aria-label="${L("Explication de l'étape","Step instructions")}" rows="${Math.max(3,Math.ceil(String(e.texte||"").length/38)+1)}" placeholder="${L("Ce qu'il faut faire","What to do")}">${esc(e.texte||"")}</textarea>
+  <label class="esd">${L("Durée en minutes","Minutes")} <input class="es-d" inputmode="numeric" value="${esc(e.duree_min||"")}"></label></div>`;
+function editContentHTML(raw,other){
+  const G=arr(raw.ingredients).length?arr(raw.ingredients):[{groupe:"",items:[]}],named=G.length>1||!!G[0].groupe;
+  return `${other?`<p class="note">${L("Les ingrédients et les étapes se corrigent dans la langue d'origine de la recette. La traduction suit toute seule.","Ingredients and steps are edited in the recipe's original language. The translation follows by itself.")}</p>`:""}
+    <div class="field"><label>${L("Ingrédients","Ingredients")} <span class="muted" style="font-weight:400">${L("(un par ligne)","(one per line)")}</span></label><div id="e-ing" class="elist">${G.map(g=>editIngHTML(g,named)).join("")}</div><button type="button" class="linkbtn" id="e-gadd">${L("Ajouter une partie (sauce, garniture…)","Add a part (sauce, topping…)")}</button></div>
+    <div class="field"><label>${L("Étapes","Steps")}</label><p class="note" style="margin:0">${L("Si tu changes une quantité, regarde si une étape en parle aussi.","If you change an amount, check whether a step mentions it too.")}</p><div id="e-steps" class="elist">${arr(raw.etapes).map(editStepHTML).join("")}</div><button type="button" class="linkbtn" id="e-sadd">${L("Ajouter une étape","Add a step")}</button></div>`;
+}
+function bindEditContent(){
+  const S=$("#e-steps"),I=$("#e-ing");
+  const num=()=>[...S.children].forEach((c,i)=>{c.querySelector("b").textContent=L("Étape ","Step ")+(i+1);c.querySelector(".es-up").hidden=!i});
+  const add=(box,html)=>{const t=document.createElement("template");t.innerHTML=html.trim();const n=t.content.firstElementChild;box.appendChild(n);return n};
+  num();
+  S.onclick=ev=>{const c=ev.target.closest(".estep");if(!c)return;
+    if(ev.target.closest(".es-del")){const next=c.nextElementSibling;c.remove();num();toast(L("Étape retirée","Step removed"),{label:L("Annuler","Undo"),fn:()=>{if(!S.isConnected)return;S.insertBefore(c,next&&next.parentNode===S?next:null);num()}})}
+    else if(ev.target.closest(".es-up")&&c.previousElementSibling){S.insertBefore(c,c.previousElementSibling);num();c.scrollIntoView({block:"nearest"})}};
+  $("#e-sadd").onclick=()=>{const c=add(S,editStepHTML({},""));num();c.querySelector(".es-t").focus()};
+  $("#e-gadd").onclick=()=>{
+    I.querySelectorAll(".egrp").forEach(g=>{if(!g.querySelector(".eg-n"))g.insertAdjacentElement("afterbegin",add(document.createElement("div"),editIngHTML({},true)).querySelector(".eg-n"))});
+    add(I,editIngHTML({},true)).querySelector(".eg-n").focus()};
+}
+// ce qui a vraiment changé, prêt à enregistrer ({} si rien n'a bougé) ; was : la recette à l'ouverture du formulaire, raw : la recette maintenant
+function readEditContent(was,raw){
+  const out={},pairs=[],G0=arr(was.ingredients),all=G0.flatMap(g=>arr(g.items));
+  const units=[...new Set([...all.map(i=>i.unite).filter(Boolean),...EDIT_UNITS])].flatMap(u=>uL(u)!==u?[[u,u],[uL(u),u]]:[[u,u]]).sort((a,b)=>b[0].length-a[0].length);
+  const pool=new Map();for(const i of all){const k=editLine(i);pool.set(k,[...(pool.get(k)||[]),i])}
+  const blocks=[...document.querySelectorAll("#e-ing .egrp")].map((b,gi)=>({gi,groupe:(b.querySelector(".eg-n")?.value||"").trim(),lines:b.querySelector(".eg-t").value.split("\n").map(x=>x.trim()).filter(Boolean)}));
+  const kept=new Set();
+  const groups=blocks.map(b=>({...b,items:b.lines.map(l=>{const h=pool.get(l);if(h&&h.length){const i=h.shift();kept.add(i);return i}return null})}));
+  for(const g of groups){
+    const gone=arr(G0[g.gi]?.items).filter(i=>!kept.has(i)),fresh=g.items.filter(i=>!i).length;let k=0;
+    g.items=g.items.map((i,n)=>{if(i)return i;const x=parseLine(g.lines[n],units),same=gone.find(o=>o.nom===x.nom)||(gone.length===fresh?gone[k]:null);k++;if(same)pairs.push([same,x]);return x});
+  }
+  const ing=groups.filter(g=>g.items.length).map(g=>({...(G0[g.gi]||{}),groupe:g.groupe,items:g.items}));
+  if(JSON.stringify(ing)!==JSON.stringify(G0.filter(g=>arr(g.items).length).map(g=>({...g,groupe:g.groupe||"",items:arr(g.items)}))))out.ingredients=ing;
+  const ren=new Map(groups.filter(g=>G0[g.gi]?.groupe&&g.groupe&&G0[g.gi].groupe!==g.groupe).map(g=>[G0[g.gi].groupe,g.groupe]));
+  const E0=arr(was.etapes),E1=arr(raw.etapes),live=E1.length===E0.length&&E0.every((e,i)=>stepKey(e)===stepKey(E1[i]))?E1:E0,non=new Set(arr(raw.imgNon));
+  let part="";
+  const steps=[...document.querySelectorAll("#e-steps .estep")].map(c=>{
+    const o=c.dataset.i===""?null:live[+c.dataset.i],titre=c.querySelector(".es-t").value.trim(),texte=c.querySelector(".es-x").value.trim(),d=parseInt(c.querySelector(".es-d").value,10),duree=d>0?d:null;
+    if(!o){if(!titre&&!texte)return null;return {titre,texte,duree_min:duree,ingredients:[],...(part?{partie:part}:{})}}
+    const e={...o};
+    if(titre!==String(o.titre||"").trim())e.titre=titre;
+    if(texte!==String(o.texte||"").trim())e.texte=texte;
+    if(duree!==(Number(o.duree_min)||null))e.duree_min=duree;
+    if(pairs.length&&arr(o.ingredients).length)e.ingredients=fixUse(o.ingredients,pairs);
+    if(o.partie&&ren.has(o.partie))e.partie=ren.get(o.partie);
+    if(!e.titre&&!e.texte)return null;
+    if(non.has(stepKey(o)))non.add(stepKey(e)); // une image refusée ne revient pas parce qu'on a corrigé un mot
+    part=e.partie||"";return e;
+  }).filter(Boolean);
+  if(JSON.stringify(steps)!==JSON.stringify(live)){out.etapes=steps;if(non.size!==arr(raw.imgNon).length)out.imgNon=[...non]}
+  return out;
+}
+
 function editForm(r){
-  const z=$("#editZone");
+  const z=$("#editZone"),was=freshRaw(r);
   z.innerHTML=`<section class="block preview"><h2>Modifier</h2>
     <div class="field"><label for="e-titre">Titre</label><input id="e-titre" value="${esc(r.titre)}"></div>
     <div class="two"><div class="field"><label for="e-livre">${r.provenance==="texte"?L("De qui ?","From whom?"):L("Livre","Book")}</label><input id="e-livre" value="${esc(r.livre||"")}"></div>
@@ -5330,21 +5446,24 @@ function editForm(r){
     <label class="row" style="gap:.5rem;cursor:pointer;flex-wrap:nowrap"><input type="checkbox" id="e-base" ${isBase(r)?"checked":""} style="width:18px;height:18px;flex:none;accent-color:var(--basil)">Ranger dans Sauces & bases</label>
     <div class="field"><label for="e-cat">Catégorie</label><select id="e-cat"></select></div>
     <div class="field"><label for="e-th">Thèmes et envies <span class="muted" style="font-weight:400">(séparés par des virgules)</span></label><input id="e-th" value="${esc([...arr(r.themes),...arr(r.envies).map(tr)].join(", "))}"></div>
-    <div class="row"><button class="btn" id="e-save">Enregistrer</button><button class="btn ghost" id="e-cancel">Annuler</button></div>
+    ${editContentHTML(was,!!r._raw)}
+    <div class="row esave"><button class="btn" id="e-save">Enregistrer</button><button class="btn ghost" id="e-cancel">Annuler</button></div>
     <div id="delZone"><button class="btn danger" id="e-del">Supprimer la recette</button></div>
   </section>`;
   const fill=()=>{const t=$("#e-type").value;$("#e-cat").innerHTML=CATS[t].map(c=>`<option value="${esc(c)}" ${c===r.categorie?"selected":""}>${esc(c)}</option>`).join("")};
-  fill();$("#e-type").onchange=fill;
+  fill();$("#e-type").onchange=fill;bindEditContent();
+  z.dataset.open="1";
   z.scrollIntoView({behavior:"smooth",block:"start"});
-  $("#e-cancel").onclick=()=>{z.innerHTML=""};
+  $("#e-cancel").onclick=()=>{delete z.dataset.open;z.innerHTML="";const x=recettes.find(y=>y.id===r.id);if(x&&JSON.stringify(x._raw||x)!==JSON.stringify(was))openRecipe(r.id,true)};
   $("#e-save").onclick=async()=>{
     const tags=$("#e-th").value.split(",").map(s=>s.trim()).filter(Boolean).map(t=>ENVIES.find(e=>tr(e)===t)||t);
     const upd={titre:$("#e-titre").value.trim()||r.titre,livre:$("#e-livre").value.trim(),auteur:$("#e-auteur").value.trim(),page:$("#e-page").value.trim(),lien:normUrl($("#e-lien").value)||"",
       type:$("#e-type").value,categorie:$("#e-cat").value,base:$("#e-base").checked,portions:Number($("#e-port").value)||r.portions,
       envies:tags.filter(t=>ENVIES.includes(t)),themes:tags.filter(t=>!ENVIES.includes(t))};
-    $("#e-save").disabled=true;
+    Object.assign(upd,readEditContent(was,recRaw.find(x=>x.id===r.id)||was));
+    $("#e-save").disabled=true;delete z.dataset.open;
     if(r._raw){const k="tr_"+LANG,o={...(r._raw[k]||{})};o.titre=upd.titre;o.themes=upd.themes;delete upd.titre;delete upd.themes;upd[k]=o}
-    try{await db.collection("recettes").doc(r.id).update(upd);toast("Modifications enregistrées")}catch(e){$("#e-save").disabled=false;toast("Échec de l'enregistrement")}
+    try{await db.collection("recettes").doc(r.id).update(upd);toast("Modifications enregistrées");if(z.isConnected&&openId===r.id&&z.innerHTML)openRecipe(r.id,true)}catch(e){z.dataset.open="1";$("#e-save").disabled=false;toast("Échec de l'enregistrement")}
   };
   $("#e-del").onclick=async()=>{
     const raw=recRaw.find(x=>x.id===r.id);if(!raw)return;const {id,...data}=raw;
