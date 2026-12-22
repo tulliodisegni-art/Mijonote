@@ -20,6 +20,11 @@ on:
       version:
         description: "Numéro de version affiché dans les stores (ex. 1.0, 1.1)"
         default: "1.0"
+      mac:
+        description: "Mac de GitHub pour l'iPhone (si un type est saturé, en prendre un autre)"
+        type: choice
+        options: ["macos-15", "macos-15-intel", "macos-26", "macos-14"]
+        default: "macos-15"
   # Essai à blanc sur les demandes de modification (PR) qui touchent la fabrication : tout est fabriqué
   # (avec une clé Android jetable), rien n'est signé par Apple ni envoyé.
   pull_request:
@@ -36,7 +41,7 @@ jobs:
   iphone:
     name: iPhone › TestFlight
     if: inputs.plateforme != 'Android'
-    runs-on: macos-15  # Mac plus disponibles chez GitHub (Xcode 26.3) ; macos-26 était souvent coupé faute de machine
+    runs-on: ${{ inputs.mac || 'macos-15' }}  # Mac au choix au lancement ; macos-15 = Xcode 26, le plus disponible
     timeout-minutes: 60
     env:
       # Identifiants Apple (pas secrets) : équipe OFFICINA DISEGNI et clé d'API « GitHub envoi » (créée le 18/12/2026).
