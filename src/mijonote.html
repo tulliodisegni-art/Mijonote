@@ -680,7 +680,11 @@ section.block>h2 .hand{color:var(--saffron);font-size:1.2rem}
 .journal .jh .hand{color:var(--tomato)}
 .journal .jlast{margin:0;font-size:.9rem;display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}.journal .jlast .emo{font-size:1rem;filter:none}
 .journal textarea{font-family:var(--hand);font-size:1.25rem;line-height:1.3;background:var(--bg);border-style:dashed;min-height:3.2rem}
-.journal .jdone{display:inline-flex;align-items:center;gap:.35rem;color:var(--basil);font-weight:600;font-size:.92rem}.journal .jdone .emo{font-size:1rem;filter:none}
+.journal .jmade{display:inline-flex;align-items:center;gap:.6rem;min-height:44px;padding:.55rem 1rem .55rem .75rem;border-radius:999px;border:2px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-weight:600;font-size:.95rem;cursor:pointer}
+.journal .jmade .jbox{width:22px;height:22px;flex:none;border-radius:7px;border:2px solid var(--basil);display:inline-flex;align-items:center;justify-content:center}
+.journal .jmade[aria-pressed=true]{background:var(--basil-soft);border-color:var(--basil);color:var(--basil)}
+.journal .jmade[aria-pressed=true] .jbox{background:var(--basil);color:var(--bg)}.journal .jmade .jbox .emo{font-size:.85rem;filter:none}
+.journal .jhint{font-size:.82rem}
 .cook .cknote{display:flex;gap:.5rem;align-items:flex-start;background:var(--saffron-soft);border-radius:14px;padding:.6rem .8rem;margin:.6rem 0;font-size:.95rem}.cook .cknote .emo{font-size:1.1rem;filter:none}
 .portrait{display:flex;gap:1rem;align-items:center;background:var(--surface);border-radius:20px;padding:14px 16px;box-shadow:var(--shadow);margin:4px 0 18px}
 .portrait .pph{position:relative;flex:none;width:84px;height:84px;border-radius:50%;overflow:hidden;background:var(--tomato-soft);display:grid;place-items:center;cursor:pointer;color:var(--tomato);font-family:var(--display);font-size:1.7rem}
@@ -5484,7 +5488,7 @@ function journalHTML(r){
   return `<section class="block journal"><div class="jh"><h2>${L("Mon carnet","My notes")}</h2><span class="hand">${n?L(`faite ${n} fois`,`made ${n} time${n>1?"s":""}`):L("pas encore faite","not made yet")}</span></div>
     ${n?`<p class="jlast">${emo("🍽️")} ${L("La dernière fois","Last time")} : ${esc(whenTxt(F[0]))}${n>1?` <span class="muted">· ${L("avant","before that")} ${esc(whenTxt(F[1]))}</span>`:""}</p>`:""}
     <textarea id="maNote" rows="2" placeholder="${L("Pour la prochaine fois : un peu moins de sucre, 5 min de cuisson en plus…","For next time: a little less sugar, 5 more minutes in the oven…")}">${esc(raw.maNote||"")}</textarea>
-    <div class="row" style="gap:.5rem">${today?`<span class="jdone">${emo("✓")} ${L("Faite aujourd'hui","Made today")}</span><button class="linkbtn" id="faiteUndo">${L("Retirer","Remove")}</button>`:`<button class="btn soft" id="faite">${emo("✓")} ${L("Je l'ai faite aujourd'hui","I made it today")}</button>`}</div>
+    <div class="row" style="gap:.5rem;align-items:center"><button class="jmade" id="faite" aria-pressed="${today?"true":"false"}"><span class="jbox">${today?emo("✓"):""}</span>${today?L("Faite aujourd'hui","Made today"):L("Je l'ai faite aujourd'hui","I made it today")}</button>${today?`<span class="muted jhint">${L("Touche pour décocher","Tap to untick")}</span>`:""}</div>
   </section>`;
 }
 async function markMade(r,on){
@@ -5496,8 +5500,10 @@ async function markMade(r,on){
 function bindJournal(r){
   const t=$("#maNote");if(t){let h;const save=()=>{clearTimeout(h);const v=t.value.trim(),raw=recRaw.find(x=>x.id===r.id);if(!raw||(raw.maNote||"")===v)return;raw.maNote=v;db.collection("recettes").doc(r.id).update({maNote:v}).then(()=>toast(L("Note gardée","Note saved"))).catch(()=>toast(L("Impossible d'enregistrer","Could not save")))};
     t.oninput=()=>{clearTimeout(h);h=setTimeout(save,1500)};t.onblur=save}
-  const f=$("#faite");if(f)f.onclick=async()=>{f.disabled=true;if(await markMade(r,true)){toast(L("C'est noté dans ton carnet","Noted in your cookbook"));showRecipe(cur.r,{...cur.opt,refresh:true})}else f.disabled=false};
-  const u=$("#faiteUndo");if(u)u.onclick=async()=>{if(await markMade(r,false))showRecipe(cur.r,{...cur.opt,refresh:true})};
+  // Une seule case : on la coche, on la décoche (signalé le 22/12/2026 : on ne pouvait pas décocher).
+  const f=$("#faite");if(f)f.onclick=async()=>{if(f.disabled)return;const on=f.getAttribute("aria-pressed")!=="true";f.disabled=true;
+    if(await markMade(r,on)){toast(on?L("C'est noté dans ton carnet","Noted in your cookbook"):L("Décochée","Unticked"));const x=recettes.find(y=>y.id===r.id);showRecipe(x&&cur.r&&x.id===cur.r.id?x:cur.r,{...cur.opt,refresh:true})}
+    else{f.disabled=false;toast(L("Impossible d'enregistrer","Could not save"))}};
 }
 
 /* ---------- la voix d'un proche : enregistrée, gardée avec la recette, réécoutée par QR code dans le livre ---------- */
@@ -6205,7 +6211,7 @@ function drawCook(){
   $("#ckX").onclick=stopCook;
   ckPicsBind(c,r,e);
   $("#ckP").onclick=()=>{if(ck.i>0){ck.i--;drawCook()}};
-  $("#ckN").onclick=async()=>{if(ck.i<n-1){ck.i++;drawCook()}else{stopCook();const ok=await markMade(r,true);toast(ok?L("Bon appétit, c'est noté dans ton carnet","Enjoy! Noted in your cookbook"):"Bon appétit");if(ok&&cur&&cur.r.id===r.id)showRecipe(cur.r,{...cur.opt,refresh:true})}};
+  $("#ckN").onclick=async()=>{if(ck.i<n-1){ck.i++;drawCook()}else{stopCook();const ok=await markMade(r,true);toast(ok?L("Bon appétit, c'est noté dans ton carnet","Enjoy! Noted in your cookbook"):"Bon appétit");if(ok&&cur&&cur.r.id===r.id)showRecipe(recettes.find(y=>y.id===r.id)||cur.r,{...cur.opt,refresh:true})}};
   const tb=$("#tmBtn");if(tb)tb.onclick=()=>toggleTimer(stepMin(r,e,ck.f));
   const vv=$("#ckV"),seg=vSeg(r,ck.i);
   if(vv&&seg){
@@ -6337,10 +6343,11 @@ async function shareApp(custom){if(!isOwner())return;if(window.Gate){window.Gate
 }
 // a short message; with an action (« Annuler ») it stays a little longer and the button runs it once
 function toast(m,act){
+  // Le message laisse passer les touchers vers ce qu'il recouvre (sauf son bouton « Annuler ») : il cachait « Je l'ai faite aujourd'hui » (22/12/2026).
   let t=$("#toast");if(!t){t=document.createElement("div");t.id="toast";t.setAttribute("role","status");
-    t.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 104px);background:var(--ink);color:var(--bg);padding:.6rem 1.1rem;border-radius:999px;font-weight:600;z-index:60;font-size:.92rem;max-width:90vw;display:flex;align-items:center;gap:.9rem";document.body.appendChild(t)}
+    t.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 104px);background:var(--ink);color:var(--bg);padding:.6rem 1.1rem;border-radius:999px;font-weight:600;z-index:60;font-size:.92rem;max-width:90vw;display:flex;align-items:center;gap:.9rem;pointer-events:none";document.body.appendChild(t)}
   t.textContent=m;t.hidden=false;clearTimeout(t._h);
-  if(act){const b=document.createElement("button");b.textContent=act.label||L("Annuler","Undo");b.style.cssText="border:0;background:none;color:var(--glow-saffron,#ffd9b8);font:inherit;font-weight:800;padding:.1rem 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px";
+  if(act){const b=document.createElement("button");b.textContent=act.label||L("Annuler","Undo");b.style.cssText="pointer-events:auto;border:0;background:none;color:var(--glow-saffron,#ffd9b8);font:inherit;font-weight:800;padding:.1rem 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px";
     b.onclick=()=>{t.hidden=true;clearTimeout(t._h);act.fn()};t.appendChild(b)}
   t._h=setTimeout(()=>t.hidden=true,act?(act.ms||6000):2400);
 }
