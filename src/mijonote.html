@@ -792,6 +792,7 @@ section.block>h2 .hand{color:var(--saffron);font-size:1.2rem}
 .albcards{display:flex;gap:.5rem;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none}.albcards::-webkit-scrollbar{display:none}
 .albcard{flex:none;display:flex;flex-direction:column;align-items:center;gap:.3rem;width:96px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:.5rem .3rem;font:inherit;font-size:.74rem;font-weight:600;line-height:1.2;cursor:pointer;text-align:center}
 .albsch{display:block;height:54px;width:auto}
+.albperso{margin:1rem 0}.albperso>summary{cursor:pointer;list-style:none;display:flex;flex-direction:column;gap:.1rem;padding:.9rem 1rem;border-radius:var(--r);background:var(--surface);box-shadow:var(--shadow);font-weight:700}.albperso>summary::-webkit-details-marker{display:none}.albperso>summary small{font-weight:400;color:var(--muted);font-size:.85rem}.albperso[open]>summary{margin-bottom:.8rem}
 .albmore{margin-top:.5rem;border-top:1px solid var(--line);padding-top:.3rem}.albmore summary{cursor:pointer;font-weight:700;padding:.5rem 0}
 .albrl{display:flex;align-items:center;gap:.5rem;margin:.45rem 0;font-size:.85rem;font-weight:600}.albrl select{flex:1;min-width:0}
 .albout{display:flex;flex-direction:column;gap:.45rem}
@@ -2064,7 +2065,8 @@ function homeView(){
     ${!asked&&sample?`<button class="askclaude" data-act="askq" style="margin-top:16px">${emo("✨")}<span><b>Laisser Mijonote trouver</b><small>Elle comprend « ${esc(q)} » comme une envie</small></span></button>`:""}`;
   }
   if(!loaded&&db)return `${top}${envie}${skelHTML()}`;
-  if(loaded&&!plats.length)return `${top}${noDbNote()}${envie}${typeof demandesHTML==="function"?demandesHTML()+recusHTML()+famShelfHTML():""}<div class="empty bookhero"><span class="emo">📚</span><h2>${L("Ton carnet commence par tes livres","Your notebook starts with your books")}</h2>
+  // carnet vide : pas de barre « Envie » (rien à chercher) ; un nouveau venu voit d'abord comment ajouter sa première recette (22/12/2026)
+  if(loaded&&!plats.length)return `${top}${noDbNote()}<h1 class="lux-hello">${esc(greeting("."))}<span>${esc(question())}</span></h1>${typeof demandesHTML==="function"?demandesHTML()+recusHTML()+famShelfHTML():""}<div class="empty bookhero"><span class="emo">📚</span><h2>${L("Ton carnet commence par tes livres","Your notebook starts with your books")}</h2>
     <p>${L("Photographie tes livres de cuisine et les recettes écrites à la main de tes proches. Mijonote les lit, même l'écriture de mamie, et les range ici, en étapes claires.","Photograph your cookbooks and your family's handwritten recipes. Mijonote reads them, even grandma's handwriting, and files them here in clear steps.")}</p>
     <div class="row" style="gap:.5rem"><button class="btn" data-act="addbook">${emo("📖")} ${L("Un livre de cuisine","A cookbook")}</button><button class="btn soft" data-act="addfam">${emo("✍️")} ${L("Une recette de cœur","A heart recipe")}</button></div>
     <div class="filrouge" style="margin-top:1rem"><span>📷 ${L("Tu photographies","You photograph")}</span><span>📚 ${L("Mijonote range","Mijonote files")}</span><span>🎁 ${L("Tu en fais un livre","You make a real book")}</span></div>
@@ -2738,9 +2740,19 @@ function viewAlbum(){
   const list=plats.filter(r=>!hits||hits.has(r)).sort((x,y)=>(x.livre||"").localeCompare(y.livre||"","fr")||x.titre.localeCompare(y.titre,"fr"));
   const livres=[...new Set(plats.map(r=>r.livre).filter(Boolean))];
   const chosen=a.recettes.map(id=>recettes.find(r=>r.id===id)).filter(r=>r&&isPerso(r));
-  return `${head}${albChatHTML(a)}
-  <section class="block albsec"><h2>1. ${L("La couverture","The cover")}</h2>
-    <div class="field"><label for="alT">${L("Titre","Title")}</label><input id="alT" value="${esc(a.titre)}"></div>
+  // Écran simple d'abord (22/12/2026, demande de Tullio : « un bouton = une utilité ») : le titre, les recettes, puis Aperçu / PDF.
+  // Tout le reste (couverture, dédicace, ordre et mots, style, impression) est replié sous « Personnaliser le livre ».
+  return `${head}
+  <section class="block albsec"><div class="field"><label for="alT">${L("Titre du livre","Book title")}</label><input id="alT" value="${esc(a.titre)}"></div></section>
+  <section class="block albsec"><h2>${L("Les recettes","The recipes")} <span class="lux-n">${chosen.length}</span></h2>
+    ${livres.length?`<div class="rail pills" style="margin-bottom:.6rem">${livres.map(l=>`<button class="qf" data-alb="addlivre" data-l="${esc(l)}">+ ${L("Tout","All of")} « ${esc(l)} »</button>`).join("")}</div>`:""}
+    <p class="note" style="margin:0 0 .6rem">${L("Seules tes recettes de cœur (tes proches et toi) vont dans le livre. Celles des livres de chefs, des réseaux et des sites restent dans ton carnet : elles appartiennent à leurs auteurs.","Only your family's and your own recipes go in the book. Recipes from chefs' books, social media and websites stay in your notebook: they belong to their authors.")}</p>
+    <input id="alQ" type="search" placeholder="${L("Chercher une recette","Search a recipe")}" value="${esc(A.q)}">
+    <div class="albpick">${list.map(r=>`<label class="albitem"><input type="checkbox" data-pick="${esc(r.id)}" ${sel.has(r.id)?"checked":""}><span><b>${esc(r.titre)}</b><small>${esc(srcOf(r)?.[1]||r.livre||"")}</small></span></label>`).join("")||`<p class="muted">${L("Aucune recette.","No recipe.")}</p>`}</div>
+  </section>
+  <details class="albperso"${A.perso?" open":""}><summary>${emo("🎨")} ${L("Personnaliser le livre","Customise the book")}<small>${L("Couverture, dédicace, ordre, style, impression","Cover, dedication, order, style, printing")}</small></summary>
+  ${albChatHTML(a)}
+  <section class="block albsec"><h2>${L("La couverture","The cover")}</h2>
     <div class="field"><label for="alS">${L("Sous-titre","Subtitle")} <span class="muted" style="font-weight:400">(${L("facultatif","optional")})</span></label><input id="alS" value="${esc(a.sous)}"></div>
     <div class="field"><label for="alP">${L("De la part de","From")} <span class="muted" style="font-weight:400">(${L("facultatif","optional")})</span></label><input id="alP" value="${esc(a.par)}" placeholder="${L("ex. La famille Disegni","e.g. The Smith family")}"></div>
     <div class="field"><label>${L("Couleur","Colour")}</label><div class="row" style="gap:.5rem;flex-wrap:wrap">${ALBUM_THEMES.map(([k,n,c,bg])=>`<button class="swatch" data-alb="theme" data-k="${k}" aria-pressed="${a.theme===k}" style="--c:${c};--bg:${bg};--cb:${tint(c)}"><span></span>${n}</button>`).join("")}<label class="swatch pick" aria-pressed="${a.theme==="perso"}" style="--c:${esc(a.color||"#c2185b")};--bg:#fff"><span></span>${L("Ma couleur","My colour")}<input type="color" id="alC" value="${esc(a.color||"#c2185b")}"></label><label class="swatch pick" aria-pressed="${!!a.bgc}" style="--c:${esc(a.bgc||"#fbf1e8")};--bg:${esc(a.bgc||"#fbf1e8")}"><span></span>${L("Fond des pages","Page background")}<input type="color" id="alBg" value="${esc(a.bgc||"#fbf1e8")}"></label>${a.bgc?`<button class="linkbtn" data-alb="bgreset">${L("Fond d'origine","Default background")}</button>`:""}</div></div>
@@ -2749,16 +2761,10 @@ function viewAlbum(){
       <p class="note" style="margin:.3rem 0 0">${L("Sans photo choisie, je prends celle de la première recette.","Without one, I use the first recipe's photo.")}</p></div>
     <div class="field"><label for="alV">${L("Texte au dos du livre","Back cover text")} <span class="muted" style="font-weight:400">(${L("facultatif","optional")})</span></label><textarea id="alV" rows="3" style="min-height:4.5rem" placeholder="${L("ex. Les recettes de Maman, réunies pour toute la famille.","e.g. Mum's recipes, gathered for the whole family.")}">${esc(a.verso||"")}</textarea></div>
   </section>
-  <section class="block albsec"><h2>2. ${L("Un mot pour commencer","A note to begin")}</h2><p class="note" style="margin:-.3rem 0 .6rem">${L("Facultatif : une dédicace en première page, écrite à la main.","Optional: a handwritten dedication on the first page.")}</p>
+  <section class="block albsec"><h2>${L("Un mot pour commencer","A note to begin")}</h2><p class="note" style="margin:-.3rem 0 .6rem">${L("Facultatif : une dédicace en première page, écrite à la main.","Optional: a handwritten dedication on the first page.")}</p>
     <textarea id="alD" style="min-height:5.5rem" placeholder="${L("ex. Pour Léa, les recettes de Mamie Rose, pour que tu les refasses à ton tour.","e.g. For Léa, Grandma Rose's recipes, so you can make them in turn.")}">${esc(a.dedicace)}</textarea>
   </section>
-  <section class="block albsec"><h2>3. ${L("Les recettes","The recipes")} <span class="lux-n">${chosen.length}</span></h2>
-    ${livres.length?`<div class="rail pills" style="margin-bottom:.6rem">${livres.map(l=>`<button class="qf" data-alb="addlivre" data-l="${esc(l)}">+ ${L("Tout","All of")} « ${esc(l)} »</button>`).join("")}</div>`:""}
-    <p class="note" style="margin:0 0 .6rem">${L("Seules tes recettes de cœur (tes proches et toi) vont dans le livre. Celles des livres de chefs, des réseaux et des sites restent dans ton carnet : elles appartiennent à leurs auteurs.","Only your family's and your own recipes go in the book. Recipes from chefs' books, social media and websites stay in your notebook: they belong to their authors.")}</p>
-    <input id="alQ" type="search" placeholder="${L("Chercher une recette","Search a recipe")}" value="${esc(A.q)}">
-    <div class="albpick">${list.map(r=>`<label class="albitem"><input type="checkbox" data-pick="${esc(r.id)}" ${sel.has(r.id)?"checked":""}><span><b>${esc(r.titre)}</b><small>${esc(srcOf(r)?.[1]||r.livre||"")}</small></span></label>`).join("")||`<p class="muted">${L("Aucune recette.","No recipe.")}</p>`}</div>
-  </section>
-  ${chosen.length?`<section class="block albsec"><h2>4. ${L("L'ordre et ton mot sur chaque recette","Order and your note on each recipe")}</h2>
+  ${chosen.length?`<section class="block albsec"><h2>${L("L'ordre et ton mot sur chaque recette","Order and your note on each recipe")}</h2>
     <p class="note" style="margin-top:0">${L("Un souvenir, une astuce de mamie, pour qui c'était le plat préféré… Il apparaîtra écrit à la main sous la recette.","A memory, a grandma tip, whose favourite it was… It will appear handwritten under the recipe.")}</p>
     <label class="albchk"><input type="checkbox" id="alPo" ${a.portraits!==false?"checked":""}><span><b>${L("Une page portrait par proche","A portrait page for each person")}</b><small>${L("Sa photo et ton mot sur lui ou elle, avant ses recettes. Ajoute-les en touchant son nom sur l'accueil.","Their photo and your words about them, before their recipes. Add them by tapping their name on the home screen.")}</small></span></label>
     ${chosen.some(r=>arr((r._raw||r).voix).length)?(ONLINE()?`<label class="albchk"><input type="checkbox" id="alQr" ${a.qrOk?"checked":""}><span><b>${emo("🎙️")} ${L("Un QR code pour réécouter leur voix","A QR code to hear their voice")}</b><small>${L("Sous chaque recette enregistrée. Toute personne qui scanne le code peut l'écouter : demande-leur leur accord avant d'imprimer.","Under each recorded recipe. Anyone who scans it can listen: ask them first.")}</small></span></label>`:`<p class="note">${emo("🎙️")} ${L("Le QR code pour réécouter leur voix se crée depuis l'appli Mijonote en ligne.","The voice QR code is made from the online Mijonote app.")}</p>`):""}
@@ -2773,7 +2779,7 @@ function viewAlbum(){
       <label class="albrl"><span>${L("Mise en page","Layout")}</span><select data-rl="${esc(r.id)}"><option value="">${L("Comme tout le livre","Like the whole book")}</option>${ALB_RLAY.map(([v,n])=>`<option value="${v}" ${(a.rl||{})[r.id]===v?"selected":""}>${esc(L(n[0],n[1]))}</option>`).join("")}</select></label>
       <textarea data-note="${esc(r.id)}" rows="2" placeholder="${L("Ton mot (facultatif)","Your note (optional)")}">${esc(a.notes[r.id]||"")}</textarea></li>`).join("")}</ol>
   </section>`:""}
-  <section class="block albsec"><h2>${chosen.length?"5":"4"}. ${L("Le style du livre","The book's style")}</h2>
+  <section class="block albsec"><h2>${L("Le style du livre","The book's style")}</h2>
     <div class="field"><label>${L("Modèle","Template")}</label><p class="note" style="margin:-.2rem 0 .5rem">${L("Un toucher règle tout le livre : couleurs, polices, couverture, mise en page. Ensuite, tu peux tout changer.","One tap sets the whole book: colours, fonts, cover, layout. Then you can change anything.")}</p>
       <div class="albmods">${ALB_MODELES.map(([k,n,d,m])=>{const t=ALBUM_THEMES.find(t=>t[0]===m.theme)||ALBUM_THEMES[0];return `<button class="albmod" data-alb="modele" data-v="${k}" aria-pressed="${a.modele===k}" style="--c:${t[2]};--bg:${t[3]}"><span class="albmodc"><i style="font-family:${esc(albOpt(ALB_TFONT,m.tfont)[2])}">Aa</i></span><b>${esc(L(n[0],n[1]))}</b><small>${esc(L(d[0],d[1]))}</small></button>`}).join("")}</div></div>
     <div class="field"><label>${L("La couverture","The cover")}</label><div class="albcards">${ALB_CLAY.map(([v,n])=>`<button class="albcard" data-alb="set" data-f="clay" data-v="${v}" aria-pressed="${(a.clay||"haut")===v}">${albSch("c-"+v)}<span>${esc(L(n[0],n[1]))}</span></button>`).join("")}</div></div>
@@ -2786,13 +2792,14 @@ function viewAlbum(){
     <p class="note" style="margin:.4rem 0 0">${L("Pour tout retoucher (écrire, déplacer, agrandir, tourner, recadrer une photo, changer la police ou la couleur d'un texte) : ouvre l'aperçu et touche « Modifier ».","To retouch anything (rewrite, move, resize, rotate, reframe a photo, change a text's font or colour): open the preview and tap “Edit”.")}</p>
     ${Object.keys(a.edits||{}).length||Object.keys(a.pos||{}).length||Object.keys(a.sty||{}).length||Object.keys(a.crop||{}).length?`<button class="linkbtn" data-alb="reset" style="margin-top:.5rem">${L("Annuler mes retouches dans l'aperçu","Undo my preview edits")}</button>`:""}
   </section>
-  ${chosen.length?`<section class="block albsec"><h2>6. ${L("Le faire imprimer","Get it printed")}</h2>
+  ${chosen.length?`<section class="block albsec"><h2>${L("Le faire imprimer","Get it printed")}</h2>
     <p class="note" style="margin-top:0">${L("Ton PDF se garde tel quel, ou s'imprime en livre relié. Coche la version imprimeur, crée le PDF, puis envoie-le sur un de ces sites en choisissant le même format que ton livre. Là-bas, tu choisis le papier, la couverture rigide ou souple et le nombre d'exemplaires.","Keep the PDF as is, or print it as a real bound book. Tick the printer version, make the PDF, then upload it to one of these sites, picking the same size as your book. There you pick paper, hard or soft cover and how many copies.")}</p>
     <label class="albchk"><input type="checkbox" id="alB" ${a.imprimeur?"checked":""}><span><b>${L("Version imprimeur","Printer version")}</b><small>${L("Photos en haute définition (300 points par pouce), 3 mm de plus tout autour pour la coupe, nombre de pages pair, et 2 fichiers : l'intérieur, puis la couverture entière avec le dos du livre. C'est ce que demandent les imprimeurs.","High-resolution photos (300 dpi), 3 mm extra around for trimming, an even page count, and 2 files: the interior, then the full cover with the spine. That's what printers ask for.")}</small></span></label>
     ${a.imprimeur?`<div class="field"><label for="alDos">${L("Épaisseur du dos (mm)","Spine width (mm)")}</label><input id="alDos" type="number" min="0" max="80" step="0.1" inputmode="decimal" value="${+a.dosmm||""}" placeholder="${L("Automatique","Automatic")}"><p class="note" style="margin:.3rem 0 0">${L("Laisse vide : je l'estime avec le nombre de pages. Le site de l'imprimeur te donne l'épaisseur exacte selon le papier choisi : recopie-la ici puis recrée le PDF.","Leave empty: I estimate it from the page count. The printer's site gives the exact width for your paper: copy it here, then make the PDF again.")}</p></div>`:""}
     <div class="printers">${PRINTERS.map(([n,u,f,d])=>`<a href="${esc(PRINTER_AFF[n]||u)}" target="_blank" rel="noopener"><span class="emo" style="font-size:1.3rem;filter:none">${f}</span><span><b>${n}</b><small>${esc(L(d[0],d[1]))}</small></span><span class="muted">↗</span></a>`).join("")}</div>
     <p class="note">${L("Ces sites ne font pas partie de Mijonote : vérifie leurs prix et délais avant de commander.","These sites are not part of Mijonote: check their prices and delivery times before ordering.")}</p>
   </section>`:""}
+  </details>
   <div class="cookbar albbar">${A.busy?`<div class="status"><span class="spin"></span>${esc(A.prog||L("Je mets en page…","Laying out…"))}</div>`
     :`<button class="btn block" data-alb="preview" ${chosen.length?"":"disabled"}>${emo("👀")} ${L("Voir l'aperçu du livre","Preview the book")}${chosen.length?` · ${chosen.length} ${L("recettes","recipes")}`:""}</button>${chosen.length?`<button class="linkbtn" data-alb="pdf" style="align-self:center">${L("ou créer le PDF directement","or make the PDF right away")}</button>`:""}`}
     ${A.link?`<a class="btn soft block" href="${esc(A.link)}" target="_blank" rel="noopener">${L("Ouvrir le PDF","Open the PDF")} ↗</a>`:""}
@@ -2836,6 +2843,7 @@ function bindAlbum(root){
   const fl=root.querySelector("#alF");if(fl)fl.onchange=()=>{a.pleine=fl.checked;albumDirty()};
   const ft=root.querySelector("#alFit");if(ft)ft.onchange=()=>{a.fit=ft.checked;albumDirty()};
   const mo=root.querySelector(".albmore");if(mo)mo.ontoggle=()=>{A.more=mo.open};
+  const pe=root.querySelector(".albperso");if(pe)pe.ontoggle=()=>{A.perso=pe.open};
   const ds=root.querySelector("#alDos");if(ds)ds.oninput=()=>{a.dosmm=Math.max(0,Math.min(80,parseFloat(String(ds.value).replace(",","."))||0));albumDirty()};
   root.querySelectorAll("[data-rl]").forEach(sl=>sl.onchange=()=>{a.rl=a.rl||{};if(sl.value)a.rl[sl.dataset.rl]=sl.value;else delete a.rl[sl.dataset.rl];albumDirty()});
   const po=root.querySelector("#alPo");if(po)po.onchange=()=>{a.portraits=po.checked;albumDirty()};
@@ -3559,7 +3567,7 @@ async function act(a,b){
   else if(a==="more"){st.more=!st.more;ls.set("homemore",st.more);render()}
   else if(a==="reroll"){const R=ls.get("reroll",{}),k=todayKey();ls.set("reroll",{[k]:(R[k]||0)+1});render()}
   else if(a==="stop"){ctl?.abort()}
-  else if(a==="extract")(st.scan.pdf?extractPdf():isBatch(st.scan)?extractPdf("photos"):extract());
+  else if(a==="extract")askBook().then(go=>{if(go)(st.scan.pdf?extractPdf():isBatch(st.scan)?extractPdf("photos"):extract())});
   else if(a==="pdfclear"){try{st.scan.pdf?.doc?.destroy()}catch{};st.scan.pdf=null;st.scan.report="";render()}
   else if(a==="saveall")saveAll(b);
   else if(a==="mode"){const m=b.dataset.m;st.scan.social.fam=false;if(st.scan.pdf&&m!=="pdf"){try{st.scan.pdf.doc?.destroy()}catch{};st.scan.pdf=null}st.scan.mode=m;ls.set("scanmode",m);st.scan.err="";st.scan.report="";render()}
@@ -3598,6 +3606,31 @@ const RULES=`1. Recopie fidèlement les quantités et ingrédients, sans rien in
 5. Une recette en plusieurs parties (ex. « La ganache », « Le biscuit », « La crème », « Montage ») est UNE SEULE recette : chaque partie devient un groupe d'ingrédients (le "groupe" porte son nom) et les étapes suivent l'ordre réel de réalisation. Ne la découpe JAMAIS en plusieurs recettes.
 6. Seulement si la page donne en plus une base classique qu'on refait souvent seule, sous son nom habituel (béchamel, mayonnaise, vinaigrette, pâte brisée ou sucrée, crème pâtissière), ajoute-la AUSSI comme recette séparée, avec seulement ses ingrédients et ses étapes, "base": true et "origine": titre de la recette principale. Jamais pour une partie propre à ce dessert ou ce plat (ganache, crème au fromage, biscuit, garniture, glaçage…). Dans le doute, ne l'ajoute pas.
 7. RELIS-TOI avant de répondre, ligne par ligne contre la page : chaque quantité, chaque température (avec le mode : chaleur tournante, sole, gril…), chaque durée, chaque taille de moule, chaque repère et chaque étape du livre doit se retrouver dans ta recette. Reformuler ne doit jamais faire perdre une information.`;
+// Page de livre sans nom de livre : on le demande une fois avant de lire, sinon la recette n'est rangée dans aucun livre (22/12/2026).
+// Le nom reste ensuite pour les pages suivantes (comme quand on le tape dans le champ « Livre »). « Passer » lit quand même.
+function askBook(){
+  const s=st.scan;
+  if(s.pdf||s.fam||String(s.livre||"").trim())return Promise.resolve(true);
+  return new Promise(res=>{
+    const known=[...new Set(recettes.filter(r=>provOf(r)==="livre").sort((x,y)=>(y.ajoute||0)-(x.ajoute||0)).map(r=>r.livre).filter(Boolean))];
+    const w=document.createElement("div");w.className="askbook";w.setAttribute("role","dialog");w.setAttribute("aria-modal","true");w.setAttribute("aria-labelledby","askbookT");
+    w.style.cssText="position:fixed;inset:0;z-index:9000;background:rgba(58,36,24,.45);display:flex;align-items:flex-end;justify-content:center;padding:12px";
+    w.innerHTML=`<div style="background:var(--surface,#fffdfa);color:var(--ink,#3a2a20);border-radius:22px;max-width:440px;width:100%;padding:20px 18px calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 20px 60px rgba(58,36,24,.3);display:flex;flex-direction:column;gap:.7rem">
+      <h3 id="askbookT" style="margin:0;font:400 1.3rem 'Young Serif',Georgia,serif">${L("De quel livre vient cette page ?","Which book is this page from?")}</h3>
+      <p class="muted" style="margin:0;font-size:.9rem">${L("Ta recette sera rangée avec ce livre dans ton carnet.","Your recipe will be filed with this book in your cookbook.")}</p>
+      ${known.length?`<div class="chips">${known.slice(0,4).map(l=>`<button type="button" class="chip" data-book="${esc(l)}">${esc(l)}</button>`).join("")}</div>`:""}
+      <input id="askbookIn" placeholder="${L("ex. Simplissime","e.g. Simplissime")}" autocomplete="off">
+      <div class="row" style="gap:.5rem;justify-content:flex-end"><button type="button" class="btn ghost" data-skip>${L("Passer","Skip")}</button><button type="button" class="btn" data-ok>${L("Continuer","Continue")}</button></div></div>`;
+    document.body.appendChild(w);
+    const inp=w.querySelector("#askbookIn");setTimeout(()=>inp.focus(),60);
+    const done=v=>{w.remove();if(v){s.livre=v;ls.set("livre",v);render()}res(true)};
+    w.querySelectorAll("[data-book]").forEach(b=>b.onclick=()=>done(b.dataset.book));
+    w.querySelector("[data-ok]").onclick=()=>done(inp.value.trim());
+    w.querySelector("[data-skip]").onclick=()=>done("");
+    inp.addEventListener("keydown",e=>{if(e.key==="Enter")done(inp.value.trim())});
+    w.addEventListener("click",e=>{if(e.target===w){w.remove();res(false)}});
+  });
+}
 async function extract(){
   if(window.MJ&&MJ.formule&&!(await MJ.formule.lecture()))return; mq("lecture_lancee",{type:"photo"});
   const s=st.scan;s.busy=true;s.err="";s.found=null;s.report="";s.saved=null;render();
@@ -6094,7 +6127,7 @@ const TOUR_MAIN=[
   {tab:"scan",sel:()=>document.querySelector("[data-act='mode']")?.parentElement,t:["Livre, réseaux, lien, texte ou PDF","Book, social, link, text or PDF"],d:["Une page de livre, une vidéo Insta, un site : Mijonote lit et range tout.","A book page, an Insta video, a website: Mijonote reads and files it all."]},
   {tab:"scan",when:()=>!!sample,sel:".coverbtn",t:["La couverture du livre","The book cover"],d:["En photo : le livre est reconnu et ses recettes rangées avec.","Snap it: the book is recognised and its recipes filed together."]},
   {tab:"lib",sel:"#tabs [data-v='lib']",t:["Carnet","Cookbook"],d:["Tes recettes de cœur, tes livres de cuisine et l'idée du jour.","Your heart recipes, your cookbooks and today's idea."]},
-  {tab:"lib",sel:".envie",t:["Ta barre « Envie »","Your “Craving” bar"],d:["Essaie « chocolat » ou « un truc léger et rapide ».","Try “chocolate” or “something light and quick”."]},
+  {tab:"lib",sel:".envie",when:hasPlats,t:["Ta barre « Envie »","Your “Craving” bar"],d:["Essaie « chocolat » ou « un truc léger et rapide ».","Try “chocolate” or “something light and quick”."]},
   {tab:"lib",sel:".empty",when:()=>!hasPlats(),t:["Ton carnet est vide","Your cookbook is empty"],d:["Normal pour un début : tu le remplis avec Ajouter.","That's normal at first: fill it with Add."]},
   {tab:"lib",when:hasPlats,sel:".feature",t:["L'idée du jour","Today's idea"],d:["Selon la saison et tes habitudes. « Selon ta journée » l'affine.","Based on the season and your habits. “Tailor to your day” refines it."]},
   {tab:"sauces",sel:"#tabs [data-v='sauces']",t:["Sauces","Sauces"],d:["Toutes celles de tes livres, même cachées dans un plat.","All the ones in your books, even hidden inside a dish."]},
