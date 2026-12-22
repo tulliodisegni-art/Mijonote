@@ -1,14 +1,14 @@
 name: Retours TestFlight (chiffrés)
 
 # Récupère les retours des testeurs TestFlight des 3 applis (Mijonote, Jobolino, Cozy Spots) avec la clé
-# d'API « GitHub envoi ». Le dépôt est public : le résultat est chiffré (clé « sauvegardes »), gardé 1 jour,
+# d'API « GitHub envoi ». Le dépôt est public : le résultat est chiffré (clé « sauvegardes »), remis dans un brouillon de version (invisible du public) effacé après lecture,
 # et le journal n'affiche que des nombres.
 
 on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write  # brouillon de version privé (non publié) pour remettre le fichier chiffré
 
 jobs:
   retours:
@@ -26,8 +26,8 @@ jobs:
           pip install --quiet "pyjwt[crypto]==2.*" "requests==2.*"
       - name: Lire et chiffrer les retours
         run: python3 stores/app-store/retours.py
-      - uses: actions/upload-artifact@v4
-        with:
-          name: retours-testflight-chiffres
-          path: retours.tar.age
-          retention-days: 1
+      - name: Remettre le fichier chiffré (brouillon de version, invisible du public, effacé après lecture)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "retours-$GITHUB_RUN_ID" retours.tar.age --draft --title "Retours TestFlight (chiffrés)" --notes "À effacer après lecture." --repo "$GITHUB_REPOSITORY"
