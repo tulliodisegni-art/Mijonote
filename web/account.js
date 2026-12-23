@@ -53,8 +53,12 @@
   let reader = null;
   function push(key, val) {
     // n : numéro de la modification. Une valeur changée PENDANT un envoi garde son entrée et repart (avant, elle était effacée sans partir).
+    // Aucun compte connu sur l'appareil (tout premier lancement, après une déconnexion) : on attend la connexion, comme avant.
+    if (!user && !LS.get(lastKey, "")) { ready.then((u) => u && push(key, val)); return; }
     const n = Date.now().toString(36) + "." + (++push.seq);
     const ob = LS.get(okey(), {}); ob[key] = val === undefined ? { del: 1, n } : reader ? { s: 1, n } : { v: val, n }; LS.set(okey(), ob);
+    // Session expirée : la file est celle du dernier compte (A). Si un autre compte (B) se connecte ensuite, ces modifications
+    // restent dans la file de A et partent quand A se reconnecte : rien ne passe d'un compte à l'autre.
     if (!user) { if (!push.w) { push.w = 1; ready.then((u) => { push.w = 0; if (u) flush(); }); } return; }
     clearTimeout(push.t); push.t = setTimeout(flush, 400);
   }

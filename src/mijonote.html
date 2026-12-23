@@ -5964,7 +5964,7 @@ function packShare(r){
 }
 function recipeText(r){
   const q=i=>[i.q!=null?String(i.q).replace(".",","):"",i.unite,i.nom,i.note?"("+i.note+")":""].filter(Boolean).join(" ");
-  return [r.titre.toUpperCase(),r.livre&&!isGenericSrc(r.livre)?L("De ","From ")+r.livre:"",r.portions?L(`Pour ${esc(r.portions)} personnes`,`Serves ${esc(r.portions)}`):"","",
+  return [r.titre.toUpperCase(),r.livre&&!isGenericSrc(r.livre)?L("De ","From ")+r.livre:"",r.portions?L(`Pour ${Number(r.portions)||4} personnes`,`Serves ${Number(r.portions)||4}`):"","",
     L("Ingrédients","Ingredients"),...arr(r.ingredients).flatMap(g=>[g.groupe?"— "+g.groupe:"",...arr(g.items).map(i=>"• "+q(i))].filter(Boolean)),"",
     L("Étapes","Steps"),...arr(r.etapes).map((e,i)=>(i+1)+". "+(e.titre?e.titre+" : ":"")+e.texte),
     ...(arr(r.secrets).length?["",L("Ses secrets","Secrets"),...r.secrets.map(s=>"• "+s)]:[]),
