@@ -1857,6 +1857,7 @@ function viewAccount(){
     ${st.bkLink?`<a class="btn block" style="margin-top:.5rem" href="${esc(st.bkLink)}" target="_blank" rel="noopener" download="mijonote-sauvegarde.json">${L("Ouvrir la sauvegarde","Open the backup")}</a>`:""}
   </section>
   <section class="acc"><h2>Données</h2>
+    <label class="row" style="gap:.5rem;cursor:pointer;flex-wrap:nowrap;margin:0 0 .7rem"><input type="checkbox" id="mesureOk" ${localStorage.getItem("mesure.off")==="1"?"":"checked"} style="width:18px;height:18px;flex:none;accent-color:var(--basil)">${L("Aider à améliorer Mijonote (mesure d'audience sans nom ni texte)","Help improve Mijonote (audience measurement, no name or text)")}</label>
     <button class="btn danger block" data-acc="wipe">Effacer mes infos de cet appareil</button>
     ${st.wipeAsk?`<div class="notice" style="margin-top:.6rem">Effacer ton profil, tes goûts, tes adresses et tes habitudes ? Tes recettes restent.<div class="row" style="gap:.5rem;margin-top:.5rem"><button class="btn danger" data-acc="wipeyes">Oui, effacer</button><button class="btn ghost" data-acc="wipeno">Annuler</button></div></div>`:""}
     ${window.MJ&&window.MJ.account&&window.MJ.account()?`<button class="btn danger block" data-acc="delacc" style="margin-top:.5rem" ${st.delBusy?"disabled":""}>${st.delBusy?L("Suppression en cours…","Deleting…"):L("Supprimer mon compte","Delete my account")}</button>
@@ -1871,6 +1872,7 @@ function bindAccount(root){
     if(k==="allergies"){const a=new Set(arr(g.allergies));a.has(v)?a.delete(v):a.add(v);g.allergies=[...a]}else g[k]=v;setGouts(g);render()});
   const iaB=root.querySelector("#iaOk");if(iaB)iaB.onchange=()=>{window.MJ.ia.set(iaB.checked);toast(iaB.checked?L("IA activée","AI turned on"):L("IA coupée : plus rien n'est envoyé","AI turned off: nothing is sent anymore"))};
   const gIa=root.querySelector("#goutsIa");if(gIa)gIa.onchange=()=>{ls.set("goutsia",gIa.checked);toast(gIa.checked?L("Tes goûts partiront avec tes demandes d'idées","Your tastes will go with your idea requests"):L("Tes goûts restent sur ce téléphone","Your tastes stay on this phone"))};
+  const mo=root.querySelector("#mesureOk");if(mo)mo.onchange=()=>{try{if(mo.checked)localStorage.removeItem("mesure.off");else{localStorage.setItem("mesure.off","1");window.posthog&&posthog.opt_out_capturing&&posthog.opt_out_capturing()}}catch{}toast(mo.checked?L("Merci ! La mesure reprend à la prochaine ouverture","Thanks! Measurement resumes next time"):L("Plus aucune mesure d'audience","No more audience measurement"))};
   const ia=root.querySelector("#imgAuto");if(ia)ia.onchange=()=>{ls.set("imgia",ia.checked);toast(ia.checked?L("Les images se créent toutes seules","Pictures are made automatically"):L("Les images ne se créent plus toutes seules","Pictures are no longer made automatically"));stepPicsSync();render();if(ia.checked)imgSoon(300)};
   const ii=root.querySelector("#importIn");if(ii)ii.onchange=()=>{const f=ii.files&&ii.files[0];ii.value="";if(f)importCarnet(f)};
   const pn=root.querySelector("#pfNo");if(pn)pn.onchange=()=>{setGouts({...gouts,pasAime:pn.value.trim()});toast(L("Enregistré","Saved"))};
@@ -2879,11 +2881,11 @@ function viewAlbum(){
     ${chosen.some(r=>arr((r._raw||r).voix).length)?(ONLINE()?`<label class="albchk"><input type="checkbox" id="alQr" ${a.qrOk?"checked":""}><span><b>${emo("🎙️")} ${L("Un QR code pour réécouter leur voix","A QR code to hear their voice")}</b><small>${L("Sous chaque recette enregistrée. Toute personne qui scanne le code peut l'écouter : demande-leur leur accord avant d'imprimer.","Under each recorded recipe. Anyone who scans it can listen: ask them first.")}</small></span></label>`:`<p class="note">${emo("🎙️")} ${L("Le QR code pour réécouter leur voix se crée depuis l'appli Mijonote en ligne.","The voice QR code is made from the online Mijonote app.")}</p>`):""}
     
     <ol class="albord">${chosen.map((r,i)=>`<li><div class="row" style="gap:.4rem;align-items:center"><b style="flex:1">${esc(r.titre)}</b><button class="iconbtn" data-alb="up" data-i="${i}" ${i?"":"disabled"} aria-label="${L("Monter","Up")}">↑</button><button class="iconbtn" data-alb="down" data-i="${i}" ${i<chosen.length-1?"":"disabled"} aria-label="${L("Descendre","Down")}">↓</button><button class="iconbtn" data-alb="rm" data-i="${i}" aria-label="${L("Retirer","Remove")}">✕</button></div>
-      <div class="albph"><span class="th">${albMP(a,r)?`<img src="${pic(albMP(a,r))}" alt="">`:icoOf(r)}</span>
+      <div class="albph"><span class="th">${albMP(a,r)?`<img src="${thumb(albMP(a,r))}" alt="" loading="lazy">`:icoOf(r)}</span>
         <label class="pb">${emo("📷")} ${r.photo?L("Changer la photo","Change photo"):L("Ma photo","My photo")}<input type="file" accept="image/*" data-alphoto="${esc(r.id)}"></label>
         ${!r.photo&&sample?`<button class="pb" data-alillu="${esc(r.id)}">${emo("🎨")} ${L("Faire dessiner","Get it drawn")}</button>`:""}</div>
       <div class="albph" style="flex-wrap:wrap"><label class="pb">${emo("🖼️")} ${L("＋ Photos","＋ Photos")}<input type="file" accept="image/*" multiple data-almore="${esc(r.id)}"></label><button class="pb" data-alb="bubadd" data-id="${esc(r.id)}">${emo("💬")} ${L("＋ Bulle","＋ Bubble")}</button></div>
-      ${arr((a.photos||{})[r.id]).length?`<div class="albthumbs">${arr(a.photos[r.id]).map((p,j)=>`<span><img src="${pic(p)}" alt=""><button data-alb="phrm" data-id="${esc(r.id)}" data-i="${j}" aria-label="${L("Enlever","Remove")}">✕</button></span>`).join("")}</div>`:""}
+      ${arr((a.photos||{})[r.id]).length?`<div class="albthumbs">${arr(a.photos[r.id]).map((p,j)=>`<span><img src="${thumb(p)}" alt="" loading="lazy"><button data-alb="phrm" data-id="${esc(r.id)}" data-i="${j}" aria-label="${L("Enlever","Remove")}">✕</button></span>`).join("")}</div>`:""}
       ${arr((a.bulles||{})[r.id]).length?`<div class="albbubs">${arr(a.bulles[r.id]).map((t,j)=>`<div><span>${esc(t)}</span><button class="iconbtn" data-alb="bubrm" data-id="${esc(r.id)}" data-i="${j}" aria-label="${L("Enlever","Remove")}">✕</button></div>`).join("")}</div>`:""}
       <label class="albrl"><span>${L("Mise en page","Layout")}</span><select data-rl="${esc(r.id)}"><option value="">${L("Comme tout le livre","Like the whole book")}</option>${ALB_RLAY.map(([v,n])=>`<option value="${v}" ${(a.rl||{})[r.id]===v?"selected":""}>${esc(L(n[0],n[1]))}</option>`).join("")}</select></label>
       <textarea data-note="${esc(r.id)}" rows="2" placeholder="${L("Ton mot (facultatif)","Your note (optional)")}">${esc(a.notes[r.id]||"")}</textarea></li>`).join("")}</ol>
@@ -2998,7 +3000,7 @@ function bindAlbum(root){
   });
 }
 // « Recette perso », « Site internet »… ne sont pas des personnes : jamais « Le secret de Recette perso » ni « De Recette perso »
-const isGenericSrc=l=>/^(Recette perso|Personal recipe|Site internet|Website|Idée de (Claude|Mijonote)|(Claude|Mijonote)'s idea)$/.test(String(l||"").trim());
+const isGenericSrc=l=>/^(Recette perso|Personal recipe|Site internet|Website|Mes proches|My loved ones|Ma famille|My family|Idée de (Claude|Mijonote)|(Claude|Mijonote)'s idea)$/.test(String(l||"").trim());
 // le nom du proche : « Livre maman » ou « Le livre de Mamie » deviennent « maman » / « Mamie » (sinon « un secret de Livre maman »)
 const whoName=n=>{const t=String(n||"").trim();if(!t||isGenericSrc(t))return "";return t.replace(/^(le\s+)?(carnet|livre|cahier)\s+(de\s+|d['’]\s*)?/i,"").trim()||t};
 function secretWho(r){const x=srcOf(r);return x&&["💬","🎥","✍️"].includes(x[0])&&r.livre?whoName(r.livre):""}
@@ -3656,6 +3658,8 @@ function addFiles(input,bucket){
   if(bucket===st.scan)shrinkAll(bucket);
   if(bucket===st.scan&&isBatch(bucket))setDish(null);
   bucket.err="";render();
+  // la photo choisie et le bouton « Lire la recette » arrivent à l'écran (avant, ils restaient plus bas, hors de vue)
+  if(bucket===st.scan&&bucket.files.length)requestAnimationFrame(()=>{const b=document.querySelector('#app [data-act="extract"]');if(b)b.scrollIntoView({behavior:"smooth",block:"center"})});
 }
 // a tab takes you back where you were in it; tapping the tab you are on goes back to its start
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{const v=b.dataset.v;
@@ -3753,8 +3757,11 @@ function askBook(){
     w.addEventListener("click",e=>{if(e.target===w){w.remove();res(false)}});
   });
 }
+// Un double appui sur « Lire » lançait 2 lectures IA : « busy » n'était posé qu'après la vérification de la formule (2e jugement du 23/12/2026).
+let lectLock=false;
+async function lectOk(){if(st.scan.busy||lectLock)return false;lectLock=true;try{return !(window.MJ&&MJ.formule)||!!(await MJ.formule.lecture())}finally{setTimeout(()=>{lectLock=false},0)}}
 async function extract(){
-  if(window.MJ&&MJ.formule&&!(await MJ.formule.lecture()))return; mq("lecture_lancee",{type:"photo"});
+  if(!(await lectOk()))return; mq("lecture_lancee",{type:"photo"});
   const s=st.scan;s.busy=true;s.err="";s.found=null;s.report="";s.saved=null;render();
   ctl=new AbortController();
   const prompt=`Tu es un chef qui transcrit des recettes de livres de cuisine pour une appli mobile.
@@ -3875,7 +3882,7 @@ function closeCam(){
   const s=st.scan;if(isBatch(s))setDish(null);s.err="";render();
 }
 async function extractPdf(kind){
-  if(window.MJ&&MJ.formule&&!(await MJ.formule.lecture()))return; mq("lecture_lancee",{type:"pdf"});
+  if(!(await lectOk()))return; mq("lecture_lancee",{type:"pdf"});
   const shots=kind==="photos";
   const s=st.scan,p=shots?{from:1,to:s.files.length}:s.pdf;if(!shots&&!p?.doc)return;
   const B=batchSize(),step=shots&&B>=4?B-2:B>1?B-1:1;
@@ -4129,7 +4136,7 @@ async function readLinkNow(url){
   if(s.found)render();
 }
 async function extractLink(web){
-  if(window.MJ&&MJ.formule&&!(await MJ.formule.lecture()))return; mq("lecture_lancee",{type:"link"});
+  if(!(await lectOk()))return; mq("lecture_lancee",{type:"link"});
   {const m=String((st.scan.mode==="lien"?st.scan.url:st.scan.text)||"").match(/recette\.html#([0-9a-f]{32})|[?&]recette=([0-9a-f]{32})/);if(m&&typeof openLien==="function"){openLien(m[1]||m[2]);return}}
   const s=st.scan,url=s.mode==="lien"?normUrl(s.url):"",site=host(url),text=s.text.trim(),fromMsg=s.mode==="texte";
   s.busy=true;s.err="";s.found=null;s.report="";s.saved=null;render();
@@ -4234,7 +4241,7 @@ async function contactSheets(frames){
   return sheets;
 }
 async function extractSocial(){
-  if(window.MJ&&MJ.formule&&!(await MJ.formule.lecture()))return; mq("lecture_lancee",{type:"social"});
+  if(!(await lectOk()))return; mq("lecture_lancee",{type:"social"});
   const s=st.scan,S=s.social,fam=S.fam,who=S.who.trim(),url=fam?"":normUrl(S.url),plat=fam?"":platformOf(url)||(url?host(url):""),text=fam?"":S.text.trim(),said=fam?S.said.trim():"",fr=S.frames;
   s.busy=true;s.err="";s.found=null;s.report="";s.saved=null;render();
   ctl=new AbortController();
