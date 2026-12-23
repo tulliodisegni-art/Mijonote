@@ -2989,7 +2989,9 @@ function bindAlbum(root){
 }
 // « Recette perso », « Site internet »… ne sont pas des personnes : jamais « Le secret de Recette perso » ni « De Recette perso »
 const isGenericSrc=l=>/^(Recette perso|Personal recipe|Site internet|Website|Idée de (Claude|Mijonote)|(Claude|Mijonote)'s idea)$/.test(String(l||"").trim());
-function secretWho(r){const x=srcOf(r);return x&&["💬","🎥","✍️"].includes(x[0])&&r.livre&&!isGenericSrc(r.livre)?r.livre:""}
+// le nom du proche : « Livre maman » ou « Le livre de Mamie » deviennent « maman » / « Mamie » (sinon « un secret de Livre maman »)
+const whoName=n=>{const t=String(n||"").trim();if(!t||isGenericSrc(t))return "";return t.replace(/^(le\s+)?(carnet|livre|cahier)\s+(de\s+|d['’]\s*)?/i,"").trim()||t};
+function secretWho(r){const x=srcOf(r);return x&&["💬","🎥","✍️"].includes(x[0])&&r.livre?whoName(r.livre):""}
 function secretHTML(r){
   const who=secretWho(r),sec=arr(r.secrets),h=r.histoire;
   if(!sec.length&&!h)return `<button class="linkbtn" id="secAdd" style="margin-top:14px">${emo("✍️")} ${who?L(`Ajouter un secret ou un souvenir de ${who}`,`Add a secret or memory from ${who}`):L("Ajouter un secret ou un souvenir","Add a secret or a memory")}</button>`;
@@ -5686,7 +5688,7 @@ function playVoix(id,btn){
   voixAu.play().catch(()=>toast(L("Lecture impossible","Can't play it")));
 }
 function voixHTML(r){
-  const raw=r._raw||r,V=arr(raw.voix),who=r.livre||"";
+  const raw=r._raw||r,V=arr(raw.voix),who=whoName(r.livre);
   return `<section class="block voix"><div class="jh"><h2>${L("Sa voix","Their voice")}</h2><span class="hand">${L("à garder pour toujours","to keep forever")}</span></div>
     ${V.map((v,i)=>`<div class="vrow"><button class="vplay" data-vplay="${esc(v.id)}" aria-label="${L("Écouter","Listen")}">▶</button><span class="vbody"><b>${esc(v.qui||who||L("Un proche","A loved one"))}</b><small>${durTxt(v.dur)}${v.ajoute?" · "+esc(new Date(v.ajoute).toLocaleDateString(EN()?"en-GB":"fr-FR",{day:"numeric",month:"short",year:"numeric"})):""}</small><span class="vtrack"><i data-vbar="${esc(v.id)}"></i></span></span><button class="iconbtn" data-vdel="${i}" aria-label="${L("Retirer","Remove")}">✕</button></div>`).join("")}
     <button class="btn soft" id="vAdd">${emo("🎙️")} ${V.length?L("Ajouter un enregistrement","Add a recording"):who?L(`Enregistrer la voix de ${esc(who)}`,`Record ${esc(who)}'s voice`):L("Enregistrer sa voix","Record their voice")}</button>
