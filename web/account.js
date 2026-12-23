@@ -72,10 +72,10 @@
   async function pullAll() {
     // sans session valide, la base renverrait une liste vide : on s'arrête plutôt que de faire croire que tout a été effacé
     const { data: s } = await sb.auth.getSession(); if (!s || !s.session) throw new Error("not_signed_in");
-    const out = []; let from = 0;
+    const out = []; let from = 0; // page par page jusqu'à une page vide
     for (;;) {
-      const { data, error } = await sb.from("docs").select("path,data,updated_at").like("path", A + "%").range(from, from + 999);
-      if (error) throw error; out.push(...data.map((r) => ({ key: r.path.slice(A.length), data: r.data, at: r.updated_at }))); if (data.length < 1000) break; from += 1000;
+      const { data, error } = await sb.from("docs").select("path,data,updated_at").like("path", A + "%").order("path").range(from, from + 999);
+      if (error) throw error; out.push(...data.map((r) => ({ key: r.path.slice(A.length), data: r.data, at: r.updated_at }))); if (!data.length) break; from += data.length; // pas « < 1000 » : si la base rend moins de lignes par page, on ne s'arrête pas avant la fin
     }
     return out;
   }

@@ -37,7 +37,11 @@ function notify(key){
 /* Documents gardés sur l'appareil seulement : les goûts (régime, allergies = données de santé) ne partent jamais sur le compte. */
 const LOCAL_DOCS=new Set(["reglages/gouts"]);
 const isLocalDoc=k=>LOCAL_DOCS.has(k);
+// clés modifiées sur ce téléphone depuis le début de la synchro en cours : la copie en ligne, lue avant, est plus ancienne
+// et ne doit pas les écraser (avant : une note tapée pendant une synchro disparaissait, puis était perdue en ligne aussi)
+const dirty=new Set();
 async function write(key,val){
+  dirty.add(key);
   const m=await loadAll();
   if(val===undefined){m.delete(key);await tx("docs","readwrite",s=>s.delete(key))}
   else{val=clone(val);m.set(key,val);await tx("docs","readwrite",s=>s.put(val,key))}
@@ -86,12 +90,13 @@ const LSK=()=>"acct.mijonote."+(window.Account&&window.Account.user?window.Accou
 const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 let lastSync=0;
+const hashKeys=a=>{let h=5381;for(const c of a.sort().join("|"))h=(h*33+c.charCodeAt(0))>>>0;return h.toString(36)+"."+a.length};
 function syncAccount(){
   const Acc=window.Account;if(!Acc||syncing)return syncing;
   syncing=(async()=>{await Acc.ready;
     // plus connecté (session expirée, réseau coupé) : on ne touche à rien sur le téléphone
     try{const r=await Acc.sb.auth.getSession();if(!r||!r.data||!r.data.session)return}catch{return}
-    const m=await loadAll();
+    const m=await loadAll();dirty.clear();
     await Acc.flush();const remote=await Acc.pullAll();const rmap=new Map(remote.map(r=>[r.key,r.data]));const pend=new Set(Acc.pending());const changed=[];let lsChanged=false;
     const first=Acc.isFirstSync();
     // une ancienne copie en ligne des goûts (avant décembre 2026) : effacée, et jamais recopiée ici
@@ -105,10 +110,15 @@ function syncAccount(){
       // Une clé jamais vue en ligne = créée ici sans être partie (réseau coupé…) : on la renvoie.
       // Garde-fou : si la réponse a perdu plus de la moitié des clés d'un coup, elle n'est pas fiable et on n'efface rien.
       const known=lsGet(LSK()+".keys",null),seen=new Set(known||[]);
-      const gone=[...m.keys()].filter(k=>!rmap.has(k)&&!pend.has(k)&&!isLocalDoc(k));
+      const gone=[...m.keys()].filter(k=>!rmap.has(k)&&!pend.has(k)&&!dirty.has(k)&&!isLocalDoc(k));
       // première synchro avec cette version : pas encore de liste, on garde l'ancienne règle (3 effacements au plus, rien de renvoyé)
       const del=known?gone.filter(k=>seen.has(k)):gone.length<=3?gone:[],send=known?gone.filter(k=>!seen.has(k)):[];
-      const trust=del.length<=3||rmap.size>=seen.size/2;
+      // Une réponse « pas fiable » qui revient à l'identique à une synchro suivante, au moins 10 minutes plus tard, est vraie :
+      // on a vraiment effacé beaucoup de recettes sur l'autre appareil (avant : ces effacements n'arrivaient jamais ici).
+      let trust=del.length<=3||rmap.size>=seen.size/2;
+      if(!trust){const h=hashKeys([...rmap.keys()]),sus=lsGet(LSK()+".suspect",null);
+        if(sus&&sus.h===h&&Date.now()-sus.at>=6e5)trust=true;else if(!sus||sus.h!==h)lsSet(LSK()+".suspect",{h,at:Date.now()})}
+      if(trust)try{localStorage.removeItem(LSK()+".suspect")}catch{}
       if(trust)for(const k of del){m.delete(k);await tx("docs","readwrite",s=>s.delete(k));changed.push(k)}
       for(const k of send)Acc.push(k,m.get(k));
       if(send.length)await Acc.flush();
@@ -116,7 +126,7 @@ function syncAccount(){
     else return;
     // les réglages qui restent sur le téléphone : on retire leur ancienne copie en ligne
     for(const n of LOCAL_ONLY)if(rmap.has("ls/"+n)){Acc.push("ls/"+n,undefined);rmap.delete("ls/"+n)}
-    for(const [k,v] of rmap){if(pend.has(k))continue;
+    for(const [k,v] of rmap){if(pend.has(k)||dirty.has(k))continue;
       if(k.startsWith("ls/")){const n=k.slice(3);if(!LSYNC.includes(n))continue;const cur=localStorage.getItem(n),nv=JSON.stringify(v);if(cur!==nv){try{localStorage.setItem(n,nv)}catch{}lsChanged=true}continue}
       if(JSON.stringify(m.get(k))!==JSON.stringify(v)){m.set(k,v);await tx("docs","readwrite",s=>s.put(v,k));changed.push(k)}}
     Acc.markSynced();{const pn=new Set(Acc.pending());lsSet(LSK()+".keys",[...new Set([...rmap.keys(),...m.keys()])].filter(k=>!k.startsWith("ls/")&&!isLocalDoc(k)&&(rmap.has(k)||!pn.has(k))))}lastSync=Date.now();changed.forEach(notify);if(lsChanged||changed.length)document.dispatchEvent(new Event("mj-sync"));
@@ -160,8 +170,8 @@ window.MJ.signOut=async()=>{const A=window.Account;if(!A)return;
   // des changements pas encore partis (réseau coupé) seraient perdus : on essaie de les envoyer, sinon on prévient
   try{await A.flush()}catch{}
   if(A.pending().length&&!confirm("Certains changements ne sont pas encore enregistrés en ligne (pas de réseau ?). Si tu te déconnectes maintenant, ils seront perdus. Te déconnecter quand même ?"))return;
-  return A.signOut(async()=>{await tx("docs","readwrite",s=>s.clear());await tx("blobs","readwrite",s=>s.clear());try{for(const k of LSYNC)localStorage.removeItem(k);for(const k of Object.keys(localStorage))if(k.startsWith("acct.mijonote"))localStorage.removeItem(k)}catch{}})};
-window.MJ.deleteAccount=()=>window.Account&&window.Account.deleteAccount(async()=>{await tx("docs","readwrite",s=>s.clear());await tx("blobs","readwrite",s=>s.clear());try{for(const k of LSYNC)localStorage.removeItem(k);for(const k of Object.keys(localStorage))if(k.startsWith("acct.mijonote"))localStorage.removeItem(k)}catch{}});
+  return A.signOut(async()=>{await tx("docs","readwrite",s=>s.clear());await tx("blobs","readwrite",s=>s.clear());try{await caches.delete("mijonote-vignettes")}catch{}try{for(const k of LSYNC)localStorage.removeItem(k);for(const k of Object.keys(localStorage))if(k.startsWith("acct.mijonote"))localStorage.removeItem(k)}catch{}})};
+window.MJ.deleteAccount=()=>window.Account&&window.Account.deleteAccount(async()=>{await tx("docs","readwrite",s=>s.clear());await tx("blobs","readwrite",s=>s.clear());try{await caches.delete("mijonote-vignettes")}catch{}try{for(const k of LSYNC)localStorage.removeItem(k);for(const k of Object.keys(localStorage))if(k.startsWith("acct.mijonote"))localStorage.removeItem(k)}catch{}});
 
 /* ---------- downloads ---------- */
 const downloads=Object.freeze({save:async({filename,data})=>{
@@ -265,6 +275,9 @@ async function imgPart(blob){
 /* Sans clé sur le téléphone : la lecture passe par la fonction « ia » partagée (Supabase), qui garde les clés côté serveur :
    Claude (Anthropic) d'abord, Gemini (Google) pour le web et en secours (depuis le 16/12/2026). Rien à payer ni à saisir pour la personne. */
 const IA={url:"https://vvxkkqcmjrwytagbxdfg.supabase.co/functions/v1/ia",key:"sb_publishable_A-kJQIoJXxdXmjHF8iM40g_RP6myhMo"};
+// la session du compte part avec chaque demande : la fonction compte alors les lectures par compte, et pourra refuser
+// les appels sans compte (sécurité, 23/12/2026 : avant, n'importe qui pouvait l'appeler en imitant l'adresse du site)
+async function authHdr(){try{const A=window.Account;const r=A&&A.sb?await A.sb.auth.getSession():null;const t=r&&r.data&&r.data.session&&r.data.session.access_token;return t?{authorization:"Bearer "+t}:{}}catch{return {}}}
 async function jpeg64(blob,max=1568,q=.82){
   // toujours réduite (comme Good Food) : un envoi trop lourd fait tomber le serveur avant qu'il ne réponde
   let out;
@@ -279,7 +292,7 @@ async function callServer(input,o){
   const prompt=typeof input==="string"?input:input.map(m=>(m.role==="assistant"?"Ta réponse précédente : ":"")+m.content).join("\n\n");
   if(prompt.length>30000)throw err("prompt_too_large");
   const send=async(max,q)=>{const images=[];for(const b of (o.images||[]).slice(0,6))images.push(await jpeg64(b,max,q));
-    return fetch(IA.url,{method:"POST",signal:o.signal,headers:{"content-type":"application/json",apikey:IA.key},body:JSON.stringify({prompt,images,web:o.web===true,...(o.rapide?{rapide:true}:{})})})};
+    return fetch(IA.url,{method:"POST",signal:o.signal,headers:{"content-type":"application/json",apikey:IA.key,...await authHdr()},body:JSON.stringify({prompt,images,web:o.web===true,...(o.rapide?{rapide:true}:{})})})};
   let r;
   try{r=await send(1568,.82)}
   catch(e){if(o.signal&&o.signal.aborted)throw err("cancelled");
@@ -351,7 +364,7 @@ const IMG_URL="https://vvxkkqcmjrwytagbxdfg.supabase.co/functions/v1/image";
 async function image(prompt,o={}){
   await iaGate(true);
   let r;
-  try{r=await fetch(IMG_URL,{method:"POST",signal:o.signal,headers:{"content-type":"application/json",apikey:IA.key},
+  try{const h=await authHdr();r=await fetch(IMG_URL,{method:"POST",signal:o.signal,headers:{"content-type":"application/json",apikey:IA.key,...h},
     body:JSON.stringify({prompt:String(prompt||"").slice(0,1500),...(Number.isInteger(o.seed)?{seed:o.seed}:{})})})}
   catch(e){if(o.signal&&o.signal.aborted)throw err("cancelled");throw err("network")}
   if(r.ok&&/^image\//.test(r.headers.get("content-type")||"")){
