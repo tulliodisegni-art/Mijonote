@@ -2991,7 +2991,7 @@ function bindAlbum(root){
 const isGenericSrc=l=>/^(Recette perso|Personal recipe|Site internet|Website|Idée de (Claude|Mijonote)|(Claude|Mijonote)'s idea)$/.test(String(l||"").trim());
 // le nom du proche : « Livre maman » ou « Le livre de Mamie » deviennent « maman » / « Mamie » (sinon « un secret de Livre maman »)
 const whoName=n=>{const t=String(n||"").trim();if(!t||isGenericSrc(t))return "";return t.replace(/^(le\s+)?(carnet|livre|cahier)\s+(de\s+|d['’]\s*)?/i,"").trim()||t};
-function secretWho(r){const x=srcOf(r);return x&&["💬","🎥","✍️"].includes(x[0])&&r.livre?whoName(r.auteur||r.livre):""}
+function secretWho(r){const x=srcOf(r);return x&&["💬","🎥","✍️"].includes(x[0])&&r.livre?whoName(r.livre):""}
 function secretHTML(r){
   const who=secretWho(r),sec=arr(r.secrets),h=r.histoire;
   if(!sec.length&&!h)return `<button class="linkbtn" id="secAdd" style="margin-top:14px">${emo("✍️")} ${who?L(`Ajouter un secret ou un souvenir de ${who}`,`Add a secret or memory from ${who}`):L("Ajouter un secret ou un souvenir","Add a secret or a memory")}</button>`;
