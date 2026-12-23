@@ -22,6 +22,10 @@
     capture_pageview: "history_change",
     capture_pageleave: true,
     autocapture: true,
+    // jamais le texte ni les attributs des boutons touchés : ils contiennent des titres de recettes et des noms de proches
+    // (« Carnet de … »). On garde seulement le fait qu'un bouton a été touché (RGPD, politique de confidentialité).
+    mask_all_text: true,
+    mask_all_element_attributes: true,
     person_profiles: "never",
     capture_exceptions: true,
     loaded: function (ph) { ph.register({ app: APP }); }

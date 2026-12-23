@@ -26,12 +26,36 @@
   const getBlob = (id) => openDb().then((d) => new Promise((ok, ko) => { const g = d.transaction("blobs").objectStore("blobs").get(id); g.onsuccess = () => ok(g.result || null); g.onerror = () => ko(g.error); }));
   const same = (u) => { try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; } };
   const blobId = (u) => { if (!u || !same(u)) return null; const m = /(?:^|\/)_blob\/([^?#]+)/.exec(String(u)); return m ? decodeURIComponent(m[1]) : null; };
-  const urls = new Map();
-  async function objUrl(id) {
-    if (urls.has(id)) return urls.get(id);
-    const b = await getBlob(id); if (!b) return null;
-    const u = URL.createObjectURL(b); urls.set(id, u); return u;
+  // Adresses locales des photos. Les photos entières (fiche, livre) : 24 au plus en mémoire, les plus anciennes sont libérées.
+  // Les vignettes (« ?th=1 », listes du carnet) : une petite copie de 480 px, faite une fois par photo, sinon chaque carte
+  // décodait la photo entière (1600 x 1200) et la mémoire montait à plus de 600 Mo pour 62 photos.
+  // (seules les photos entières sont libérées : jamais une voix ou une vidéo, qui peut être en train de jouer)
+  const urls = new Map(), photos = [], MAX_URLS = 24;
+  const keep = (k, u, photo) => {
+    urls.set(k, u);
+    if (photo) {
+      photos.push(k);
+      while (photos.length > MAX_URLS) { const old = photos.shift(), v = urls.get(old); urls.delete(old); setTimeout(() => { try { URL.revokeObjectURL(v); } catch (e) {} }, 4000); }
+    }
+    return u;
+  };
+  async function makeThumb(b) {
+    if (!/^image\//.test(b.type || "")) return b;
+    const bm = await createImageBitmap(b), k = Math.min(1, 480 / Math.max(bm.width, bm.height));
+    const w = Math.max(1, Math.round(bm.width * k)), h = Math.max(1, Math.round(bm.height * k));
+    const cv = document.createElement("canvas"); cv.width = w; cv.height = h; cv.getContext("2d").drawImage(bm, 0, 0, w, h); if (bm.close) bm.close();
+    const out = await new Promise((ok) => cv.toBlob(ok, "image/jpeg", 0.82)); cv.width = cv.height = 0;
+    return out || b;
   }
+  async function objUrl(id, th) {
+    const k = th ? id + "#th" : id;
+    if (urls.has(k)) return urls.get(k);
+    let b = await getBlob(id); if (!b) return null;
+    const photo = /^image\//.test(b.type || "");
+    if (th) { try { b = await makeThumb(b); } catch (e) {} }
+    return keep(k, URL.createObjectURL(b), photo && !th);
+  }
+  const isThumb = (u) => /[?&]th=1/.test(String(u || ""));
   // fetch("_blob/…") : lu directement dans la base du téléphone
   const realFetch = window.fetch.bind(window);
   window.fetch = function (input, init) {
@@ -43,8 +67,8 @@
   const fix = (el) => {
     const s = el.getAttribute && el.getAttribute("src"), id = blobId(s);
     if (!id) return;
-    const u = urls.get(id); if (u) { el.setAttribute("src", u); return; }
-    objUrl(id).then((v) => { if (v && el.getAttribute("src") === s) el.setAttribute("src", v); }).catch(() => {});
+    const th = isThumb(s), u = urls.get(th ? id + "#th" : id); if (u) { el.setAttribute("src", u); return; }
+    objUrl(id, th).then((v) => { if (v && el.getAttribute("src") === s) el.setAttribute("src", v); }).catch(() => {});
   };
   const SEL = "img[src*='_blob/'],video[src*='_blob/'],audio[src*='_blob/'],source[src*='_blob/']";
   const scan = (n) => { if (n.nodeType !== 1) return; if (n.matches(SEL)) fix(n); n.querySelectorAll(SEL).forEach(fix); };
@@ -119,6 +143,7 @@
       if (sheet && !sheet.hidden && typeof window.closeSheet === "function") { window.closeSheet(); return; }
       const back = document.querySelector(".backlink");
       if (back) { back.click(); return; }
+      if (typeof window.mjBackHome === "function" && window.mjBackHome()) return;
       App.exitApp();
     });
   }

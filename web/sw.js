@@ -1,8 +1,9 @@
 /* Mijonote : fonctionne hors ligne et affiche les photos stockées sur l'appareil. */
-const CACHE="mijonote-v27";
+const CACHE="mijonote-v28";
+const TH="mijonote-vignettes";
 const SHELL=["./","index.html","shim.js","toucher.js","gate.js","native.js","mesure.js","account.js","compte.js","formule.js","vendor/supabase.js","vendor/fonts/fonts.css","manifest.webmanifest","confidentialite.html","conditions.html","mentions-legales.html","legal.css","icons/icon-192.png","icons/icon-512.png","icons/apple-touch-icon.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
-self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
+self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE&&k!==TH).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 function blob(id){
   return new Promise((ok,ko)=>{
     const r=indexedDB.open("mijonote",1);
@@ -11,13 +12,27 @@ function blob(id){
     r.onsuccess=()=>{const g=r.result.transaction("blobs").objectStore("blobs").get(id);g.onsuccess=()=>ok(g.result);g.onerror=()=>ko(g.error)};
   });
 }
+// Vignette d'une photo (listes du carnet) : 480 px au plus, faite une fois puis gardée dans le cache « vignettes ».
+// Sans elle, chaque carte décodait la photo entière (1600 x 1200) : 62 photos = plus de 450 Mo de mémoire.
+async function vignette(id,req){
+  const c=await caches.open(TH),key=new Request(req.url.split("#")[0]);
+  const hit=await c.match(key);if(hit)return hit;
+  const b=await blob(id);if(!b)return new Response("",{status:404});
+  if(!/^image\//.test(b.type||"")||typeof OffscreenCanvas==="undefined")throw new Error("pas d'image");
+  const bm=await createImageBitmap(b),k=Math.min(1,480/Math.max(bm.width,bm.height)),w=Math.max(1,Math.round(bm.width*k)),h=Math.max(1,Math.round(bm.height*k));
+  const cv=new OffscreenCanvas(w,h);cv.getContext("2d").drawImage(bm,0,0,w,h);bm.close&&bm.close();
+  const out=await cv.convertToBlob({type:"image/jpeg",quality:.82});
+  const r=new Response(out,{headers:{"content-type":"image/jpeg","cache-control":"no-store"}});
+  await c.put(key,r.clone());return r;
+}
 self.addEventListener("fetch",e=>{
   const u=new URL(e.request.url);
   if(e.request.method!=="GET")return;
   const i=u.pathname.indexOf("/_blob/");
   if(u.origin===location.origin&&i>=0){
     const id=decodeURIComponent(u.pathname.slice(i+7));
-    e.respondWith(blob(id).then(b=>b?new Response(b,{headers:{"content-type":b.type||"application/octet-stream","cache-control":"no-store"}}):new Response("",{status:404})).catch(()=>new Response("",{status:404})));
+    const full=()=>blob(id).then(b=>b?new Response(b,{headers:{"content-type":b.type||"application/octet-stream","cache-control":"no-store"}}):new Response("",{status:404})).catch(()=>new Response("",{status:404}));
+    e.respondWith(u.searchParams.has("th")?vignette(id,e.request).catch(full):full());
     return;
   }
   const cdn=/^(cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)$/.test(u.hostname);

@@ -1135,6 +1135,17 @@ const st={etype:ls.get("etype","tout"),more:ls.get("homemore",false),view:"lib",
   album:{list:[],cur:null,q:"",busy:false,prog:"",link:""},
   fridge:{files:[],extra:"",busy:false,err:"",res:null}};
 let ctl=null;
+/* ---------- recette lue mais pas encore enregistrée : gardée sur le téléphone, pour la retrouver si on ferme l'appli ----------
+   (avant : fermer l'appli juste après une lecture la perdait). Effacée dès qu'on l'enregistre ou qu'on l'ignore, et à la déconnexion. */
+const LECT_K="acct.mijonote.lecture";
+function lectSave(){try{const f=st.scan.found;
+  if(f&&f.length){const a=f.filter(r=>r&&!r._social&&!r._video).map(r=>{const o={...r};if(r._src)o._src=r._src;if(typeof o._preview==="string"&&(!o._preview.startsWith("data:")||o._preview.length>400000))delete o._preview;return o});
+    if(!a.length)return;const j=JSON.stringify(a);if(localStorage.getItem(LECT_K)!==j)localStorage.setItem(LECT_K,j)}
+  else localStorage.removeItem(LECT_K)}catch{}}
+try{const a=JSON.parse(localStorage.getItem(LECT_K)||"null");
+  if(Array.isArray(a)&&a.length){a.forEach(r=>{if(r._src){const v=r._src;delete r._src;Object.defineProperty(r,"_src",{value:v,enumerable:false,writable:true})}});st.scan.found=a;
+    setTimeout(()=>{if(st.scan.found===a&&st.view!=="scan")toast(a.length>1?L(`${a.length} recettes lues ne sont pas encore enregistrées`,`${a.length} recipes read are not saved yet`):L("Une recette lue n'est pas encore enregistrée","A recipe you read is not saved yet"),{label:L("Voir","See"),ms:9000,fn:()=>go("scan")})},1500)}}catch{}
+let foundSeen=null;
 
 /* ---------- capabilities ---------- */
 (async()=>{
@@ -1335,6 +1346,9 @@ function render(){
   if(lastView===st.view&&a.firstChild){const t=document.createElement("div");t.innerHTML=html;morph(a,t)}else a.innerHTML=html;
   lastView=st.view;
   bind(a);if(typeof maybeTour==="function")maybeTour();
+  // résultat d'une lecture : on l'amène sous les yeux (avant : il arrivait sous la barre d'onglets et on croyait que la lecture avait raté)
+  lectSave();
+  if(st.view==="scan"){const f=st.scan.found;if(f&&f.length&&f!==foundSeen){foundSeen=f;requestAnimationFrame(()=>{const el=document.querySelector("#app .preview");if(el)el.scrollIntoView({behavior:"smooth",block:"start"})})}else if(!f)foundSeen=null}
   if(focusId&&document.activeElement?.id!==focusId){const el=document.getElementById(focusId);if(el){el.focus();try{el.setSelectionRange(sel,sel)}catch{}}}
 }
 /* light DOM patch: keeps the nodes that did not change */
@@ -1554,7 +1568,7 @@ const sauceEnvOk=(r,k)=>k==="rapide"?(total(r)>0&&total(r)<=10):!!(SAUCE_ENVIES[
 function sauceCard(g){
   const r=g[0],u=sauceUse(r),p=parentOf(r);
   const sub=[p?L("de : ","from: ")+p.titre:r.origine?L("de : ","from: ")+titleOf(r.origine.titre):"",g.length>1?g.map(x=>x.livre).filter(Boolean).join(" · "):r.livre||""].filter(Boolean).join(" — ");
-  return `<button class="scard" data-open="${esc(r.id)}"><span class="sico ${r.type==="sucré"?"sw":"sv"}">${r.photo?`<img src="${pic(r.photo)}" alt="" loading="lazy">`:emo(sauceEmo(r))}</span>
+  return `<button class="scard" data-open="${esc(r.id)}"><span class="sico ${r.type==="sucré"?"sw":"sv"}">${r.photo?`<img src="${thumb(r.photo)}" alt="" loading="lazy">`:emo(sauceEmo(r))}</span>
     <span class="sbody"><span class="t">${esc(r.titre)}${g.length>1?` <span class="ver">${g.length} versions</span>`:""}</span>${sub?`<span class="s">${esc(sub)}</span>`:""}</span>
     ${total(r)?`<span class="min">${mins(total(r))}</span>`:""}</button>`;
 }
@@ -1744,7 +1758,7 @@ function healthNotes(r){
 }
 const quickOk=r=>total(r)&&total(r)<=30&&!(r.repos_min>30);
 function featureHTML(r,why,kick){
-  return `<button class="feature" data-open="${esc(r.id)}"><div class="fart ${fam(r)}">${r.photo?`<img src="${pic(r.photo)}" alt="" loading="lazy">`:icoOf(r)}</div>
+  return `<button class="feature" data-open="${esc(r.id)}"><div class="fart ${fam(r)}">${r.photo?`<img src="${thumb(r.photo)}" alt="" loading="lazy">`:icoOf(r)}</div>
   <div class="fbody"><span class="kicker">${esc(kick||L("L'idée du jour","Today's idea"))}</span><span class="ft">${esc(r.titre)}</span>${why?`<span class="fwhy">${esc(why)}</span>`:r.resume?`<span class="fr">${esc(r.resume)}</span>`:""}<span class="m">${[total(r)?mins(total(r)):"",r.difficulte||"",r.livre||""].filter(Boolean).map(esc).join("  ·  ")}</span></div></button>`;
 }
 /* ---------- Mon compte : gardé sur cet appareil uniquement ---------- */
@@ -2011,7 +2025,7 @@ function slotAsk(m,tags){
 }
 function menuHTML(menu,tags){
   const main=menu.find(m=>m.r),others=menu.filter(m=>m!==main);
-  const small=m=>m.r?`<button class="mcard" data-open="${esc(m.r.id)}"><span class="mart ${fam(m.r)}">${m.r.photo?`<img src="${pic(m.r.photo)}" alt="" loading="lazy">`:icoOf(m.r)}</span><span class="mbody"><span class="kicker">${esc(slotLabel(m))}</span><b>${esc(m.r.titre)}</b><small>${esc(m.why||[total(m.r)?mins(total(m.r)):"",m.r.difficulte||""].filter(Boolean).join(" · "))}</small></span></button>`
+  const small=m=>m.r?`<button class="mcard" data-open="${esc(m.r.id)}"><span class="mart ${fam(m.r)}">${m.r.photo?`<img src="${thumb(m.r.photo)}" alt="" loading="lazy">`:icoOf(m.r)}</span><span class="mbody"><span class="kicker">${esc(slotLabel(m))}</span><b>${esc(m.r.titre)}</b><small>${esc(m.why||[total(m.r)?mins(total(m.r)):"",m.r.difficulte||""].filter(Boolean).join(" · "))}</small></span></button>`
     :sample?`<button class="mcard ask" data-mood="${esc(slotAsk(m,tags))}"><span class="mart">${emo("✨")}</span><span class="mbody"><span class="kicker">${esc(slotLabel(m))}</span><b>${L("Rien qui colle dans ton carnet","Nothing fits in your book")}</b><small>${L("Demande une idée à Mijonote","Ask Mijonote for an idea")}</small></span></button>`:"";
   return `${main?featureHTML(main.r,main.why,slotLabel(main)):""}
     <div class="mlist">${others.map(small).join("")}</div>
@@ -2140,7 +2154,7 @@ function homeView(){
   const fams=[...CATS["salé"],...CATS["sucré"]].map(c=>[c,plats.filter(r=>r.categorie===c).length]).filter(c=>c[1]);
   const goals=[["quick","⏱️","Rapide",plats.filter(quickOk).length],...GOALS.map(g=>[g.k,GOAL_EMO[g.k],GOAL_SHORT[g.k],plats.filter(r=>fits(r,g.k)).length])].filter(g=>g[3]>0);
   const main=menu.find(m=>m.r),others=menu.filter(m=>m!==main),nSauce=recettes.filter(isBase).length;
-  const small=m=>m.r?`<button class="mcard" data-open="${esc(m.r.id)}"><span class="mart ${fam(m.r)}">${m.r.photo?`<img src="${pic(m.r.photo)}" alt="" loading="lazy">`:icoOf(m.r)}</span><span class="mbody"><span class="kicker">${esc(slotLabel(m))}</span><b>${esc(m.r.titre)}</b><small>${esc(m.why||[total(m.r)?mins(total(m.r)):"",m.r.difficulte||""].filter(Boolean).join(" · "))}</small></span></button>`:"";
+  const small=m=>m.r?`<button class="mcard" data-open="${esc(m.r.id)}"><span class="mart ${fam(m.r)}">${m.r.photo?`<img src="${thumb(m.r.photo)}" alt="" loading="lazy">`:icoOf(m.r)}</span><span class="mbody"><span class="kicker">${esc(slotLabel(m))}</span><b>${esc(m.r.titre)}</b><small>${esc(m.why||[total(m.r)?mins(total(m.r)):"",m.r.difficulte||""].filter(Boolean).join(" · "))}</small></span></button>`:"";
   return `${top}${noDbNote()}${envie}
   ${typeof demandesHTML==="function"?demandesHTML():""}
   ${typeof recusHTML==="function"?recusHTML():""}
@@ -2165,6 +2179,8 @@ function homeView(){
   <button class="alllink" data-act="all">Tout le carnet <span>${plats.length} recettes →</span></button>`;
 }
 const pic=id=>"/_blob/"+encodeURIComponent(id);
+// vignette (listes, étagères) : une petite copie de la photo, faite et gardée par le service worker / l'appli, au lieu de décoder la photo entière (1600 px) pour 52 px
+const thumb=id=>pic(id)+"?th=1";
 /* ---------- portrait d'un proche : sa photo et un mot sur lui ou elle, en tête de ses recettes et dans le livre ---------- */
 const procheKey=n=>"p"+hstr(norm(String(n||"").trim()));
 const procheOf=n=>n?proches[procheKey(n)]||null:null;
@@ -2188,7 +2204,7 @@ function bindPortrait(root){
 function shelfHTML(plats){
   const hue=t=>{let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))%360;return h};
   const group=list=>{const m=new Map();for(const r of list){if(!r.livre)continue;const b=m.get(r.livre)||{n:r.livre,c:0,photo:null,last:0,vid:false};b.c++;b.vid=b.vid||provOf(r)==="famille";if(!b.photo&&r.photo)b.photo=r.photo;b.last=Math.max(b.last,r.ajoute||0);m.set(r.livre,b)}return [...m.values()].sort((a,b)=>b.last-a.last)};
-  const card=(b,ico)=>{const a=authorOf(b.n);return `<button class="book${b.face?" face":""}" data-book="${esc(b.n)}" style="--h:${hue(b.n)}">${b.photo?`<img src="${pic(b.photo)}" alt="" loading="lazy">`:""}<span class="cov"><span class="bk">${emo(ico)}</span><b>${esc(b.n)}</b>${a&&!b.n.includes(a)?`<small>${esc(a)}</small>`:""}</span><span class="cnt">${b.c} ${b.c>1?L("recettes","recipes"):L("recette","recipe")}</span></button>`};
+  const card=(b,ico)=>{const a=authorOf(b.n);return `<button class="book${b.face?" face":""}" data-book="${esc(b.n)}" style="--h:${hue(b.n)}">${b.photo?`<img src="${thumb(b.photo)}" alt="" loading="lazy">`:""}<span class="cov"><span class="bk">${emo(ico)}</span><b>${esc(b.n)}</b>${a&&!b.n.includes(a)?`<small>${esc(a)}</small>`:""}</span><span class="cnt">${b.c} ${b.c>1?L("recettes","recipes"):L("recette","recipe")}</span></button>`};
   const famR=plats.filter(r=>isPerso(r)&&provOf(r)!=="claude"),fams=group(famR).map(b=>{const p=procheOf(b.n);return p&&p.photo?{...b,photo:p.photo,face:true}:b});
   const books=group(plats.filter(r=>["livre","pdf"].includes(provOf(r))&&!isPerso(r)));
   return `<section class="lux-sec famsec"><div class="lux-h"><h2>${L("Recettes de cœur","Heart recipes")}</h2><span class="lux-n">${famR.length}</span></div>
@@ -2206,13 +2222,13 @@ function shelfHTML(plats){
 }
 function tileHTML(r){
   const v=versionsOf(r).length;
-  return `<button class="tile" data-open="${esc(r.id)}"><div class="art ${fam(r)}">${r.photo?`<img src="${pic(r.photo)}" alt="" loading="lazy">`:icoOf(r)}${v>1?`<span class="ver">${v} versions</span>`:""}</div>
+  return `<button class="tile" data-open="${esc(r.id)}"><div class="art ${fam(r)}">${r.photo?`<img src="${thumb(r.photo)}" alt="" loading="lazy">`:icoOf(r)}${v>1?`<span class="ver">${v} versions</span>`:""}</div>
     <div class="body"><span class="t">${esc(r.titre)}</span><span class="m">${total(r)?mins(total(r)):esc(r.categorie)}${r.difficulte?" · "+esc(r.difficulte):""}</span></div></button>`;
 }
 function cardHTML(g){
   const r=g[0];
   const sub=st.goal&&r.nutrition?L(`${r.nutrition.proteines} g de protéines · ${r.nutrition.kcal} kcal / portion`,`${r.nutrition.proteines} g protein · ${r.nutrition.kcal} kcal / serving`):g.length>1?g.map(x=>x.livre).filter(Boolean).join(" · "):[r.origine?L("de : ","from: ")+titleOf(r.origine.titre):r.livre,arr(r.envies).slice(0,2).map(tr).join(" · ")].filter(Boolean).join(" — ");
-  return `<button class="card" data-open="${esc(r.id)}"><span class="ico ${fam(r)}">${r.photo?`<img src="${pic(r.photo)}" alt="" loading="lazy">`:icoOf(r)}</span><div><div class="t">${esc(r.titre)}${g.length>1?`<span class="ver">${g.length} versions</span>`:""}</div>
+  return `<button class="card" data-open="${esc(r.id)}"><span class="ico ${fam(r)}">${r.photo?`<img src="${thumb(r.photo)}" alt="" loading="lazy">`:icoOf(r)}</span><div><div class="t">${esc(r.titre)}${g.length>1?`<span class="ver">${g.length} versions</span>`:""}</div>
   <div class="s">${esc(sub)}</div></div><div class="min">${total(r)?mins(total(r)):""}</div></button>`;
 }
 const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
@@ -3607,6 +3623,8 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{const v=b.da
   if(v==="album"&&st.view==="album"&&st.album.cur){albumSave();st.album.cur=null;st.album.link="";render();window.scrollTo(0,0);return}
   go(v)});
 function go(v){st.view=v;render();window.scrollTo(0,0);imgSoon()}
+// bouton retour d'Android (native.js) : depuis un autre onglet, il ramène au Carnet au lieu de fermer l'appli
+window.mjBackHome=()=>{if(st.view!=="lib"){go("lib");return true}return false};
 
 async function act(a,b){
   if(a==="rmdish"){setDish(null);render()}
@@ -4398,7 +4416,9 @@ function showRecipe(r,opt={}){
     <div id="editZone"></div>
     <div class="cookbar"><button class="btn block" id="cookGo" ${!arr(r.etapes).length?"disabled":""}>${r.videoAsset?L("▶ La recette en vidéo, étape par étape","▶ Step-by-step video recipe"):"Lancer le mode cuisine"}</button></div>
   </div>`;
-  sh.hidden=false;document.body.style.overflow="hidden";
+  const wasOpen=!sh.hidden;sh.hidden=false;document.body.style.overflow="hidden";
+  // sur le site : le geste « retour » (ou le bouton retour d'Android dans Chrome) ferme la fiche au lieu de quitter Mijonote
+  if(!wasOpen&&!window.MJ_NATIVE){try{if(!(history.state&&history.state.mjSheet))history.pushState({mjSheet:1},"")}catch(e){}}
   if(!opt.refresh)sh.scrollTop=0;
   sh.querySelectorAll("[data-have]").forEach(c=>c.onchange=()=>{const h=haveOf(r);c.checked?h.add(c.dataset.have):h.delete(c.dataset.have)});
   const sg=$("#shopGo");if(sg)sg.onclick=()=>openShop(R,f);
@@ -5388,7 +5408,9 @@ ${SCHEMA}`;
     showRecipe(v,{temp:true,idea:true});
   }catch(e){document.querySelectorAll("[data-variant]").forEach(b=>b.disabled=false);z.innerHTML=`<p class="err">${esc(errText(e)||"Ça n'a pas marché, réessaie.")}</p>`}
 }
-function closeSheet(){$("#sheet").hidden=true;$("#sheet").innerHTML="";openId=null;cur=null;document.body.style.overflow=""}
+function closeSheet(fromHistory){const was=!$("#sheet").hidden;$("#sheet").hidden=true;$("#sheet").innerHTML="";openId=null;cur=null;document.body.style.overflow="";
+  if(was&&fromHistory!==true&&!window.MJ_NATIVE){try{if(history.state&&history.state.mjSheet)history.back()}catch(e){}}}
+window.addEventListener("popstate",()=>{if(!$("#sheet").hidden)closeSheet(true)});
 
 /* ---------- corriger les ingrédients et les étapes : une ligne par ingrédient, comme sur un papier ---------- */
 const EDIT_FRAC={"½":.5,"¼":.25,"¾":.75,"⅓":1/3,"⅔":2/3,"⅛":.125};

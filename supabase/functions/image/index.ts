@@ -26,7 +26,25 @@ const json = (body, status = 200) =>
 const ORIGINES = [/^https:\/\/tulliodisegni-art\.github\.io$/, /^capacitor:\/\/localhost$/, /^https?:\/\/localhost(:\d+)?$/, /^https?:\/\/127\.0\.0\.1(:\d+)?$/];
 const PLAFOND_JOUR = Number(Deno.env.get("IMAGE_PLAFOND_JOUR")) || 400;
 const PLAFOND_TOTAL = Number(Deno.env.get("IMAGE_PLAFOND_TOTAL")) || 2000;
-async function garde(req, fn, max) {
+// 23/12/2026 (version 14, jugement de Mijonote) : l'en-tête « Origin » se falsifie hors navigateur. L'appli envoie maintenant la
+// session du compte (authorization: Bearer <jeton>), vérifiée auprès de la base : le plafond devient alors par compte.
+// Interrupteur IMAGE_EXIGER_COMPTE = 1 : refuse les demandes sans compte. À allumer quand les testeurs auront la nouvelle version
+// de l'appli (les anciennes n'envoient pas leur session et perdraient les images des étapes).
+const EXIGER_COMPTE = Deno.env.get("IMAGE_EXIGER_COMPTE") === "1";
+async function compte(req) {
+  const t = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+  if (!t || !t.startsWith("eyJ") || t.split(".").length !== 3) return null;
+  const sr = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  const url = Deno.env.get("SUPABASE_URL") || "";
+  if (!sr || !url) return null;
+  try {
+    const r = await fetch(`${url}/auth/v1/user`, { headers: { apikey: sr, authorization: `Bearer ${t}` } });
+    if (!r.ok) return null;
+    const u = await r.json();
+    return typeof u?.id === "string" && u.id ? u.id : null;
+  } catch { return null; }
+}
+async function garde(req, fn, max, qui = null) {
   const origine = req.headers.get("origin") || "";
   if (!ORIGINES.some((r) => r.test(origine))) {
     console.log(JSON.stringify({ garde: "origine refusée", origine: origine.slice(0, 80) }));
@@ -47,7 +65,7 @@ async function garde(req, fn, max) {
       return r.ok ? (await r.json()) !== false : null;
     } catch { return null; }
   };
-  if ((await hit(ip, max)) === false) {
+  if ((await hit(qui ? `u:${qui}` : ip, max)) === false) {
     console.log(JSON.stringify({ garde: "plafond du jour atteint", fn }));
     return "quota";
   }
@@ -109,7 +127,9 @@ Deno.serve(async (req) => {
 
   const key = (req.headers.get("apikey") || (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "")).trim();
   if (!PUBLIC_KEYS.includes(key)) return json({ code: "unauthorized" }, 401);
-  const g = await garde(req, "image", PLAFOND_JOUR);
+  const qui = await compte(req);
+  if (!qui && EXIGER_COMPTE) return json({ code: "unauthorized" }, 401);
+  const g = await garde(req, "image", PLAFOND_JOUR, qui);
   if (g === "origine") return json({ code: "unauthorized" }, 403);
   if (g === "quota") return json({ code: "quota" }, 429);
 
