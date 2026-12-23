@@ -40,8 +40,8 @@ html = html.replace("</head>", head + "</head>", 1)
 # Questions fréquentes : des réponses courtes que Google, Siri ou ChatGPT peuvent reprendre telles quelles.
 FAQ = [
     ("Qu'est-ce que Mijonote ?", "Mijonote est un carnet de recettes de famille. On prend en photo une recette ou on colle un lien, et la recette est recopiée et rangée dans le carnet."),
-    ("Peut-on faire un livre de recettes avec Mijonote ?", "Oui. Les recettes du carnet peuvent être mises en page pour en faire un livre imprimé."),
-    ("Mijonote est-elle gratuite ?", "Pendant la phase de test, rien n'est payant. Après le lancement, Mijonote restera utilisable gratuitement ; une formule payante facultative est prévue pour ceux qui veulent plus."),
+    ("Peut-on faire un livre de recettes avec Mijonote ?", "Oui. Mijonote met les recettes en page dans un PDF, prêt à faire imprimer et relier. Après le lancement, le livre fera partie de Mijonote+, la formule payante."),
+    ("Mijonote est-elle gratuite ?", "Pendant la phase de test, rien n'est payant. Après le lancement, Mijonote restera utilisable gratuitement, avec 5 lectures de recettes par mois ; la formule payante Mijonote+ est prévue pour ceux qui veulent plus."),
     ("Où télécharger Mijonote ?", "Mijonote n'est pas encore sur l'App Store ni sur Google Play : elle est en phase de test. Sur iPhone, on l'installe avec TestFlight, l'appli de test d'Apple. Sur le web, elle s'ouvre pour l'instant sur invitation."),
 ]
 _esc = lambda t: t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
