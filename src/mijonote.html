@@ -6327,7 +6327,7 @@ async function startCook(r){
   ck={r,i:0,t:null,left:0,run:false,f:factor||1};$("#cook").hidden=false;drawCook();
   try{wake=await navigator.wakeLock?.request("screen")}catch{wake=null}
 }
-function stopCook(){clearInterval(ck.t);$("#cook").hidden=true;$("#cook").innerHTML="";try{wake?.release()}catch{};wake=null}
+function stopCook(){clearInterval(ck.t);window.mjMinuteur?.annuler();$("#cook").hidden=true;$("#cook").innerHTML="";try{wake?.release()}catch{};wake=null}
 function drawCook(){
   const r=ck.r,steps=arr(r.etapes),e=steps[ck.i],n=steps.length;
   const c=$("#cook");
@@ -6369,13 +6369,15 @@ function vSeg(r,i){
   for(const c of arr(r.videoCut))if(a>=c[0]&&a<c[1])a=c[1];
   return a<b-.3?[a,b]:null;
 }
-function resetTimer(){clearInterval(ck.t);ck.t=null;ck.left=0;ck.run=false}
+function resetTimer(){clearInterval(ck.t);ck.t=null;ck.left=0;ck.run=false;window.mjMinuteur?.annuler()}
 // Le minuteur suit l'heure de fin, pas des « tics » : un téléphone qui met l'appli en veille arrêtait le compte
 // (jugement du 23/12/2026). Au retour dans l'appli, le temps passé est rattrapé et la sonnerie part si c'est l'heure.
 function toggleTimer(m){
-  if(ck.run){clearInterval(ck.t);ck.left=Math.max(0,Math.round((ck.end-Date.now())/1000));ck.run=false;drawCook();return}
+  if(ck.run){clearInterval(ck.t);ck.left=Math.max(0,Math.round((ck.end-Date.now())/1000));ck.run=false;window.mjMinuteur?.annuler();drawCook();return}
   if(!ck.left){ck.left=Math.round(m*60);ck.ts=ck.i}
   ck.end=Date.now()+ck.left*1000;ck.run=true;drawCook();
+  // appli des stores : une notification programmée sonne même si le téléphone est verrouillé ou l'appli fermée
+  {const e=arr(ck.r?.etapes)[ck.ts],tt=ck.r?.titre||"";window.mjMinuteur?.planifier(ck.end,(e&&e.titre?L(`C'est prêt : ${e.titre}`,`Ready: ${e.titre}`):L("C'est prêt","It's ready"))+(tt?" · "+tt:""))}
   const tick=()=>{if(!ck||!ck.run)return;ck.left=Math.max(0,Math.round((ck.end-Date.now())/1000));const el=$("#tm");
     if(el)el.textContent=String(Math.floor(ck.left/60)).padStart(2,"0")+":"+String(ck.left%60).padStart(2,"0");
     if(ck.left<=0){clearInterval(ck.t);ck.run=false;ck.left=0;ring();const b=$("#tm");if(b)b.textContent="C'est prêt";const bt=$("#tmBtn");if(bt)bt.textContent="Relancer"}};

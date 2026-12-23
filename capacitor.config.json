@@ -16,6 +16,10 @@
       "launchAutoHide": true,
       "backgroundColor": "#fff8ef",
       "showSpinner": false
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_mijonote",
+      "iconColor": "#c4492f"
     }
   }
 }

@@ -1,0 +1,68 @@
+# Captures d'écran de l'appli sur un simulateur iPhone à encoche (pour vérifier la mise en page sans vrai téléphone).
+# Version d'essai seulement : sans compte (vendor/supabase.js retiré), avec des recettes d'exemple. Rien n'est envoyé aux stores.
+# Les images vont dans un brouillon de version GitHub (invisible du public), tag capture-<numéro>.
+name: Captures iPhone (simulateur)
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/mijonote-capture-**"]
+permissions:
+  contents: write
+concurrency:
+  group: capture-iphone-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  capture:
+    runs-on: macos-15
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Appli d'essai (sans compte, écran choisi à chaque lancement)
+        run: |
+          python scripts/build.py && node scripts/build_www.mjs
+          rm -f www/vendor/supabase.js
+          python3 - <<'PY'
+          p = "www/index.html"; s = open(p, encoding="utf-8").read()
+          js = """<script>(function(){try{localStorage.setItem('gate.mijonote.ok','1');localStorage.setItem('tuto_v1','1');
+          var V=['lib','scan','fridge','sauces','album'],i=+(localStorage.getItem('cap.i')||0);localStorage.setItem('cap.i',i+1);
+          var n=0,t=setInterval(function(){try{document.querySelectorAll('.ac-ov,#tour').forEach(function(x){x.remove()});
+          if(typeof endTour=='function')endTour();if(typeof go=='function'){go(V[i%V.length]);if(++n>6)clearInterval(t)}}catch(e){}},1200)}catch(e){}})()</script>"""
+          s = s.replace("</body>", js + "</body>", 1); open(p, "w", encoding="utf-8").write(s)
+          PY
+          npx cap sync ios
+      - name: Fabriquer pour le simulateur
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -n 20
+      - name: Lancer sur un iPhone à encoche et prendre les captures
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];l=[x for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone') and 'SE' not in x['name']];l.sort(key=lambda x:x['name']);print(l[-1]['udid'])")
+          xcrun simctl list devices | grep "$UDID"
+          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/App.app
+          mkdir -p shots
+          for mode in light dark; do
+            xcrun simctl ui "$UDID" appearance $mode
+            for v in carnet ajouter frigo sauces livre; do
+              xcrun simctl launch "$UDID" fr.officinadisegni.mijonote; sleep 14
+              xcrun simctl io "$UDID" screenshot "shots/$mode-$v.png"
+              xcrun simctl terminate "$UDID" fr.officinadisegni.mijonote || true; sleep 2
+            done
+          done
+          ls -la shots
+      - name: Déposer les captures dans un brouillon de version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "capture-${{ github.run_id }}" shots/*.png --draft --target "${{ github.sha }}" --title "Captures iPhone ${{ github.run_id }}" --notes "Captures du simulateur, commit ${{ github.sha }}"
