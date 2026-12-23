@@ -41,8 +41,8 @@ html = html.replace("</head>", head + "</head>", 1)
 FAQ = [
     ("Qu'est-ce que Mijonote ?", "Mijonote est un carnet de recettes de famille. On prend en photo une recette ou on colle un lien, et la recette est recopiée et rangée dans le carnet."),
     ("Peut-on faire un livre de recettes avec Mijonote ?", "Oui. Mijonote met les recettes en page dans un PDF, prêt à faire imprimer et relier. Après le lancement, le livre fera partie de Mijonote+, la formule payante."),
-    ("Mijonote est-elle gratuite ?", "Pendant la phase de test, rien n'est payant. Après le lancement, Mijonote restera utilisable gratuitement, avec 5 lectures de recettes par mois ; la formule payante Mijonote+ est prévue pour ceux qui veulent plus."),
-    ("Où télécharger Mijonote ?", "Mijonote n'est pas encore sur l'App Store ni sur Google Play : elle est en phase de test. Sur iPhone, on l'installe avec TestFlight, l'appli de test d'Apple. Sur le web, elle s'ouvre pour l'instant sur invitation."),
+    ("Mijonote est-elle gratuite ?", "Pendant la phase de test, rien n'est payant. Ensuite, une version gratuite limitée à 5 lectures de recettes par mois est prévue, et une formule payante, Mijonote+, pour en avoir davantage."),
+    ("Où télécharger Mijonote ?", "Mijonote n'est pas encore sur l'App Store ni sur Google Play : elle est en phase de test. Sur iPhone, on l'installe avec TestFlight, l'appli de test d'Apple ; sur Android, la version de test s'obtient sur demande. Sur le web, elle s'ouvre pour l'instant sur invitation."),
 ]
 _esc = lambda t: t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 faq_html = "".join(f"<h2>{_esc(q)}</h2><p>{_esc(a)}</p>" for q, a in FAQ)
