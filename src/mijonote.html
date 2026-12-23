@@ -1303,6 +1303,15 @@ function clean(r){
     ...(arr(r.composants).length?{composants:cleanComp(r.composants)}:{}),
     origine:typeof r.origine==="string"&&r.origine.trim()?{titre:r.origine.trim()}:(r.origine&&r.origine.titre?{titre:String(r.origine.titre)}:null)};
 }
+// Une recette venue d'ailleurs (sauvegarde, carnet de famille) : les champs chiffrés redeviennent des nombres, pour qu'aucun texte
+// caché dedans ne puisse s'afficher comme du code (2e jugement du 23/12/2026). Le reste de la recette est gardé tel quel.
+function harden(r){if(!r||typeof r!=="object")return r;const n=v=>v==null||v===""?null:(Number.isFinite(+v)?+v:null);const o={...r};
+  const okId=v=>typeof v==="string"&&/^[\w.-]{1,120}$/.test(v);if("photo" in o&&!okId(o.photo))delete o.photo;
+  if(typeof o._preview==="string"&&!/^(https:|blob:|data:image\/)/.test(o._preview))delete o._preview;
+  if("portions" in o)o.portions=Math.max(1,Math.min(50,Math.round(n(o.portions)||4)));
+  for(const k of ["prepa_min","cuisson_min","repos_min"])if(k in o)o[k]=n(o[k]);
+  if(Array.isArray(o.etapes))o.etapes=o.etapes.map(e=>{if(!e||typeof e!=="object")return e;const x={...e};if("duree_min" in x)x.duree_min=n(x.duree_min);if("image" in x&&!okId(x.image))delete x.image;if(Array.isArray(x.images))x.images=x.images.filter(okId);return x});
+  return o}
 // an assembled dish (cookie + brownie + ice cream): each element links to its own recipe, or is bought ready-made
 function cleanComp(list){
   return arr(list).slice(0,6).map(c=>{
@@ -1952,6 +1961,7 @@ async function importCarnet(file){
     n++;if(n%5===0||n===B.length){st.bk=L(`Photos : ${n} sur ${B.length}…`,`Photos: ${n} of ${B.length}…`);render()}
   }
   const docs=JSON.parse(JSON.stringify(data.docs).replace(/"([0-9a-f]{32})"/g,(m,id)=>map[id]?`"${map[id]}"`:m));
+  for(const x of arr(docs.recettes))if(x&&x.d)x.d=harden(x.d);
   // Ce qui a changé ici depuis la sauvegarde n'est plus écrasé sans prévenir (jugement du 23/12/2026) : on demande d'abord.
   const COLS=["recettes","albums","liens","proches","reglages"],diff=[];
   for(const col of COLS)for(const x of arr(docs[col])){if(!x?.id||!x.d)continue;try{const g=await db.collection(col).doc(String(x.id)).get();if(g.exists&&JSON.stringify(g.data())!==JSON.stringify(x.d))diff.push(col+"/"+x.id)}catch{}}
@@ -3187,7 +3197,7 @@ function albumPages(a,opt={}){
     const mp=albMP(a,r);let lay=albRlay(a,r);if(!mp&&lay!=="sans")lay="sans";
     const nIng=arr(r.ingredients).reduce((n,g)=>n+arr(g.items).length+(g.groupe?1:0),0);
     if(lay==="cote"&&nIng>14)lay="haut";
-    blocks.push(`<div class="arh" ${mv(K("hd"))}>${tx(K("t"),r.titre,"h2")}${tx(K("m"),[x?(r.livre?x[1].replace(r.livre,albName(r.livre)):x[1]):"",r.portions?L(`Pour ${r.portions} personnes`,`Serves ${r.portions}`):"",total(r)?mins(total(r)):""].filter(Boolean).join(" · "),"p")}${orn}</div>`);
+    blocks.push(`<div class="arh" ${mv(K("hd"))}>${tx(K("t"),r.titre,"h2")}${tx(K("m"),[x?(r.livre?x[1].replace(r.livre,albName(r.livre)):x[1]):"",r.portions?L(`Pour ${esc(r.portions)} personnes`,`Serves ${esc(r.portions)}`):"",total(r)?mins(total(r)):""].filter(Boolean).join(" · "),"p")}${orn}</div>`);
     const who=secretWho(r),secs=arr(r.secrets);
     const bub=(k,t,side,sig)=>{const v=String(E(k,t)||"");return v.trim()?`<div class="abub ${side} s-${shape[0]}" ${mv(k,side==="l"?-shape[2]:shape[2])}><p data-ek="${k}">${esc(v)}</p>${sig&&who?`<span>${esc(albName(who))}</span>`:""}</div>`:""};
     if(r.histoire)blocks.push(bub(K("h"),"« "+r.histoire+" »","l",1));
@@ -3425,7 +3435,10 @@ async function albInline(root,cache,a,scale=2){
 async function albShot(el,inl,a,scale,doc,fmt,first,q){
   await albInline(el,inl,a,scale);
   await Promise.all([...el.querySelectorAll("img")].map(im=>im.complete?0:new Promise(ok=>{im.onload=im.onerror=ok;setTimeout(ok,4000)})));
-  const cv=await html2canvas(el,{scale,useCORS:true,backgroundColor:null,logging:false});
+  // html2canvas recopie toute la page pour chaque page du livre (~3 000 éléments) : 79 s de gel et jusqu'à 2 Go pour 62 recettes
+  // (2e jugement du 23/12/2026). On ne recopie que le bloc des pages : le reste du <body> (l'appli, les onglets…) est sauté.
+  const keep=el.closest(".apghost")||el;
+  const cv=await html2canvas(el,{scale,useCORS:true,backgroundColor:null,logging:false,ignoreElements:n=>n.parentElement===document.body&&n!==keep&&!n.contains(keep)&&n.tagName!=="STYLE"&&n.tagName!=="LINK"});
   if(!first)doc.addPage(fmt,fmt[0]>fmt[1]?"l":"p");
   doc.addImage(cv.toDataURL("image/jpeg",q),"JPEG",0,0,fmt[0],fmt[1]);cv.width=cv.height=0;
 }
@@ -4382,7 +4395,7 @@ function showRecipe(r,opt={}){
   <div class="cover ${fam(r)}"><div class="inner">
     <div class="bar"><button class="iconbtn" id="closeSh">‹ Retour</button>
       ${opt.temp?((opt.idea||opt.fam||opt.lien)&&db?`<button class="btn" id="saveIdea" style="padding:.5rem 1rem">Ajouter au carnet</button>`:"<span></span>"):`<span class="row" style="gap:.4rem"><button class="iconbtn" id="shareR">${L("Partager","Share")}</button><button class="iconbtn" id="editR">Modifier</button></span>`}</div>
-    ${r.photo||r._preview?`<div class="coverphoto"><img src="${r.photo?pic(r.photo):r._preview}" alt="${esc(r.titre)}"></div>`:`<div class="bigart">${icoOf(r)}</div>`}
+    ${r.photo||r._preview?`<div class="coverphoto"><img src="${esc(r.photo?pic(r.photo):r._preview)}" alt="${esc(r.titre)}"></div>`:`<div class="bigart">${icoOf(r)}</div>`}
     ${!opt.temp&&db&&assets?`<div class="row coverbtns"><label class="stepadd">${emo("📷")} ${r.photo?L("Changer la photo","Change photo"):L("Ajouter une photo","Add a photo")}<input type="file" accept="image/*" id="coverIn" hidden></label>${!r.photo&&imgOpen()&&!(r._raw||r).photoNon?`<button class="stepadd tip" id="coverIA">${emo("📸")} ${IMG.force.has(r.id)?L("Photo en cours…","Photo on its way…"):L("Photo créée par l'IA","AI photo")}</button>`:!r.photo&&sample&&!imgAvail()?`<button class="stepadd tip" id="coverIllu">${emo("🎨")} ${L("Illustration créée par IA","AI illustration")}</button>`:""}</div>`:""}
     <div class="hero">
       <div class="row" style="gap:.4rem"><span class="tag ${isBase(r)?"base":esc(r.type)}">${isBase(r)?"sauce & base":esc(r.type)}</span><span class="tag plain" style="background:var(--surface)">${esc(r.categorie)}</span>${r.difficulte?`<span class="tag plain" style="background:var(--surface)">${esc(r.difficulte)}</span>`:""}</div>
@@ -4404,7 +4417,7 @@ function showRecipe(r,opt={}){
       <div><b>${mins((Number(r.prepa_min)||0)+CT.min)}</b><span>Total</span></div>
     </div>
     ${CT.ajuste?`<p class="note adjnote">${emo("⏱️")} ${L(`Cuisson ajustée pour ${portions} pers. : ≈ ${mins(CT.min)} au lieu de ${mins(CT.avant)}. C'est une estimation, surveille la fin (pointe de couteau, couleur).`,`Cooking time adjusted for ${portions}: ≈ ${mins(CT.min)} instead of ${mins(CT.avant)}. It's an estimate, keep an eye on the end (knife tip, colour).`)}</p>`:""}
-    <div class="serv"><span>Pour <strong>${portions}</strong> personne${portions>1?"s":""}${f!==1?` <span class="muted">(livre : ${r.portions})</span>`:""}</span>
+    <div class="serv"><span>Pour <strong>${portions}</strong> personne${portions>1?"s":""}${f!==1?` <span class="muted">(livre : ${esc(r.portions)})</span>`:""}</span>
       <div class="ctl"><button id="minus" aria-label="Moins de portions">−</button><output>${portions}</output><button id="plus" aria-label="Plus de portions">+</button></div></div>
     ${r.nutrition&&!isBase(r)?`<section class="nutri">${(()=>{const n=r.nutrition,g=(x,m)=>Math.round((+x||0)*m),grid=(m,cl)=>`<div class="macros${cl}"><div class="pro"><b>${g(n.proteines,m)} g</b><span>${L("Protéines","Protein")}</span></div><div><b>${g(n.kcal,m)}</b><span>kcal</span></div><div><b>${g(n.glucides,m)} g</b><span>${L("Glucides","Carbs")}</span></div><div><b>${g(n.lipides,m)} g</b><span>${L("Lipides","Fat")}</span></div></div>`;
         return `<div class="nh"><b>${L(`Tout le plat (${portions} pers.)`,`Whole dish (${portions})`)}</b><span class="muted">${L("estimation d'après les ingrédients","estimated from the ingredients")}</span></div>${grid(portions,"")}
@@ -4432,7 +4445,7 @@ function showRecipe(r,opt={}){
     <div id="shopZone"></div>`:""}
     </section>
 
-    <section class="block"><h2>Étapes</h2><div id="stepsHead">${headH}</div>${f!==1?`<p class="note" style="margin-top:-.3rem">Quantités recalculées pour ${portions} pers. (le livre est pour ${r.portions}).${CT.ajuste?L(" Temps de cuisson ajusté (≈), à surveiller."," Cooking time adjusted (≈), keep an eye on it."):cookMode(r)||!r.cuisson_min?"":L(" Même temps de cuisson."," Same cooking time.")}</p>`:""}
+    <section class="block"><h2>Étapes</h2><div id="stepsHead">${headH}</div>${f!==1?`<p class="note" style="margin-top:-.3rem">Quantités recalculées pour ${portions} pers. (le livre est pour ${esc(r.portions)}).${CT.ajuste?L(" Temps de cuisson ajusté (≈), à surveiller."," Cooking time adjusted (≈), keep an eye on it."):cookMode(r)||!r.cuisson_min?"":L(" Même temps de cuisson."," Same cooking time.")}</p>`:""}
       <ol class="steps">${arr(R.etapes).map((e,ei)=>`<li data-step="${arr(full.etapes).indexOf(e)}"><div><div><span class="st">${esc(e.titre)}</span>${e.duree_min?`<span class="du">${stepMin(full,e,f)!==Number(e.duree_min)?"≈ ":""}${mins(stepMin(full,e,f))}</span>`:""}</div><div>${esc(stepText(full,e,f,scaleText(e.texte,f)))}</div>${arr(e.ingredients).length?`<div class="use">${esc(e.ingredients.map(x=>scaleText(x,f)).join(" · "))}</div>`:""}${stepPicsHTML(e,arr(full.etapes).indexOf(e))||(!opt.temp&&imgPending(full,arr(full.etapes).indexOf(e))?stepWaitHTML():"")}<div class="stepacts">${!opt.temp&&assets&&db&&stepIds(e).length<MAX_STEP_PICS?`<label class="stepadd">${emo("📷")} <span>${stepIds(e).length?L("Ajouter d'autres photos","Add more photos"):L("Ajouter des photos","Add photos")}</span><input type="file" accept="image/*" multiple data-stepimg="${arr(full.etapes).indexOf(e)}" hidden></label>`:""}${arr(e.astuces).length?`<div class="steptips">${e.astuces.map((t,ti)=>`<p ${!opt.temp&&db?`data-stip="${arr(full.etapes).indexOf(e)}:${ti}"`:""}>${emo("💡")} ${esc(t)}</p>`).join("")}</div>`:""}${!opt.temp&&db?`<button class="stepadd tip" data-stip="${arr(full.etapes).indexOf(e)}:new">${emo("💡")} ${L("Ajouter une astuce","Add a tip")}</button>`:""}</div></div></li>`).join("")}</ol>
     </section>
 
@@ -5877,7 +5890,7 @@ function famShelfHTML(){
 }
 function openFamRecipe(k){
   const p=famRecs.find(x=>x.auteur+"|"+x.id===k);if(!p)return;
-  const r={...p.recette,id:"fam_"+p.id,...(p.photo&&famPhotos[p.photo]?{_preview:famPhotos[p.photo]}:{})};
+  const r={...harden(p.recette),id:"fam_"+p.id,...(p.photo&&famPhotos[p.photo]?{_preview:famPhotos[p.photo]}:{})};
   showRecipe(r,{temp:true,fam:p});
 }
 async function saveFamRecipe(r,p){
@@ -5951,7 +5964,7 @@ function packShare(r){
 }
 function recipeText(r){
   const q=i=>[i.q!=null?String(i.q).replace(".",","):"",i.unite,i.nom,i.note?"("+i.note+")":""].filter(Boolean).join(" ");
-  return [r.titre.toUpperCase(),r.livre&&!isGenericSrc(r.livre)?L("De ","From ")+r.livre:"",r.portions?L(`Pour ${r.portions} personnes`,`Serves ${r.portions}`):"","",
+  return [r.titre.toUpperCase(),r.livre&&!isGenericSrc(r.livre)?L("De ","From ")+r.livre:"",r.portions?L(`Pour ${esc(r.portions)} personnes`,`Serves ${esc(r.portions)}`):"","",
     L("Ingrédients","Ingredients"),...arr(r.ingredients).flatMap(g=>[g.groupe?"— "+g.groupe:"",...arr(g.items).map(i=>"• "+q(i))].filter(Boolean)),"",
     L("Étapes","Steps"),...arr(r.etapes).map((e,i)=>(i+1)+". "+(e.titre?e.titre+" : ":"")+e.texte),
     ...(arr(r.secrets).length?["",L("Ses secrets","Secrets"),...r.secrets.map(s=>"• "+s)]:[]),

@@ -11,7 +11,10 @@
   let user = null, readyRes;
   const ready = new Promise((r) => (readyRes = r));
   const LS = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set: (k, v) => { try { v === undefined ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
-  const okey = () => "acct." + C.app + "." + (user ? user.id : "x") + ".outbox";
+  // Sans session (expirée, hors ligne), la file reste celle du dernier compte connu sur cet appareil : rien n'est perdu
+  // si l'appli est fermée avant le retour de la session (2e jugement du 23/12/2026). Un autre compte a sa propre file.
+  const lastKey = "acct." + C.app + ".dernier";
+  const okey = () => "acct." + C.app + "." + (user ? user.id : (LS.get(lastKey, "") || "x")) + ".outbox";
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
   /* ---------- connexion avec Google / Apple ----------
@@ -49,12 +52,17 @@
   // et tout ce qui dépassait était perdu sans prévenir).
   let reader = null;
   function push(key, val) {
-    if (!user) { ready.then((u) => u && push(key, val)); return; }
-    const ob = LS.get(okey(), {}); ob[key] = val === undefined ? { del: 1 } : reader ? { s: 1 } : { v: val }; LS.set(okey(), ob);
+    // n : numéro de la modification. Une valeur changée PENDANT un envoi garde son entrée et repart (avant, elle était effacée sans partir).
+    const n = Date.now().toString(36) + "." + (++push.seq);
+    const ob = LS.get(okey(), {}); ob[key] = val === undefined ? { del: 1, n } : reader ? { s: 1, n } : { v: val, n }; LS.set(okey(), ob);
+    if (!user) { if (!push.w) { push.w = 1; ready.then((u) => { push.w = 0; if (u) flush(); }); } return; }
     clearTimeout(push.t); push.t = setTimeout(flush, 400);
   }
+  push.seq = 0;
   function flush() {
-    if (!user || flushing) return flushing || Promise.resolve();
+    if (!user) return Promise.resolve();
+    if (flushing) { flush.again = true; return flushing; }
+    let encore = false;
     flushing = (async () => {
       const ob = LS.get(okey(), {});
       for (const [key, op] of Object.entries(ob)) {
@@ -63,10 +71,12 @@
         if (op.s) { try { val = reader ? await reader(key) : undefined; } catch (e) { break; } }
         const del = op.del || val === undefined;
         const r = del ? await sb.from("docs").delete().eq("path", path) : await sb.from("docs").upsert({ owner: user.id, path, col, data: val, updated_at: new Date().toISOString() });
-        if (r.error) break;
-        const cur = LS.get(okey(), {}); if (JSON.stringify(cur[key]) === JSON.stringify(op)) { delete cur[key]; LS.set(okey(), cur); }
+        if (r.error) { flush.again = false; return; }
+        const cur = LS.get(okey(), {}); if (JSON.stringify(cur[key]) === JSON.stringify(op)) { delete cur[key]; LS.set(okey(), cur); } else if (cur[key]) encore = true;
       }
-    })().finally(() => { flushing = null; });
+      // ajouté ou changé pendant l'envoi : on repart pour ces entrées-là
+      const reste = LS.get(okey(), {}); if (Object.keys(reste).some((k) => !(k in ob))) encore = true;
+    })().finally(() => { flushing = null; if (encore || flush.again) { flush.again = false; setTimeout(flush, 50); } });
     return flushing;
   }
   async function pullAll() {
@@ -275,9 +285,10 @@ html[data-theme=dark] .ac-ov{background:var(--bg,#171411)}`;
     const { data } = await sb.auth.getSession();
     user = data.session?.user || null;
     if (!user) user = await login();
+    if (user) { LS.set(lastKey, user.id); }
     readyRes(user);
   }
-  async function signOut(clearLocal) { try { await sb.auth.signOut(); } catch (e) {} if (clearLocal) await clearLocal(); location.reload(); }
+  async function signOut(clearLocal) { LS.set(lastKey, undefined); try { await sb.auth.signOut(); } catch (e) {} if (clearLocal) await clearLocal(); location.reload(); }
 
   /* ---------- suppression du compte (RGPD) ----------
      Le compte est commun à toutes les applis : on efface d'abord tous les fichiers de la personne
@@ -317,6 +328,7 @@ html[data-theme=dark] .ac-ov{background:var(--bg,#171411)}`;
     } catch (e) {}
     const { error } = await sb.rpc("delete_my_account");
     if (error) throw new Error(error.message);
+    LS.set(lastKey, undefined);
     try { await sb.auth.signOut({ scope: "local" }); } catch (e) {}
     try { localStorage.removeItem("td.auth"); } catch (e) {}
     if (clearLocal) await clearLocal();
