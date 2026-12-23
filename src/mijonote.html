@@ -74,7 +74,7 @@ textarea{resize:vertical;min-height:4.5rem}
 .top{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;padding-block:10px 16px}
 
 /* hero */
-.heroband{background:linear-gradient(170deg,var(--hero),var(--hero-2) 70%,var(--bg));color:var(--hero-ink);border-radius:0 0 32px 32px;margin-inline:-16px;margin-top:-12px;padding:calc(18px + env(safe-area-inset-top,0px)) 20px 22px;position:relative;overflow:hidden}
+.heroband{background:linear-gradient(170deg,var(--hero),var(--hero-2) 70%,var(--bg));color:var(--hero-ink);border-radius:0 0 32px 32px;margin-inline:-16px;margin-top:calc(-12px - env(safe-area-inset-top,0px));padding:calc(18px + env(safe-area-inset-top,0px)) 20px 22px;position:relative;overflow:hidden}
 .foodart{position:absolute;right:-6px;top:calc(4px + env(safe-area-inset-top,0px));width:150px;height:150px;pointer-events:none}
 .foodart .emo{position:absolute;}
 .heroband .hello{font-family:var(--hand);font-size:1.6rem;color:var(--tomato-ink);position:relative}
@@ -294,7 +294,7 @@ textarea{resize:vertical;min-height:4.5rem}
 .notice{background:var(--saffron-soft);border-radius:var(--r);padding:.85rem 1rem;font-size:.92rem}
 
 /* page heads for other tabs */
-.pagehead{background:linear-gradient(170deg,var(--basil-soft),var(--bg));color:var(--ink);border-radius:0 0 32px 32px;margin-inline:-16px;margin-top:-12px;margin-bottom:18px;padding:calc(18px + env(safe-area-inset-top,0px)) 20px 20px;position:relative;overflow:hidden}
+.pagehead{background:linear-gradient(170deg,var(--basil-soft),var(--bg));color:var(--ink);border-radius:0 0 32px 32px;margin-inline:-16px;margin-top:calc(-12px - env(safe-area-inset-top,0px));margin-bottom:18px;padding:calc(18px + env(safe-area-inset-top,0px)) 20px 20px;position:relative;overflow:hidden}
 .pagehead>*{position:relative}
 .pagehead>.pemo{position:absolute;right:14px;top:calc(14px + env(safe-area-inset-top,0px));font-size:3.2rem;transform:rotate(8deg)}
 .pagehead h1{max-width:13ch}
