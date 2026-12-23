@@ -87,7 +87,11 @@ jobs:
         run: |
           # l'extension « Partage » (menu Partager) d'abord : codesign refuse une appli dont une partie n'est pas signée
           for ext in "$RUNNER_TEMP"/App.xcarchive/Products/Applications/App.app/PlugIns/*.appex; do
-            if [ -d "$ext" ]; then codesign --force --sign - "$ext"; fi
+            if [ -d "$ext" ]; then
+              n=$(basename "$ext" .appex); e="ios/App/$n/$n.entitlements"
+              # le widget a besoin du dossier partagé avec l'appli (App Group) : ses autorisations doivent être dans la signature
+              if [ -f "$e" ]; then codesign --force --sign - --entitlements "$e" "$ext"; else codesign --force --sign - "$ext"; fi
+            fi
           done
           if [ -f ios/App/App/App.entitlements ]; then
             codesign --force --sign - --entitlements ios/App/App/App.entitlements "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app"

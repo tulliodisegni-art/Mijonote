@@ -63,9 +63,10 @@ public class AppleConnexionPlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationC
     }
 }
 
-// Écran principal de l'appli : celui de Capacitor, plus le module « Continuer avec Apple » ci-dessus.
+// Écran principal de l'appli : celui de Capacitor, plus le module « Continuer avec Apple » ci-dessus et celui des widgets.
 class MainViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(AppleConnexionPlugin())
+        bridge?.registerPluginInstance(WidgetPlugin()) // widgets de l'écran d'accueil (WidgetPont.swift)
     }
 }
