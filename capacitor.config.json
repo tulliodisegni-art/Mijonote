@@ -19,7 +19,8 @@
     },
     "LocalNotifications": {
       "smallIcon": "ic_stat_mijonote",
-      "iconColor": "#c4492f"
+      "iconColor": "#c4492f",
+      "presentationOptions": []
     }
   }
 }

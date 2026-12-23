@@ -6380,7 +6380,7 @@ function toggleTimer(m){
   {const e=arr(ck.r?.etapes)[ck.ts],tt=ck.r?.titre||"";window.mjMinuteur?.planifier(ck.end,(e&&e.titre?L(`C'est prêt : ${e.titre}`,`Ready: ${e.titre}`):L("C'est prêt","It's ready"))+(tt?" · "+tt:""))}
   const tick=()=>{if(!ck||!ck.run)return;ck.left=Math.max(0,Math.round((ck.end-Date.now())/1000));const el=$("#tm");
     if(el)el.textContent=String(Math.floor(ck.left/60)).padStart(2,"0")+":"+String(ck.left%60).padStart(2,"0");
-    if(ck.left<=0){clearInterval(ck.t);ck.run=false;ck.left=0;ring();const b=$("#tm");if(b)b.textContent="C'est prêt";const bt=$("#tmBtn");if(bt)bt.textContent="Relancer"}};
+    if(ck.left<=0){clearInterval(ck.t);ck.run=false;ck.left=0;if(document.visibilityState==="visible")window.mjMinuteur?.annuler();ring();const b=$("#tm");if(b)b.textContent="C'est prêt";const bt=$("#tmBtn");if(bt)bt.textContent="Relancer"}};
   ck.t=setInterval(tick,1000);ck.tick=tick;
 }
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&typeof ck!=="undefined"&&ck&&ck.run&&ck.tick)ck.tick()});

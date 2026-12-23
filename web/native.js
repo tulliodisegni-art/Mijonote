@@ -259,19 +259,22 @@
   /* ---------- minuteur du mode cuisine : il sonne aussi téléphone verrouillé (notification locale programmée à l'heure de fin).
      L'autorisation n'est demandée qu'au premier minuteur lancé, jamais au démarrage. ---------- */
   const Notif = plugin("LocalNotifications"), NID = 7001;
+  // jeton : une pause pendant la fenêtre d'autorisation ne doit pas laisser une notification programmée (relecture PR 91)
+  let gen = 0;
   window.mjMinuteur = {
     async planifier(fin, texte) {
       if (!Notif) return;
+      const moi = ++gen;
       try {
         let p = await Notif.checkPermissions();
         if (p.display === "prompt" || p.display === "prompt-with-rationale") p = await Notif.requestPermissions();
         if (p.display !== "granted") return;
         await Notif.cancel({ notifications: [{ id: NID }] }).catch(() => {});
-        if (fin - Date.now() < 2000) return;
+        if (moi !== gen || fin - Date.now() < 2000) return;
         await Notif.schedule({ notifications: [{ id: NID, title: "Mijonote", body: texte, schedule: { at: new Date(fin), allowWhileIdle: true } }] });
       } catch (e) {}
     },
-    annuler() { if (Notif) Notif.cancel({ notifications: [{ id: NID }] }).catch(() => {}); },
+    annuler() { gen++; if (Notif) Notif.cancel({ notifications: [{ id: NID }] }).catch(() => {}); },
   };
 
   /* ---------- barre d'état assortie au thème ---------- */
