@@ -125,16 +125,20 @@
       document.body.appendChild(d); try { window.mesure && mesure("ecran_connexion"); } catch (e) {} 
       const $ = (s) => d.querySelector(s);
       const sayer = () => { const err = $("#ac-err"); return (t, ok) => { err.textContent = t; err.className = "err" + (ok ? " ok" : ""); }; };
-      const finish = (u) => { d.remove(); res(u); };
+      const finish = (u) => { try { localStorage.setItem("td.deja", "1"); } catch (e) {} d.remove(); res(u); };
       let lastMail = "";
+      /* Premier écran (reel « onboarding premium ») : un nouveau venu voit « Créer mon compte » en gros bouton et
+         « J'ai déjà un compte » en simple lien ; quelqu'un qui s'est déjà connecté sur cet appareil voit « Se connecter ». */
+      let mode = (() => { try { return localStorage.getItem("td.deja") || localStorage.getItem("td.auth") ? "in" : "up"; } catch (e) { return "in"; } })();
       function main(msg) {
+        const up = mode === "up";
         d.innerHTML = `<div class="ac-card">${C.logo ? `<img src="${esc(C.logo)}" alt="">` : ""}<h1>${esc(C.name)}</h1>
-        <p>Connecte-toi pour retrouver tes données sur tous tes appareils.${native() ? "" : " Le même compte marche pour toutes les applis."}</p>
+        <p>${up ? "Crée ton compte" : "Connecte-toi"} pour retrouver tes données sur tous tes appareils.${native() ? "" : " Le même compte marche pour toutes les applis."}</p>
         <div id="ac-soc" style="display:grid;gap:8px"></div>
         <label>E-mail<input id="ac-mail" type="email" autocomplete="username" inputmode="email" autocapitalize="off" value="${esc(lastMail)}"></label>
-        <label>Mot de passe<span class="ac-pw"><input id="ac-pass" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="current-password"><button type="button" class="ac-eye" id="ac-eye" aria-pressed="false" aria-controls="ac-pass">Afficher</button></span></label>
+        <label>Mot de passe<span class="ac-pw"><input id="ac-pass" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="${up ? "new-password" : "current-password"}"><button type="button" class="ac-eye" id="ac-eye" aria-pressed="false" aria-controls="ac-pass">Afficher</button></span></label>
         <div class="err" id="ac-err" role="alert"></div>
-        <button id="ac-in">Se connecter</button><button class="ghost" id="ac-up">Créer mon compte</button><button class="link" id="ac-otp">Me connecter sans mot de passe</button><button class="link" id="ac-fg">Mot de passe oublié</button>${C.privacy ? `<p style="font-size:.8rem">En créant un compte, tu acceptes ${C.terms ? `les <a href="${esc(C.terms)}" target="_blank" rel="noopener" style="color:inherit">conditions d'utilisation</a> et ` : ""}la <a href="${esc(C.privacy)}" target="_blank" rel="noopener" style="color:inherit">politique de confidentialité</a>. Il faut avoir 15 ans ou l'accord d'un parent.</p>` : ""}</div>`;
+        ${up ? `<button id="ac-up">Créer mon compte</button><button class="link" id="ac-sw">J'ai déjà un compte</button>` : `<button id="ac-in">Se connecter</button><button class="link" id="ac-otp">Me connecter sans mot de passe</button><button class="link" id="ac-fg">Mot de passe oublié</button><button class="link" id="ac-sw">Créer un compte</button>`}${C.privacy ? `<p style="font-size:.8rem">En créant un compte, tu acceptes ${C.terms ? `les <a href="${esc(C.terms)}" target="_blank" rel="noopener" style="color:inherit">conditions d'utilisation</a> et ` : ""}la <a href="${esc(C.privacy)}" target="_blank" rel="noopener" style="color:inherit">politique de confidentialité</a>. Il faut avoir 15 ans ou l'accord d'un parent.</p>` : ""}</div>`;
         const say = sayer();
         if (msg) say(msg, true);
         socialProviders(C.url, C.key).then((ps) => {
@@ -168,7 +172,7 @@
             return say(/invalid login/i.test(m) ? "E-mail ou mot de passe incorrect. Pas sûr de ton mot de passe ? Touche « Me connecter sans mot de passe » : tu recevras un code par e-mail." : /already registered|already exists/i.test(m) ? "Ce compte existe déjà : connecte-toi." : /confirm/i.test(m) ? "Confirme d'abord ton e-mail avec le code reçu." : offline(m) ? "Pas de connexion. Réessaie avec du réseau." : m);
           }
           // adresse déjà inscrite : Supabase ne le dit pas et n'envoie rien
-          if (up && r.data.user && Array.isArray(r.data.user.identities) && !r.data.user.identities.length) return say("Ce compte existe déjà : connecte-toi, ou reçois un code de connexion.");
+          if (up && r.data.user && Array.isArray(r.data.user.identities) && !r.data.user.identities.length) { mode = "in"; main(); return sayer()("Ce compte existe déjà : connecte-toi, ou reçois un code de connexion."); }
           try { window.mesure && mesure(up ? "compte_cree" : "connexion"); } catch (e) {} 
           if (!r.data.session) return codeStep("inscription", email);
           finish(r.data.user);
@@ -182,9 +186,10 @@
           if (r.error && !tooSoon(r.error.message)) return say(offline(r.error.message) ? "Pas de connexion. Réessaie avec du réseau." : "Envoi impossible, réessaie dans un moment.");
           codeStep(kind, email);
         };
-        $("#ac-in").onclick = () => go(false); $("#ac-up").onclick = () => go(true);
-        $("#ac-otp").onclick = () => sendCode("connexion"); $("#ac-fg").onclick = () => sendCode("oubli");
-        $("#ac-pass").onkeydown = (e) => { if (e.key === "Enter") go(false); };
+        if (up) $("#ac-up").onclick = () => go(true);
+        else { $("#ac-in").onclick = () => go(false); $("#ac-otp").onclick = () => sendCode("connexion"); $("#ac-fg").onclick = () => sendCode("oubli"); }
+        $("#ac-sw").onclick = () => { lastMail = $("#ac-mail").value.trim(); mode = up ? "in" : "up"; main(); };
+        $("#ac-pass").onkeydown = (e) => { if (e.key === "Enter") go(up); };
         $("#ac-eye").onclick = () => { const p = $("#ac-pass"), show = p.type === "password"; p.type = show ? "text" : "password"; $("#ac-eye").textContent = show ? "Masquer" : "Afficher"; $("#ac-eye").setAttribute("aria-pressed", String(show)); p.focus(); };
       }
       // kind : "inscription" (confirmer l'adresse), "connexion" (sans mot de passe) ou "oubli" (nouveau mot de passe)
