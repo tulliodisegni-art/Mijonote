@@ -33,7 +33,15 @@
 .cpt-msg{min-height:1.2em;font-size:.86rem;color:#c0392b}.cpt-msg.ok{color:#1e8c6e}
 .cpt-sep{height:1px;background:rgba(20,24,36,.1);margin:6px 0}
 .cpt-row{display:grid;gap:8px}
-@media (prefers-color-scheme:dark){.cpt-card{background:#181c26;color:#eef0f5}.cpt-who{background:#222735}.cpt-who b{color:#eef0f5}.cpt-card p,.cpt-card label,.cpt-card button.link,.cpt-card button.eye{color:#a8afc0}.cpt-card input{background:#222735;border-color:#323a4d;color:#eef0f5}.cpt-card button.ghost{border-color:#3a4256}.cpt-sep{background:#2c3242}}`;
+@media (prefers-color-scheme:dark){.cpt-card{background:#181c26;color:#eef0f5}.cpt-who{background:#222735}.cpt-who b{color:#eef0f5}.cpt-card p,.cpt-card label,.cpt-card button.link,.cpt-card button.eye{color:#a8afc0}.cpt-card input{background:#222735;border-color:#323a4d;color:#eef0f5}.cpt-card button.ghost{border-color:#3a4256}.cpt-sep{background:#2c3242}}
+/* Mijonote (html[data-theme]) : « Mon compte » reprend les couleurs de l'appli, en clair comme en sombre, au lieu du gris-bleu */
+html[data-theme] .cpt-card{background:var(--surface,#fff);color:var(--ink,#141824);font-family:var(--body,inherit)}
+html[data-theme] .cpt-card h1{font-family:var(--display,inherit)}
+html[data-theme] .cpt-who,html[data-theme] .cpt-card input{background:var(--bg,#f6f7f9);color:var(--ink,#141824);border-color:var(--line,rgba(20,24,36,.16))}
+html[data-theme] .cpt-who b{color:var(--ink,#141824)}
+html[data-theme] .cpt-card p,html[data-theme] .cpt-card label,html[data-theme] .cpt-card button.link,html[data-theme] .cpt-card button.eye{color:var(--muted,#5a6172)}
+html[data-theme] .cpt-card button.ghost{border-color:var(--line,rgba(20,24,36,.18))}
+html[data-theme] .cpt-sep{background:var(--line,rgba(20,24,36,.1))}`;
   const st = document.createElement("style"); st.textContent = css; (document.head || document.documentElement).appendChild(st);
 
   const pw = (id, label, ac) => `<label>${label}<span class="cpt-pw"><input id="${id}" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="${ac}"><button type="button" class="eye" data-eye="${id}">Afficher</button></span></label>`;

@@ -164,14 +164,17 @@ if(window.Account){syncAccount();document.addEventListener("visibilitychange",()
 if(window.Account&&window.Account.setReader)window.Account.setReader(async k=>{
   if(k.startsWith("ls/")){const v=localStorage.getItem(k.slice(3));return v==null?undefined:JSON.parse(v)}
   return clone((await loadAll()).get(k))});
+// Déconnexion, suppression du compte : on efface aussi ce qui reste sur le téléphone (prénom, téléphone, allergies, adresse,
+// clé IA perso, accords…). On ne garde que les réglages de l'appareil : thème, langue, invitation du site, tutoriel vu (2e jugement du 23/12/2026).
+const MJ_GARDE=/^(theme|lang|gate\.|tuto|mesure\.off$|td\.deja$|appli\.installee$)/;
 window.MJ.manage=()=>!!(window.Account&&window.Account.manage&&window.Account.manage({signOut:()=>window.MJ.signOut(),deleteAccount:()=>{const b=document.querySelector('[data-acc="delacc"]');if(b)b.click()}}));
 window.MJ.account=()=>window.Account&&window.Account.user?window.Account.user.email:null;
 window.MJ.signOut=async()=>{const A=window.Account;if(!A)return;
   // des changements pas encore partis (réseau coupé) seraient perdus : on essaie de les envoyer, sinon on prévient
   try{await A.flush()}catch{}
   if(A.pending().length&&!confirm("Certains changements ne sont pas encore enregistrés en ligne (pas de réseau ?). Si tu te déconnectes maintenant, ils seront perdus. Te déconnecter quand même ?"))return;
-  return A.signOut(async()=>{await tx("docs","readwrite",s=>s.clear());await tx("blobs","readwrite",s=>s.clear());try{await caches.delete("mijonote-vignettes")}catch{}try{for(const k of LSYNC)localStorage.removeItem(k);for(const k of Object.keys(localStorage))if(k.startsWith("acct.mijonote"))localStorage.removeItem(k)}catch{}})};
-window.MJ.deleteAccount=()=>window.Account&&window.Account.deleteAccount(async()=>{await tx("docs","readwrite",s=>s.clear());await tx("blobs","readwrite",s=>s.clear());try{await caches.delete("mijonote-vignettes")}catch{}try{for(const k of LSYNC)localStorage.removeItem(k);for(const k of Object.keys(localStorage))if(k.startsWith("acct.mijonote"))localStorage.removeItem(k)}catch{}});
+  return A.signOut(async()=>{await tx("docs","readwrite",s=>s.clear());await tx("blobs","readwrite",s=>s.clear());try{await caches.delete("mijonote-vignettes")}catch{}try{window.mjVignettesEffacer&&window.mjVignettesEffacer()}catch{}try{for(const k of LSYNC)localStorage.removeItem(k);for(const k of Object.keys(localStorage))if(!MJ_GARDE.test(k))localStorage.removeItem(k)}catch{}})};
+window.MJ.deleteAccount=()=>window.Account&&window.Account.deleteAccount(async()=>{await tx("docs","readwrite",s=>s.clear());await tx("blobs","readwrite",s=>s.clear());try{await caches.delete("mijonote-vignettes")}catch{}try{window.mjVignettesEffacer&&window.mjVignettesEffacer()}catch{}try{for(const k of LSYNC)localStorage.removeItem(k);for(const k of Object.keys(localStorage))if(!MJ_GARDE.test(k))localStorage.removeItem(k)}catch{}});
 
 /* ---------- downloads ---------- */
 const downloads=Object.freeze({save:async({filename,data})=>{

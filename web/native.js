@@ -47,12 +47,23 @@
     const out = await new Promise((ok) => cv.toBlob(ok, "image/jpeg", 0.82)); cv.width = cv.height = 0;
     return out || b;
   }
+  // Vignettes gardées d'un lancement à l'autre, dans une base à part (jamais envoyée en ligne), et faites 2 par 2 :
+  // avant, les 62 vignettes du carnet étaient refaites à chaque lancement, toutes à la fois (2e jugement du 23/12/2026).
+  let thDb = null;
+  const thOpen = () => thDb || (thDb = new Promise((ok) => { try { const r = indexedDB.open("mijonote-vignettes", 1); r.onupgradeneeded = () => r.result.createObjectStore("v"); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); } catch (e) { ok(null); } }));
+  const thGet = async (id) => { const d = await thOpen(); if (!d) return null; return new Promise((ok) => { try { const q = d.transaction("v").objectStore("v").get(id); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); } catch (e) { ok(null); } }); };
+  const thPut = async (id, b) => { const d = await thOpen(); if (!d) return; try { d.transaction("v", "readwrite").objectStore("v").put(b, id); } catch (e) {} };
+  let thBusy = 0; const thWait = [];
+  const thSlot = () => thBusy < 2 ? (thBusy++, Promise.resolve()) : new Promise((ok) => thWait.push(ok));
+  const thFree = () => { const n = thWait.shift(); if (n) n(); else thBusy--; };
+  window.mjVignettesEffacer = () => { thDb = null; try { indexedDB.deleteDatabase("mijonote-vignettes"); } catch (e) {} };
   async function objUrl(id, th) {
     const k = th ? id + "#th" : id;
     if (urls.has(k)) return urls.get(k);
+    if (th) { const c = await thGet(id); if (c) return keep(k, URL.createObjectURL(c), false); }
     let b = await getBlob(id); if (!b) return null;
     const photo = /^image\//.test(b.type || "");
-    if (th) { try { b = await makeThumb(b); } catch (e) {} }
+    if (th && photo) { await thSlot(); try { const t = await makeThumb(b); if (t !== b) { b = t; thPut(id, t); } } catch (e) {} finally { thFree(); } }
     return keep(k, URL.createObjectURL(b), photo && !th);
   }
   const isThumb = (u) => /[?&]th=1/.test(String(u || ""));
@@ -138,6 +149,9 @@
     const cook = document.getElementById("cook");
     if (cook && !cook.hidden && typeof window.stopCook === "function") { window.stopCook(); return true; }
     if (document.querySelector('#tour,[aria-modal="true"]')) { esc(); return true; }
+    // fenêtres posées par-dessus (Partager, Envoyer, Recette reçue, Photos de l'étape) : la dernière ouverte se ferme d'abord
+    const ov = [...document.querySelectorAll(".recov,.picov")].pop();
+    if (ov) { const x = ov.querySelector("[data-x]"); if (x) x.click(); else ov.remove(); return true; }
     const sheet = document.getElementById("sheet");
     if (sheet && !sheet.hidden && typeof window.closeSheet === "function") { window.closeSheet(); return true; }
     const back = document.querySelector(".backlink");
