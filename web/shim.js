@@ -74,7 +74,11 @@ const db=Object.freeze({collection:collRef,doc:p=>{const i=p.lastIndexOf("/");re
 /* ---------- assets : photos stockées sur l'appareil, servies par le service worker sous _blob/<id> ---------- */
 const hex=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>b.toString(16).padStart(2,"0")).join("");
 const assets=Object.freeze({
-  upload:async(blob,o)=>{const id=hex(16),type=(o&&o.type)||blob.type||"application/octet-stream";const b=blob.type===type?blob:new Blob([blob],{type});await tx("blobs","readwrite",s=>s.put(b,id));if(window.Account&&window.Account.user)window.Account.putBlob(id,b).catch(()=>{});return {id,url:"_blob/"+id,sizeBytes:b.size,contentType:type}},
+  upload:async(blob,o)=>{
+    // o.id : garder l'identifiant d'origine (restauration d'une sauvegarde) ; déjà là, rien n'est recopié ni renvoyé
+    const keep=o&&typeof o.id==="string"&&/^[0-9a-f]{32}$/.test(o.id)?o.id:null;
+    if(keep){const ex=await tx("blobs","readonly",s=>s.get(keep));if(ex)return {id:keep,url:"_blob/"+keep,sizeBytes:ex.size,contentType:ex.type}}
+    const id=keep||hex(16),type=(o&&o.type)||blob.type||"application/octet-stream";const b=blob.type===type?blob:new Blob([blob],{type});await tx("blobs","readwrite",s=>s.put(b,id));if(window.Account&&window.Account.user)window.Account.putBlob(id,b).catch(()=>{});return {id,url:"_blob/"+id,sizeBytes:b.size,contentType:type}},
   delete:async id=>{await tx("blobs","readwrite",s=>s.delete(id));if(window.Account&&window.Account.user)window.Account.delBlob(id).catch(()=>{})},
   list:async()=>({assets:[],usage:null})
 });
@@ -160,7 +164,10 @@ async function gcBlobs(){
 // au retour dans l'appli, une synchro au plus toutes les 2 minutes (avant : tout le carnet était relu à chaque retour)
 window.MJ._sync=syncAccount;window.MJ._gc=gcBlobs; // pour les essais automatiques
 setTimeout(()=>{(window.Account?(syncAccount()||Promise.resolve()):Promise.resolve()).then(gcBlobs)},20000);
-if(window.Account){syncAccount();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&Date.now()-lastSync>120000)syncAccount()})}
+if(window.Account){syncAccount();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&Date.now()-lastSync>120000)syncAccount()});
+  // appli laissée ouverte à l'écran (tablette dans la cuisine) : on reprend aussi ce qui a changé ailleurs, toutes les 5 minutes,
+  // pour ne pas renvoyer plus tard une vieille version d'une recette corrigée sur l'autre appareil (2e jugement, point 17)
+  setInterval(()=>{if(document.visibilityState==="visible"&&navigator.onLine!==false&&Date.now()-lastSync>3e5)syncAccount()},6e4)}
 if(window.Account&&window.Account.setReader)window.Account.setReader(async k=>{
   if(k.startsWith("ls/")){const v=localStorage.getItem(k.slice(3));return v==null?undefined:JSON.parse(v)}
   return clone((await loadAll()).get(k))});
