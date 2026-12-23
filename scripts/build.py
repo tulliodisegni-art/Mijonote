@@ -1,5 +1,5 @@
 """Construit le site installable dans _site/ à partir de src/mijonote.html et web/."""
-import pathlib, re, shutil
+import json, pathlib, re, shutil
 
 root = pathlib.Path(__file__).resolve().parent.parent
 out = root / "_site"
@@ -37,6 +37,19 @@ assert html.count("</head>") >= 1
 html = html.replace("<title>Mijonote</title>", "", 1)
 html = html.replace("</head>", head + "</head>", 1)
 # Pour les robots qui ne lancent pas le JavaScript (Google, ChatGPT) : une phrase qui dit à quoi sert l'appli.
-html = re.sub(r"(<body[^>]*>)", r"\1<noscript><p>Mijonote, le carnet de recettes de ta famille : une photo, et la recette est recopiée et rangée. Tu peux même en faire un livre imprimé. Une appli OFFICINA DISEGNI.</p></noscript>", html, count=1)
+# Questions fréquentes : des réponses courtes que Google, Siri ou ChatGPT peuvent reprendre telles quelles.
+FAQ = [
+    ("Qu'est-ce que Mijonote ?", "Mijonote est un carnet de recettes de famille. On prend en photo une recette ou on colle un lien, et la recette est recopiée et rangée dans le carnet."),
+    ("Peut-on faire un livre de recettes avec Mijonote ?", "Oui. Mijonote met les recettes en page dans un PDF, prêt à faire imprimer et relier. Après le lancement, le livre fera partie de Mijonote+, la formule payante."),
+    ("Mijonote est-elle gratuite ?", "Pendant la phase de test, rien n'est payant. Ensuite, une version gratuite limitée à 5 lectures de recettes par mois est prévue, et une formule payante, Mijonote+, pour en avoir davantage."),
+    ("Où télécharger Mijonote ?", "Mijonote n'est pas encore sur l'App Store ni sur Google Play : elle est en phase de test. Sur iPhone, on l'installe avec TestFlight, l'appli de test d'Apple ; sur Android, la version de test s'obtient sur demande. Sur le web, elle s'ouvre pour l'instant sur invitation."),
+]
+_esc = lambda t: t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+faq_html = "".join(f"<h2>{_esc(q)}</h2><p>{_esc(a)}</p>" for q, a in FAQ)
+faq_ld = json.dumps({"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+    {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQ]}, ensure_ascii=False).replace("</", "<\\/")
+html = html.replace("</head>", '<script type="application/ld+json">' + faq_ld + "</script></head>", 1)
+noscript = "<noscript><p>Mijonote, le carnet de recettes de ta famille : une photo, et la recette est recopiée et rangée. Tu peux même en faire un livre imprimé. Une appli OFFICINA DISEGNI.</p>" + faq_html + "</noscript>"
+html = re.sub(r"(<body[^>]*>)", lambda m: m.group(1) + noscript, html, count=1)
 (out / "index.html").write_text(html, encoding="utf-8")
 print("ok", out / "index.html", len(html))
