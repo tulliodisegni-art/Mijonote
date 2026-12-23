@@ -101,7 +101,7 @@ textarea{resize:vertical;min-height:4.5rem}
 .lux-top{display:flex;justify-content:space-between;align-items:center;padding-top:6px}
 .brand{font-family:var(--hand);font-size:1.45rem;color:var(--tomato)}
 .roundbtn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;cursor:pointer}
-#trpill{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 10px);z-index:70;display:flex;align-items:center;gap:.5rem;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:.4rem .9rem;font-size:.85rem;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.08)}
+#trpill{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 10px);z-index:70;display:flex;align-items:center;gap:.5rem;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:.4rem .9rem;font-size:.85rem;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.08);white-space:nowrap;max-width:calc(100vw - 24px)}
 #tour{position:fixed;inset:0;z-index:90}
 #tour .tour-hole{position:fixed;box-sizing:border-box;border-radius:18px;box-shadow:0 0 0 9999px rgba(24,14,8,.62);transition:all .32s cubic-bezier(.2,.8,.2,1);pointer-events:none;outline:2px solid rgba(255,255,255,.85);outline-offset:2px}
 #tour .tour-bub{position:fixed;box-sizing:border-box;background:var(--surface);color:var(--ink);border-radius:22px;padding:18px 18px 14px;box-shadow:0 18px 50px rgba(0,0,0,.28);transition:top .32s cubic-bezier(.2,.8,.2,1);animation:tourIn .28s ease}
@@ -449,6 +449,7 @@ section.block>h2 .hand{color:var(--saffron);font-size:1.2rem}
 .timer b{font-size:2.1rem;font-family:var(--display)}
 .timer button,.cook .nav button{border:0;border-radius:999px;padding:.85rem 1.25rem;font-weight:600;background:var(--saffron);color:#2b241f}
 .cook .nav{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;max-width:680px;margin:0 auto;width:100%}
+.cook .nav button:disabled{opacity:.35;cursor:default}
 .cook .nav button.prev{background:transparent;color:var(--hero-ink);border:1px solid color-mix(in srgb,var(--hero-ink) 35%,transparent)}
 
 .tile .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -666,6 +667,7 @@ section.block>h2 .hand{color:var(--saffron);font-size:1.2rem}
 .ideabar{display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-top:10px}
 .ideabar .linkbtn{display:inline-flex;align-items:center;gap:.35rem;font-weight:600;font-size:.9rem}
 .ideabar .emo{font-size:1rem;filter:none}
+.ideabar .reroll{margin:0}
 .morebtn{color:var(--muted)!important}
 .more{animation:fadein .25s ease}
 @keyframes fadein{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
@@ -887,7 +889,7 @@ const I18N={
 "« Un dessert sucré aux notes de caramel »":"“A sweet dessert with caramel notes”","« Réconfortant et prêt en 30 min »":"“Comforting and ready in 30 min”","« Protéiné pour après la séance »":"“High-protein for after my workout”",
 "Un dessert sucré aux notes de caramel":"A sweet dessert with caramel notes","Réconfortant et prêt en 30 min":"Comforting and ready in 30 min","Protéiné pour après la séance":"High-protein for after my workout",
 "Ta journée":"Your day","J'ai eu sport":"I worked out","Grosse journée":"Busy day","Tranquille":"Easy day","Il fait froid":"It's cold","Il fait chaud":"It's hot","On reçoit":"Having guests","Envie de léger":"Something light","En amoureux":"Date night","Fatigué":"Tired","Pas en forme":"Under the weather","Envie de gourmand":"Something indulgent","En famille":"With family","Tout seul":"Just me","Soirée film":"Movie night","Moi":"Me","Ce soir":"Tonight",
-"L'idée du jour":"Today's idea","De saison":"In season","Par famille":"By family","Selon ta séance":"For your workout","Tout le carnet":"The whole cookbook",
+"L'idée du jour":"Today's idea","De saison":"In season","Par famille":"By family","Selon ta séance":"For your workout","Vite fait":"Quick","Tout le carnet":"The whole cookbook",
 "Protéiné":"High-protein","Récup":"Recovery","Énergie":"Energy","Léger":"Light","Healthy":"Healthy","Équilibré":"Balanced","Végétarien":"Vegetarian",
 "Riche en protéines":"High in protein","Récup après séance":"Post-workout recovery","Énergie avant séance":"Pre-workout energy",
 "triées par protéines par portion":"sorted by protein per serving","protéines + glucides pour récupérer":"protein + carbs to recover","glucides, peu gras, digeste":"carbs, low fat, easy to digest","les moins caloriques d'abord":"lowest calories first","protéiné et raisonnable en calories":"high-protein, sensible calories","sans viande ni poisson":"no meat or fish",
@@ -916,7 +918,7 @@ const I18N={
 "Adresse complète (rue, code postal, ville)":"Full address (street, postcode, city)",
 "Carrefour n'est pas connecté. Dans l'appli Claude : Réglages › Connecteurs › Carrefour, puis réessaie.":"Carrefour isn't connected. In the Claude app: Settings › Connectors › Carrefour, then try again.",
 "L'accès à Carrefour a été refusé pour cette page.":"Access to Carrefour was denied for this page.",
-"Pour commander en drive ou en livraison, ouvre l'appli depuis Claude avec le connecteur Carrefour. Voici ta liste :":"To order for pick-up or delivery, open the app from Mijonote with the Carrefour connector. Here's your list:",
+"Pour commander en drive ou en livraison, ouvre l'appli depuis Claude avec le connecteur Carrefour. Voici ta liste :":"To order for pick-up or delivery, open the app from Claude with the Carrefour connector. Here's your list:",
 "Il te manque :":"You're missing:","Tu as déjà tout ce qu'il faut":"You already have everything!","Tu as tout ce qu'il faut":"You have everything you need",
 "Juste la sauce":"Just the sauce","Sauces & bases":"Sauces & bases","Toutes les sauces & bases":"All sauces & bases","Chercher une sauce":"Search for a sauce","Mayonnaise, béchamel, pâte sucrée…":"Mayonnaise, béchamel, sweet pastry…",
 "Toutes les sauces, crèmes et pâtes de tes livres, y compris celles cachées dans les plats, à préparer seules.":"All the sauces, creams and doughs in your books, including the ones hidden inside dishes, to make on their own.",
@@ -924,7 +926,7 @@ const I18N={
 "À préparer seule":"Make it on its own","Tirée de la recette":"Taken from the recipe","Ranger dans Sauces & bases":"Move to Sauces & bases",
 "Avec ce qu'il y a":"With what you have","Mon frigo":"My fridge","Une photo du frigo, et tu sais quoi cuisiner, ou ce qu'il te manque.":"One photo of your fridge, and you know what to cook or what you're missing.",
 "Photographie l'intérieur du frigo":"Take a photo of the inside of your fridge","Prendre ou choisir des photos":"Take or choose photos","Autre chose à dire ?":"Anything else?","(facultatif)":"(optional)","Que puis-je cuisiner ?":"What can I cook?",
-"ex. j'ai aussi du riz et des pâtes, plutôt un dessert":"e.g. I also have rice and pasta, I'd like a dessert","Vu dans ton frigo":"Seen in your fridge","Mijonote regarde ton frigo et cherche dans tes livres…":"Mijonote is looking at your fridge and searching your books…",
+"ex. j'ai aussi du riz, plutôt un dessert":"e.g. I also have rice, I'd like a dessert","Vu dans ton frigo":"Seen in your fridge","Mijonote regarde ton frigo et cherche dans tes livres…":"Mijonote is looking at your fridge and searching your books…",
 "Ajouter au carnet":"Add to cookbook","Ajouter une recette":"Add a recipe","Photos":"Photos","PDF":"PDF","Lien":"Link","Texte":"Text",
 "Une photo, un PDF, un lien ou un texte copié : Mijonote lit la recette, la classe et la réécrit en étapes faciles.":"A photo, a PDF, a link or copied text: Mijonote reads the recipe, files it and rewrites it in easy steps.",
 "Photographie la page du livre":"Take a photo of the book page","Livre":"Book","Lire la couverture":"Read the cover","Lecture de la couverture…":"Reading the cover…","Page":"Page","Pages":"Pages","Lire la recette":"Read the recipe","Source de la recette":"Recipe source","ex. Simplissime":"e.g. Simplissime","p.":"p.",
@@ -1183,6 +1185,10 @@ function scaleQ(q,u,f){
   if(q==null||q===""||isNaN(q))return null;
   const x=Number(q)*f;if(f===1)return Number(q);
   if(COUNTABLE.test(String(u||"").trim())){if(x<1)return Math.max(.25,Math.round(x*4)/4);if(x<3)return Math.round(x*2)/2;return Math.round(x)}
+  // recalculées, les quantités restent mesurables : 4 g et non 4,2 g, 4,5 cl et non 4,2 cl (celles du livre ne bougent pas)
+  const un=String(u||"").trim();
+  if(/^(g|ml)$/.test(un)&&x>=1)return x>=5?Math.round(x):Math.round(x*2)/2;
+  if(un==="cl"&&x>=1)return Math.round(x*2)/2;
   return x;
 }
 const FRAC={"½":.5,"¼":.25,"¾":.75,"⅓":1/3,"⅔":2/3};
@@ -1411,7 +1417,7 @@ const EMO={"Apéritif":"🫒","Entrée":"🥟","Soupe":"🍲","Salade":"🥗","P
   "Gâteau":"🍰","Tarte sucrée":"🥧","Biscuit":"🍪","Dessert à la cuillère":"🍮","Viennoiserie & brioche":"🥐","Crêpe & gaufre":"🥞","Glace & sorbet":"🍨","Confiserie":"🍬","Boisson":"🥤"};
 /* passe « unslop » (d'après Damir Sokolovsky / @heydamir, CC BY 4.0) : les emojis d'interface deviennent des icônes au trait,
    un seul jeu (lucide), même taille, même épaisseur ; les plats et ingrédients gardent leur dessin */
-const ICONS={"⏱️":'<line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/>',"🔒":'<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',"🥣":'<path d="M12 21a9 9 0 0 0 9-9H3a9 9 0 0 0 9 9Z"/><path d="M7 21h10"/><path d="M19.5 12 22 6"/>',"🥫":'<ellipse cx="12" cy="5" rx="7" ry="2.5"/><path d="M5 5v14c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V5"/><path d="M5 10h14"/><path d="M5 15h14"/>',"✨":'<path d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"/><path d="M6 17h12"/>',
+const ICONS={"📱":'<rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/>',"🎙️":'<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/>',"⏱️":'<line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/>',"🔒":'<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',"🥣":'<path d="M12 21a9 9 0 0 0 9-9H3a9 9 0 0 0 9 9Z"/><path d="M7 21h10"/><path d="M19.5 12 22 6"/>',"🥫":'<ellipse cx="12" cy="5" rx="7" ry="2.5"/><path d="M5 5v14c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V5"/><path d="M5 10h14"/><path d="M5 15h14"/>',"✨":'<path d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"/><path d="M6 17h12"/>',
 "🛒":'<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
 "☀️":'<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
 "🌙":'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
@@ -1453,7 +1459,7 @@ const ICONS={"⏱️":'<line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15
 const emo=e=>ICONS[e]?`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[e]}</svg>`:`<span class="emo" aria-hidden="true">${e}</span>`;
 // the picture of a recipe without a photo (until its dish photo is made): from its title, then its category
 const DISH_EMO=[["foies?|terrines?|rillettes|pate de campagne|pate en croute|boudin","🍽️"],["pizza","🍕"],["burgers?|hamburgers?","🍔"],["tacos?|fajitas?|burritos?|quesadillas?|nachos","🌮"],["wraps?","🌯"],["sushis?|makis?","🍣"],["ramen|pho|nouilles|noodles?|pad thai","🍜"],["curry|dal|dahl|tikka|masala","🍛"],["risotto|paella|riz|rice","🍚"],["pates|spaghettis?|lasagnes?|tagliatelles?|penne|gnocchis?|carbonara|bolognaise|macaronis?|ravioles?|raviolis?|linguine|pasta","🍝"],["soupe|veloute|potage|bouillon|gaspacho|soup","🥣"],["salade|taboule|salad","🥗"],["omelette|oeufs?|frittata|shakshuka|eggs?","🍳"],["quiche|tarte salee|tourte","🥧"],["croque|sandwich|panini|bagel|toasts?","🥪"],["fondue|raclette|tartiflette|fromage|cheese","🧀"],["crepes?|galettes?|pancakes?|blinis?","🥞"],["gaufres?|waffles?","🧇"],["pain|baguette|focaccia|bread","🥖"],["brioche|croissants?|viennoiserie","🥐"]];
-const SWEET_EMO=[["cheesecakes?","🍰"],["cookies?|biscuits?|sables?|financiers?|madeleines?","🍪"],["cupcakes?|muffins?","🧁"],["donuts?|beignets?","🍩"],["glace|sorbet|ice cream","🍨"],["chocolat|brownies?|fondant|chocolate","🍫"],["mousse|creme|flan|panna cotta|tiramisu|riz au lait|pudding","🍮"],["cheesecake|gateau|cake|genoise|charlotte|fraisier|buche","🍰"],["tarte|tartelettes?|crumble|pie","🥧"],["smoothie|milkshake|jus|limonade","🥤"],["cocktail|mojito|sangria","🍹"]];
+const SWEET_EMO=[["cheesecakes?","🍰"],["cookies?|biscuits?|sables?|financiers?|madeleines?","🍪"],["cupcakes?|muffins?","🧁"],["donuts?|beignets?","🍩"],["(?<!(?:gateau|cake|chocolat|tarte|marrons?) )glaces?|sorbets?|ice cream","🍨"],["chocolat|brownies?|fondant|chocolate","🍫"],["mousse|creme|flan|panna cotta|tiramisu|riz au lait|pudding","🍮"],["cheesecake|gateau|cake|genoise|charlotte|fraisier|buche","🍰"],["tarte|tartelettes?|crumble|pie","🥧"],["smoothie|milkshake|jus|limonade","🥤"],["cocktail|mojito|sangria","🍹"]];
 const ING_EMO=[["saumon|poissons?|cabillaud|thon|truite|bar|dorade|merlu|colin|sardines?|maquereau|fish|salmon|tuna|cod","🐟"],["crevettes?|gambas|langoustines?|shrimps?|prawns?","🍤"],["moules|huitres|fruits de mer|calamars?|seiche|mussels?","🦪"],["poulet|volaille|dinde|canard|chicken|turkey|duck","🍗"],["boeuf|steak|bourguignon|veau|agneau|porc|filet mignon|cotes?|roti|beef|lamb|pork|veal","🥩"],["saucisses?|chorizo|jambon|lardons?|bacon|merguez","🥓"],["champignons?|cepes|girolles|mushrooms?","🍄"],["pommes? de terre|patates?|frites|puree|gratin dauphinois|potatoe?s?","🥔"],["tomates?|tomatoe?s?","🍅"],["aubergines?|eggplant","🍆"],["courgettes?|concombres?|zucchini|cucumber","🥒"],["carottes?|carrots?","🥕"],["avocats?|guacamole|avocado","🥑"],["brocolis?|chou|choux|broccoli","🥦"],["poivrons?|peppers?","🫑"],["potiron|citrouille|butternut|courge|pumpkin","🎃"],["mais|corn","🌽"],["pois chiches?|houmous|hummus|lentilles|haricots|feves|beans|lentils","🫘"],["olives?|tapenade","🫒"],["fraises?|strawberr(y|ies)","🍓"],["framboises?|myrtilles?|fruits rouges|mures|cassis|raspberr(y|ies)|blueberr(y|ies)","🫐"],["cerises?|cherr(y|ies)","🍒"],["pommes?|apples?","🍎"],["poires?|pears?","🍐"],["bananes?|bananas?","🍌"],["citrons?|lemons?|limes?","🍋"],["oranges?|clementines?|mandarines?","🍊"],["peches?|abricots?|brugnons?|nectarines?|peach(es)?|apricots?","🍑"],["ananas|pineapple","🍍"],["mangues?|mangoe?s?","🥭"],["noix de coco|coco|coconut","🥥"],["raisins?|grapes?","🍇"],["miel|honey","🍯"],["cafe|coffee|moka","☕"],["oignons?|onions?","🧅"],["fromage|mozzarella|chevre|comte|parmesan|feta|cheese","🧀"],["oeufs?|eggs?","🥚"]].map(([w,e])=>[new RegExp("\\b("+w+")\\b"),e]);
 const DISH_RX=DISH_EMO.map(([w,e])=>[new RegExp("\\b("+w+")\\b"),e]),SWEET_RX=SWEET_EMO.map(([w,e])=>[new RegExp("\\b("+w+")\\b"),e]);
 const CAT_EMO={...EMO,"Apéritif":"🍽️","Entrée":"🍽️","Plat":"🍽️","Accompagnement":"🍽️"};
@@ -1462,7 +1468,9 @@ function dishEmo(r){
   // (seulement le titre : deviner d'après les ingrédients donnait des icônes fausses, une assiette vaut mieux qu'un mauvais plat)
   return (sw&&hit(SWEET_RX,t))||hit(DISH_RX,t)||hit(ING_EMO,t)||CAT_EMO[r.categorie]||(sw?"🍰":"🍽️");
 }
-const icoOf=r=>emo(isBase(r)?sauceEmo(r):dishEmo(r));
+// a dish picture stays a picture: never swapped for a line icon (🥣 is one in the buttons)
+const dishPic=e=>`<span class="emo" aria-hidden="true">${e}</span>`;
+const icoOf=r=>dishPic(isBase(r)?sauceEmo(r):dishEmo(r));
 
 /* ---------- same dish in several books ---------- */
 const STOP=new Set(["a","au","aux","de","du","des","la","le","les","l","d","et","en","maison","ma","mon","sa"]);
@@ -1697,7 +1705,7 @@ function exemplesHTML(){
   if(ls.get("mj_exemples_off",false))return "";
   return `<section class="exemples" style="margin-top:22px"><div class="lux-h"><h2>${L("Pour voir à quoi ça ressemble","To see what it looks like")}</h2><button class="btn ghost" data-act="exoff" style="font-size:.85rem">${L("Masquer les exemples","Hide examples")}</button></div>
     <p class="note" style="margin:.2rem 0 .8rem">${L("3 recettes d'exemple, rangées comme Mijonote rangera les tiennes. Elles ne vont pas dans ton carnet et disparaissent dès ta première recette.","3 example recipes, laid out the way Mijonote will file yours. They aren't saved and disappear as soon as you add your first recipe.")}</p>
-    ${EXEMPLES().map(x=>`<details class="exemple" style="background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);padding:14px 16px;margin-bottom:10px"><summary style="cursor:pointer;list-style:none;display:flex;gap:.6rem;align-items:center"><span style="font-size:1.6rem">${emo(x.emo)}</span><span><b>${esc(x.titre)}</b><br><small class="muted">${esc(x.info)} · ${L("Exemple","Example")}</small></span></summary>
+    ${EXEMPLES().map(x=>`<details class="exemple" style="background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);padding:14px 16px;margin-bottom:10px"><summary style="cursor:pointer;list-style:none;display:flex;gap:.6rem;align-items:center"><span style="font-size:1.6rem">${dishPic(x.emo)}</span><span><b>${esc(x.titre)}</b><br><small class="muted">${esc(x.info)} · ${L("Exemple","Example")}</small></span></summary>
       <h3 style="margin:.9rem 0 .3rem;font-size:1rem">${L("Ingrédients","Ingredients")}</h3><ul style="margin:0;padding-left:1.1rem">${x.ing.map(i=>`<li>${esc(i)}</li>`).join("")}</ul>
       <h3 style="margin:.9rem 0 .3rem;font-size:1rem">${L("Étapes","Steps")}</h3><ol style="margin:0;padding-left:1.2rem">${x.et.map(e=>`<li style="margin-bottom:.3rem">${esc(e)}</li>`).join("")}</ol></details>`).join("")}</section>`;
 }
@@ -1744,7 +1752,7 @@ const profile=()=>{const p=ls.get("profil",{});return p&&typeof p==="object"?p:{
 function viewAccount(){
   const p=profile(),F=favs(),c=ls.get("shopcfg",null),ad=st.addr||null;
   return `<button class="backlink" data-go="lib">‹ Accueil</button>
-  <h1 class="lux-title">Mon compte</h1><p class="lux-sub">${window.MJ_PWA?L("Ton profil, tes goûts et tes adresses restent sur ce téléphone. Tes recettes et tes photos sont sauvegardées sur ton compte.","Your profile, tastes and addresses stay on this phone. Your recipes and photos are backed up to your account."):"Tes infos restent sur ce téléphone. Elles servent à préparer tes courses plus vite."}</p>
+  <h1 class="lux-title">Mon compte</h1><p class="lux-sub">${window.MJ_PWA?L("Ton prénom et tes goûts restent sur ce téléphone. Tes recettes et tes photos sont sauvegardées sur ton compte.","Your first name and tastes stay on this phone. Your recipes and photos are backed up to your account."):"Tes infos restent sur ce téléphone. Elles servent à préparer tes courses plus vite."}</p>
   ${isOwner()?`<section class="acc"><h2>${L("Partager Mijonote","Share Mijonote")}</h2>
     <p class="note" style="margin:0 0 .5rem">${L("Envoie l'appli à tes proches : ils l'ouvrent, l'ajoutent à leur écran d'accueil et ont leur propre carnet. Toi seul peux partager l'appli.","Send the app to your loved ones: they open it, add it to their home screen and get their own cookbook.")}</p>
     ${`<button class="btn block" data-acc="shareapp">${emo("📲")} ${L("Envoyer l'appli à quelqu'un","Send the app to someone")}</button>`}
@@ -1755,7 +1763,6 @@ function viewAccount(){
     <button class="btn ghost block" data-acc="signout" style="margin-top:.5rem">${L("Se déconnecter","Sign out")}</button></section>`:""}
   <section class="acc"><h2>Profil</h2>
     <div class="field"><label for="pfPrenom">Prénom</label><input id="pfPrenom" autocomplete="given-name" value="${esc(p.prenom||"")}" placeholder="Ton prénom"></div>
-    <div class="field"><label for="pfTel">Téléphone</label><input id="pfTel" type="tel" autocomplete="tel" inputmode="tel" value="${esc(p.tel||"")}" placeholder="06 12 34 56 78"></div>
   </section>
   ${ONLINE()&&recRaw.length?`<section class="acc"><h2>${L("Partager mes recettes","Share my recipes")}</h2>
     <p class="note" style="margin:0 0 .6rem">${L("Une, plusieurs ou toutes : par un lien (WhatsApp, SMS…) ou directement dans l'appli d'un proche du carnet de famille. Tes notes perso et ton journal ne partent jamais.","One, several or all: by link or straight into a family member's app. Your notes and journal never leave.")}</p>
@@ -1774,14 +1781,14 @@ function viewAccount(){
     <p class="note" style="margin:.4rem 0 0">${L("Tes goûts restent sur ce téléphone : ils ne vont pas sur ton compte. Mijonote trie lui-même les recettes qui ne te conviennent pas.","Your tastes stay on this phone: they don't go to your account. Mijonote itself sorts out the recipes that don't suit you.")}</p>
     ${window.MJ&&window.MJ.ia?`<label class="row" style="gap:.5rem;cursor:pointer;flex-wrap:nowrap;margin-top:.3rem"><input type="checkbox" id="goutsIa" ${goutsIA()?"checked":""} style="width:18px;height:18px;flex:none;accent-color:var(--basil)">${L("Envoyer aussi mes goûts à l'IA avec mes demandes d'idées, pour des idées sur mesure","Also send my tastes to the AI with my idea requests, for tailored ideas")}</label>`:""}
   </section>
-  <section class="acc"><h2>Mes adresses et magasins</h2>
+  ${mcp||F.length?`<section class="acc"><h2>Mes adresses et magasins</h2>
     ${F.length?`<ul class="addrs">${F.map((f,i)=>`<li><span class="ai">${emo(f.mode==="DRIVE"?"🏪":"🏠")}</span><span class="at"><b>${esc(f.label)}</b><small>${esc(f.mode==="DRIVE"?"Drive · "+(f.name||""):(f.where||""))}</small></span><button class="linkbtn" data-acc="rmaddr" data-i="${i}" aria-label="Supprimer ${esc(f.label)}">Supprimer</button></li>`).join("")}</ul>`:`<p class="note" style="margin:0">Aucune adresse pour l'instant.</p>`}
     ${ad?`<div class="addform"><div class="field"><label for="adLabel">Nom</label><input id="adLabel" value="${esc(ad.label)}" placeholder="Maison, Travail, Parents…" maxlength="24"></div>
       <div class="field"><label for="adWhere">Adresse de livraison</label><input id="adWhere" autocomplete="street-address" value="${esc(ad.where)}" placeholder="12 rue des Lilas, 94300 Vincennes"></div>
       <div class="row" style="gap:.5rem"><button class="btn" data-acc="saveaddr">Enregistrer</button><button class="btn ghost" data-acc="canceladdr">Annuler</button></div></div>`
     :`<button class="btn ghost block" data-acc="newaddr">+ Ajouter une adresse</button>`}
-    <p class="note" style="margin:0">Pour un magasin drive, choisis-le depuis une liste de courses puis touche « ⭐ Favori ».</p>
-  </section>
+    ${mcp?`<p class="note" style="margin:0">Pour un magasin drive, choisis-le depuis une liste de courses puis touche « ⭐ Favori ».</p>`:""}
+  </section>`:""}
   <section class="acc"><h2>Courses</h2>
     ${window.MJ_PWA?"":`<div class="kv"><span>Enseigne</span><b>Carrefour</b></div>
     <div class="kv"><span>Dernier lieu utilisé</span><b>${c?esc((c.mode==="DRIVE"?"Drive · ":"Livraison · ")+c.name):"—"}</b></div>
@@ -2125,7 +2132,7 @@ function homeView(){
   if(loaded&&!plats.length)return `${top}${noDbNote()}<h1 class="lux-hello">${esc(greeting("."))}<span>${esc(question())}</span></h1>${typeof demandesHTML==="function"?demandesHTML()+recusHTML()+famShelfHTML():""}<div class="empty bookhero"><span class="emo">📚</span><h2>${L("Ton carnet commence par tes livres","Your notebook starts with your books")}</h2>
     <p>${L("Photographie tes livres de cuisine et les recettes écrites à la main de tes proches. Mijonote les lit, même l'écriture de mamie, et les range ici, en étapes claires.","Photograph your cookbooks and your family's handwritten recipes. Mijonote reads them, even grandma's handwriting, and files them here in clear steps.")}</p>
     <div class="row" style="gap:.5rem"><button class="btn" data-act="addbook">${emo("📖")} ${L("Un livre de cuisine","A cookbook")}</button><button class="btn soft" data-act="addfam">${emo("✍️")} ${L("Une recette de cœur","A heart recipe")}</button></div>
-    <div class="filrouge" style="margin-top:1rem"><span>📷 ${L("Tu photographies","You photograph")}</span><span>📚 ${L("Mijonote range","Mijonote files")}</span><span>🎁 ${L("Tu en fais un livre","You make a real book")}</span></div>
+    <div class="filrouge" style="margin-top:1rem"><span>${emo("📷")} ${L("Tu photographies","You photograph")}</span><span>${emo("📚")} ${L("Mijonote range","Mijonote files")}</span><span>${emo("🎁")} ${L("Tu en fais un livre","You make a real book")}</span></div>
     <p class="note" style="margin-top:.8rem">${L("En bonus : recettes des réseaux, liens, textes et PDF.","Bonus: recipes from social media, links, texts and PDFs.")}</p></div>${exemplesHTML()}`;
   const season=seasonNow(),seasonal=plats.filter(r=>r.saison===season||r.saison==="toute l'année");
   const ds=dayState(),menu=menuToday(plats,ds.tags),feat=menu.find(m=>m.r)?.r;
@@ -2146,14 +2153,14 @@ function homeView(){
     ${ds.tags.length&&!st.more?`<p class="note" style="margin:.2rem 0 0">${esc(ds.tags.map(k=>(DAYTAGS.find(t=>t[0]===k)||[])[2]).filter(Boolean).map(tr).join(" · "))}</p>`:""}
   </section>
   ${st.more?`<div class="more">
-    <section class="lux-sec" style="margin-top:18px">${DAYGROUPS.map(([g,gl])=>`<div class="daygrp"><span class="daylbl">${esc(gl)}</span><div class="rail pills">${DAYTAGS.filter(t=>t[3]===g).map(([k,e,l])=>`<button class="qf" data-day="${k}" aria-pressed="${ds.tags.includes(k)}">${emo(e)}${esc(l)}</button>`).join("")}</div></div>`).join("")}
+    <section class="lux-sec" style="margin-top:18px">${DAYGROUPS.map(([g,gl])=>`<div class="daygrp"><span class="daylbl">${esc(gl)}</span><div class="rail pills">${DAYTAGS.filter(t=>t[3]===g).map(([k,e,l])=>`<button class="qf" data-day="${k}" aria-pressed="${ds.tags.includes(k)}">${dishPic(e)}${esc(l)}</button>`).join("")}</div></div>`).join("")}
       ${ds.fromHabit?`<p class="note" style="margin:.4rem 0 0">Pré-rempli d'après tes habitudes du ${esc(WD[new Date().getDay()])}.</p>`:""}
       ${others.some(m=>m.r)?`<div class="mlist" style="margin-top:12px">${others.map(small).join("")}</div>`:""}</section>
     ${rest.length?`<section class="lux-sec"><div class="lux-h"><h2>De saison</h2><span class="lux-n">${esc(season)}</span></div><div class="shelf">${rest.map(tileHTML).join("")}</div></section>`:""}
     <section class="lux-sec"><div class="lux-h"><h2>Par famille</h2></div>
       <div class="rail">${fams.map(([c,n])=>`<button class="fam" data-act="cat" data-c="${esc(c)}"><span class="disc">${emo(EMO[c]||"🍽️")}</span><span class="fl">${esc(c)}</span></button>`).join("")}</div></section>
-    ${goals.length?`<section class="lux-sec"><div class="lux-h"><h2>Selon ta séance</h2></div>
-      <div class="rail pills">${goals.map(([k,e,l])=>`<button class="qf" ${k==="quick"?'data-act="quick"':`data-goal="${esc(k)}"`}>${emo(e)}${esc(l)}</button>`).join("")}</div></section>`:""}
+    ${goals.length?`<section class="lux-sec"><div class="lux-h"><h2>${goals.some(g=>g[0]!=="quick")?"Selon ta séance":L("Vite fait","Quick")}</h2></div>
+      <div class="rail pills">${goals.map(([k,e,l])=>`<button class="qf" ${k==="quick"?'data-act="quick"':`data-goal="${esc(k)}"`}>${dishPic(e)}${esc(l)}</button>`).join("")}</div></section>`:""}
   </div>`:""}
   <button class="alllink" data-act="all">Tout le carnet <span>${plats.length} recettes →</span></button>`;
 }
@@ -2418,9 +2425,9 @@ function viewScan(){
       <label class="btn ghost" for="scanfile">${L("Choisir dans mes photos","Choose from my photos")}</label>
       <input id="scanfile" type="file" accept="image/*" multiple hidden>
     </div>
-    <button class="famvid" data-act="famvid"><span class="emo">🎥</span><span><b>${L("Cuisiner avec eux","Cooking with them")}</b><small>${L("Mamie, ta meilleure amie, papa… Tu filmes, Mijonote écrit la recette.","She cooks, you film: Mijonote watches and writes her recipe.")}</small></span><span class="muted">›</span></button>
-    ${s.fam&&ONLINE()?`<button class="famvid" data-act="askproche"><span class="emo">📩</span><span><b>${L("Lui demander par message","Ask them by message")}</b><small>${L("Tu lui envoies un lien : photo, texte ou sa voix, sans rien installer. Ça arrive sur ton accueil.","Send a link: photo, text or voice, nothing to install. It lands on your home screen.")}</small></span><span class="muted">›</span></button>`:""}
-    ${s.fam&&ONLINE()?`<button class="famvid" data-act="famvoice"><span class="emo">🎙️</span><span><b>${L("Elle me la raconte","They tell it to me")}</b><small>${L("Elle raconte sa recette à voix haute : Mijonote l'écrit, et sa voix reste avec la recette.","They tell the recipe out loud: Mijonote writes it, and their voice stays with it.")}</small></span><span class="muted">›</span></button>`:""}
+    <button class="famvid" data-act="famvid">${emo("🎥")}<span><b>${L("Cuisiner avec eux","Cooking with them")}</b><small>${L("Mamie, ta meilleure amie, papa… Tu filmes, Mijonote écrit la recette.","She cooks, you film: Mijonote watches and writes her recipe.")}</small></span><span class="muted">›</span></button>
+    ${s.fam&&ONLINE()?`<button class="famvid" data-act="askproche">${emo("📩")}<span><b>${L("Lui demander par message","Ask them by message")}</b><small>${L("Tu lui envoies un lien : photo, texte ou sa voix, sans rien installer. Ça arrive sur ton accueil.","Send a link: photo, text or voice, nothing to install. It lands on your home screen.")}</small></span><span class="muted">›</span></button>`:""}
+    ${s.fam&&ONLINE()?`<button class="famvid" data-act="famvoice">${emo("🎙️")}<span><b>${L("Elle me la raconte","They tell it to me")}</b><small>${L("Elle raconte sa recette à voix haute : Mijonote l'écrit, et sa voix reste avec la recette.","They tell the recipe out loud: Mijonote writes it, and their voice stays with it.")}</small></span><span class="muted">›</span></button>`:""}
     ${isBatch(s)?batchHTML(s):thumbsHTML(s.files,"scan")+(s.burst?"":dishHTML(s,max))}
     ${s.burst&&s.files.length&&!s.busy?burstHTML(s):""}`}
     ${s.fam&&!s.pdf&&mode!=="pdf"?`<div class="field"><label for="famWho">${L("De qui est la recette ?","Whose recipe is it?")}</label><input id="famWho" placeholder="${L("ex. Mamie Rose","e.g. Grandma Rose")}" value="${esc(s.famWho||"")}"></div>`:`<div class="two">
@@ -2492,7 +2499,7 @@ function viewFridge(){
     </div>
     ${thumbsHTML(f.files,"fridge")}
     <div class="field"><label for="frExtra">Autre chose à dire ? <span class="muted" style="font-weight:400">(facultatif)</span></label>
-      <input id="frExtra" placeholder="ex. j'ai aussi du riz et des pâtes, plutôt un dessert" value="${esc(f.extra)}"></div>
+      <input id="frExtra" placeholder="ex. j'ai aussi du riz, plutôt un dessert" value="${esc(f.extra)}"></div>
     ${f.busy?`<div class="status"><span class="spin"></span>Mijonote regarde ton frigo et cherche dans tes livres…<button class="iconbtn" data-act="stop" style="margin-left:auto">Arrêter</button></div>`
       :`<button class="btn block" data-act="fridge" ${!sample||!f.files.length?"disabled":""}>Que puis-je cuisiner ?</button>`}
     ${f.err?`<div class="err">${esc(f.err)}</div>`:""}
@@ -4375,7 +4382,7 @@ function showRecipe(r,opt={}){
       ${arr(r.materiel).length?`<p class="note" style="margin-top:.8rem"><strong>Matériel :</strong> ${esc(r.materiel.join(", "))}</p>`:""}
     </div>
     ${arr(r.ingredients).length?`<p class="note" style="margin:.6rem 0 0">Coche ce que tu as déjà : le reste part dans la liste de courses.</p>
-    <button class="btn block shopgo" id="shopGo">${emo("🛒")} Commander ce qui me manque</button>
+    <button class="btn block shopgo" id="shopGo">${emo("🛒")} ${mcp?"Commander ce qui me manque":L("Ma liste de courses","My shopping list")}</button>
     <div id="shopZone"></div>`:""}
     </section>
 
@@ -5141,6 +5148,11 @@ addEventListener("offline",()=>imgUi());
 const CF="Carrefour", haves=new Map();
 const haveOf=r=>{const k=r.id||r.titre;if(!haves.has(k))haves.set(k,new Set());return haves.get(k)};
 const STAPLES=/^(sel|poivre|eau|sel et poivre|sel fin|gros sel|fleur de sel|poivre noir|eau froide|eau chaude|eau tiède|glaçons?|salt|pepper|water|salt and pepper|black pepper|ice cubes?)$/i;
+/* « de sel », « d'huile » → « sel », « huile » ; « sel, poivre du moulin » = que des basiques */
+const shopNom=n=>String(n||"").trim().replace(/^(de la |de l'|de l’|des |du |de |d'|d’)/i,"").trim();
+const shopKey=n=>n.toLowerCase().split(/\s+/).map(w=>w.replace(/(?<=..)[sx]$/,"")).join(" ");
+const isStaple=n=>{const t=shopNom(n).toLowerCase().replace(/\b(du moulin|moulu|fraîchement moulu|au goût|selon le goût|q\.?s\.?)\b/g,"").trim();
+  return STAPLES.test(t)||t.split(/\s*(?:,|\bet\b|\/|\+|&)\s*/).filter(Boolean).every(x=>STAPLES.test(shopNom(x).trim()))};
 let shop=null;
 const favs=()=>arr(ls.get("shopfavs",[]));
 const favKey=c=>c?`${c.mode}|${c.fsid}|${(c.where||"").trim().toLowerCase()}`:"";
@@ -5161,9 +5173,12 @@ function shopListText(){
 function openShop(r,f){
   const items=[];
   arr(r.ingredients).forEach((g,gi)=>arr(g.items).forEach((i,ii)=>{
-    if(haveOf(r).has(gi+"-"+ii)||!i.nom||STAPLES.test(i.nom.trim()))return;
+    if(haveOf(r).has(gi+"-"+ii)||!i.nom)return;
     const q=scaleQ(i.q,i.unite,f);
-    items.push({nom:i.nom,src:arr(arr(r._raw?.ingredients)[gi]?.items)[ii]?.nom||i.nom,qtxt:q==null?"":`${fmtQ(q,i.unite)} ${i.unite?uL(i.unite)||"":""}`.trim(),kw:null,opts:[],pick:0,qty:1,on:true});
+    const nom=shopNom(i.nom);if(!nom||isStaple(nom))return;
+    const key=shopKey(nom),same=items.find(x=>shopKey(x.nom)===key&&x.unite===(i.unite||""));
+    if(same){if(same.q!=null&&q!=null){same.q+=q;same.qtxt=`${fmtQ(same.q,same.unite)} ${same.unite?uL(same.unite)||"":""}`.trim()}else if(q!=null||same.q!=null){same.q=null;same.qtxt=""}return}
+    items.push({nom,unite:i.unite||"",q,src:arr(arr(r._raw?.ingredients)[gi]?.items)[ii]?.nom||i.nom,qtxt:q==null?"":`${fmtQ(q,i.unite)} ${i.unite?uL(i.unite)||"":""}`.trim(),kw:null,opts:[],pick:0,qty:1,on:true});
   }));
   const last=ls.get("shopcfg",null);
   shop={r,items,cfg:last,stage:"list",busy:"",err:"",stores:null,done:null,mode:last?.mode||"DRIVE",where:last?.where||favs().find(f=>f.mode==="LAD")?.where||""};
@@ -5180,7 +5195,7 @@ function renderShop(){
   let h=`<div class="shop"><div class="shophead"><strong>${emo("🛒")} Liste de courses</strong><button class="linkbtn" data-sh="close">Fermer</button></div>`;
   if(S.err)h+=`<div class="notice" style="margin:.5rem 0">${esc(S.err)}</div>`;
   if(!mcp){
-    h+=`<p class="note">Pour commander en drive ou en livraison, ouvre l'appli depuis Claude avec le connecteur Carrefour. Voici ta liste :</p>`;
+    h+=`<p class="note">${L("Voici ce qui te manque. Choisis ton magasin en bas : Mijonote copie la liste, tu la colles dans la recherche du site.","Here's what you're missing. Pick your store below: Mijonote copies the list, you paste it into the store's search.")}</p>`;
   }else if(S.stage==="where"){
     const F=favs();
     if(F.length)h+=`<p class="note" style="margin-top:.2rem">Tes favoris</p><div class="favs">${F.map((f,i)=>`<span class="favwrap">${favChip(f,i,c)}<button class="favx" data-sh="unfav" data-i="${i}" aria-label="Retirer ${esc(f.label)} des favoris">×</button></span>`).join("")}</div>`;
@@ -5198,7 +5213,7 @@ function renderShop(){
   }
   h+=`<ul class="shoplist">${S.items.map((x,i)=>{
     const o=x.opts[x.pick];
-    return `<li class="${x.on?"":"off"}"><label class="shopchk"><input type="checkbox" data-sh="on" data-i="${i}" ${x.on?"checked":""}><span class="pimg" aria-hidden="true">${x.emo?emo(x.emo):emo("🛒")}</span><span><strong>${esc(x.nom)}</strong>${x.qtxt?` <span class="note">${esc(x.qtxt)}</span>`:""}</span></label>
+    return `<li class="${x.on?"":"off"}"><label class="shopchk"><input type="checkbox" data-sh="on" data-i="${i}" ${x.on?"checked":""}>${mcp?`<span class="pimg" aria-hidden="true">${x.emo?emo(x.emo):emo("🛒")}</span>`:""}<span><strong>${esc(x.nom)}</strong>${x.qtxt?` <span class="note">${esc(x.qtxt)}</span>`:""}</span></label>
     ${mcp&&c&&S.stage==="list"?(x.opts.length?`<div class="prod">${o?`<span class="pprice">${euro(o.discounted_price??o.price)}</span>`:""}<select data-sh="pick" data-i="${i}" aria-label="Produit pour ${esc(x.nom)}">${x.opts.map((p,k)=>`<option value="${k}" ${k===x.pick?"selected":""}>${esc(p.label)} · ${esc(p.packaging||p.format||"")} · ${euro(p.discounted_price??p.price)}</option>`).join("")}</select>
       <div class="qty"><button data-sh="minus" data-i="${i}" aria-label="Moins">−</button><b>${x.qty}</b><button data-sh="plus" data-i="${i}" aria-label="Plus">+</button></div></div>`
       :`<div class="note">${S.busy==="search"?"Recherche…":"Pas trouvé dans ce magasin"}</div>`):""}</li>`}).join("")}</ul>`;
@@ -5215,8 +5230,8 @@ function renderShop(){
     }
   }
   h+=`<button class="btn ghost block" data-sh="copy" style="margin-top:.5rem">Copier la liste</button>
-  <p class="note" style="margin:.8rem 0 .3rem">${mcp?"Ailleurs qu'à Carrefour":"Faire tes courses chez"} : ta liste est copiée, tu la colles dans la recherche du site.</p>
-  <div class="favs shopext">${SHOPS.map((R,k)=>`<a class="qf" href="${R[1]}" target="_blank" rel="noopener" data-sh="ext" data-i="${k}">${emo(R[2])} ${esc(R[0])}</a>`).join("")}</div>
+  <p class="note" style="margin:.8rem 0 .3rem">${mcp?L("Ailleurs qu'à Carrefour : ta liste est copiée, tu la colles dans la recherche du site.","Somewhere other than Carrefour: your list is copied, you paste it into the store's search."):L("Ton magasin :","Your store:")}</p>
+  <div class="favs shopext">${shopList().map((R,k)=>`<a class="qf" href="${R[1]}" target="_blank" rel="noopener" data-sh="ext" data-i="${k}">${esc(R[0])}</a>`).join("")}</div>
   <p class="note" style="margin:.3rem 0 0">Lidl ne fait pas de courses en ligne : la liste te sert en magasin.</p></div>`;
   z.style.minHeight=z.offsetHeight+"px";
   z.innerHTML=h;
@@ -5229,7 +5244,7 @@ function renderShop(){
     if(a==="on")el.onchange=()=>{S.items[i].on=el.checked;S.done=null;renderShop()};
     else if(a==="pick")el.onchange=()=>{S.items[i].pick=+el.value;S.done=null;renderShop()};
     else if(a==="pay")el.onclick=e=>{e.preventDefault();if(!openOut(el.href))copyOut(el.href,"Lien du panier copié : colle-le dans Safari ou Chrome")};
-    else if(a==="ext")el.onclick=async e=>{e.preventDefault();const R=SHOPS[i];try{await navigator.clipboard.writeText(shopListText())}catch{}
+    else if(a==="ext")el.onclick=async e=>{e.preventDefault();const R=shopList()[i];try{await navigator.clipboard.writeText(shopListText())}catch{}
       if(openOut(R[1]))toast(`Liste copiée : colle-la dans la recherche ${R[0]}`);else copyOut(R[1],`Liste copiée. Ouvre ${R[1].replace(/^https:\/\//,"")} dans ton navigateur et colle-la`,true)};
     else el.onclick=()=>shopAct(a,i,el);
   });
@@ -5314,6 +5329,7 @@ Réponds UNIQUEMENT avec ce JSON : {"kw":[ une chaîne ou null par ingrédient, 
 // the basket link must be an absolute https Carrefour address, whatever shape the connector gives
 function cartLink(v){let u=String(typeof v==="object"&&v?(v.url||v.href||""):v||"").trim();if(u.startsWith("/"))u="https://www.carrefour.fr"+u;else if(/^www\./.test(u))u="https://"+u;try{const x=new URL(u);if(x.protocol==="https:"&&/(^|\.)carrefour\.fr$/.test(x.hostname))return x.href}catch{}return "https://www.carrefour.fr/mon-panier"}
 // other retailers: no connector exists for them, so the list is copied and their site opened
+const shopList=()=>mcp?SHOPS:[["Carrefour","https://www.carrefour.fr","🛒"],...SHOPS];
 const SHOPS=[["Auchan","https://www.auchan.fr","🛒"],["E.Leclerc Drive","https://www.leclercdrive.fr","🛒"],["Intermarché","https://www.intermarche.com","🛒"],["Super U","https://www.coursesu.com","🛒"],["Monoprix","https://courses.monoprix.fr","🛒"],["Franprix","https://www.franprix.fr","🛒"],["Chronodrive","https://www.chronodrive.com","🚗"],["Lidl","https://www.lidl.fr","🏬"]];
 async function copyOut(u,msg,keepList){if(!keepList){try{await navigator.clipboard.writeText(u)}catch{prompt("Copie ce lien :",u);return}}toast(msg)}
 function openOut(u){let w=null;try{w=window.open(u,"_blank");if(w)try{w.opener=null}catch{}}catch{}return !!w}
@@ -5483,7 +5499,7 @@ function editForm(r){
       <div class="field"><label for="e-page">Page</label><input id="e-page" value="${esc(r.page||"")}"></div></div>
     <div class="field"><label for="e-auteur">${L("Chef ou auteur","Chef or author")} <span class="muted" style="font-weight:400">(facultatif)</span></label><input id="e-auteur" value="${esc(r.auteur||"")}" placeholder="${L("ex. Jean-François Mallet","e.g. Jean-François Mallet")}"></div>
     <div class="field"><label for="e-lien">Lien du site <span class="muted" style="font-weight:400">(facultatif)</span></label><input id="e-lien" type="url" inputmode="url" autocapitalize="off" value="${esc(r.lien||"")}" placeholder="https://…"></div>
-    <div class="two"><div class="field"><label for="e-type">Type</label><select id="e-type"><option value="salé" ${r.type==="salé"?"selected":""}>salé</option><option value="sucré" ${r.type==="sucré"?"selected":""}>sucré</option></select></div>
+    <div class="two"><div class="field"><label for="e-type">Type</label><select id="e-type"><option value="salé" ${r.type==="salé"?"selected":""}>Salé</option><option value="sucré" ${r.type==="sucré"?"selected":""}>Sucré</option></select></div>
       <div class="field"><label for="e-port">Portions</label><input id="e-port" inputmode="numeric" value="${esc(r.portions)}"></div></div>
     <label class="row" style="gap:.5rem;cursor:pointer;flex-wrap:nowrap"><input type="checkbox" id="e-base" ${isBase(r)?"checked":""} style="width:18px;height:18px;flex:none;accent-color:var(--basil)">Ranger dans Sauces & bases</label>
     <div class="field"><label for="e-cat">Catégorie</label><select id="e-cat"></select></div>
@@ -6305,7 +6321,7 @@ const TOUR_RECIPE=[
   {sel:".health",t:["Les repères santé","Health benchmarks"],d:["Protéines, gras, saturés : comparés aux repères officiels.","Protein, fat, saturated fat: compared with official benchmarks."]},
   {when:()=>!!sample,sel:".variants",t:["Une autre version","Another version"],d:["Plus protéinée ou plus healthy, en un geste.","Higher-protein or healthier, in one tap."]},
   {sel:".ing",t:["Coche ce que tu as","Tick what you have"],d:["Le reste part dans ta liste de courses.","The rest goes on your shopping list."]},
-  {sel:"#shopGo",t:["Les courses","Groceries"],d:["Ce qui manque part chez Carrefour, en drive ou en livraison.","What's missing goes to Carrefour, for pick-up or delivery."]},
+  {sel:"#shopGo",t:["Les courses","Groceries"],d:()=>mcp?["Ce qui manque part chez Carrefour, en drive ou en livraison.","What's missing goes to Carrefour, for pick-up or delivery."]:["Ce qui manque devient une liste, prête à coller sur le site de ton magasin.","What's missing becomes a list, ready to paste on your store's website."]},
   {sel:"#cookGo",t:["Le mode cuisine","Cooking mode"],d:["Une étape à la fois, en grand, avec minuteur.","One step at a time, in big type, with a timer."],go:["Compris","Got it"]}
 ];
 let tour=null;
@@ -6335,7 +6351,7 @@ function tourDraw(s,el,i){
   const o=$("#tour");if(!o||!tour)return;
   const hole=o.querySelector(".tour-hole"),bub=o.querySelector(".tour-bub");
   const n=tour.steps.length,last=i===n-1;
-  bub.innerHTML=`${s.k?`<div class="tour-k">${esc(L(...s.k))}</div>`:""}<h3>${esc(L(...s.t))}</h3><p>${esc(L(...s.d))}</p>
+  bub.innerHTML=`${s.k?`<div class="tour-k">${esc(L(...s.k))}</div>`:""}<h3>${esc(L(...s.t))}</h3><p>${esc(L(...(typeof s.d==="function"?s.d():s.d)))}</p>
     <div class="tour-f"><span class="tour-prog" aria-label="${i+1} / ${n}"><i style="width:${Math.round((i+1)/n*100)}%"></i></span>
     ${last?"":`<button class="tour-skip" data-tour="skip">${L("Passer","Skip")}</button>`}<button class="tour-next" data-tour="next">${esc(s.go?L(...s.go):L("Suivant","Next"))}</button></div>`;
   const W=innerWidth,H=innerHeight,pad=8;
