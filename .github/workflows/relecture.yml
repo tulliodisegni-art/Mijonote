@@ -8,17 +8,18 @@ on:
   pull_request:
     types: [opened, ready_for_review, labeled]
 
-concurrency:
-  group: relecture-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-
 jobs:
   relire:
     # Seulement les PR du dépôt lui-même (pas de fork), pas les brouillons.
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
       !github.event.pull_request.draft &&
+      github.actor != 'dependabot[bot]' &&
       (github.event.action != 'labeled' || github.event.label.name == 'relire')
+    # Au niveau du job : un run ignoré par le « if » (autre étiquette) n'annule pas la relecture en cours.
+    concurrency:
+      group: relecture-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
