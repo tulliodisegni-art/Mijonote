@@ -1140,7 +1140,7 @@ let ctl=null;
 const LECT_K="acct.mijonote.lecture";
 function lectSave(){try{const f=st.scan.found;
   if(f&&f.length){const a=f.filter(r=>r&&!r._social&&!r._video).map(r=>{const o={...r};if(r._src)o._src=r._src;if(typeof o._preview==="string"&&(!o._preview.startsWith("data:")||o._preview.length>400000))delete o._preview;return o});
-    if(!a.length)return;const j=JSON.stringify(a);if(localStorage.getItem(LECT_K)!==j)localStorage.setItem(LECT_K,j)}
+    if(!a.length){localStorage.removeItem(LECT_K);return}const j=JSON.stringify(a);if(localStorage.getItem(LECT_K)!==j)localStorage.setItem(LECT_K,j)}
   else localStorage.removeItem(LECT_K)}catch{}}
 try{const a=JSON.parse(localStorage.getItem(LECT_K)||"null");
   if(Array.isArray(a)&&a.length){a.forEach(r=>{if(r._src){const v=r._src;delete r._src;Object.defineProperty(r,"_src",{value:v,enumerable:false,writable:true})}});st.scan.found=a;
