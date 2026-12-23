@@ -17,10 +17,10 @@
 
 <h2>Ce qui est supprimé</h2>
 <ul>
-<li>Votre compte (e-mail et mot de passe).</li>
+<li>Votre compte (e-mail, mot de passe s'il y en a un, lien avec Apple ou Google).</li>
 <li>Votre carnet : recettes, livres, photos, notes et journal.</li>
 <li>Les voix et recettes envoyées par vos proches, vos partages et votre place dans le carnet de famille.</li>
-<li>Vos sauvegardes et les appareils enregistrés pour les notifications.</li>
+<li>Vos sauvegardes en ligne.</li>
 </ul>
 <p>La suppression est immédiate et définitive. Le même compte sert aussi à l'appli Repz et aux sites Jobolino et Cozy Spots (accès sur invitation) : leurs données sont supprimées en même temps. Les applis Jobolino et Cozy Spots de l'App Store et de Google Play ont leurs propres comptes : elles ne sont pas touchées.</p>
 
@@ -31,7 +31,9 @@
 <div class="card">
 <form id="del">
   <label>E-mail du compte<input type="email" id="mail" autocomplete="username" required></label>
-  <label>Mot de passe<input type="password" id="pass" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="current-password" required></label>
+  <label>Mot de passe<input type="password" id="pass" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="current-password"></label>
+  <p class="note" style="margin:.2rem 0 .4rem">Pas de mot de passe (compte créé avec Apple, ou par un code reçu par e-mail) ? Laissez ce champ vide : nous vous envoyons un code.</p>
+  <label id="codeBox" hidden>Code reçu par e-mail<input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10"></label>
   <label class="check"><input type="checkbox" id="sure" required> Je comprends que la suppression est définitive.</label>
   <button class="danger" type="submit" id="go">Supprimer mon compte</button>
   <div class="msg" id="msg" role="status"></div>
@@ -56,8 +58,17 @@
     $("go").disabled = true; say("Vérification…", true);
     const sb = window.supabase.createClient(URL_SB, CLE, { auth: { persistSession: false, storageKey: "suppr.compte" } });
     try {
-      const { data, error } = await sb.auth.signInWithPassword({ email: $("mail").value.trim(), password: $("pass").value });
-      if (error || !data.user) throw new Error(/invalid/i.test((error && error.message) || "") ? "E-mail ou mot de passe incorrect." : "Connexion impossible, réessayez.");
+      const email = $("mail").value.trim();
+      let data, error;
+      if ($("pass").value) ({ data, error } = await sb.auth.signInWithPassword({ email, password: $("pass").value }));
+      else if ($("codeBox").hidden) {
+        // sans mot de passe : un code par e-mail (comptes Apple ou « code par e-mail ») ; aucun compte n'est créé
+        const r = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+        $("go").disabled = false;
+        if (r.error) throw new Error("Impossible d'envoyer le code. Vérifiez l'adresse, ou écrivez-nous.");
+        $("codeBox").hidden = false; $("code").focus(); say("Code envoyé : collez-le ci-dessus, puis touchez « Supprimer mon compte ».", true); return;
+      } else ({ data, error } = await sb.auth.verifyOtp({ email, token: $("code").value.trim(), type: "email" }));
+      if (error || !data || !data.user) throw new Error(/invalid|expired/i.test((error && error.message) || "") ? ($("pass").value ? "E-mail ou mot de passe incorrect." : "Code incorrect ou expiré.") : "Connexion impossible, réessayez.");
       const uid = data.user.id;
       say("Suppression des fichiers…", true);
       // mêmes étapes que « Supprimer mon compte » dans les applis : d'abord les fichiers, puis le compte et ses données
@@ -79,7 +90,7 @@
       const { error: de } = await sb.rpc("delete_my_account");
       if (de) throw new Error("La suppression a échoué. Écrivez-nous à contact@officinadisegni.fr.");
       await sb.auth.signOut({ scope: "local" }).catch(() => {});
-      $("del").reset(); say("Votre compte et toutes ses données ont été supprimés.", true);
+      $("del").reset(); $("codeBox").hidden = true; say("Votre compte et toutes ses données ont été supprimés.", true);
     } catch (x) { say(x.message || "Erreur, réessayez."); $("go").disabled = false; }
   });
 })();

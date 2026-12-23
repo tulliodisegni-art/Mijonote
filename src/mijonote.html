@@ -16,7 +16,7 @@ html[data-theme=light] section.block>h2 .hand,html[data-theme=light] .sauce-head
   color-scheme:light;
   --bg:#fff8ef; --surface:#fffdfa; --ink:#3a2a20; --muted:#776252; --line:#f0e3d2;
   --basil:#3c7447; --basil-soft:#e6f2df;
-  --tomato:#e0553a; --tomato-soft:#ffe5dc; --tomato-ink:#c4492f;
+  --tomato:#e0553a; --tomato-soft:#ffe5dc; --tomato-ink:#b8432b;
   --berry:#c2477a; --berry-soft:#fbe4ee;
   --saffron:#e39b1c; --saffron-soft:#fff0d1;
   --hero:#ffe9d6; --hero-2:#fff4e6; --hero-ink:#3a2a20; --hero-muted:#8a6a55;
@@ -373,6 +373,7 @@ textarea{resize:vertical;min-height:4.5rem}
 .pick .miss{font-size:.86rem;color:var(--berry)}
 .pick .ok{font-size:.86rem;color:var(--basil);font-weight:600}
 .idea{background:var(--saffron-soft)}
+.signal{color:inherit;text-decoration:underline;white-space:nowrap}
 
 /* recipe sheet */
 .sheet{position:fixed;inset:0;background:var(--bg);z-index:30;overflow-y:auto;-webkit-overflow-scrolling:touch}
@@ -390,7 +391,7 @@ textarea{resize:vertical;min-height:4.5rem}
 .daygrp{margin-top:.5rem}.daygrp .rail{flex-wrap:nowrap;gap:.5rem}.daylbl{display:block;font-size:.74rem;font-weight:600;opacity:.55;margin:0 0 .3rem 2px}.partsel h2{font-size:1.05rem}.books .book{flex:none;width:128px;height:178px;scroll-snap-align:start;border:0;padding:0;border-radius:6px 14px 14px 6px;position:relative;overflow:hidden;text-align:left;cursor:pointer;background:hsl(var(--h,30) 42% 38%);color:#fff;box-shadow:inset 7px 0 0 rgba(0,0,0,.18),var(--shadow);display:flex;flex-direction:column;justify-content:space-between}
 .books .book img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.45}
 .books .cov{position:relative;padding:14px 12px 0 16px;display:flex;flex-direction:column;gap:.25rem}.books .cov b{font-family:var(--display);font-size:1.05rem;line-height:1.15;text-shadow:0 1px 3px rgba(0,0,0,.35)}.books .cov small{font-size:.75rem;opacity:.9}.books .bk .emo{font-size:1.1rem}
-.books .cnt{position:relative;margin:0 12px 12px 16px;font-size:.72rem;font-weight:600;background:rgba(255,255,255,.22);border-radius:999px;padding:.2rem .55rem;align-self:flex-start}
+.books .cnt{position:relative;margin:0 12px 12px 16px;font-size:.72rem;font-weight:600;background:rgba(0,0,0,.3);border-radius:999px;padding:.2rem .55rem;align-self:flex-start}
 .books .book.add{background:var(--surface);color:var(--ink);box-shadow:none;border:2px dashed var(--line);border-radius:14px;align-items:center;justify-content:center;gap:.5rem;padding:12px;text-align:center;font-size:.82rem;font-weight:600}.books .add .plus{font-size:2rem;line-height:1;color:var(--basil)}
 .bookhero{text-align:left}.books{scroll-padding-inline:16px}.bookhero>.emo{font-size:3rem;display:block;position:static;margin:0 0 .3rem}
 .srcfrom{display:inline-flex;align-items:center;gap:.4rem;align-self:flex-start;font-size:.86rem;color:var(--ink);background:var(--surface);border-radius:999px;padding:.3rem .8rem;box-shadow:var(--shadow)}.srcfrom .emo{font-size:1rem;filter:none}.srclbl{opacity:.6;margin-right:.15rem}.hero .src{font-size:.9rem;color:var(--ink);opacity:.75}
@@ -502,7 +503,7 @@ section.block>h2 .hand{color:var(--saffron);font-size:1.2rem}
 .tips li[data-tip]{cursor:pointer}
 .tipadd{margin-top:.6rem}
 .stepadd.draw{border:0;font:inherit;font-size:.85rem;font-weight:600;margin:-.2rem 0 .9rem}
-.shopgo{margin-top:.8rem;background:var(--tomato)}
+.shopgo{margin-top:.8rem;background:var(--tomato-ink)}
 .shop{margin-top:.8rem;background:var(--surface);border-radius:var(--r);padding:.9rem 1rem 1rem;box-shadow:var(--shadow)}
 .shophead{display:flex;justify-content:space-between;align-items:center;gap:.5rem}
 .shop .emo,.shopgo .emo{font-size:1.15rem;line-height:1}
@@ -1959,7 +1960,7 @@ async function importCarnet(file){
   st.bk=L("Import…","Importing…");render();
   const map={},B=Object.entries(data.blobs||{});let n=0;
   for(const [id,x] of B){
-    try{const bin=atob(x.data),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const b=new Blob([u],{type:x.type||"image/jpeg"});map[id]=(await assets.upload(b,{type:b.type})).id}catch{}
+    try{const bin=atob(x.data),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const b=new Blob([u],{type:x.type||"image/jpeg"});map[id]=(await assets.upload(b,{type:b.type,id})).id}catch{}
     n++;if(n%5===0||n===B.length){st.bk=L(`Photos : ${n} sur ${B.length}…`,`Photos: ${n} of ${B.length}…`);render()}
   }
   const docs=JSON.parse(JSON.stringify(data.docs).replace(/"([0-9a-f]{32})"/g,(m,id)=>map[id]?`"${map[id]}"`:m));
@@ -2407,7 +2408,7 @@ function socialModeHTML(s){
       ${step(2,L("Le lien de la vidéo","The video link")+` <span class="muted" style="font-weight:400">(${L("facultatif","optional")})</span>`,`<span class="muted" style="font-size:.86rem">${L("Il sert à retrouver la vidéo d'un geste depuis la recette (bouton « Voir la vidéo »). Sur la vidéo : <b>Partager</b> › <b>Copier le lien</b>, puis colle-le ici.","It lets you reopen the video from the recipe in one tap (“Watch the video” button). On the video: <b>Share</b> › <b>Copy link</b>, then paste it here.")}</span>
         <input id="sUrl" type="url" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${L("Touche ici pour coller le lien","Tap here to paste the link")}" value="${esc(S.url)}">
         ${url?`<span class="muted" style="font-size:.85rem">${platformOf(url)||host(url)} ✓</span>`:""}`)}
-      ${VIDEO_ON?step(3,L("La vidéo, pour les images des étapes","The video, for step pictures")+` <span class="muted" style="font-weight:400">(${L("facultatif","optional")})</span>`,`<span class="muted" style="font-size:.86rem">${L("Enregistre la vidéo (ou fais un enregistrement d'écran pendant qu'elle passe), puis choisis-la ici. <b>Pas de recette écrite ?</b> La vidéo seule suffit : Mijonote regarde les gestes et devine les quantités, à vérifier ensuite.","Save the video (or screen-record it while it plays), then pick it here. <b>No written recipe?</b> The video alone is enough: Mijonote watches and estimates quantities for you to check.")}</span>
+      ${VIDEO_ON?step(3,L("La vidéo, pour les images des étapes","The video, for step pictures")+` <span class="muted" style="font-weight:400">(${L("facultatif","optional")})</span>`,`<span class="muted" style="font-size:.86rem">${L("Si la vidéo est sur ton téléphone, choisis-la ici. <b>Pas de recette écrite ?</b> La vidéo seule suffit : Mijonote regarde les gestes et devine les quantités, à vérifier ensuite.","If the video is on your phone, pick it here. <b>No written recipe?</b> The video alone is enough: Mijonote watches and estimates quantities for you to check.")}</span>
         ${S.busyV?`<div class="row"><span class="spin"></span><span class="muted">${L("Je découpe la vidéo en images…","Cutting the video into pictures…")}</span></div>`
           :S.frames.length?`<div class="frames">${S.frames.slice(0,12).map(fr=>`<img src="${fr.url}" alt="">`).join("")}</div><div class="row" style="gap:.5rem"><span class="muted" style="font-size:.86rem">${L(`${S.frames.length} images tirées de la vidéo`,`${S.frames.length} pictures from the video`)}</span><button class="iconbtn" data-act="rmvid">${L("Retirer","Remove")}</button></div>`
           :`<label class="btn soft" for="sVid" style="align-self:flex-start">${emo("🎬")} ${L("Choisir la vidéo","Choose the video")}</label>`}
@@ -4461,6 +4462,7 @@ function showRecipe(r,opt={}){
     ${arr(r.astuces).length||(!opt.temp&&db)?`<section class="block"><h2>Astuces</h2>${arr(r.astuces).length?`<ul class="tips">${r.astuces.map((a,ti)=>`<li ${!opt.temp&&db?`data-tip="${ti}"`:""}>${esc(a)}</li>`).join("")}</ul>`:`<p class="note" style="margin:0">${L("Un geste du chef, le truc de mamie, ce que tu changerais la prochaine fois…","A chef's trick, grandma's secret, what you'd change next time…")}</p>`}${!opt.temp&&db?`<button class="btn soft tipadd" data-tip="new">${emo("💡")} ${L("Ajouter une astuce","Add a tip")}</button>`:""}</section>`:""}
 
     ${!opt.temp&&db?journalHTML(r):""}
+    ${opt.idea?`<p class="note" style="text-align:center">${L("Idée imaginée par l'IA, sans être testée.","Idea made up by AI, not tested.")} ${signalerIA(L("Idée de Mijonote","Mijonote idea"),r.titre)}</p>`:""}
     <div id="editZone"></div>
     <div class="cookbar"><button class="btn block" id="cookGo" ${!arr(r.etapes).length?"disabled":""}>${r.videoAsset?L("▶ La recette en vidéo, étape par étape","▶ Step-by-step video recipe"):"Lancer le mode cuisine"}</button></div>
   </div>`;
@@ -4556,7 +4558,7 @@ function stepViewer(r,i,k,edit,shown){
   // une image créée par l'IA le dit, et peut être refaite
   const all=stepIds(edit?rawE:e),gen=new Set(arr(freshRaw(r).imgIA)),isGen=c=>all.length===srcs.length&&gen.has(all[c]);
   const o=document.createElement("div");o.className="picov";o.setAttribute("role","dialog");o.setAttribute("aria-label",L("Photos de l'étape","Step photos"));
-  o.innerHTML=`<span class="pn"></span><button class="px" data-x>${L("Fermer","Close")}</button><div class="prail">${srcs.map(u=>`<div><img src="${u}" alt=""></div>`).join("")}</div><p class="pcap" hidden>${L("Image créée par l'IA, pour donner une idée de l'étape","AI-made picture, to give an idea of the step")}</p>${can?`<div class="pbar">${ids.length>1?`<button data-first>${L("Mettre en premier","Make it first")}</button>`:""}${imgOpen()?`<button data-redo hidden>${L("Refaire l'image","Redo the picture")}</button>`:""}<button data-del>${L("Retirer cette photo","Remove this photo")}</button></div>`:""}`;
+  o.innerHTML=`<span class="pn"></span><button class="px" data-x>${L("Fermer","Close")}</button><div class="prail">${srcs.map(u=>`<div><img src="${u}" alt=""></div>`).join("")}</div><p class="pcap" hidden>${L("Image créée par l'IA, pour donner une idée de l'étape","AI-made picture, to give an idea of the step")} ${signalerIA(L("Image d'étape créée par l'IA","AI step picture"),r.titre)}</p>${can?`<div class="pbar">${ids.length>1?`<button data-first>${L("Mettre en premier","Make it first")}</button>`:""}${imgOpen()?`<button data-redo hidden>${L("Refaire l'image","Redo the picture")}</button>`:""}<button data-del>${L("Retirer cette photo","Remove this photo")}</button></div>`:""}`;
   const rail=o.querySelector(".prail"),pn=o.querySelector(".pn"),fb=o.querySelector("[data-first]"),del=o.querySelector("[data-del]"),cap=o.querySelector(".pcap"),redo=o.querySelector("[data-redo]");
   const at=()=>Math.max(0,Math.min(srcs.length-1,Math.round(rail.scrollLeft/Math.max(1,rail.clientWidth))));
   const upd=()=>{const c=at(),g=isGen(c);pn.textContent=srcs.length>1?`${c+1} / ${srcs.length}`:"";if(fb)fb.hidden=c===0;cap.hidden=!g;if(redo)redo.hidden=!g;if(del)del.textContent=g?L("Retirer cette image","Remove this picture"):L("Retirer cette photo","Remove this photo")};
@@ -4705,6 +4707,8 @@ function stepsHeadHTML(r,opt){
   }
   return (sample&&!imgOpen()?`<button class="stepadd draw${drawing.has(r.id)?" busy":""}" id="drawSteps">${emo("✏️")} ${drawing.has(r.id)?"Mijonote dessine…":drawFail.has(r.id)?"Réessayer les schémas":"Dessiner les schémas des étapes"}</button>`:"")+gen;
 }
+// Signaler un contenu créé par l'IA (exigé par Google Play) : un e-mail prérempli, sans rien d'autre de la recette que son titre
+const signalerIA=(quoi,titre)=>`<a class="signal" href="mailto:contact@officinadisegni.fr?subject=${encodeURIComponent(L("Signaler un contenu de l'IA","Report AI content")+" (Mijonote)")}&body=${encodeURIComponent(quoi+(titre?" : « "+titre+" »":"")+"\n\n"+L("Ce qui ne va pas :","What is wrong:")+"\n")}">${L("Signaler un problème","Report a problem")}</a>`;
 function stepsHeadBind(){
   const ds=$("#drawSteps");if(ds)ds.onclick=()=>{if(cur)drawSchemas(cur.r)};
   const gs=$("#genSteps");if(gs)gs.onclick=()=>{if(cur)imgAsk(cur.r)};
@@ -5930,7 +5934,7 @@ async function famAct(k){
     const {error}=await sb.rpc("mj_creer_famille",{p_nom:n.trim().slice(0,60),p_prenom:p.slice(0,40)});if(error){toast(L("Création impossible. Réessaie.","Could not create it."));return}
     await famLoad(true);toast(L("Carnet de famille créé : invite les tiens","Family cookbook created: invite your family"))}
   else if(k==="rejoindre"){const c=prompt(L("Le code qu'on t'a envoyé (6 ou 10 caractères)","The code you got (6 or 10 characters)"),"");if(!c||!c.trim())return;famJoin(c)}
-  else if(k==="inviter"&&famille)shareLink(APP_URL+"?famille="+famille.code,L("Notre carnet de famille","Our family cookbook"),L(`Rejoins « ${famille.nom} » sur Mijonote : on y met toutes nos recettes de famille. Code : ${famille.code}`,`Join “${famille.nom}” on Mijonote, our family recipes. Code: ${famille.code}`));
+  else if(k==="inviter"&&famille)shareLink(APP_URL+"?famille="+famille.code,L("Notre carnet de famille","Our family cookbook"),L(`Rejoins « ${famille.nom} » sur Mijonote : on y met toutes nos recettes de famille. Dans Mijonote, touche « J'ai un code » dans le carnet de famille, et entre : ${famille.code}`,`Join “${famille.nom}” on Mijonote, our family recipes. In Mijonote, tap “I have a code” in the family cookbook and enter: ${famille.code}`));
   else if(k==="code"&&famille){if(!confirm(L("Changer le code ? L'ancien ne marchera plus pour rejoindre le carnet.","Change the code? The old one stops working.")))return;
     const {data,error}=await sb.rpc("mj_nouveau_code",{p_famille:famille.id});if(error||!data){toast(L("Impossible pour le moment. Réessaie plus tard.","Not possible right now."));return}
     famille.code=data;render();toast(L("Nouveau code : ","New code: ")+data)}
