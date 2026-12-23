@@ -384,7 +384,10 @@ if("serviceWorker" in navigator&&!window.MJ_NATIVE){
   const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register("sw.js").catch(()=>{});
   // la première fois, les photos ne s'affichent qu'une fois le service worker aux commandes
-  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!had&&!sessionStorage.getItem("mj_sw")){sessionStorage.setItem("mj_sw","1");location.reload()}});
+  // On ne recharge que s'il y a des photos du carnet sur l'appareil : sinon (première visite, carnet vide) le rechargement doublait le temps d'ouverture (note Google, 23/12/2026).
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had||sessionStorage.getItem("mj_sw"))return;
+    idb.then(d=>new Promise(ok=>{const q=d.transaction("blobs").objectStore("blobs").count();q.onsuccess=()=>ok(q.result>0);q.onerror=()=>ok(true)})).catch(()=>true)
+      .then(photos=>{if(!photos)return;sessionStorage.setItem("mj_sw","1");location.reload()});});
 }
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}
 })();
