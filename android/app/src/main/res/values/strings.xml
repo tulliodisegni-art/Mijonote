@@ -4,4 +4,6 @@
     <string name="title_activity_main">Mijonote</string>
     <string name="package_name">fr.officinadisegni.mijonote</string>
     <string name="custom_url_scheme">fr.officinadisegni.mijonote</string>
+    <string name="widget_nom">L\'idée du jour</string>
+    <string name="widget_description">Une recette de ton carnet pour aujourd\'hui, avec sa photo.</string>
 </resources>

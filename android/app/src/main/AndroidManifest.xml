@@ -26,6 +26,14 @@
             </intent-filter>
         </activity>
 
+        <!-- Widget de l'écran d'accueil (WidgetAccueil.java) -->
+        <receiver android:name=".WidgetAccueil" android:exported="false" android:label="@string/widget_nom">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_accueil_info" />
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

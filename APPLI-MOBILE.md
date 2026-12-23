@@ -5,6 +5,13 @@ Elle se fabrique sur les serveurs de GitHub : pas besoin de Mac.
 
 ## Différences avec le site
 - **Partager › Mijonote** (Instagram, TikTok, Safari…) : iPhone = extension `ios/App/Partage` (cible « Partage », `fr.officinadisegni.mijonote.partage`), Android = menu Partager (`MainActivity.java`). Les deux ouvrent `mijonote://partage?texte=…`, que `web/native.js` passe à la page comme le partage du site (`?texte=…`).
+- **Widgets de l'écran d'accueil** (23/12/2026) : « L'idée du jour » avec sa photo et les autres repas de la journée.
+  iPhone = extension `ios/App/WidgetAccueil` (WidgetKit, `fr.officinadisegni.mijonote.widget`, petit, moyen et écran
+  verrouillé), Android = `WidgetAccueil.java` + `res/layout/widget_accueil.xml`. La page prépare les données
+  (`mjWidget` dans `src/mijonote.html`), `web/native.js` y joint les photos réduites et les donne au module natif
+  « Widget » (`WidgetPont.swift` / `WidgetPlugin.java`) à l'ouverture et quand on quitte l'appli. Sur iPhone, l'appli
+  et le widget partagent le dossier `group.fr.officinadisegni.mijonote` (App Group, créé par la signature dans le nuage).
+  Toucher le widget ouvre la recette (`mijonote://recette?id=…`).
 - **Pas de code d'invitation** : l'appli des stores est ouverte à tous, avec un compte (e-mail + mot de passe).
 - **Photos** : sur le site, le service worker les sert ; une appli iPhone n'en a pas, c'est `web/native.js` qui les sert.
 - **Partage et enregistrement** (livre PDF, sauvegarde) : feuille de partage du téléphone.

@@ -130,12 +130,63 @@
   if (App) {
     const recevoir = (u, auLancement) => {
       let x; try { x = new URL(u); } catch (e) { return; }
-      if (x.protocol !== "mijonote:" || !x.search) return;
+      if (x.protocol !== "mijonote:") return;
+      // widget de l'écran d'accueil : mijonote://recette?id=… ouvre la recette, mijonote://ouvrir ouvre juste l'appli
+      if (x.host === "recette" || x.host === "ouvrir") { if (x.host === "recette") ouvrirRecette(x.searchParams.get("id")); return; }
+      if (!x.search) return;
       try { if (auLancement && sessionStorage.getItem("partage.lu") === u) return; sessionStorage.setItem("partage.lu", u); } catch (e) {}
       location.replace(location.pathname + x.search);
     };
     App.getLaunchUrl().then((r) => r && r.url && recevoir(r.url, true)).catch(() => {});
     App.addListener("appUrlOpen", (e) => e && e.url && recevoir(e.url, false));
+  }
+
+  /* ---------- widgets de l'écran d'accueil (ios/App/WidgetAccueil, android …/WidgetMijonote.java) ----------
+     La page prépare ce qu'ils montrent (mjWidget, dans mijonote.html) ; on y joint les photos, réduites, lues dans la
+     base du téléphone, et on l'écrit pour le widget quand l'appli s'ouvre puis quand on la quitte. */
+  const Widget = plugin("Widget");
+  if (Widget) {
+    const reduire = async (blob, cote) => {
+      const img = await createImageBitmap(blob);
+      const k = Math.min(1, cote / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      return c.toDataURL("image/jpeg", 0.8).split(",")[1];
+    };
+    let dernier = "";
+    const envoyer = async () => {
+      const d = typeof window.mjWidget === "function" ? window.mjWidget() : null;
+      if (!d) return;
+      const cle = JSON.stringify(d);
+      if (cle === dernier) return;
+      const images = [], noms = new Map();
+      for (const p of [...d.menu, ...d.reserve]) {
+        if (p.photo && !noms.has(p.photo)) {
+          let nom = null;
+          try { const b = await getBlob(p.photo); if (b) { nom = "p" + images.length + ".jpg"; images.push({ nom, b64: await reduire(b, 520) }); } } catch (e) { nom = null; }
+          noms.set(p.photo, nom);
+        }
+        p.photo = p.photo ? noms.get(p.photo) : null;
+      }
+      await Widget.maj({ donnees: JSON.stringify(d), images });
+      dernier = cle;
+    };
+    const plusTard = () => envoyer().catch(() => {});
+    addEventListener("load", () => setTimeout(plusTard, 6000));
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") plusTard(); });
+    if (App) App.addListener("appStateChange", (e) => { if (e && !e.isActive) plusTard(); });
+  }
+  function ouvrirRecette(id) {
+    if (!id) return;
+    let essais = 0;
+    const t = setInterval(() => {
+      essais++;
+      let ok = false;
+      try { ok = typeof recettes !== "undefined" && recettes.some((r) => r.id === id); } catch (e) {}
+      if (ok && typeof window.openRecipe === "function") { clearInterval(t); window.openRecipe(id); }
+      else if (essais > 40) clearInterval(t);
+    }, 250);
   }
 
   /* ---------- barre d'état assortie au thème ---------- */

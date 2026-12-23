@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         convertirPartage(getIntent());
+        registerPlugin(WidgetPlugin.class); // widget de l'écran d'accueil
         super.onCreate(savedInstanceState);
     }
 

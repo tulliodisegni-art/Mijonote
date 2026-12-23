@@ -1596,6 +1596,21 @@ function daily(list,n,salt){
 function greeting(end){const h=new Date().getHours(),w=h>=20||h<5?L("Bonsoir","Good evening"):h<11?L("Bonjour","Good morning"):h<14?L("Bon appétit","Enjoy your meal"):h<18?L("Bon après-midi","Good afternoon"):L("Bonjour","Hello");return w}
 function question(){const h=new Date().getHours();return h>=23||h<5?L("Une petite faim ?","Feeling peckish?"):h<11?L("Qu'est-ce qu'on cuisine aujourd'hui ?","What are we cooking today?"):h<15?L("Qu'est-ce qu'on mange ce midi ?","What's for lunch?"):h<18?L("Une petite douceur pour le goûter ?","A little afternoon treat?"):L("Qu'est-ce qu'on mange ce soir ?","What's for dinner tonight?")}
 
+/* ---------- widget de l'écran d'accueil (appli des stores) : ce qu'il affiche ----------
+   L'idée du jour et les autres repas de la journée (comme l'accueil), plus une réserve de recettes du carnet
+   pour les jours suivants si l'appli n'est pas rouverte. native.js l'envoie au widget avec les photos. */
+window.mjWidget=function(){
+  if(!loaded)return null;
+  const plats=recettes.filter(r=>!isBase(r));
+  const d=new Date(),jour=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  if(!plats.length)return {jour,menu:[],reserve:[]};
+  const menu=menuToday(plats,dayState().tags).filter(m=>m.r);
+  const pris=menu.map(m=>m.r.id),season=seasonNow(),seasonal=plats.filter(r=>r.saison===season||r.saison==="toute l'année");
+  const pool=forMe(seasonal.length>=6?seasonal:plats).filter(r=>!pris.includes(r.id));
+  const fiche=(r,etiquette)=>({id:r.id,titre:r.titre,etiquette:etiquette||null,sous:[total(r)?mins(total(r)):"",r.difficulte||""].filter(Boolean).join(", "),photo:r.photo||null});
+  return {jour,menu:menu.map(m=>fiche(m.r,slotLabel(m))),reserve:daily(pool,12,5).map(r=>fiche(r))};
+};
+
 /* ---------- library views ---------- */
 function viewLib(){return homeView()}
 function libView(sauces){
