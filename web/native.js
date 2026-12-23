@@ -107,19 +107,46 @@
     window.open(SITE + u.pathname.replace(/^\//, "") + u.search + u.hash, "_blank");
   }, true);
 
-  /* ---------- bouton retour d'Android : ferme d'abord ce qui est ouvert ---------- */
+  /* ---------- retour (bouton d'Android, glissement depuis le bord sur iPhone) : ferme d'abord ce qui est ouvert ---------- */
   const App = plugin("App");
+  const esc = () => (document.activeElement || document.body).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  const retour = () => { // vrai si quelque chose a été fermé
+    const cook = document.getElementById("cook");
+    if (cook && !cook.hidden && typeof window.stopCook === "function") { window.stopCook(); return true; }
+    if (document.querySelector('#tour,[aria-modal="true"]')) { esc(); return true; }
+    const sheet = document.getElementById("sheet");
+    if (sheet && !sheet.hidden && typeof window.closeSheet === "function") { window.closeSheet(); return true; }
+    const back = document.querySelector(".backlink");
+    if (back) { back.click(); return true; }
+    return false;
+  };
   if (App && platform === "android") {
-    const esc = () => (document.activeElement || document.body).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-    App.addListener("backButton", () => {
-      const cook = document.getElementById("cook");
-      if (cook && !cook.hidden && typeof window.stopCook === "function") { window.stopCook(); return; }
-      if (document.querySelector('#tour,[aria-modal="true"]')) { esc(); return; }
-      const sheet = document.getElementById("sheet");
-      if (sheet && !sheet.hidden && typeof window.closeSheet === "function") { window.closeSheet(); return; }
-      const back = document.querySelector(".backlink");
-      if (back) { back.click(); return; }
-      App.exitApp();
+    App.addListener("backButton", () => { if (!retour()) App.exitApp(); });
+  }
+
+  /* ---------- iPhone : glisser depuis le bord gauche ferme ce qui est ouvert (comme la croix),
+     et toucher l'heure en haut de l'écran remonte aussi dans une fiche ouverte (l'iPhone ne le fait que pour la page) ---------- */
+  if (platform === "ios") {
+    let bord = null;
+    document.addEventListener("touchstart", (e) => {
+      const t = e.touches.length === 1 && e.touches[0];
+      bord = t && t.clientX <= 24 ? { x: t.clientX, y: t.clientY, t: Date.now() } : null;
+    }, { capture: true, passive: true });
+    document.addEventListener("touchend", (e) => {
+      const s = bord; bord = null;
+      const t = s && e.changedTouches && e.changedTouches[0];
+      if (!t) return;
+      const dx = t.clientX - s.x, dy = Math.abs(t.clientY - s.y);
+      if (dx > 70 && dy < dx * 0.6 && Date.now() - s.t < 800) retour();
+    }, { capture: true, passive: true });
+    window.addEventListener("statusTap", () => {
+      // la première zone qui défile sous le milieu de l'écran (une petite bulle par-dessus ne compte pas)
+      for (const haut of document.elementsFromPoint(innerWidth / 2, innerHeight / 2)) {
+        for (let el = haut; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+          const o = getComputedStyle(el).overflowY;
+          if ((o === "auto" || o === "scroll") && el.scrollTop > 0) { el.scrollTo({ top: 0, behavior: "smooth" }); return; }
+        }
+      }
     });
   }
 
