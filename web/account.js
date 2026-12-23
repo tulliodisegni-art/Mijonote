@@ -94,8 +94,8 @@
   }
 
   /* ---------- écran de connexion ---------- */
-  const css = `.ac-ov{position:fixed;inset:0;z-index:2147482000;background:var(--ac-bg,#0E1838);display:flex;align-items:center;justify-content:center;padding:24px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;overflow:auto}
-.ac-card{background:#fff;color:#0A1330;border-radius:20px;padding:24px 20px;width:100%;max-width:380px;display:flex;flex-direction:column;gap:12px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+  const css = `.ac-ov{position:fixed;inset:0;z-index:2147482000;background:var(--ac-bg,#0E1838);display:flex;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 20px) 20px calc(env(safe-area-inset-bottom,0px) + 20px);font-family:var(--body,system-ui,-apple-system,"Segoe UI",sans-serif);overflow:auto;-webkit-overflow-scrolling:touch}
+.ac-card{background:#fff;color:#0A1330;border-radius:20px;padding:24px 20px;width:100%;max-width:380px;margin:auto 0;display:flex;flex-direction:column;gap:12px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .ac-card img{width:72px;height:72px;border-radius:18px;align-self:center}
 .ac-card h1{margin:0;text-align:center;font-size:1.5rem;font-weight:600} .ac-card p{margin:0;color:#4A5270;font-size:.9375rem;text-align:center;line-height:1.4}
 .ac-card label{font-size:.8125rem;font-weight:500;color:#626A87;display:grid;gap:4px}
@@ -107,7 +107,16 @@
 .ac-card button.soc{display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;box-shadow:none;border:1px solid rgba(10,19,48,.16);color:#0A1330;font-weight:600}
 .ac-or{display:flex;align-items:center;gap:10px;color:#4A5270;font-size:.8125rem;margin:2px 0}.ac-or::before,.ac-or::after{content:"";flex:1;height:1px;background:rgba(10,19,48,.12)}
 .ac-card button.link{background:none;box-shadow:none;border:0;min-height:0;padding:8px;font-weight:500;font-size:.875rem;color:#4A5270;text-decoration:underline;text-underline-offset:3px}
-.ac-card .err{min-height:1.2em;font-size:.88rem;text-align:center;color:#C8352B} .ac-card .err.ok{color:#15803D}`;
+.ac-card .err{min-height:1.2em;font-size:.88rem;text-align:center;color:#C8352B} .ac-card .err.ok{color:#15803D}
+.ac-card h1{font-family:var(--display,inherit)}
+/* Mijonote : le premier écran reprend les couleurs de l'appli (crème en clair, brun chaud en sombre) au lieu d'un blanc pur */
+html[data-theme] .ac-card{background:var(--surface,#fff);color:var(--ink,#0A1330)}
+html[data-theme] .ac-card h1{color:var(--ink,#0A1330)}
+html[data-theme] .ac-card p,html[data-theme] .ac-card label,html[data-theme] .ac-or,html[data-theme] .ac-card button.link,html[data-theme] .ac-card button.ac-eye{color:var(--muted,#4A5270)}
+html[data-theme] .ac-card input{background:var(--bg,#F4F5F8);color:var(--ink,#0A1330);border-color:var(--line,rgba(10,19,48,.16))}
+html[data-theme] .ac-card button.ghost{background:var(--surface,#fff);color:var(--ink,#0A1330);border-color:var(--line,rgba(10,19,48,.16))}
+html[data-theme] .ac-or::before,html[data-theme] .ac-or::after{background:var(--line,rgba(10,19,48,.12))}
+html[data-theme=dark] .ac-ov{background:var(--bg,#171411)}`;
   const st = document.createElement("style"); st.textContent = css; (document.head || document.documentElement).appendChild(st);
 
   // couleurs de l'appli (sinon : bleu nuit et jaune)

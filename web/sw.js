@@ -1,5 +1,5 @@
 /* Mijonote : fonctionne hors ligne et affiche les photos stockées sur l'appareil. */
-const CACHE="mijonote-v28";
+const CACHE="mijonote-v29";
 const TH="mijonote-vignettes";
 const SHELL=["./","index.html","shim.js","toucher.js","gate.js","native.js","mesure.js","account.js","compte.js","formule.js","vendor/supabase.js","vendor/fonts/fonts.css","manifest.webmanifest","confidentialite.html","conditions.html","mentions-legales.html","legal.css","icons/icon-192.png","icons/icon-512.png","icons/apple-touch-icon.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
@@ -37,5 +37,15 @@ self.addEventListener("fetch",e=>{
   }
   const cdn=/^(cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)$/.test(u.hostname);
   if(u.origin!==location.origin&&!cdn)return;
-  e.respondWith(fetch(e.request).then(r=>{if(r.ok||r.type==="opaque"){const c=r.clone();caches.open(CACHE).then(x=>x.put(e.request,c))}return r}).catch(()=>caches.match(e.request,{ignoreSearch:u.origin===location.origin}).then(r=>r||(e.request.mode==="navigate"?caches.match("index.html"):Response.error()))));
+  // Réseau d'abord (pour avoir la dernière version), mais sans attendre plus de 1,5 s quand le réseau est très lent :
+  // la copie gardée s'affiche alors tout de suite, et la réponse du réseau met la copie à jour pour la fois suivante.
+  // (avant : jusqu'à 6 s d'écran vide sur une connexion faible, alors que tout était déjà sur le téléphone)
+  const cached=()=>caches.match(e.request,{ignoreSearch:u.origin===location.origin}).then(r=>r||(e.request.mode==="navigate"?caches.match("index.html"):undefined));
+  const net=fetch(e.request);
+  e.waitUntil(net.then(r=>{if(r.ok||r.type==="opaque"){const c=r.clone();return caches.open(CACHE).then(x=>x.put(e.request,c))}}).catch(()=>{}));
+  e.respondWith(new Promise(ok=>{
+    let done=false;const give=r=>{if(!done&&r){done=true;ok(r)}};
+    const t=setTimeout(()=>cached().then(give),1500);
+    net.then(r=>{clearTimeout(t);give(r)}).catch(()=>{clearTimeout(t);cached().then(r=>{give(r||Response.error())})});
+  }));
 });
