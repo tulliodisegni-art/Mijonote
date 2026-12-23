@@ -1,4 +1,5 @@
 import WidgetKit
+import Security
 import SwiftUI
 import UIKit
 
@@ -8,17 +9,23 @@ import UIKit
 // Rien n'est lu sur internet : le widget ne montre que ce qui est déjà sur le téléphone.
 
 // ---------- commun aux widgets des 3 applis ----------
+// Le widget et l'appli partagent un trousseau (Keychain) : groupe « AppGroupe » de Info.plist.
+// (Pas de dossier partagé App Group : la signature d'Apple dans le nuage ne sait pas le créer.)
 let groupeApp = Bundle.main.object(forInfoDictionaryKey: "AppGroupe") as? String ?? ""
-var dossierWidget: URL? {
-    FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupeApp)?.appendingPathComponent("widget", isDirectory: true)
+func lireFichier(_ nom: String) -> Data? {
+    let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "widget",
+                            kSecAttrAccount as String: nom, kSecAttrAccessGroup as String: groupeApp,
+                            kSecReturnData as String: true, kSecMatchLimit as String: kSecMatchLimitOne]
+    var r: CFTypeRef?
+    return SecItemCopyMatching(q as CFDictionary, &r) == errSecSuccess ? r as? Data : nil
 }
 func lireDonnees<T: Decodable>(_ type: T.Type) -> T? {
-    guard let url = dossierWidget?.appendingPathComponent("donnees.json"), let data = try? Data(contentsOf: url) else { return nil }
+    guard let data = lireFichier("donnees.json") else { return nil }
     return try? JSONDecoder().decode(T.self, from: data)
 }
 func photo(_ nom: String?) -> UIImage? {
-    guard let nom = nom, !nom.isEmpty, let url = dossierWidget?.appendingPathComponent(nom) else { return nil }
-    return UIImage(contentsOfFile: url.path)
+    guard let nom = nom, !nom.isEmpty, let data = lireFichier(nom) else { return nil }
+    return UIImage(data: data)
 }
 func cleJour(_ d: Date) -> String {
     let f = DateFormatter(); f.calendar = Calendar(identifier: .gregorian); f.locale = Locale(identifier: "fr_FR")
