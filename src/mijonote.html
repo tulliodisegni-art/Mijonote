@@ -6227,7 +6227,9 @@ async function shareRun(){
   }finally{sharing=false}
 }
 // returns true once the share is handled (saved, already there, or left in the form with its link)
-async function sharePending(url){try{if(db&&url&&!liens.some(l=>l.url===url)&&!recettes.some(r=>r.lien===url)){await db.collection("liens").add({url,ajoute:Date.now(),statut:"à importer"});const S=st.scan.social;if(S.url===url)S.url="";if(normUrl(st.scan.url||"")===url)st.scan.url="";s_toastLater(L("Le lien est gardé dans Ajouter › « en attente » : touche-le pour réessayer","The link is kept in Add › “waiting”: tap it to try again"))}}catch{}}
+// true : le lien est gardé (déjà là, ou ajouté « en attente ») ; false : impossible de le garder, le partage doit attendre
+async function sharePending(url){if(!url)return false;if(liens.some(l=>l.url===url)||recettes.some(r=>r.lien===url))return true;
+  try{if(!db)return false;await db.collection("liens").add({url,ajoute:Date.now(),statut:"à importer"});const S=st.scan.social;if(S.url===url)S.url="";if(normUrl(st.scan.url||"")===url)st.scan.url="";s_toastLater(L("Le lien est gardé dans Ajouter › « en attente » : touche-le pour réessayer","The link is kept in Add › “waiting”: tap it to try again"));return true}catch{return false}}
 const s_toastLater=t=>setTimeout(()=>toast(t),2500);
 async function importOne(raw){
   const t=String(raw||"").trim(),m=t.match(/https?:\/\/[^\s<>"']+/i),rest=(m?t.replace(m[0],""):t).trim();
@@ -6260,13 +6262,13 @@ async function importOne(raw){
     const txt=[cap,rest].filter(Boolean).join("\n\n");
     if(plat){
       S.text=txt.slice(0,8000);
-      if(txt.length<=20){s.err=L(`${plat} ne laisse pas lire cette publication. Fais une capture d'écran de la légende et ajoute-la à l'étape 1, plus haut : le lien est gardé.`,`${plat} won't let this post be read. Add a screenshot of the caption below: the link is kept.`);if(s.failed)await sharePending(url);render();return true}
+      if(txt.length<=20){s.err=L(`${plat} ne laisse pas lire cette publication. Fais une capture d'écran de la légende et ajoute-la à l'étape 1, plus haut : le lien est gardé.`,`${plat} won't let this post be read. Add a screenshot of the caption below: the link is kept.`);if(s.failed&&!(await sharePending(url))){render();return null}render();return true}
       await extractSocial();
     }else{s.text=txt;await extractLink(txt.length<=80)}
   }
   // lecture refusée (accord IA, limite) ou serveur en panne : le lien rejoint « recettes en attente d'import » dans Ajouter,
   // où on le relit d'un toucher ou on le retire (3e jugement, tour 3 : avant, le partage était retenté tout seul et s'emmêlait)
-  if(!s.found||!s.found.length){if(!s.err)s.err=L("Je n'ai pas trouvé de recette dans ce partage.","No recipe found in this share.");if(s.failed&&url)await sharePending(url);render();return true}
+  if(!s.found||!s.found.length){if(!s.err)s.err=L("Je n'ai pas trouvé de recette dans ce partage.","No recipe found in this share.");if(s.failed&&url&&!(await sharePending(url))){render();return null}render();return true}
   if(cover)s.found.forEach(r=>{if(!r._photo){hide(r,"_photo",cover);r._preview=URL.createObjectURL(cover)}});
   const first=s.found[0].titre,n=s.found.length;
   await saveAll({});
