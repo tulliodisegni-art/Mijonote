@@ -198,6 +198,7 @@
     const recevoir = (u, auLancement) => {
       let x; try { x = new URL(u); } catch (e) { return; }
       if (x.protocol !== "mijonote:") return;
+      if (x.host === "connexion") return; // retour de « Continuer avec Google » : lu par account.js
       // widget de l'écran d'accueil : mijonote://recette?id=… ouvre la recette, mijonote://ouvrir ouvre juste l'appli
       if (x.host === "recette" || x.host === "ouvrir") { if (x.host === "recette") ouvrirRecette(x.searchParams.get("id")); return; }
       if (!x.search) return;
