@@ -31,7 +31,7 @@ head = (
     '<meta name="apple-mobile-web-app-status-bar-style" content="default">'
     '<script>window.GATE_CFG={app:"mijonote",name:"Mijonote",pitch:"Le carnet de recettes de ta famille : une photo, et la recette est recopiée et rangée.",url:"https://vvxkkqcmjrwytagbxdfg.supabase.co",key:"sb_publishable_A-kJQIoJXxdXmjHF8iM40g_RP6myhMo",link:"https://tulliodisegni-art.github.io/Mijonote/",logo:"icons/icon-192.png",accent:"#c4492f",onAccent:"#fff",bg:"#fff8ef",isOwner:function(){try{return JSON.parse(localStorage.getItem("mj_owner")||"false")===true}catch(e){return false}}};</script><script src="gate.js"></script><script src="mesure.js"></script>'
     '<script src="vendor/supabase.js"></script><script>window.ACCT_CFG={app:"mijonote",name:"Mijonote",url:"https://vvxkkqcmjrwytagbxdfg.supabase.co",key:"sb_publishable_A-kJQIoJXxdXmjHF8iM40g_RP6myhMo",link:"https://tulliodisegni-art.github.io/Mijonote/",logo:"icons/icon-192.png",privacy:"confidentialite.html",terms:"conditions.html",accent:"#c4492f",onAccent:"#fff",bg:"#fff8ef"};</script><script src="account.js"></script><script src="compte.js"></script>'
-    '<script src="shim.js"></script><script src="formule.js"></script><script src="toucher.js" defer></script>'
+    '<script src="shim.js"></script><script src="formule.js"></script><script src="nutri.js"></script><script src="toucher.js" defer></script>'
 )
 assert html.count("</head>") >= 1
 html = html.replace("<title>Mijonote</title>", "", 1)

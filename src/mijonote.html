@@ -861,6 +861,11 @@ const CATS={
   "sucré":["Gâteau","Tarte sucrée","Biscuit","Dessert à la cuillère","Viennoiserie & brioche","Crêpe & gaufre","Glace & sorbet","Confiserie","Boisson"]
 };
 const ENVIES=["réconfortant","léger","rapide","gourmand","frais","épicé","festif","pour recevoir","du quotidien","végétarien","healthy","à préparer à l'avance","pique-nique","brunch"];
+/* pesées : ce que la table Ciqual sait calculer (web/nutri.js), demandé avec chaque recette */
+// 24/12/2026 : sur 62 recettes testées, la viande ou le poisson sans quantité écrite (« du saumon ») n'était pas compté,
+// et une pâte brisée achetée ET détaillée l'était deux fois : la règle le dit maintenant.
+const PESEE_REGLE=`(s'il n'a pas de quantité écrite, estime une quantité réaliste pour le nombre de portions et ajoute "estime": true ; laisse de côté seulement le sel, le poivre, les épices en pincée et ce qui est « pour servir » ou « à volonté » ; une pâte ou une préparation donnée à la fois toute faite et en détail ne se compte qu'une fois)`;
+const PESEE_FMT=`{ "ing": la ligne de l'ingrédient telle qu'écrite, "nom": l'aliment le plus proche, toujours en français, nommé comme dans la table Ciqual de l'ANSES (ex. « Poulet, filet, sans peau, cru », « Beurre doux », « Farine de blé tendre ou froment T55 », « Oeuf, cru », « Huile d'olive vierge extra »), "g": poids en grammes pour TOUTE la recette, cru, tel qu'on le pèse (friture : seulement l'huile absorbée) }`;
 const SCHEMA=`{
  "titre": string,
  "type": "salé" | "sucré",
@@ -882,6 +887,7 @@ const SCHEMA=`{
  "manuscrit": true si la recette est écrite à la main (fiche, cahier, carte, lettre), sinon false,
  "base": true si c'est une sauce, une crème, une pâte ou une préparation de base, sinon false,
  "origine": titre de la recette principale si cette recette en est extraite, sinon null,
+ "pesees": pour CHAQUE ingrédient, sans en oublier ${PESEE_REGLE} : [ ${PESEE_FMT} ],
  "nutrition": estimation PAR PORTION { "kcal": nombre, "proteines": g, "glucides": g, "lipides": g, "satures": g de graisses saturées, "sucres": g de sucres } calculée ingrédient par ingrédient d'après les tables Ciqual de l'ANSES : convertis d'abord chaque ingrédient en grammes (œuf 55 g, jaune 18 g, blanc 32 g, c. à s. d'huile 13 g, de sucre 12 g, de farine 8 g, c. à c. 5 g, gousse d'ail 5 g), prends la valeur de l'aliment tel qu'il est pesé (cru, sec), additionne puis divise par "portions" ; pour une friture, ne compte que l'huile absorbée (environ 13 % du poids de l'aliment frit, 30 % pour une panure ou une aubergine), pas tout le bain ; ignore ce qui est « pour servir » sans quantité ; beurre, crème, fromage et huile comptent beaucoup ; vérifie que kcal ≈ 4 × protéines + 4 × glucides + 9 × lipides,
  "sport": liste parmi "riche en protéines" (≥ 20 g de protéines ET ≤ 18 g de lipides par portion : protéiné mais maigre, jamais un plat gras type croque-monsieur, friture, gratin) | "récup après le sport" (protéines ≥ 18 g, glucides ≥ 30 g, lipides ≤ 20 g) | "énergie avant le sport" (glucides ≥ 45 g, lipides ≤ 15 g) | "léger" (≤ 450 kcal et ≤ 15 g de lipides) | "healthy" (peu gras, peu sucré, riche en légumes ou protéines maigres) | "végétarien" (ni viande ni poisson), ou [] si rien ne colle vraiment,
  "photo": si une PHOTO du plat TERMINÉ (pas du texte, pas une étape en cours, pas une capture où l'interface de l'appli, des boutons ou des sous-titres cachent le plat, pas une image floue ou minuscule) est visible : { "image": numéro de l'image (1 = la première), "box": [x0, y0, x1, y1] en fractions de 0 à 1 de la largeur et de la hauteur de l'image : un cadre SERRÉ et joli centré sur le plat lui-même, comme une photo de couverture ; il exclut tout texte, les marges blanches de la page, la pliure du livre, les doigts, le bord du livre et la table autour ; si la photo du plat est grande, garde le plat et un peu de décor autour, sans les bords }, sinon null
@@ -969,7 +975,7 @@ const I18N={
 "Mijonote la lit, la classe et la réécrit en étapes claires.":"Mijonote reads it, files it and rewrites it in clear steps.","Mijonote lit la page et réorganise la recette…":"Mijonote is reading the page and reorganising the recipe…","Mijonote lit la recette et la range…":"Mijonote is reading and filing the recipe…","Mijonote feuillette tes livres…":"Mijonote is leafing through your books…","Mijonote adapte la recette…":"Mijonote is adapting the recipe…",
 "Enregistrer chaque recette dès qu'elle est lue":"Save each recipe as soon as it's read","Déjà dans ton carnet :":"Already in your cookbook:","Recette ajoutée au carnet":"Recipe added to your cookbook","Arrêter":"Stop","Lecture arrêtée.":"Reading stopped.",
 "Aucune recette trouvée sur ces photos. Vérifie qu'elles sont nettes et bien cadrées.":"No recipe found in these photos. Check they're sharp and well framed.","Aucune recette trouvée. Vérifie que tu as bien copié les ingrédients et les étapes.":"No recipe found. Check you copied the ingredients and the steps.",
-"La réponse était illisible. Réessaie, avec des photos plus nettes si possible.":"The answer couldn't be read. Try again, with sharper photos if possible.","Une des photos n'a pas pu être lue (format ou taille). Essaie en JPEG ou PNG.":"One of the photos couldn't be read (format or size). Try JPEG or PNG.",
+"La réponse était illisible. Réessaie, avec des photos plus nettes si possible.":"The answer couldn't be read. Try again, with sharper photos if possible.","La réponse de l'IA a été coupée en route. Réessaie.":"The AI's answer was cut off. Try again.","Mijonote n'a pas réussi à adapter la recette cette fois. Réessaie dans un instant.":"Mijonote couldn't adapt the recipe this time. Try again in a moment.","Une des photos n'a pas pu être lue (format ou taille). Essaie en JPEG ou PNG.":"One of the photos couldn't be read (format or size). Try JPEG or PNG.",
 "Trop de demandes d'un coup. Attends une minute puis réessaie.":"Too many requests at once. Wait a minute and try again.","Ça n'a pas marché, réessaie.":"That didn't work, try again.","Certaines recettes n'ont pas pu être enregistrées. Réessaie.":"Some recipes couldn't be saved. Try again.",
 "L'accès à Claude a été refusé pour cette page. Recharge-la pour l'autoriser.":"Access to Claude was denied for this page. Reload it to allow it.",
 "La lecture des photos et les suggestions passent par Claude, qui n'est pas disponible dans cette vue. Ouvre la page depuis l'appli Claude.":"Reading photos and suggestions go through Claude, which isn't available in this view. Open the page from the Claude app.",
@@ -1305,7 +1311,91 @@ function stepText(r,e,f,t){
     const x=adj(+c);if(x===+c)return m;ch=true;return `≈ ${x} ${u2}`});
   return out;
 }
-function clean(r){
+/* ---------- valeurs nutritionnelles : table Ciqual 2025 (Anses), voir web/nutri.js ---------- */
+let nutriP=null,nutriOK=false;
+// la table (environ 300 Ko) est chargée une fois ; sans elle, tout marche avec l'estimation de l'IA
+function nutriLoad(){
+  if(!window.MJNutri)return Promise.resolve(false);
+  return nutriP||(nutriP=window.MJNutri.load("ciqual.json").then(()=>nutriOK=true,()=>{nutriP=null;return false}));
+}
+const pesOf=r=>arr(r&&r.pesees).filter(p=>p&&typeof p==="object"&&p.g!=null&&p.g!==""&&+p.g>=0&&+p.g<=5000&&String(p.nom||"").trim()).slice(0,60)
+  .map(p=>({ing:String(p.ing||"").slice(0,120),nom:String(p.nom).slice(0,80),g:+p.g,...(p.estime===true?{estime:true}:{})}));
+// empreinte des ingrédients : si on les corrige après la pesée, les pesées ne valent plus
+const ingSig=r=>hstr(JSON.stringify(arr(r.ingredients).map(g=>arr(g.items).map(i=>[i.q??null,i.unite||"",i.nom||""]))));
+// remplace l'estimation par le calcul Ciqual quand au moins 85 % du poids est reconnu et que presque tout a été pesé
+function applyCiqual(r){
+  const P=pesOf(r),old=r.nutrition;if(!P.length)return r;
+  const h=ingSig(r);if(old&&old.h&&old.h!==h)return r;
+  if(!nutriOK){if(old)r.nutrition={...old,h};return r}
+  const portions=Number(r.portions)||4,C=window.MJNutri.compute(P,portions);
+  const nq=arr(r.ingredients).reduce((n,g)=>n+arr(g.items).filter(i=>i.q!=null).length,0);
+  // le poids ne suffit pas : une huile ou un chocolat oublié pèse peu mais compte beaucoup
+  const trou=C.unmatched.length>Math.max(1,.2*P.length)||C.unmatched.some(u=>u.g>=15&&/huile|beurre|cr[eè]me|sucre|miel|chocolat|fromage|lard|noix|amande|prot[eé]ine|whey|viande|poulet|dinde|poisson|thon|saumon|b[oœ]euf|porc|veau|agneau|[oœ]uf|tofu|lentille|pois|skyr/i.test(u.nom));
+  if(C.coverage>=.85&&!trou&&P.length>=.8*nq&&C.kcal>0){
+    const n={};for(const k of ["kcal","proteines","glucides","lipides","satures","sucres"])n[k]=Math.round(C[k]);
+    r.nutrition={...n,src:"ciqual",couv:C.coverage,h,p:portions,...(C.unmatched.length?{nc:C.unmatched.length}:{}),...(C.matched.some(m=>m.label)?{nl:true}:{})};
+  }else if(old){const {couv,nc,nl,...n}=old;r.nutrition={...n,src:"ia",h,p:portions}}
+  return r;
+}
+/* la ligne sous les 4 chiffres : d'où ils viennent. La toucher montre le détail ingrédient par ingrédient. */
+function nutriSrcHTML(r){
+  const n=r.nutrition,b=r._raw||r,P=pesOf(b),frais=!n.h||n.h===ingSig(b),ciq=n.src==="ciqual"&&frais;
+  const txt=ciq?(n.nl?L("Calculé ingrédient par ingrédient avec la table Ciqual 2025 (Anses) et des étiquettes moyennes","Worked out ingredient by ingredient with the Ciqual 2025 table (Anses) and average product labels"):L("Calculé ingrédient par ingrédient avec la table Ciqual 2025 (Anses)","Worked out ingredient by ingredient with the Ciqual 2025 table (Anses)"))+(n.nc?L(` · ${n.nc} non trouvé${n.nc>1?"s":""}, non compté${n.nc>1?"s":""}`,` · ${n.nc} not found, not counted`):"")
+    :!frais?L("Estimation (ingrédients modifiés depuis le calcul)","Estimate (ingredients changed since it was worked out)")
+    :P.length&&nutriOK?L("Estimation de l'IA (quantités incomplètes)","AI estimate (incomplete quantities)"):L("Estimation de l'IA","AI estimate");
+  if(!P.length||!frais||!window.MJNutri)return `<p class="note" style="margin:0;font-size:.74rem">${esc(txt)}</p>`;
+  return `<button type="button" class="note" id="nutriSrc" aria-expanded="false" aria-controls="nutriDet" style="background:none;border:0;padding:0;margin:0;text-align:left;font:inherit;font-size:.74rem;cursor:pointer;color:var(--muted)">${esc(txt)} ▾</button><div id="nutriDet" hidden></div>`;
+}
+function nutriDetHTML(r){
+  const b=r._raw||r,C=window.MJNutri.compute(pesOf(b),b.portions),td='style="padding:.2rem .3rem .2rem 0;vertical-align:top"',nd='style="padding:.2rem 0 .2rem .4rem;text-align:right;white-space:nowrap;vertical-align:top"';
+  const est=L(" (quantité estimée)"," (estimated amount)"),line=(ing,food,g,kcal,e)=>`<tr><td ${td}>${esc(ing)}${e?`<span class="muted">${est}</span>`:""}<br><span class="muted">${esc(food)}</span></td><td ${nd}>${g==null?"":Math.round(g*10)/10+" g"}</td><td ${nd}>${kcal==null?"–":kcal+" kcal"}</td></tr>`;
+  return `<p class="note" style="margin:.4rem 0 .2rem;font-size:.74rem">${L("Pour toute la recette. La pesée de chaque ingrédient est estimée par l'IA.","For the whole recipe. The weight of each ingredient is estimated by the AI.")}${b.nutrition?.src!=="ciqual"?" "+L("Ce détail est incomplet : il ne sert pas aux chiffres ci-dessus.","This breakdown is incomplete: the figures above don't use it."):""}</p>
+  <table class="note" style="width:100%;border-collapse:collapse;font-size:.74rem" data-notr>${C.matched.map(m=>line(m.ing||m.nom,m.zero?L("sans calories","no calories"):m.label?L("étiquette moyenne : ","average label: ")+m.ciqualName:m.ciqualName+(m.estimated?L(" (énergie estimée)"," (energy estimated)"):""),m.g,m.kcal,m.estime)).join("")}${C.unmatched.map(u=>line(u.ing||u.nom,L("non trouvé, non compté","not found, not counted"),u.g,null,u.estime)).join("")}</table>
+  <p class="note" style="margin:.3rem 0 0;font-size:.7rem">${L("Table Ciqual 2025, Anses · Licence Ouverte (Etalab)","Ciqual 2025 table, Anses · Etalab Open Licence")}</p>`;
+}
+// recettes déjà au carnet : on calcule à l'ouverture ; sans pesées, on les demande à l'IA en arrière-plan, une seule fois
+const nutriEnCours=new Set();
+async function nutriMaj(id){
+  if(!db||nutriEnCours.has(id)||!await nutriLoad())return;
+  const raw=recRaw.find(x=>x.id===id);if(!raw||isBase(raw))return;
+  const h=ingSig(raw),n=raw.nutrition;
+  if(n&&n.src&&n.h===h&&n.p===(Number(raw.portions)||4))return;
+  nutriEnCours.add(id);
+  try{
+    const perime=!!(n&&n.h&&n.h!==h);let P=pesOf(raw),neuf=false;
+    if(!P.length||perime){
+      const ings=arr(raw.ingredients).flatMap(g=>arr(g.items).map(i=>[i.q,i.unite,i.nom,i.note&&"("+i.note+")"].filter(x=>x!=null&&x!=="").join(" "))).filter(Boolean);
+      const essais=ls.get("nutri_essais",{});
+      if(!ings.length||!sample||navigator.onLine===false||essais[id]===h)return;
+      const noter=v=>{const e=ls.get("nutri_essais",{});if(v)e[id]=v;else delete e[id];ls.set("nutri_essais",e)};
+      noter(h);let out;
+      try{out=await sample.json(`Pour calculer les valeurs nutritionnelles d'une recette, pèse chacun de ses ingrédients, sans en oublier ${PESEE_REGLE}.
+Réponds UNIQUEMENT avec ce JSON : {"pesees":[ ${PESEE_FMT} ]}
+Recette : ${JSON.stringify({titre:raw.titre,portions:raw.portions,ingredients:ings})}`,{serveur:true,noLang:true,cache:false})} // serveur : travail de fond, jamais de fenêtre ni de facture sur la clé de la personne
+      catch(e){if(["ai_refused","rate_limited","network","cancelled"].includes(e?.code))noter(null);return}
+      P=pesOf(out);neuf=true;if(!P.length)return;
+    }
+    const now=recRaw.find(x=>x.id===id);if(!now||ingSig(now)!==h)return;
+    const c=applyCiqual({...now,pesees:P,nutrition:now.nutrition&&{...now.nutrition,...(perime?{h:undefined,src:"ia"}:{})}});
+    const upd={...(neuf?{pesees:P}:{}),...(c.nutrition&&JSON.stringify(c.nutrition)!==JSON.stringify(now.nutrition)?{nutrition:c.nutrition}:{})};
+    if(Object.keys(upd).length)await db.collection("recettes").doc(id).update(upd);
+  }catch(e){}finally{nutriEnCours.delete(id)}
+}
+// comparaison honnête entre la recette du carnet et sa variante, par portion
+function nutriCompare(r,v,kind){
+  const b=r._raw||r,o=applyCiqual({...b,nutrition:b.nutrition&&{...b.nutrition}}).nutrition,n=v.nutrition;
+  if(!o||!n)return "";
+  const d=(k,u)=>`${Math.round(+o[k]||0)}${u} → ${Math.round(+n[k]||0)}${u}`,sg=x=>(x>0?"+":"−")+Math.abs(x);
+  let ok,t;
+  if(kind==="prot"){const x=Math.round(n.proteines-o.proteines);ok=x>=5&&x>=.2*o.proteines;
+    t=L(`Protéines : ${d("proteines"," g")} par portion`,`Protein: ${d("proteines"," g")} per serving`)+(x?` (${sg(x)} g)`:"")}
+  else{const x=o.kcal?Math.round((n.kcal-o.kcal)/o.kcal*100):0;ok=x<=-10;
+    t=L(`Calories : ${Math.round(o.kcal)} → ${Math.round(n.kcal)} kcal par portion`,`Calories: ${Math.round(o.kcal)} → ${Math.round(n.kcal)} kcal per serving`)+(x?` (${sg(x)}${L(" %","%")})`:"");
+    for(const [k,fr,en] of [["lipides","Lipides","Fat"],["sucres","Sucres","Sugars"]])if(o[k]!=null&&n[k]!=null&&Math.abs(n[k]-o[k])>=3)t+=` · ${L(fr+" :",en+":")} ${d(k," g")}`}
+  const estim=o.src!=="ciqual"||n.src!=="ciqual";
+  return (ok?"":L("Cette version change peu les chiffres. ","This version barely changes the figures. "))+t+(estim?L(" · en partie estimé par l'IA"," · partly an AI estimate"):"");
+}
+function cleanBase(r){
   const t=r.type==="sucré"?"sucré":"salé";
   return {titre:String(r.titre||L("Recette sans titre","Untitled recipe")).slice(0,140),type:t,
     categorie:CATS[t].includes(r.categorie)?r.categorie:(t==="sucré"?"Gâteau":"Plat"),
@@ -1321,10 +1411,15 @@ function clean(r){
     ...(arr(r.secrets).length?{secrets:arr(r.secrets).map(String).filter(Boolean).slice(0,6)}:{}),
     ...(r.histoire&&String(r.histoire).trim()?{histoire:String(r.histoire).trim().slice(0,600)}:{}),
     base:!!r.base||r.categorie==="Sauce",
-    nutrition:r.nutrition&&typeof r.nutrition==="object"?{kcal:Math.round(+r.nutrition.kcal||0),proteines:Math.round(+r.nutrition.proteines||0),glucides:Math.round(+r.nutrition.glucides||0),lipides:Math.round(+r.nutrition.lipides||0),...(r.nutrition.satures!=null&&!isNaN(r.nutrition.satures)?{satures:Math.round(+r.nutrition.satures)}:{}),...(r.nutrition.sucres!=null&&!isNaN(r.nutrition.sucres)?{sucres:Math.round(+r.nutrition.sucres)}:{})}:null,
+    nutrition:r.nutrition&&typeof r.nutrition==="object"?{kcal:Math.round(+r.nutrition.kcal||0),proteines:Math.round(+r.nutrition.proteines||0),glucides:Math.round(+r.nutrition.glucides||0),lipides:Math.round(+r.nutrition.lipides||0),...(r.nutrition.satures!=null&&!isNaN(r.nutrition.satures)?{satures:Math.round(+r.nutrition.satures)}:{}),...(r.nutrition.sucres!=null&&!isNaN(r.nutrition.sucres)?{sucres:Math.round(+r.nutrition.sucres)}:{}),
+      // d'où viennent ces chiffres (posé par applyCiqual)
+      ...(["ciqual","ia"].includes(r.nutrition.src)?{src:r.nutrition.src,h:String(r.nutrition.h||"").slice(0,12),p:+r.nutrition.p||0,...(r.nutrition.couv!=null?{couv:+r.nutrition.couv||0}:{}),...(r.nutrition.nc?{nc:+r.nutrition.nc||0}:{}),...(r.nutrition.nl?{nl:true}:{})}:{})}:null,
+    ...(pesOf(r).length?{pesees:pesOf(r)}:{}),
     sport:arr(r.sport).map(String).filter(t=>GOALS.some(g=>g.k===t)),
     ...(arr(r.composants).length?{composants:cleanComp(r.composants)}:{}),
     origine:typeof r.origine==="string"&&r.origine.trim()?{titre:r.origine.trim()}:(r.origine&&r.origine.titre?{titre:String(r.origine.titre)}:null)};
+}
+function clean(r){return applyCiqual(cleanBase(r))
 }
 // Une recette venue d'ailleurs (sauvegarde, carnet de famille) : les champs chiffrés redeviennent des nombres, pour qu'aucun texte
 // caché dedans ne puisse s'afficher comme du code (2e jugement du 23/12/2026). Le reste de la recette est gardé tel quel.
@@ -1383,6 +1478,7 @@ function errText(e){
   if(c==="rate_limited")return "Trop de demandes d'un coup. Attends une minute puis réessaie.";
   if(c==="image_rejected")return "Une des photos n'a pas pu être lue (format ou taille). Essaie en JPEG ou PNG.";
   if(c==="invalid_json")return "La réponse était illisible. Réessaie, avec des photos plus nettes si possible.";
+  if(c==="truncated")return "La réponse de l'IA a été coupée en route. Réessaie.";
   if(c==="cancelled")return "";
   if(c==="prompt_too_large")return "Trop de recettes pour une seule question. Filtre d'abord par Salé ou Sucré.";
   return "Ça n'a pas marché ("+(c||"erreur")+"). Réessaie.";
@@ -4472,6 +4568,7 @@ function showRecipe(r,opt={}){
     </div>
   </div></div>
   <div class="wrap" style="padding-bottom:20px;padding-top:4px">
+    ${opt.cmp?`<p class="notice" data-notr><strong>${esc(opt.cmp)}</strong></p>`:""}
     ${(()=>{const c=arr(r.astuces).filter(a=>/^\s*(À vérifier|To check)\s*:/i.test(a));return c.length&&!opt.temp?`<div class="notice chk"><strong>${emo("✍️")} ${L(`${c.length} point${c.length>1?"s":""} à vérifier`,`${c.length} thing${c.length>1?"s":""} to check`)}</strong><ul>${c.map(a=>`<li>${esc(a.replace(/^\s*(À vérifier|To check)\s*:\s*/i,""))}</li>`).join("")}</ul><button class="btn soft" id="chkEdit">${L("Corriger","Fix it")}</button></div>`:""})()}
     ${arr(r.themes).length||arr(r.envies).length?`<div class="row" style="gap:.35rem;margin-top:12px">${[...arr(r.envies),...arr(r.themes).filter(t=>t!=="recette de base")].map(t=>`<span class="tag plain">${esc(t)}</span>`).join("")}</div>`:""}
     <div class="facts">
@@ -4484,8 +4581,8 @@ function showRecipe(r,opt={}){
     <div class="serv"><span>Pour <strong>${portions}</strong> personne${portions>1?"s":""}${f!==1?` <span class="muted">(livre : ${esc(r.portions)})</span>`:""}</span>
       <div class="ctl"><button id="minus" aria-label="Moins de portions">−</button><output>${portions}</output><button id="plus" aria-label="Plus de portions">+</button></div></div>
     ${r.nutrition&&!isBase(r)?`<section class="nutri">${(()=>{const n=r.nutrition,g=(x,m)=>Math.round((+x||0)*m),grid=(m,cl)=>`<div class="macros${cl}"><div class="pro"><b>${g(n.proteines,m)} g</b><span>${L("Protéines","Protein")}</span></div><div><b>${g(n.kcal,m)}</b><span>kcal</span></div><div><b>${g(n.glucides,m)} g</b><span>${L("Glucides","Carbs")}</span></div><div><b>${g(n.lipides,m)} g</b><span>${L("Lipides","Fat")}</span></div></div>`;
-        return `<div class="nh"><b>${L(`Tout le plat (${portions} pers.)`,`Whole dish (${portions})`)}</b><span class="muted">${L("estimation d'après les ingrédients","estimated from the ingredients")}</span></div>${grid(portions,"")}
-        <div class="nh"><b>${L("Par personne","Per person")}</b><button class="btn soft npcopy" id="nutriCopy">${L("Copier","Copy")}</button></div>${grid(1," small")}`})()}
+        return `<div class="nh"><b>${L(`Tout le plat (${portions} pers.)`,`Whole dish (${portions})`)}</b><span class="muted">${n.src==="ciqual"?L("d'après les ingrédients","from the ingredients"):L("estimation d'après les ingrédients","estimated from the ingredients")}</span></div>${grid(portions,"")}
+        <div class="nh"><b>${L("Par personne","Per person")}</b><button class="btn soft npcopy" id="nutriCopy">${L("Copier","Copy")}</button></div>${grid(1," small")}${nutriSrcHTML(r)}`})()}
       ${(()=>{const hn=healthNotes(r);return hn.length?`<ul class="health">${hn.map(([k,t])=>`<li class="${k>0?"ok":k<0?"warn":""}">${esc(t)}</li>`).join("")}</ul><p class="note" style="margin:0;font-size:.74rem">${L("Valeurs estimées à partir des ingrédients (marge d'environ 20 %). Repères ANSES, OMS, règlements européens 1924/2006 et 1169/2011, ISSN et ACSM.","Estimated from the ingredients (about 20% margin). Benchmarks: ANSES, WHO, EU regulations 1924/2006 and 1169/2011, ISSN and ACSM.")}</p>`:""})()}
       ${GOALS.some(g=>fits(r,g.k))?`<div class="row" style="gap:.35rem">${GOALS.filter(g=>fits(r,g.k)).map(g=>`<span class="tag sport">${esc(g.label)}</span>`).join("")}</div>`:""}
       ${sample&&!opt.temp?`<div class="variants"><button class="btn soft" data-variant="prot">Version plus protéinée</button><button class="btn soft" data-variant="healthy">Version plus healthy</button></div><div id="protZone"></div>`:""}
@@ -4536,11 +4633,13 @@ function showRecipe(r,opt={}){
   sh.querySelectorAll("[data-comp-i]").forEach(b=>b.onclick=()=>{const c=arr(r.composants)[+b.dataset.compI];if(c?.recette)showRecipe({...c.recette,livre:r.livre,provenance:"suggestion"},{temp:true,back:here})});
   sh.querySelectorAll("[data-ver]").forEach(b=>b.onclick=()=>{const v=recettes.find(x=>x.id===b.dataset.ver);if(v&&v.id!==r.id)showRecipe(v,{refresh:true})});
   sh.querySelectorAll("[data-go-r]").forEach(b=>b.onclick=()=>openRecipe(b.dataset.goR));
-  const nc=$("#nutriCopy");if(nc)nc.onclick=async()=>{const n=r.nutrition,t=`${r.titre} — ${L("par personne","per person")} : ${n.kcal} kcal · ${n.proteines} g ${L("protéines","protein")} · ${n.glucides} g ${L("glucides","carbs")} · ${n.lipides} g ${L("lipides","fat")} (${L("estimation","estimate")})`;try{await navigator.clipboard.writeText(t);toast(L("Copié ✓ Colle-le dans un message","Copied ✓"))}catch{toast(L("Copie impossible ici","Can't copy here"))}};
+  const nc=$("#nutriCopy");if(nc)nc.onclick=async()=>{const n=r.nutrition,t=`${r.titre} — ${L("par personne","per person")} : ${n.kcal} kcal · ${n.proteines} g ${L("protéines","protein")} · ${n.glucides} g ${L("glucides","carbs")} · ${n.lipides} g ${L("lipides","fat")} (${n.src==="ciqual"?"Ciqual 2025, Anses":L("estimation","estimate")})`;try{await navigator.clipboard.writeText(t);toast(L("Copié ✓ Colle-le dans un message","Copied ✓"))}catch{toast(L("Copie impossible ici","Can't copy here"))}};
   $("#minus").onclick=()=>{if(portions>1){factor=(portions-1)/(r.portions||4);showRecipe(r,{...opt,refresh:true})}};
   $("#plus").onclick=()=>{factor=(portions+1)/(r.portions||4);showRecipe(r,{...opt,refresh:true})};
   $("#cookGo").onclick=()=>startCook(R);
   const er=$("#editR");if(er)er.onclick=()=>editForm(r);
+  const ns=$("#nutriSrc");if(ns)ns.onclick=async()=>{const z=$("#nutriDet"),ouvrir=z.hidden;if(ouvrir){if(!await nutriLoad())return;z.innerHTML=nutriDetHTML(r)}z.hidden=!ouvrir;ns.setAttribute("aria-expanded",String(ouvrir))};
+  if(!opt.temp&&r.id)setTimeout(()=>nutriMaj(r.id),0);
   const mr=$("#moreR"),mm=$("#moreMenu");
   if(mr&&mm){const shut=()=>{mm.hidden=true;mr.setAttribute("aria-expanded","false")};
     mr.onclick=ev=>{ev.stopPropagation();const open=mm.hidden;mm.hidden=!open;mr.setAttribute("aria-expanded",String(open))};
@@ -5504,7 +5603,7 @@ async function proteinVersion(r,btn,kind="prot"){
   const V=VARIANTS[kind]||VARIANTS.prot;
   const z=$("#protZone");document.querySelectorAll("[data-variant]").forEach(b=>b.disabled=true);
   z.innerHTML=`<div class="status" style="margin-top:.6rem"><span class="spin"></span>Mijonote adapte la recette… <span class="muted">(20 à 40 s)</span></div>`;
-  const src={titre:r.titre,portions:r.portions,ingredients:r.ingredients,etapes:arr(r.etapes).map(({images,...e})=>e),miseEnPlace:r.miseEnPlace,nutrition:r.nutrition};
+  const src={titre:r.titre,portions:r.portions,ingredients:r.ingredients,etapes:arr(r.etapes).map(({images,...e})=>e),miseEnPlace:r.miseEnPlace,nutrition:r.nutrition&&{kcal:r.nutrition.kcal,proteines:r.nutrition.proteines,glucides:r.nutrition.glucides,lipides:r.nutrition.lipides},pesees:pesOf(r._raw||r)};
   const prompt=`Voici une recette d'un livre de cuisine (JSON) :
 ${JSON.stringify(src)}
 
@@ -5513,21 +5612,26 @@ ${V.rules}
 - reste réaliste et bon : pas de remplacement qui ruine la recette ;
 - garde des étapes claires dans l'ordre de réalisation ;
 - dans "astuces", explique en 2 ou 3 points ce qui a changé par rapport à la recette du livre ;
-- recalcule "nutrition" par portion.
+- recalcule "nutrition" par portion ;
+- remplis "pesees" avec les NOUVELLES quantités de tous les ingrédients (mêmes noms d'aliments que dans la recette d'origine quand l'aliment ne change pas).
 Le titre doit finir par « (${tr(V.suffix)}) ».
 Les "sport" doivent refléter les nouvelles valeurs.
 Réponds UNIQUEMENT avec une RECETTE JSON suivant ce schéma :
 ${SCHEMA}`;
   try{
-    const out=await sample.json(prompt,{cache:false});
+    // une réponse coupée ou illisible est redemandée une fois toute seule (24/12/2026 : Tullio a eu « photos plus nettes »
+    // sur « Version plus protéinée », alors qu'il n'y a aucune photo dans cette demande)
+    let out;
+    try{out=await sample.json(prompt,{cache:false})}catch(e){if(e&&(e.code==="invalid_json"||e.code==="truncated")&&openId===r.id)out=await sample.json(prompt,{cache:false});else throw e}
+    await nutriLoad();
     const v=clean(out);
     if(!v.etapes.length)throw {code:"invalid_json"};
     v.base=false;v.livre=V.label+" · "+(r.livre||"");v.photo=r.photo||undefined;
     if(!v.photo)delete v.photo;
     if(openId!==r.id)return; // the sheet was closed or another recipe opened meanwhile
     z.innerHTML="";document.querySelectorAll("[data-variant]").forEach(b=>b.disabled=false);
-    showRecipe(v,{temp:true,idea:true});
-  }catch(e){document.querySelectorAll("[data-variant]").forEach(b=>b.disabled=false);z.innerHTML=`<p class="err">${esc(errText(e)||"Ça n'a pas marché, réessaie.")}</p>`}
+    showRecipe(v,{temp:true,idea:true,cmp:nutriCompare(r,v,kind)});
+  }catch(e){document.querySelectorAll("[data-variant]").forEach(b=>b.disabled=false);const c=e&&e.code;z.innerHTML=`<p class="err">${esc(c==="invalid_json"||c==="truncated"?tr("Mijonote n'a pas réussi à adapter la recette cette fois. Réessaie dans un instant."):errText(e)||"Ça n'a pas marché, réessaie.")}</p>`}
 }
 function closeSheet(fromHistory){const was=!$("#sheet").hidden;$("#sheet").hidden=true;$("#sheet").innerHTML="";openId=null;cur=null;document.body.style.overflow="";
   if(was&&fromHistory!==true&&!window.MJ_NATIVE){try{if(history.state&&history.state.mjSheet)history.back()}catch(e){}}}
@@ -6616,6 +6720,8 @@ async function delWithUndo(col,id,data,msg,after){
   toast(msg,{fn:async()=>{try{await db.collection(col).doc(id).set(data);toast(L("C'est revenu","It's back"));after&&after()}catch{toast(L("Impossible de le remettre","Couldn't bring it back"))}}});
 }
 render();
+// la table Ciqual est chargée une fois l'écran affiché
+setTimeout(nutriLoad,800);
 </script>
 
 
