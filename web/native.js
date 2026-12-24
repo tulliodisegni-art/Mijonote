@@ -9,12 +9,16 @@
 (function () {
   const Cap = window.Capacitor;
   const native = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
-  window.MJ_NATIVE = native;
-  if (!native) return;
-  const platform = Cap.getPlatform(); // "ios" ou "android"
+  // Fenêtre « Partager › Mijonote » de l'iPhone (ios/App/Partage, 24/12/2026) : la même page, sans Capacitor, dans l'extension.
+  // L'extension pose window.MJ_FENETRE avant tout script ; seules les photos et la session la concernent ici.
+  const fen = !native && window.MJ_FENETRE && typeof window.MJ_FENETRE === "object" ? window.MJ_FENETRE : null;
+  window.MJ_NATIVE = native || !!fen;
+  if (!native && !fen) return;
+  const platform = native ? Cap.getPlatform() : "ios"; // "ios" ou "android"
   const SITE = "https://tulliodisegni-art.github.io/Mijonote/";
-  const plugin = (n) => (Cap.Plugins && Cap.Plugins[n]) || (Cap.registerPlugin ? Cap.registerPlugin(n) : null);
+  const plugin = (n) => !native ? null : (Cap.Plugins && Cap.Plugins[n]) || (Cap.registerPlugin ? Cap.registerPlugin(n) : null);
   document.documentElement.classList.add("native", "native-" + platform);
+  if (fen) document.documentElement.classList.add("fenetre");
 
   /* ---------- photos et sons du carnet, gardés dans la base du téléphone (IndexedDB « mijonote », rayon « blobs ») ---------- */
   let dbp = null;
@@ -23,7 +27,15 @@
     r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains("docs")) d.createObjectStore("docs"); if (!d.objectStoreNames.contains("blobs")) d.createObjectStore("blobs"); };
     r.onsuccess = () => ok(r.result); r.onerror = () => { dbp = null; ko(r.error); };
   }));
-  const getBlob = (id) => openDb().then((d) => new Promise((ok, ko) => { const g = d.transaction("blobs").objectStore("blobs").get(id); g.onsuccess = () => ok(g.result || null); g.onerror = () => ko(g.error); }));
+  const getLocal = (id) => openDb().then((d) => new Promise((ok, ko) => { const g = d.transaction("blobs").objectStore("blobs").get(id); g.onsuccess = () => ok(g.result || null); g.onerror = () => ko(g.error); }));
+  // la fenêtre ne télécharge pas toutes les photos du carnet (mémoire de l'extension) : une photo absente est prise en ligne, puis gardée
+  const getBlob = !fen ? getLocal : async (id) => {
+    const b = await getLocal(id); if (b) return b;
+    const A = window.Account; if (!A || !A.user || !A.getBlob) return null;
+    let r = null; try { r = await A.getBlob(id); } catch (e) { return null; }
+    if (r) try { const d = await openDb(); d.transaction("blobs", "readwrite").objectStore("blobs").put(r, id); } catch (e) {}
+    return r;
+  };
   const same = (u) => { try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; } };
   const blobId = (u) => { if (!u || !same(u)) return null; const m = /(?:^|\/)_blob\/([^?#]+)/.exec(String(u)); return m ? decodeURIComponent(m[1]) : null; };
   // Adresses locales des photos. Les photos entières (fiche, livre) : 24 au plus en mémoire, les plus anciennes sont libérées.
@@ -246,9 +258,25 @@
     };
     // déconnexion, suppression ou changement de compte : les partages pas encore lus sont oubliés (ils ne passent pas à un autre compte)
     // la clé que la fenêtre « Enregistrer » montre au serveur (voir cleFenetre dans mijonote.html) ; "" = effacée
-    window.mjCleFenetre = (cle) => Pont.partageCle({ cle: cle || "" }).catch(() => {});
+    window.mjCleFenetre = (cle) => { Pont.partageCle({ cle: cle || "" }).catch(() => {}); if (cle) sessionFenetre().catch(() => {}); };
+    // La fenêtre « Partager › Mijonote » affiche la vraie page de l'appli : il lui faut sa PROPRE session du compte (une 2e,
+    // fabriquée par le serveur, action « session »). Partager celle de l'appli la déconnecterait dès que l'extension la rafraîchit.
+    const sessionFenetre = async () => {
+      const A = window.Account; if (!A || !A.user || !A.sb || !window.supabase) return;
+      let cur = ""; try { cur = ((await Pont.partageSession({ lire: true })) || {}).valeur || ""; } catch (e) { return; }
+      try { const o = cur ? JSON.parse(cur) : null; if (o && o.refresh_token && o.user && o.user.id === A.user.id) return; } catch (e) {}
+      const { data: g } = await A.sb.auth.getSession(); const jwt = g && g.session && g.session.access_token; if (!jwt) return;
+      const url = A.sb.supabaseUrl, key = A.sb.supabaseKey; if (!url || !key) return;
+      const r = await realFetch(url + "/functions/v1/mijonote", { method: "POST", headers: { "content-type": "application/json", apikey: key, authorization: "Bearer " + jwt }, body: JSON.stringify({ action: "session" }) });
+      const o = await r.json().catch(() => ({})); if (!o || !o.token_hash) return;
+      const c = window.supabase.createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "td.fenetre" } });
+      const { data, error } = await c.auth.verifyOtp({ token_hash: o.token_hash, type: "magiclink" });
+      if (error || !data || !data.session || !data.session.user || data.session.user.id !== A.user.id) return;
+      await Pont.partageSession({ valeur: JSON.stringify(data.session) });
+    };
     window.mjPartagesEffacer = async () => {
       window.mjCleFenetre("");
+      Pont.partageSession({ valeur: "" }).catch(() => {});
       let liste = [];
       try { liste = ((await Pont.partages()) || {}).liste || []; } catch (e) { return; }
       for (const p of liste) if (p && p.id) { try { await Pont.partageFait({ id: p.id }); } catch (e) {} }
@@ -341,7 +369,8 @@
   addEventListener("load", () => {
     try {
       if (!window.posthog) return;
-      window.posthog.register({ appli: "store", plateforme: platform });
+      window.posthog.register({ appli: fen ? "fenetre" : "store", plateforme: platform });
+      if (fen) return; // la fenêtre Partager n'est pas une installation
       // 1er lancement après installation : compté une seule fois par appareil (suivi « installations » dans QG Business).
       // Seul un repère « déjà compté » est gardé, aucun identifiant.
       if (!localStorage.getItem("appli.installee")) {
@@ -350,4 +379,15 @@
       }
     } catch (e) {}
   });
+  /* ---------- fenêtre « Partager › Mijonote » (extension iPhone) ----------
+     La page parle à l'extension (ShareViewController.swift) : « fermer » ferme la fenêtre, « session » lui rend la session
+     de la fenêtre chaque fois qu'elle change (rafraîchie, ou effacée si le compte s'est déconnecté), pour le trousseau. */
+  if (fen) {
+    const poste = (m) => { try { window.webkit.messageHandlers.fenetre.postMessage(m); } catch (e) {} };
+    window.mjFenetreFermer = () => poste({ type: "fermer" });
+    let derniere = null;
+    const rendre = () => { let v = ""; try { v = localStorage.getItem("td.auth") || ""; } catch (e) {} if (v !== derniere) { derniere = v; poste({ type: "session", valeur: v }); } };
+    const brancher = () => { const A = window.Account; if (!A || !A.sb) return false; A.sb.auth.onAuthStateChange(() => setTimeout(rendre, 50)); rendre(); return true; };
+    if (!brancher()) addEventListener("DOMContentLoaded", () => { if (!brancher()) setTimeout(brancher, 1500); });
+  }
 })();

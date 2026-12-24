@@ -15,7 +15,8 @@ public class WidgetPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "maj", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "partages", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "partageFait", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "partageCle", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "partageCle", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "partageSession", returnType: CAPPluginReturnPromise)
     ]
 
     private var groupe: String { Bundle.main.object(forInfoDictionaryKey: "AppGroupe") as? String ?? "" }
@@ -109,6 +110,32 @@ public class WidgetPlugin: CAPPlugin, CAPBridgedPlugin {
             var a = q
             a[kSecValueData as String] = data
             a[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+            SecItemAdd(a as CFDictionary, nil)
+        }
+        call.resolve()
+    }
+    // Session à part pour la fenêtre « Partager › Mijonote » (jamais celle de l'appli, voir mijonote/index.ts action « session ») :
+    // { lire: true } la rend, { valeur: "…" } la range, { valeur: "" } l'efface. L'extension la met à jour quand elle la rafraîchit.
+    @objc func partageSession(_ call: CAPPluginCall) {
+        if groupe.isEmpty { call.resolve(["valeur": ""]); return }
+        let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "partage-session",
+                                kSecAttrAccessGroup as String: groupe, kSecAttrAccount as String: "session"]
+        if call.getBool("lire") ?? false {
+            var l = q
+            l[kSecReturnData as String] = true
+            l[kSecMatchLimit as String] = kSecMatchLimitOne
+            var r: CFTypeRef?
+            let v = SecItemCopyMatching(l as CFDictionary, &r) == errSecSuccess ? (r as? Data).flatMap { String(data: $0, encoding: .utf8) } ?? "" : ""
+            call.resolve(["valeur": v])
+            return
+        }
+        let valeur = call.getString("valeur") ?? ""
+        if valeur.isEmpty { SecItemDelete(q as CFDictionary); call.resolve(); return }
+        let data = Data(valeur.utf8)
+        if SecItemUpdate(q as CFDictionary, [kSecValueData as String: data] as CFDictionary) != errSecSuccess {
+            var a = q
+            a[kSecValueData as String] = data
+            a[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
             SecItemAdd(a as CFDictionary, nil)
         }
         call.resolve()
