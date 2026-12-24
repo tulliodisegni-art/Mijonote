@@ -192,7 +192,9 @@
 
   /* ---------- « Partager › Mijonote » depuis Instagram, TikTok, Safari… ----------
      iPhone : extension « Partage » (ios/App/Partage) ; Android : menu Partager (MainActivity.java).
-     Les deux ouvrent l'appli avec mijonote://partage?texte=… : on recharge la page avec ?texte=…, lu comme le partage du site.
+     Android ouvre l'appli avec mijonote://partage?texte=… : on recharge la page avec ?texte=…, lu comme le partage du site.
+     iPhone : l'extension n'ouvre plus l'appli, elle range le partage dans le trousseau (lu plus bas, « partages gardés »).
+     Le lien mijonote://partage?texte=… reste accepté (anciens builds de l'extension).
      L'adresse déjà lue est notée : après le rechargement, l'adresse de lancement est encore la même, il ne faut pas la relire. */
   if (App) {
     const recevoir = (u, auLancement) => {
@@ -207,6 +209,35 @@
     };
     App.getLaunchUrl().then((r) => r && r.url && recevoir(r.url, true)).catch(() => {});
     App.addListener("appUrlOpen", (e) => e && e.url && recevoir(e.url, false));
+  }
+
+  /* iPhone : depuis la fin 2026, l'extension « Partage » n'ouvre plus l'appli (Apple ne le permet pas) : elle range le
+     lien dans le trousseau partagé, et on le lit ici à chaque ouverture ou retour dans l'appli. Chaque partage n'est
+     effacé qu'une fois ajouté au carnet. Un échec hors ligne ou pendant une autre lecture ne compte pas : on réessaie à la
+     prochaine ouverture. Seul un partage de plus de 7 jours qui échoue encore en ligne est abandonné. */
+  const Pont = plugin("Widget");
+  if (Pont && platform === "ios") {
+    const enCours = new Set();
+    const lireGardes = async () => {
+      let liste = [];
+      try { liste = ((await Pont.partages()) || {}).liste || []; } catch (e) { return; }
+      for (const p of liste) {
+        if (!p || !p.id || enCours.has(p.id)) continue;
+        for (let i = 0; i < 100 && typeof window.importShared !== "function"; i++) await new Promise((ok) => setTimeout(ok, 200));
+        if (typeof window.importShared !== "function") return;
+        enCours.add(p.id);
+        const fini = () => { enCours.delete(p.id); return Pont.partageFait({ id: p.id }).catch(() => {}); };
+        const rate = () => {
+          enCours.delete(p.id);
+          if (navigator.onLine === false) return;
+          const quand = parseInt(p.id, 10);
+          if (quand && Date.now() - quand > 7 * 864e5) fini();
+        };
+        window.importShared(String(p.texte || ""), fini, rate);
+      }
+    };
+    lireGardes();
+    if (App) App.addListener("appStateChange", (e) => { if (e && e.isActive) lireGardes(); });
   }
 
   /* ---------- widgets de l'écran d'accueil (ios/App/WidgetAccueil, android …/WidgetMijonote.java) ----------
