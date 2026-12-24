@@ -53,7 +53,7 @@
   });
   /* Chargements trop longs (événement « chargement_lent ») : l'ouverture de l'appli ou une requête qui dépasse 3 s.
      Les gens partent sans que rien ne plante : ce signal montre où ça traîne (vieux téléphone, réseau lent).
-     Seulement l'adresse du serveur et le chemin sans identifiants ni « ? », jamais le contenu. 5 au plus par ouverture. */
+     Seulement le nom du serveur (et, pour Supabase, le début du chemin), jamais le contenu. 5 au plus par ouverture. */
   var lents = 0, SEUIL = 3000;
   function reseau() { try { var c = navigator.connection; return c ? (c.effectiveType || "") : ""; } catch (e) { return ""; } }
   function lent(type, ms, adresse) {
@@ -62,7 +62,9 @@
     if (adresse) try {
       var u = new URL(adresse, location.href);
       infos.hote = u.hostname;
-      infos.chemin = u.pathname.replace(/\/[^\/]*\d[^\/]*/g, "/:id").slice(0, 80);
+      // Chemin gardé seulement pour les serveurs de l'appli (Supabase), et seulement ses 3 premiers morceaux
+      // (ex. /functions/v1/ia, /rest/v1/recettes) : jamais un nom de fichier ni ce que la personne regarde.
+      if (/\.supabase\.co$/.test(u.hostname)) infos.chemin = "/" + u.pathname.split("/").filter(Boolean).slice(0, 3).join("/");
     } catch (e) {}
     window.mesure("chargement_lent", infos);
   }
