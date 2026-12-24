@@ -185,7 +185,10 @@ window.MJ.account=()=>window.Account&&window.Account.user?window.Account.user.em
 window.MJ.signOut=async()=>{const A=window.Account;if(!A)return;
   // des changements pas encore partis (réseau coupé) seraient perdus : on essaie de les envoyer, sinon on prévient
   try{await A.flush()}catch{}
-  if(A.pending().length&&!confirm("Certains changements ne sont pas encore enregistrés en ligne (pas de réseau ?). Si tu te déconnectes maintenant, ils seront perdus. Te déconnecter quand même ?"))return;
+  // les photos ajoutées hors ligne ne sont pas dans la file : on envoie celles qui manquent en ligne (3e jugement, tour 3)
+  let photos=0;try{const local=await tx("blobs","readonly",s=>s.getAllKeys());if(local.length){const online=new Set(await A.listBlobs());
+    for(const id of local)if(!online.has(id)){const b=await tx("blobs","readonly",s=>s.get(id));if(b)try{await A.putBlob(id,b)}catch{photos++}}}}catch{photos++}
+  if((A.pending().length||photos)&&!confirm("Certains changements ne sont pas encore enregistrés en ligne (pas de réseau ?). Si tu te déconnectes maintenant, ils seront perdus. Te déconnecter quand même ?"))return;
   return A.signOut(()=>mjVider(false))};
 window.MJ.deleteAccount=()=>window.Account&&window.Account.deleteAccount(()=>mjVider(false));
 
