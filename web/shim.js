@@ -382,10 +382,13 @@ function parseJSON(t){
    du service d'images. Offre gratuite uniquement : un nombre limité d'images par jour, puis « quota » jusqu'au lendemain. ---------- */
 const IMG_URL="https://vvxkkqcmjrwytagbxdfg.supabase.co/functions/v1/image";
 async function image(prompt,o={}){
-  await iaGate(true);
+  // les images des étapes se font en fond (on ne demande rien) ; « Créer une image » est un geste de la personne : on lui demande son accord
+  await iaGate(!o.photo);
   let r;
   try{const h=await authHdr();r=await fetch(IMG_URL,{method:"POST",signal:o.signal,headers:{"content-type":"application/json",apikey:IA.key,...h},
-    body:JSON.stringify({prompt:String(prompt||"").slice(0,1500),...(Number.isInteger(o.seed)?{seed:o.seed}:{})})})}
+    body:JSON.stringify({prompt:String(prompt||"").slice(0,1500),...(Number.isInteger(o.seed)?{seed:o.seed}:{}),
+      // « Créer une image » (onglet Livre) : l'image composée par l'IA à partir des photos de la personne (refs = data:image/…)
+      ...(o.photo?{mode:"photo",refs:(o.refs||[]).slice(0,3),format:o.format||"4:3"}:{})})})}
   catch(e){if(o.signal&&o.signal.aborted)throw err("cancelled");throw err("network")}
   if(r.ok&&/^image\//.test(r.headers.get("content-type")||"")){
     let b;
