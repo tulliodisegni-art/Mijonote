@@ -351,6 +351,14 @@ html[data-theme=dark] .ac-ov{background:var(--bg,#171411)}`;
     const { data } = await sb.auth.getSession();
     user = data.session?.user || null;
     if (!user) user = await login();
+    // Un AUTRE compte se connecte alors que le précédent n'a pas fait « Se déconnecter » (session refusée, compte supprimé
+    // ailleurs) : les données du précédent ne doivent ni s'afficher ni partir dans ce compte (3e jugement du 24/12/2026).
+    const prev = LS.get(lastKey, "");
+    if (user && prev && prev !== user.id && typeof window.AcctAutreCompte === "function") {
+      LS.set(lastKey, user.id);
+      try { await window.AcctAutreCompte(); } catch (e) {}
+      location.reload(); return;
+    }
     if (user) { LS.set(lastKey, user.id); }
     readyRes(user);
   }
