@@ -4187,7 +4187,7 @@ async function readLinkNow(url){
   s.text=sh.txt.length>80?sh.txt.slice(0,60000):"";
   await extractLink(!s.text);
   // relecture ratée d'un lien déjà en attente : il reste dans la liste, le formulaire est vidé pour ne pas bloquer les partages (6e tour)
-  if(!s.found?.length&&liens.some(l=>l.url===url)){s.url="";s.text=""}
+  if(!s.found?.length&&liens.some(l=>l.url===url)){s.url="";s.text="";render()}
   if(sh.img&&s.found)s.found.forEach(r=>{if(!r._photo){hide(r,"_photo",sh.img);r._preview=URL.createObjectURL(sh.img)}});
   if(s.found)render();
 }
@@ -5971,6 +5971,7 @@ async function famSync(){
       const {error}=await sb.from("mj_partages").upsert({famille:famille.id,auteur:uid,id,auteur_nom:prenomMoi()||famille.prenom||"",recette:rec,photo:ph,maj:new Date().toISOString()});
       if(!error)cache[id]=h;
     }
+    if(famAgain)return; // envoi arrêté en route : « seen » est incomplet, le ménage attend l'envoi relancé (7e tour)
     // retirer aussi ce qui est en ligne mais plus partagé, même si la mémoire locale a été vidée (reconnexion, 2e appareil).
     // Seulement après la 1re synchro (sinon des recettes pas encore arrivées seraient retirées), et « cœur ou tout » seulement si le choix a été fait ici.
     const gone=Object.keys(cache).filter(id=>!seen.has(id));
@@ -6162,7 +6163,7 @@ async function lienFetch(tok){
 const already=r=>recRaw.some(x=>norm(x.titre)===norm(r.titre)&&norm(x.livre||"")===norm(r.livre||""));
 async function openLien(tok,recu){
   if(!/^[0-9a-f]{32}$/.test(tok||""))return;
-  let d=null;try{d=recu?{de:recu.de,titre:recu.titre,recettes:recu.recettes}:await lienFetch(tok)}catch{toast(L("Pas de connexion : réessaie dans un instant","No connection: try again"));return}
+  let d=null;try{d=recu?{de:recu.de,titre:recu.titre,recettes:recu.recettes}:await lienFetch(tok)}catch{toast(L("Pas de connexion : réessaie dans un instant","No connection: try again"));return null}
   if(!d||!arr(d.recettes).length){toast(L("Ce lien a expiré ou n'existe plus","This link has expired"));return}
   const R=arr(d.recettes),sel=new Set(R.map((r,i)=>i).filter(i=>!already(R[i])));
   const {o,close}=overlay(`<span class="hand">${d.de?L(`De la part de ${esc(d.de)}`,`From ${esc(d.de)}`):L("On t'envoie","You got")}</span>
@@ -6276,7 +6277,7 @@ async function importOne(raw){
   if(!navigator.onLine||!sample)return null;
   if(editOpen()){toast(L("Un partage t'attend : enregistre d'abord ta modification, puis rouvre Mijonote","A share is waiting: save your edit first"));return null}
   // lien d'une recette Mijonote (recette.html#… ou ?recette=…) : on ouvre « Ajouter à mon carnet », sans lecture ni attente (6e tour)
-  {const m=url&&t.match(/recette\.html#([0-9a-f]{32})|[?&]recette=([0-9a-f]{32})/);if(m&&typeof openLien==="function"){openLien(m[1]||m[2]);return true}}
+  {const m=url&&t.match(/recette\.html#([0-9a-f]{32})|[?&]recette=([0-9a-f]{32})/);if(m&&typeof openLien==="function"){const ok=await openLien(m[1]||m[2]);return ok===null?null:true}}
   const dup=url&&recettes.find(r=>r.lien===url);
   if(dup){toast(L("Cette recette est déjà dans ton carnet","This recipe is already in your cookbook"));openRecipe(dup.id);return true}
   const s=st.scan,S=s.social,plat=url?platformOf(url):"";
