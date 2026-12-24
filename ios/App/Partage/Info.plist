@@ -22,6 +22,12 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>L'appareil photo sert à photographier la légende d'une recette pour que Mijonote la lise.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Le micro sert à dicter une recette.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Tes photos servent à ajouter une capture de la recette.</string>
 	<key>NSExtension</key>
 	<dict>
 		<key>NSExtensionAttributes</key>

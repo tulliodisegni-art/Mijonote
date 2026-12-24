@@ -1,6 +1,7 @@
 import UIKit
 import UniformTypeIdentifiers
 import Security
+import WebKit
 
 // « Partager › Mijonote » (Instagram, TikTok, Safari, Notes…) : une petite fenêtre par-dessus l'appli d'où l'on partage.
 // On reste dans l'appli d'origine : Apple ne permet pas à une extension « Partager » d'ouvrir son appli.
@@ -9,7 +10,14 @@ import Security
 // Le serveur continue même si on ferme la fenêtre. Il faut la clé que l'appli range dans le trousseau partagé (service
 // « partage-cle », donnée seulement avec un compte connecté et l'accord pour l'IA). Sans elle, ou si le serveur ne répond
 // pas, on garde le lien dans le trousseau (service « partage ») et Mijonote le lit à sa prochaine ouverture (WidgetPont.swift).
-class ShareViewController: UIViewController {
+// 24/12/2026 au soir (Tullio : « qu'il affiche la page de l'application où il y a la lecture de l'IA, et qu'on puisse interagir
+// dessus comme sur la vraie application ») : si l'appli a aussi rangé une session pour la fenêtre (service « partage-session »,
+// une 2e session du compte, voir WidgetPont.swift), la fenêtre montre la vraie page Ajouter de Mijonote dans un WKWebView :
+// les fichiers de l'appli (dossier « public ») sont copiés dans l'extension et servis sous capacitor://localhost (même origine
+// que l'appli, acceptée par les fonctions du serveur). La lecture est confiée au serveur dès l'ouverture (« importer » en
+// attente) : la page montre la carte de la recette (Enregistrer, Voir le détail, Ignorer) ; fenêtre fermée sans choisir, le
+// serveur la range quand même. Sans session : la petite fenêtre d'avant.
+class ShareViewController: UIViewController, WKScriptMessageHandler, WKURLSchemeHandler, WKNavigationDelegate {
     private var texte = ""
     private let carte = UIView()
     private let defile = UIScrollView()
@@ -143,6 +151,10 @@ class ShareViewController: UIViewController {
         lu = true
         Task { @MainActor in
             self.texte = await self.lirePartage()
+            if !self.texte.isEmpty, self.cle != nil, self.session != nil, self.dossier != nil {
+                await self.ouvrirPage()
+                return
+            }
             if self.texte.isEmpty {
                 self.apercu.text = self.L("Rien à ajouter dans ce partage.", "Nothing to add in this share.")
                 self.bEnregistrer.isHidden = true
@@ -345,4 +357,140 @@ class ShareViewController: UIViewController {
         fini = true
         extensionContext?.completeRequest(returningItems: nil, completionHandler: nil)
     }
+    // ---------- la vraie page de l'appli dans la fenêtre ----------
+    private var web: WKWebView?
+
+    // les fichiers web de l'appli, copiés dans l'extension au moment de la fabrication (Resources de la cible Partage)
+    private lazy var dossier: URL? = {
+        guard let d = Bundle.main.url(forResource: "public", withExtension: nil),
+              FileManager.default.fileExists(atPath: d.appendingPathComponent("index.html").path) else { return nil }
+        return d.standardizedFileURL
+    }()
+
+    private func trousseau(_ service: String, _ compte: String) -> [String: Any] {
+        [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+         kSecAttrAccessGroup as String: groupe, kSecAttrAccount as String: compte]
+    }
+    // la session de la fenêtre (JSON de Supabase), rangée par l'appli puis tenue à jour par la page
+    private lazy var session: String? = {
+        if groupe.isEmpty { return nil }
+        var q = trousseau("partage-session", "session")
+        q[kSecReturnData as String] = true
+        q[kSecMatchLimit as String] = kSecMatchLimitOne
+        var r: CFTypeRef?
+        guard SecItemCopyMatching(q as CFDictionary, &r) == errSecSuccess, let d = r as? Data,
+              let t = String(data: d, encoding: .utf8), t.contains("refresh_token") else { return nil }
+        return t
+    }()
+    private func rangerSession(_ v: String) {
+        if groupe.isEmpty { return }
+        let q = trousseau("partage-session", "session")
+        if v.isEmpty { SecItemDelete(q as CFDictionary); return }
+        let data = Data(v.utf8)
+        if SecItemUpdate(q as CFDictionary, [kSecValueData as String: data] as CFDictionary) != errSecSuccess {
+            var a = q
+            a[kSecValueData as String] = data
+            a[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            SecItemAdd(a as CFDictionary, nil)
+        }
+    }
+
+    private func ouvrirPage() async {
+        guard let cle = cle else { return }
+        roue.startAnimating()
+        apercu.text = L("Ouverture de Mijonote…", "Opening Mijonote…")
+        bEnregistrer.isHidden = true
+        relayout()
+        // le serveur lit la recette tout de suite, et la range même si on ferme la fenêtre ; une copie de secours d'abord
+        let id = UUID().uuidString.lowercased()
+        let secours = garder(texte, id)
+        var job: String? = nil
+        if let r = await appeler(["action": "importer", "token": cle.token, "id": id, "texte": texte, "lang": cle.en ? "en" : "fr", "attente": true], delai: 10),
+           r.0 == 200, (r.1["ok"] as? Bool) == true {
+            job = id
+            if let s = secours { oublier(s) }
+        }
+        roue.stopAnimating()
+
+        let conf = WKWebViewConfiguration()
+        conf.setURLSchemeHandler(self, forURLScheme: "capacitor")
+        conf.allowsInlineMediaPlayback = true
+        let ucc = WKUserContentController()
+        ucc.add(Relais(self), name: "fenetre")
+        let infos: [Any] = [texte, job.map { $0 as Any } ?? NSNull(), cle.token, cle.en ? "en" : "fr", session.map { $0 as Any } ?? NSNull()]
+        let lit = (try? JSONSerialization.data(withJSONObject: infos)).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
+        // avant tout script de la page : ce qu'elle doit lire, et la session de la fenêtre (posée seulement si la page n'en a pas
+        // de plus récente pour ce compte ; effacée si l'appli s'est déconnectée)
+        let morceaux: [String] = [
+            "(function(){var a=", lit, ";window.MJ_FENETRE={texte:a[0]||\"\",job:a[1]||null,token:a[2]||\"\",lang:a[3]||\"fr\"};",
+            "try{var k=a[4],c=localStorage.getItem(\"td.auth\"),n=k?JSON.parse(k):null,o=c?JSON.parse(c):null;",
+            "if(!n){if(c)localStorage.removeItem(\"td.auth\")}",
+            "else if(!o||!o.user||!n.user||o.user.id!==n.user.id||(n.expires_at||0)>(o.expires_at||0))localStorage.setItem(\"td.auth\",k);",
+            "}catch(e){}})();",
+        ]
+        let js = morceaux.joined()
+        ucc.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        conf.userContentController = ucc
+
+        let w = WKWebView(frame: .zero, configuration: conf)
+        w.navigationDelegate = self
+        w.translatesAutoresizingMaskIntoConstraints = false
+        w.backgroundColor = UIColor(red: 1, green: 0.973, blue: 0.937, alpha: 1)
+        w.isOpaque = false
+        w.layer.cornerRadius = 18
+        w.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
+        w.clipsToBounds = true
+        view.addSubview(w)
+        NSLayoutConstraint.activate([
+            w.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8),
+            w.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            w.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            w.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+        ])
+        web = w
+        carte.isHidden = true
+        w.load(URLRequest(url: URL(string: "capacitor://localhost/index.html")!))
+    }
+
+    // messages de la page (web/native.js) : « fermer », et la session de la fenêtre chaque fois qu'elle change
+    func userContentController(_ ucc: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let m = message.body as? [String: Any], let type = m["type"] as? String else { return }
+        if type == "fermer" { annuler() }
+        else if type == "session", let v = m["valeur"] as? String { rangerSession(v) }
+    }
+
+    // fichiers de l'appli servis depuis le dossier « public » de l'extension (jamais en dehors)
+    func webView(_ webView: WKWebView, start t: WKURLSchemeTask) {
+        guard let url = t.request.url, let base = dossier else { t.didFailWithError(URLError(.fileDoesNotExist)); return }
+        var chemin = url.path
+        if chemin.isEmpty || chemin == "/" { chemin = "/index.html" }
+        let f = base.appendingPathComponent(String(chemin.dropFirst())).standardizedFileURL
+        let data: Data? = f.path.hasPrefix(base.path + "/") ? try? Data(contentsOf: f) : nil
+        let types = ["html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "mjs": "text/javascript; charset=utf-8",
+                     "css": "text/css; charset=utf-8", "json": "application/json", "svg": "image/svg+xml", "png": "image/png",
+                     "jpg": "image/jpeg", "jpeg": "image/jpeg", "webp": "image/webp", "woff2": "font/woff2", "woff": "font/woff",
+                     "ttf": "font/ttf", "ico": "image/x-icon", "webmanifest": "application/manifest+json", "wasm": "application/wasm"]
+        let type = data == nil ? "text/plain" : types[f.pathExtension.lowercased()] ?? "application/octet-stream"
+        let rep = HTTPURLResponse(url: url, statusCode: data == nil ? 404 : 200, httpVersion: "HTTP/1.1",
+                                  headerFields: ["Content-Type": type, "Cache-Control": "no-cache"])!
+        t.didReceive(rep)
+        t.didReceive(data ?? Data())
+        t.didFinish()
+    }
+    func webView(_ webView: WKWebView, stop t: WKURLSchemeTask) {}
+
+    // on reste sur la page de l'appli : un lien externe ne remplace pas la fenêtre
+    func webView(_ webView: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        let sch = a.request.url?.scheme?.lowercased() ?? ""
+        decisionHandler(["capacitor", "about", "blob", "data"].contains(sch) || a.targetFrame?.isMainFrame == false ? .allow : .cancel)
+    }
+    // la page s'est arrêtée (mémoire) : on la recharge, le partage reste confié au serveur
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
+}
+
+// le gestionnaire de messages retient sa cible : un relais faible évite de garder la fenêtre en mémoire
+private final class Relais: NSObject, WKScriptMessageHandler {
+    weak var cible: WKScriptMessageHandler?
+    init(_ c: WKScriptMessageHandler) { cible = c }
+    func userContentController(_ u: WKUserContentController, didReceive m: WKScriptMessage) { cible?.userContentController(u, didReceive: m) }
 }

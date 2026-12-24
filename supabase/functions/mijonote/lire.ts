@@ -163,8 +163,8 @@ async function finir(sb: SB, id: string, etat: string | null, resultat: unknown,
   await sb.from("mj_envois").update({ etat, resultat, ...(titre ? { titre: titre.slice(0, 120) } : {}) }).eq("id", id);
 }
 
-async function travail(sb: SB, lire: Lecteur, job: { id: string; owner: string; texte: string; en: boolean }) {
-  const { id, owner, texte, en } = job;
+async function travail(sb: SB, lire: Lecteur, job: { id: string; owner: string; texte: string; en: boolean; attente: boolean }) {
+  const { id, owner, texte, en, attente } = job;
   const L = (fr: string, e: string) => en ? e : fr;
   const fin = Date.now() + 125_000;
   try {
@@ -201,33 +201,65 @@ async function travail(sb: SB, lire: Lecteur, job: { id: string; owner: string; 
       if (!up.error) photo = pid;
     } catch { /* sans photo */ }
     const lang = en ? "en" : "fr", now = () => new Date().toISOString(), livre = plat || host(url) || L("Recette perso", "Personal recipe");
-    const ecrire = async (data: any) => {
-      const k = rid();
-      const { error } = await sb.from("docs").upsert({ owner, path: APP + "recettes/" + k, col: APP + "recettes", data, updated_at: now() });
-      if (error) throw new Error(error.message);
-      return k;
+    // les fiches à ranger, avec leur clé choisie d'avance : écrites tout de suite, ou (fenêtre « attente ») quand la personne
+    // touche Enregistrer, ou toutes seules à la fin du délai si elle a fermé la fenêtre sans choisir
+    const plan: { k: string; data: any }[] = [];
+    const ecrire = (data: any) => { const k = rid(); plan.push({ k, data }); return k; };
+    const ranger = async () => {
+      for (const { k, data } of plan) {
+        const { error } = await sb.from("docs").upsert({ owner, path: APP + "recettes/" + k, col: APP + "recettes", data, updated_at: now() });
+        if (error) throw new Error(error.message);
+      }
     };
-    const vues: any[] = [], ids_rangees: string[] = [];
+    const vues: any[] = [], ids_rangees: string[] = [], fiches: any[] = [];
     for (const { raw, r } of trouvees) {
       const comps: any[] = [];
       for (const c of arr(r.composants)) {
         if (!c.recette) { comps.push({ nom: c.nom, achat: !!c.achat, id: c.id || null }); continue; }
         const { proposee, ...sub } = c.recette;
-        const k = await ecrire({ lang, ...sub, astuces: [...(proposee ? [L(`Recette classique proposée par Mijonote pour « ${r.titre} » : la vidéo ne la détaille pas. Adapte-la à ton goût.`, `Classic recipe suggested by Mijonote for “${r.titre}”: the video doesn't show it. Adjust it to your taste.`)] : []), ...arr(sub.astuces)], origine: { titre: r.titre }, livre, page: "", provenance: proposee ? "suggestion" : (plat ? "reseau" : "site"), ajoute: Date.now() });
+        const k = ecrire({ lang, ...sub, astuces: [...(proposee ? [L(`Recette classique proposée par Mijonote pour « ${r.titre} » : la vidéo ne la détaille pas. Adapte-la à ton goût.`, `Classic recipe suggested by Mijonote for “${r.titre}”: the video doesn't show it. Adjust it to your taste.`)] : []), ...arr(sub.astuces)], origine: { titre: r.titre }, livre, page: "", provenance: proposee ? "suggestion" : (plat ? "reseau" : "site"), ajoute: Date.now() });
         comps.push({ nom: c.nom, achat: false, id: k });
       }
       const { composants: _c, ...base } = r;
       const createur = plat ? String(raw?.createur || "").trim().slice(0, 80) : "";
-      const cle = await ecrire({
+      const cle = ecrire({
         lang, ...base, ...(comps.length ? { composants: comps } : {}), page: "", ...(url ? { lien: url } : {}), livre,
         ...(createur ? { auteur: createur } : {}), ...(photo ? { photo } : {}), ...(plat ? { video: true } : {}),
         provenance: plat ? "reseau" : url ? "site" : "texte", ajoute: Date.now(),
       });
       ids_rangees.push(cle);
+      fiches.push(plan[plan.length - 1].data);
       vues.push({ titre: r.titre, resume: r.resume, portions: r.portions, temps: (r.prepa_min || 0) + (r.cuisson_min || 0) + (r.repos_min || 0) || null, ingredients: ingLignes(r).slice(0, 14) });
     }
-    console.log(JSON.stringify({ lire: "rangée", n: vues.length, plat, photo: !!photo }));
-    await finir(sb, id, "fait", { recettes: vues, ids: ids_rangees, ...(photo ? { photo } : {}) }, vues[0].titre);
+    const fait = { recettes: vues, ids: ids_rangees, ...(photo ? { photo } : {}) };
+    if (attente) {
+      // la fenêtre montre les fiches (« fiches ») avec Enregistrer / Voir le détail / Ignorer ; elle répond par l'action « decider »
+      await finir(sb, id, "lu", { ...fait, fiches }, vues[0].titre);
+      let choix = "";
+      while (Date.now() < fin + 10_000) {
+        await new Promise((ok) => setTimeout(ok, 2500));
+        const { data: e } = await sb.from("mj_envois").select("etat").eq("id", id).maybeSingle();
+        if (!e) return; // effacée
+        if (e.etat !== "lu") { choix = String(e.etat || ""); break; }
+      }
+      if (!choix) {
+        // délai fini sans choix : on prend la ligne « lu » → « garder » d'un seul coup, pour qu'un « Ignorer » touché au même
+        // moment ne soit pas annoncé comme fait alors que la recette est rangée (decider ne trouve plus « lu » et répond l'état)
+        const { data: pris } = await sb.from("mj_envois").update({ etat: "garder" }).eq("id", id).eq("etat", "lu").select("id");
+        if (pris && pris.length) choix = "garder";
+        else {
+          const { data: e } = await sb.from("mj_envois").select("etat").eq("id", id).maybeSingle();
+          if (!e) return;
+          choix = String(e.etat || "");
+        }
+      }
+      if (choix === "ignore") { console.log(JSON.stringify({ lire: "ignorée" })); return await finir(sb, id, "fait", { ignore: true, recettes: vues }, vues[0].titre); }
+      // « garder », ou fenêtre fermée sans choisir : on range quand même (Tullio : « qu'il continue d'enregistrer »)
+      if (choix && choix !== "garder") return;
+    }
+    await ranger();
+    console.log(JSON.stringify({ lire: "rangée", n: vues.length, plat, photo: !!photo, attente }));
+    await finir(sb, id, "fait", fait, vues[0].titre);
   } catch (e) {
     console.log(JSON.stringify({ lire: "échec", erreur: String((e as Error)?.message || e).slice(0, 160) }));
     await finir(sb, id, null, { erreur: L("La lecture n'a pas marché. Ouvre Mijonote : la recette sera relue là-bas.", "Reading failed. Open Mijonote: it will be read again there.") }).catch(() => {});
@@ -248,7 +280,7 @@ export async function importer(sb: SB, lire: Lecteur, body: any, SHARE_DE: strin
   if (q === false) return { status: 429, body: { error: "Trop de partages aujourd'hui." } };
   const { error } = await sb.from("mj_envois").insert({ id, token, owner: d.owner, qui: "Partager", titre: "", texte, fichiers: [], etat: "lecture" });
   if (error) return { status: 500, body: { error: error.message } };
-  const job = travail(sb, lire, { id, owner: d.owner, texte, en: body?.lang === "en" });
+  const job = travail(sb, lire, { id, owner: d.owner, texte, en: body?.lang === "en", attente: body?.attente === true });
   // @ts-ignore EdgeRuntime existe dans les fonctions Supabase
   if (typeof EdgeRuntime !== "undefined" && EdgeRuntime?.waitUntil) EdgeRuntime.waitUntil(job); else job.catch(() => {});
   return { status: 200, body: { ok: true, id } };
@@ -268,4 +300,15 @@ export async function suivre(sb: SB, body: any) {
   }
   const { photo: _p, ...resultat } = e.resultat || {};
   return { status: 200, body: { etat: e.etat || "", resultat, ...(photo ? { photo } : {}) } };
+}
+
+// POST { action: "decider", token, id, choix: "garder" | "ignore" } : réponse de la fenêtre à une lecture « attente » (etat « lu »).
+// -> { ok: true } si le choix est pris, sinon { etat } (déjà rangée toute seule à la fin du délai, ou plus là).
+export async function decider(sb: SB, body: any) {
+  const token = String(body?.token || ""), id = String(body?.id || "").toLowerCase(), choix = String(body?.choix || "");
+  if (!/^[a-f0-9]{32}$/.test(token) || !UUID.test(id) || !["garder", "ignore"].includes(choix)) return { status: 400, body: { error: "requête invalide" } };
+  const { data } = await sb.from("mj_envois").update({ etat: choix }).eq("id", id).eq("token", token).eq("etat", "lu").select("id");
+  if (data && data.length) return { status: 200, body: { ok: true } };
+  const { data: e } = await sb.from("mj_envois").select("etat").eq("id", id).eq("token", token).maybeSingle();
+  return { status: 200, body: { etat: e ? e.etat || "" : "parti" } };
 }

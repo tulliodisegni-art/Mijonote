@@ -917,6 +917,12 @@ section.block>h2 .hand{color:var(--saffron);font-size:1.2rem}
 .pagehead>.pemo{display:none}
 </style>
 
+<style>/* fenêtre « Partager › Mijonote » de l'iPhone (extension) : la page Ajouter seule, avec une barre « Fermer » */
+html.fenetre .tabs{display:none!important}html.fenetre body{padding-bottom:env(safe-area-inset-bottom)}
+#fenbar{position:sticky;top:0;z-index:85;display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.7rem 1rem;background:var(--bg);border-bottom:1px solid var(--line)}
+#fenbar b{font-size:1.05rem}#fenbar button{border:0;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:.45rem .95rem;font:inherit;font-weight:700}
+html.fenlit [data-act="stop"]{display:none}
+.fensrc{display:flex;gap:.7rem;align-items:center;padding:.8rem 1rem;border-radius:16px;background:var(--card,#fff);box-shadow:0 1px 3px rgba(0,0,0,.06)}.fensrc .muted{display:block;font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}</style>
 <div class="wrap" id="app"></div>
 
 <div class="tabs"><nav id="tabs" aria-label="Navigation">
@@ -2662,14 +2668,17 @@ function textModeHTML(s){
 function viewScan(){
   const s=st.scan, max=imgLimits?.maxCount||4;
   const mode=s.pdf?"pdf":s.mode;
+  // fenêtre « Partager » : pendant la lecture par le serveur et pour son résultat, seulement le partage, la lecture et la fiche (sans le formulaire)
+  const fj=!!(window.MJ_FENETRE&&s.fenjob);
   const segBtns=MODES.map(([k,l])=>`<button data-act="mode" data-m="${k}" aria-pressed="${(s.social.fam&&mode==="social"?"photo":mode)===k}" ${s.busy?"disabled":""}>${l}</button>`).join("");
   return `
   <div class="pagehead"><span class="emo pemo" aria-hidden="true">📖</span><h1>${L("Ajouter","Add")}</h1><p>${L("Tes livres, les recettes de tes proches et celles vues sur les réseaux : Mijonote les lit et les range pour toi.","Your books, your family's recipes and the ones you see on social media: Mijonote reads and files them for you.")}</p></div>
   ${noAiNote()}${noDbNote()}
   <div class="stack">
-    <div class="seg" role="group" aria-label="Source de la recette" style="grid-template-columns:repeat(${MODES.length},1fr)">${segBtns}</div>
-    ${mode!=="lien"&&!mcp?pendingHTML():""}
-    ${mode==="lien"?linkModeHTML(s):mode==="texte"?textModeHTML(s):mode==="social"?socialModeHTML(s):`
+    ${window.MJ_FENETRE&&s.err?`<div class="err">${esc(s.err)}</div>`:""}
+    ${fj?fenSourceHTML(s):`<div class="seg" role="group" aria-label="Source de la recette" style="grid-template-columns:repeat(${MODES.length},1fr)">${segBtns}</div>`}
+    ${mode!=="lien"&&!mcp&&!fj?pendingHTML():""}
+    ${fj?"":mode==="lien"?linkModeHTML(s):mode==="texte"?textModeHTML(s):mode==="social"?socialModeHTML(s):`
     ${s.pdf?pdfCardHTML(s):mode==="pdf"?`<div class="drop">
       <strong>Choisis un PDF de recettes</strong>
       <span class="muted" style="font-size:.9rem">Un livre entier ou quelques pages : tu choisis ensuite les pages à lire.</span>
@@ -2700,7 +2709,7 @@ function viewScan(){
         :`<div class="status"><span class="spin"></span><div>Mijonote lit la page et réorganise la recette… <span class="muted">(20 à 60 s)</span></div><button class="iconbtn" data-act="stop" style="margin-left:auto">Arrêter</button></div>`)
       :(s.pdf?`<button class="btn block" data-act="extract" ${!sample||!s.pdf.doc?"disabled":""}>Lire les pages ${s.pdf.from} à ${s.pdf.to}</button>`
         :mode==="pdf"?"":`<button class="btn block" data-act="extract" ${!s.files.length||!sample?"disabled":""}>${isBatch(s)?L(`Lire les ${s.files.length} photos`,`Read the ${s.files.length} photos`):L("Lire la recette","Read the recipe")}</button>`)}`}
-    ${s.err?`<div class="err">${esc(s.err)}</div>`:""}
+    ${s.err&&!window.MJ_FENETRE?`<div class="err">${esc(s.err)}</div>`:""}
     ${s.report?`<div class="notice">${esc(s.report)}</div>`:""}
     ${s.report&&s.saved?.length?`<div class="stack" style="gap:.5rem"><div class="eyebrow">${L("Enregistrées — touche pour vérifier ou modifier","Saved — tap to check or edit")}</div>${s.saved.filter(x=>x.id).map(x=>`<button class="card" data-open="${esc(x.id)}"><span class="ico">${x.prev?`<img src="${x.prev}" alt="">`:emo("🍽️")}</span><div><div class="t">${esc(x.titre)}</div><div class="s">${esc(x.info)}</div></div><div class="min">›</div></button>`).join("")}</div>`:""}
     ${s.found&&s.found.length>1&&db?`<button class="btn soft block" data-act="saveall">Tout enregistrer (${s.found.length})</button>`:""}
@@ -4061,7 +4070,7 @@ function bind(root){
   root.querySelectorAll("[data-idea]").forEach(b=>b.onclick=()=>{st.ask.q=b.dataset.idea;render();act("ask")});
   root.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{if(b.dataset.rm==="scan"&&isBatch(st.scan)){removeShots(new Set([+b.dataset.i]));render();return}const L=st[b.dataset.rm].files;URL.revokeObjectURL(L[b.dataset.i].url);L.splice(b.dataset.i,1);render()});
   root.querySelectorAll("[data-save]").forEach(b=>b.onclick=()=>saveFound(+b.dataset.save,b));
-  root.querySelectorAll("[data-drop]").forEach(b=>b.onclick=()=>{st.scan.found.splice(+b.dataset.drop,1);if(!st.scan.found.length)st.scan.found=null;render()});
+  root.querySelectorAll("[data-drop]").forEach(b=>b.onclick=()=>{if(st.scan.found[+b.dataset.drop]?._fen){fenIgnorer(+b.dataset.drop,b);return}st.scan.found.splice(+b.dataset.drop,1);if(!st.scan.found.length)st.scan.found=null;render()});
   root.querySelectorAll("[data-peek]").forEach(b=>b.onclick=()=>{const f=st.scan.found[+b.dataset.peek];showRecipe(f.lien?{...f,livre:host(f.lien)}:f._src?{...f,livre:f._src}:{...f,livre:st.scan.livre,page:st.scan.page},{temp:true})});
   root.querySelectorAll("[data-idea-open]").forEach(b=>b.onclick=()=>{const r=(b.dataset.ideaOpen==="fridge"?st.fridge:st.ask).res?.idee;if(!r)return;showRecipe({...r,livre:"Idée de Mijonote"},{temp:true,idea:true})});
   const q=root.querySelector("#q");if(q&&!q.oninput){let tq;const later=()=>{clearTimeout(tq);tq=setTimeout(()=>{if(document.getElementById("q")===q)render()},200)};q.oninput=e=>{st.q=q.value;const go=q.form?.querySelector(".envie-go");if(go)go.disabled=!q.value.trim();if(!e.isComposing)later()};q.oncompositionend=()=>{st.q=q.value;later()}}
@@ -4270,7 +4279,7 @@ async function act(a,b){
   else if(a==="stop"){ctl?.abort()}
   else if(a==="extract")askBook().then(go=>{if(go)(st.scan.pdf?extractPdf():isBatch(st.scan)?extractPdf("photos"):extract())});
   else if(a==="pdfclear"){try{st.scan.pdf?.doc?.destroy()}catch{};st.scan.pdf=null;st.scan.report="";render()}
-  else if(a==="saveall")saveAll(b);
+  else if(a==="saveall"){if(st.scan.found?.[0]?._fen)fenGarder(b);else saveAll(b)}
   else if(a==="mode"){const m=b.dataset.m;st.scan.social.fam=false;if(st.scan.pdf&&m!=="pdf"){try{st.scan.pdf.doc?.destroy()}catch{};st.scan.pdf=null}st.scan.mode=m;ls.set("scanmode",m);st.scan.err="";st.scan.report="";render()}
   else if(a==="pasteurl"){try{const t=await navigator.clipboard.readText();if(t){const u=normUrl(t);if(u)st.scan.url=u;else if(t.trim().length>30)st.scan.text=t;else st.scan.url=t.trim();render()}}catch{toast("Appuie longuement dans le champ, puis « Coller »")}}
   else if(a==="extractlink")extractLink();
@@ -4892,6 +4901,7 @@ ${L("Tout en français.","Free text in English; fixed-list values stay in French
   s.busy=false;render();
 }
 async function saveFound(i,btn){
+  if(st.scan.found?.[i]?._fen){fenGarder(btn);return}
   const s=st.scan,r=s.found[i];btn.disabled=true;btn.textContent="Enregistrement…";
   try{
     await saveOne(r);mqRecette(r);
@@ -6444,9 +6454,11 @@ async function loadEnvois(){
         for(const e of faits)sb.from("mj_envois").delete().eq("id",e.id).then(()=>{},()=>{});
         // calories et macros avec la table Ciqual, à partir des pesées données par le serveur (comme une recette lue ici)
         for(const e of neuves)for(const id of arr(e.resultat?.ids))if(typeof id==="string")setTimeout(()=>nutriMaj(id),1500);
-        const t=neuves.filter(e=>age(e)<6*3600e3&&e.titre&&!e.resultat?.deja).map(e=>e.titre);
+        const t=neuves.filter(e=>age(e)<6*3600e3&&e.titre&&!e.resultat?.deja&&!e.resultat?.ignore).map(e=>e.titre);
         if(t.length)toast(t.length>1?L(`${t.length} recettes ajoutées ✓`,`${t.length} recipes added ✓`):L(`« ${t[0]} » ajoutée ✓`,`“${t[0]}” added ✓`))})}
-    mine.filter(e=>e.etat!=="fait"&&!(e.etat==="lecture"&&age(e)<10*60e3)).reverse().forEach(e=>{if(shareSeen.has(e.id))return;shareSeen.add(e.id);importShared(e.texte,()=>sb.from("mj_envois").delete().eq("id",e.id),()=>shareSeen.delete(e.id))});
+    // fenêtre qui montre la vraie page (« lu » : la personne choisit, « garder »/« ignore » : le serveur range ou jette) : on attend aussi
+    mine.filter(e=>e.etat==="ignore"&&age(e)>=10*60e3).forEach(e=>sb.from("mj_envois").delete().eq("id",e.id).then(()=>{},()=>{}));
+    mine.filter(e=>e.etat!=="fait"&&e.etat!=="ignore"&&!(["lecture","lu","garder"].includes(e.etat)&&age(e)<10*60e3)).reverse().forEach(e=>{if(shareSeen.has(e.id))return;shareSeen.add(e.id);importShared(e.texte,()=>sb.from("mj_envois").delete().eq("id",e.id),()=>shareSeen.delete(e.id))});
     if(!mine.length)shareSeen.clear()}
   if(JSON.stringify(data||[])!==JSON.stringify(envois)){envois=data||[];if(st.view==="lib")render()}
 }
@@ -6876,9 +6888,100 @@ async function importOne(raw){
 // le partage est aussi gardé dans l'onglet 3 minutes : si l'appli se recharge juste après l'ouverture (mise à jour, premier lancement), on le reprend
 const sharePend=v=>{try{if(v===null)return sessionStorage.removeItem("mj.share");if(v)return sessionStorage.setItem("mj.share",JSON.stringify({v,at:Date.now()}));
   const p=JSON.parse(sessionStorage.getItem("mj.share")||"null");return p&&Date.now()-p.at<180000?p.v:""}catch{return ""}};
-(()=>{const q=new URLSearchParams(location.search);let raw=[q.get("texte"),q.get("lien"),q.get("titre")].filter(Boolean).join("\n").trim();
+(()=>{if(window.MJ_FENETRE)return;const q=new URLSearchParams(location.search);let raw=[q.get("texte"),q.get("lien"),q.get("titre")].filter(Boolean).join("\n").trim();
   if(raw){sharePend(raw);history.replaceState(null,"",location.pathname+location.hash)}else raw=sharePend();
   if(raw)importShared(raw,()=>sharePend(null))})();
+/* 📲 Fenêtre « Partager › Mijonote » de l'iPhone (ios/App/Partage, 24/12/2026, demande de Tullio : « qu'il affiche la page de
+   l'application où il y a la lecture de l'IA, et qu'on puisse interagir dessus comme sur la vraie application »).
+   L'extension charge cette page avec sa propre session et pose window.MJ_FENETRE = { texte, job, token } : elle a déjà confié
+   le partage au serveur (action « importer », attente), qui lit la recette même si on ferme la fenêtre. Ici, on montre la
+   lecture dans Ajouter, puis la carte de la recette lue avec Enregistrer, Voir le détail et Ignorer. Fenêtre fermée sans
+   choisir : le serveur la range tout seul à la fin du délai. Légende sans recette : le formulaire Réseaux, prérempli. */
+const FEN=window.MJ_FENETRE&&typeof window.MJ_FENETRE==="object"?window.MJ_FENETRE:null;
+const fenAttendre=ms=>new Promise(ok=>setTimeout(ok,ms));
+async function fenSuivre(limite){
+  const t0=Date.now();
+  while(Date.now()-t0<limite){
+    try{const o=await mjCall({action:"suivre",token:FEN.token,id:FEN.job});if(o&&o.etat!=="lecture"&&o.etat!=="garder"&&o.etat!=="ignore")return o}catch{}
+    await fenAttendre(2000);
+  }
+  return null;
+}
+function fenSourceHTML(s){
+  const u=s.social.url||s.url,txt=s.text||s.social.text,pl=u?platformOf(u):"";
+  return `<div class="fensrc">${emo(pl?"🎬":u?"🔗":"📝")}<div style="min-width:0"><b>${pl?esc(pl):u?L("Une page web","A web page"):L("Un texte","A text")}</b><span class="muted">${esc(u?u.replace(/^https?:\/\/(www\.)?/,""):String(txt||"").slice(0,90))}</span></div></div>${s.busy?`<div class="status"><span class="spin"></span><div>${L("L'IA lit la recette…","AI is reading the recipe…")} <span class="muted">(20 à 90 s)</span><br><span class="muted" style="font-size:.88rem">${L("Tu peux fermer cette fenêtre : elle sera rangée dans ton carnet quand même.","You can close this window: it will still be saved to your cookbook.")}</span></div></div>`:""}`;
+}
+async function fenRangee(res){
+  const s=st.scan;s.busy=false;s.found=null;s.err="";
+  if(res.ignore){s.report=L("Recette ignorée : rien n'a été ajouté à ton carnet.","Recipe skipped: nothing was added.");render();return}
+  try{await (window.MJ&&MJ._sync&&MJ._sync())}catch{}
+  const ids=arr(res.ids).filter(x=>typeof x==="string"),url=normUrl(S_url());
+  if(res.deja){const d=recettes.find(r=>url&&r.lien===url);s.report=L("Cette recette est déjà dans ton carnet ✓","This recipe is already in your cookbook ✓");render();if(d)openRecipe(d.id);return}
+  for(let i=0;i<25&&ids.some(id=>!recettes.find(r=>r.id===id));i++){await fenAttendre(400);if(i===8)try{await MJ._sync()}catch{}}
+  const vues=arr(res.recettes);
+  s.saved=ids.map((id,i)=>{const r=recettes.find(x=>x.id===id),v=vues[i]||{};return {id,titre:r?.titre||v.titre||"",prev:res.photo&&i===0?"_blob/"+res.photo+"?th=1":"",info:r?`${arr(r.etapes).length} ${L("étapes","steps")}${total(r)?" · "+mins(total(r)):""}`:""}});
+  s.report=ids.length>1?L(`${ids.length} recettes enregistrées dans ton carnet ✓`,`${ids.length} recipes saved to your cookbook ✓`):L("Enregistrée dans ton carnet ✓ Touche-la pour la vérifier ou la modifier.","Saved to your cookbook ✓ Tap it to check or edit.");
+  for(const id of FEN.ignorer||[])try{await db.collection("recettes").doc(id).delete()}catch{}
+  s.saved=s.saved.filter(x=>!(FEN.ignorer||[]).includes(x.id));
+  render();
+  for(const id of ids)setTimeout(()=>nutriMaj(id),1500);
+  mq("recette_ajoutee",{source:"fenetre",nombre:ids.length});
+}
+const S_url=()=>st.scan.social.url||st.scan.url||"";
+async function fenGarder(btn){
+  if(btn){btn.disabled=true;btn.textContent=L("Enregistrement…","Saving…")}
+  let o=null;try{o=await mjCall({action:"decider",token:FEN.token,id:FEN.job,choix:"garder"})}catch(e){if(btn){btn.disabled=false;btn.textContent=L("Enregistrer","Save")}toast(e?.mjText||L("Pas de connexion : réessaie.","No connection: try again."));return}
+  const fin=await fenSuivre(30000);
+  if(fin&&fin.etat==="fait")await fenRangee(fin.resultat||{});
+  else{st.scan.found=null;st.scan.report=L("C'est en cours : la recette arrive dans ton carnet dans un instant, tu peux fermer.","On its way: the recipe will be in your cookbook shortly, you can close.");render()}
+}
+async function fenIgnorer(i,btn){
+  const s=st.scan,f=s.found[i];
+  // plusieurs recettes : on retire juste celle-ci (elle sera effacée après le rangement des autres)
+  if(s.found.length>1){(FEN.ignorer=FEN.ignorer||[]).push(f._fen.id);s.found.splice(i,1);render();return}
+  if(btn)btn.disabled=true;
+  let o=null;try{o=await mjCall({action:"decider",token:FEN.token,id:FEN.job,choix:"ignore"})}catch{if(btn)btn.disabled=false;toast(L("Pas de connexion : réessaie.","No connection: try again."));return}
+  if(o&&o.ok){s.found=null;s.report=L("Recette ignorée : rien n'a été ajouté à ton carnet.","Recipe skipped: nothing was added.");render();return}
+  // déjà rangée toute seule (délai passé) : on la retire du carnet
+  FEN.ignorer=[...(FEN.ignorer||[]),f._fen.id];const fin=await fenSuivre(15000);if(fin)await fenRangee(fin.resultat||{});
+  st.scan.report=L("Recette retirée de ton carnet.","Recipe removed from your cookbook.");render();
+}
+async function fenetre(){
+  const bar=document.createElement("div");bar.id="fenbar";bar.dataset.notr="1";
+  bar.innerHTML=`<b>${emo("🍲")} Mijonote</b><button type="button">${L("Fermer","Close")}</button>`;
+  bar.querySelector("button").onclick=()=>window.mjFenetreFermer&&window.mjFenetreFermer();
+  document.body.prepend(bar);
+  const s=st.scan,S=s.social,raw=String(FEN.texte||"").trim();
+  const m=raw.match(/https?:\/\/[^\s<>"']+/i);let url=m?normUrl(m[0]):"";
+  if(url&&platformOf(url))try{const x=new URL(url);if(/(^|\.)(instagram\.com|instagr\.am|tiktok\.com)$/.test(x.hostname))x.search="";x.hash="";url=x.href}catch{}
+  const plat=url?platformOf(url):"";
+  s.mode=!url?"texte":plat?"social":"lien";if(plat)S.url=url;else if(url)s.url=url;else s.text=raw;
+  st.view="scan";
+  if(FEN.job&&FEN.token){s.fenjob=true;s.busy=true;document.documentElement.classList.add("fenlit")}
+  render();
+  for(let i=0;i<200&&!(loaded&&db&&ready.sample);i++)await fenAttendre(300);
+  if(!(loaded&&db)){s.fenjob=false;s.busy=false;s.report="";s.err=L("Ouvre Mijonote une fois en étant connecté, puis repartage.","Open Mijonote once while signed in, then share again.");render();return}
+  // le serveur n'a pas reçu le partage (hors ligne au moment d'ouvrir) : la lecture se fait ici, comme dans l'appli
+  if(!FEN.job||!FEN.token){s.fenjob=false;s.busy=false;s.report="";S.url="";s.url="";s.text="";importShared(raw);return}
+  const o=await fenSuivre(170000);
+  document.documentElement.classList.remove("fenlit");s.busy=false;s.report="";
+  if(!o){s.report=L("La lecture est longue : la recette arrivera dans ton carnet dans un moment, tu peux fermer.","It's taking a while: the recipe will be in your cookbook soon, you can close.");render();return}
+  const res=o.resultat||{};
+  if(o.etat==="lu"){
+    s.found=arr(res.fiches).map((d,i)=>{const r={...d,type:d.type||"",categorie:d.categorie||"",ingredients:arr(d.ingredients),etapes:arr(d.etapes),themes:arr(d.themes),envies:arr(d.envies)};
+      hide(r,"_fen",{i,id:arr(res.ids)[i]});if(d.photo&&i===0)r._preview="_blob/"+d.photo;return r});
+    if(!s.found.length)s.found=null;render();return}
+  if(o.etat==="fait"||o.etat==="parti"){await fenRangee(res);return}
+  // lien d'une recette Mijonote, ou texte très court : comme dans l'appli
+  if(res.appli){s.fenjob=false;S.url="";s.url="";s.text="";importShared(raw);return}
+  // pas de recette dans la légende : le formulaire Réseaux, avec le lien et la légende déjà là
+  s.fenjob=false;
+  if(plat){try{const sh=await sharedText(url);S.text=String(sh.txt||"").slice(0,8000)}catch{}
+    s.err=L(`Je n'ai pas trouvé la recette dans la légende de ce post. Ajoute une capture d'écran de la légende (étape 1) ou la vidéo, puis touche « Créer la recette ».`,`I couldn't find the recipe in this post's caption. Add a screenshot of the caption (step 1) or the video, then tap “Read the recipe”.`)}
+  else s.err=String(res.erreur||L("Je n'ai pas trouvé de recette dans ce partage.","No recipe found in this share.")).replace(/ Ouvre Mijonote[^.]*\.?$/,"");
+  render();
+}
+if(FEN)setTimeout(fenetre,0); // après la fin du script (render a besoin de tout ce qui est déclaré plus bas)
 async function shareSetup(btn){
   if(!ONLINE()){toast(L("Connecte-toi d'abord à ton compte Mijonote (Mon compte)","Sign in to your Mijonote account first"));return}
   if(btn){btn.disabled=true;btn.textContent=L("Préparation…","Preparing…")}
@@ -6961,7 +7064,8 @@ async function inviteRecipes(){
 if(MJ_SRV&&window.MJ_PWA&&window.Account)window.Account.ready.then(async u=>{
   if(!u)return;
   const code=new URLSearchParams(location.search).get("famille");
-  await famLoad(true);loadEnvois();loadRecus();setTimeout(cleanLiens,8000);cleFenetre();
+  await famLoad(true);if(window.MJ_FENETRE)return; // la fenêtre Partager ne fait que sa lecture : boîte de réception, liens, clé restent à l'appli
+  loadEnvois();loadRecus();setTimeout(cleanLiens,8000);cleFenetre();
   {let n=0;const t=setInterval(()=>{if((loaded&&db)||++n>120){clearInterval(t);if(loaded&&db)inviteRecipes()}},500)}
   if(code){history.replaceState(null,"",location.pathname+location.hash);if(!famille||famille.code!==code.toUpperCase()){if(famille)toast(L("Tu es déjà dans un carnet de famille","You're already in a family cookbook"));else if(confirm(L("Rejoindre le carnet de famille auquel on t'a invité ?","Join the family cookbook you were invited to?")))famJoin(code)}}
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){loadEnvois();loadRecus();famLoad()}});
@@ -7076,7 +7180,7 @@ const TOUR_RECIPE=[
 let tour=null;
 const tourEl=sel=>{if(!sel)return null;const e=typeof sel==="function"?sel():document.querySelector(sel);if(!e)return null;const b=e.getBoundingClientRect();return b.width||b.height?e:null};
 function startTour(steps,key){
-  if(tour)return;
+  if(tour||window.MJ_FENETRE)return;
   tour={steps:steps.filter(x=>!x.when||x.when()),key,i:0};
   const o=document.createElement("div");o.id="tour";o.dataset.notr="1";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");o.setAttribute("aria-label",L("Visite guidée","Guided tour"));
   o.innerHTML=`<div class="tour-hole none" style="left:${innerWidth/2}px;top:${innerHeight/2}px;width:0;height:0;transition:none"></div><div class="tour-bub" aria-live="polite"></div>`;

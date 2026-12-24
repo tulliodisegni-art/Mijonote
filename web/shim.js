@@ -140,7 +140,8 @@ function syncAccount(){
     // photos : on envoie celles qui manquent en ligne, on récupère celles qui manquent ici
     const local=await tx("blobs","readonly",s=>s.getAllKeys());const online=new Set(await Acc.listBlobs());
     for(const id of local)if(!online.has(id)){const b=await tx("blobs","readonly",s=>s.get(id));if(b)await Acc.putBlob(id,b).catch(()=>{})}
-    const have=new Set(local);for(const id of online)if(!have.has(id)){const b=await Acc.getBlob(id);if(b)await tx("blobs","readwrite",s=>s.put(b,id))}
+    // fenêtre « Partager » de l'iPhone : pas tout le carnet en photos (mémoire de l'extension), native.js prend celles qu'on montre
+    const have=new Set(local);if(!window.MJ_FENETRE)for(const id of online)if(!have.has(id)){const b=await Acc.getBlob(id);if(b)await tx("blobs","readwrite",s=>s.put(b,id))}
   })().catch(()=>{}).finally(()=>{syncing=null});
   return syncing;
 }
@@ -148,6 +149,7 @@ function syncAccount(){
    pendant 7 jours de suite est effacée du téléphone et du compte (avant : une recette supprimée gardait ses photos pour toujours).
    Une fois par jour au plus, après la synchro ; les 7 jours laissent le temps à « Annuler » et aux autres appareils. ---------- */
 async function gcBlobs(){
+  if(window.MJ_FENETRE)return; // la fenêtre n'a qu'une partie des photos : le ménage se fait dans l'appli
   try{
     const now=Date.now();if(now-lsGet("mj_gc_at",0)<864e5)return;
     // connecté : seulement juste après une synchro réussie et sans changement en attente (sinon une recette pas encore reçue ferait croire qu'une photo ne sert plus)
