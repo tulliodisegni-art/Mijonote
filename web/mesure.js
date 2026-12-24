@@ -4,6 +4,7 @@
    - Pas d'enregistrement d'écran, pas de nom ni d'e-mail envoyés, pas de suivi entre sites.
    - Le propriétaire de l'appli n'est pas compté.
    - Si l'appli plante chez quelqu'un, l'erreur est envoyée (événement « plantage ») : Tullio reçoit une alerte sur QG.
+   - Si l'ouverture ou une requête dépasse 3 s, un signal « chargement_lent » est envoyé (durée, type de réseau, serveur).
    Tant que POSTHOG_KEY est vide, ce fichier ne fait rien. */
 (function () {
   var POSTHOG_KEY = "phc_y5cWoGTcpHRKDv9aSehcBT9c93CXSmsN2TqcGBN4W3wj";
@@ -50,4 +51,38 @@
     var r = e && e.reason;
     plantage(r && r.message ? r.message : r, "promesse", 0, r && r.stack);
   });
+  /* Chargements trop longs (événement « chargement_lent ») : l'ouverture de l'appli ou une requête qui dépasse 3 s.
+     Les gens partent sans que rien ne plante : ce signal montre où ça traîne (vieux téléphone, réseau lent).
+     Seulement le nom du serveur (et, pour Supabase, le début du chemin), jamais le contenu. 5 au plus par ouverture. */
+  var lents = 0, SEUIL = 3000;
+  function reseau() { try { var c = navigator.connection; return c ? (c.effectiveType || "") : ""; } catch (e) { return ""; } }
+  function lent(type, ms, adresse) {
+    if (++lents > 5) return;
+    var infos = { type: type, ms: Math.round(ms), reseau: reseau(), page: location.pathname };
+    if (adresse) try {
+      var u = new URL(adresse, location.href);
+      infos.hote = u.hostname;
+      // Chemin gardé seulement pour les serveurs de l'appli (Supabase), et seulement ses 3 premiers morceaux
+      // (ex. /functions/v1/ia, /rest/v1/recettes) : jamais un nom de fichier ni ce que la personne regarde.
+      if (/\.supabase\.co$/.test(u.hostname)) infos.chemin = "/" + u.pathname.split("/").filter(Boolean).slice(0, 3).join("/");
+    } catch (e) {}
+    window.mesure("chargement_lent", infos);
+  }
+  window.addEventListener("load", function () {
+    setTimeout(function () {
+      try {
+        var n = performance.getEntriesByType("navigation")[0];
+        var ms = n ? n.loadEventEnd || n.domContentLoadedEventEnd : 0;
+        if (ms > SEUIL) lent("ouverture", ms);
+      } catch (e) {}
+    }, 0);
+  });
+  try {
+    new PerformanceObserver(function (liste) {
+      liste.getEntries().forEach(function (r) {
+        if (r.duration > SEUIL && (r.initiatorType === "fetch" || r.initiatorType === "xmlhttprequest") &&
+            !/posthog\.com/.test(r.name)) lent("requete", r.duration, r.name);
+      });
+    }).observe({ type: "resource", buffered: true });
+  } catch (e) {}
 })();
