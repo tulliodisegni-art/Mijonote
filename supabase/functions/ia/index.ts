@@ -1,5 +1,5 @@
 // Fonction « ia » partagée (Mijonote, QG Business…) : garde la clé de l'IA côté serveur.
-// Copie de la version en ligne (version 20), gardée dans le dépôt de Mijonote depuis le 23/12/2026 pour qu'elle soit relue.
+// Copie de la version en ligne (version 22), gardée dans le dépôt de Mijonote depuis le 23/12/2026 pour qu'elle soit relue.
 // 16/12/2026 (version 12) : choix de Tullio = Claude pour les textes (Claude Haiku 5.5, crédits API offerts par son forfait Max),
 //   Gemini pour la recherche web (5 000 recherches Google offertes par mois) et en secours si Claude ne répond pas
 //   (crédits du mois épuisés, saturation, refus). Option « qualite: true » = Claude Sonnet 5.5, pour un texte soigné (CV final).
@@ -187,7 +187,7 @@ async function gemini(key: string, prompt: string, images: string[], web: boolea
 const HAIKU = "claude-haiku-5-5";
 const QUALITE = Deno.env.get("IA_MODELE_QUALITE") || "claude-opus-5-5";
 let client: Anthropic | null = null;
-async function claude(prompt: string, images: string[], rapide: boolean, qualite: boolean): Promise<{ text: string; truncated: boolean } | null> {
+async function claude(prompt: string, images: string[], rapide: boolean, qualite: boolean, relance = false): Promise<{ text: string; truncated: boolean } | null> {
   const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
   if (!apiKey) return null;
   client ??= new Anthropic({ apiKey });
@@ -197,7 +197,7 @@ async function claude(prompt: string, images: string[], rapide: boolean, qualite
     const res = await client.messages.create({
       model,
       max_tokens: 16000,
-      output_config: { effort: rapide ? "low" : "medium" },
+      output_config: { effort: rapide || relance ? "low" : "medium" },
       messages: [{
         role: "user",
         content: [
@@ -208,10 +208,17 @@ async function claude(prompt: string, images: string[], rapide: boolean, qualite
           { type: "text" as const, text: prompt },
         ],
       }],
-    }, rapide ? { timeout: 12_000, maxRetries: 0 } : { timeout: 100_000, maxRetries: 1, signal: AbortSignal.timeout(105_000) });
+    }, rapide ? { timeout: 12_000, maxRetries: 0 } : relance ? { timeout: 45_000, maxRetries: 0 } : { timeout: 100_000, maxRetries: 1, signal: AbortSignal.timeout(105_000) });
     const text = res.content.filter((b) => b.type === "text").map((b) => (b as { text: string }).text).join("");
     console.log(JSON.stringify({ model, fin: res.stop_reason, entree: res.usage?.input_tokens, sortie: res.usage?.output_tokens }));
     if (res.stop_reason === "refusal" || !text.trim()) return null;
+    // 24/12/2026 (version 22) : la réflexion du modèle (effort « medium ») a mangé les 16 000 jetons et la recette JSON
+    // de « Version plus protéinée » est arrivée coupée (Mijonote affichait « réponse illisible »). On refait alors une fois
+    // la demande en effort « low » (presque sans réflexion, une quinzaine de secondes) avant de renvoyer un texte coupé.
+    if (res.stop_reason === "max_tokens" && !rapide && !relance) {
+      const again = await claude(prompt, images, rapide, qualite, true);
+      if (again && !again.truncated) return again;
+    }
     return { text, truncated: res.stop_reason === "max_tokens" };
   } catch (e) {
     // crédits épuisés, saturation, panne : on note la raison (jamais la clé) et Gemini prend le relais

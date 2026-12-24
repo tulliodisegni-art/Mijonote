@@ -1,7 +1,7 @@
 /* Mijonote : fonctionne hors ligne et affiche les photos stockées sur l'appareil. */
-const CACHE="mijonote-v43";
+const CACHE="mijonote-v44";
 const TH="mijonote-vignettes";
-const SHELL=["./","index.html","shim.js","toucher.js","gate.js","native.js","mesure.js","account.js","compte.js","formule.js","vendor/supabase.js","vendor/fonts/fonts.css","manifest.webmanifest","confidentialite.html","conditions.html","mentions-legales.html","legal.css","icons/icon-192.png","icons/icon-512.png","icons/apple-touch-icon.png"];
+const SHELL=["./","index.html","shim.js","toucher.js","gate.js","native.js","mesure.js","account.js","compte.js","formule.js","nutri.js","ciqual.json","vendor/supabase.js","vendor/fonts/fonts.css","manifest.webmanifest","confidentialite.html","conditions.html","mentions-legales.html","legal.css","icons/icon-192.png","icons/icon-512.png","icons/apple-touch-icon.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE&&k!==TH).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 function blob(id){

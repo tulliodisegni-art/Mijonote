@@ -322,7 +322,8 @@ async function callServer(input,o){
   const out=await r.json().catch(()=>({}));
   if(!r.ok){const st=out.status||r.status;if(st===429)throw err("rate_limited");if(r.status===400)throw err("prompt_too_large");throw err("api_error","La lecture n'a pas marché ("+st+"). Réessaie dans un instant.")}
   const text=String(out.text||"");o.onText&&o.onText({text,delta:text});
-  return {text,truncated:false,modelApplied:"serveur"};
+  // le serveur dit si la réponse a été coupée faute de place (24/12/2026 : avant, on l'oubliait et l'erreur parlait de photos floues)
+  return {text,truncated:out.truncated===true,modelApplied:"serveur"};
 }
 async function call(input,o={}){
   await iaGate(!!o.serveur);
@@ -401,7 +402,8 @@ async function image(prompt,o={}){
 }
 const JSON_NOTE="\n\nRéponds uniquement avec le JSON demandé, sans texte autour ni balises de code.";
 const sample=Object.freeze(Object.assign((i,o)=>call(i,o),{
-  json:async(i,o)=>{const inp=typeof i==="string"?i+JSON_NOTE:i.map((m,k)=>k===i.length-1?{...m,content:m.content+JSON_NOTE}:m);return parseJSON((await call(inp,o)).text)},
+  json:async(i,o)=>{const inp=typeof i==="string"?i+JSON_NOTE:i.map((m,k)=>k===i.length-1?{...m,content:m.content+JSON_NOTE}:m);const res=await call(inp,o);
+    try{return parseJSON(res.text)}catch(e){if(res.truncated&&e&&e.code==="invalid_json")throw err("truncated");throw e}},
   limits:async()=>({images:{maxCount:4}}),
   image
 }));
