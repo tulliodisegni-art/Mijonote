@@ -331,6 +331,14 @@ textarea{resize:vertical;min-height:4.5rem}
 /* scan / ask / fridge */
 .drop{border:1.5px dashed var(--basil);border-radius:var(--r);padding:1.3rem;text-align:center;background:var(--basil-soft);display:flex;flex-direction:column;gap:.55rem;align-items:center}
 .drop label{cursor:pointer}
+.frpick{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;width:100%}
+.frpick label{display:flex;flex-direction:column;align-items:center;gap:.25rem;background:var(--surface);border:1.5px solid var(--line);border-radius:18px;padding:.85rem .5rem .8rem;color:var(--ink);font-weight:600}
+.frpick label:active{transform:scale(.97)}
+.frpick label.off{opacity:.45;pointer-events:none}
+.frpick svg{width:54px;height:54px;fill:none;stroke:var(--basil);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.frpick svg .soft{fill:var(--basil-soft);stroke-width:1.8}
+.frpick small{color:var(--muted);font-weight:500;font-size:.8rem}
+.thumbs i{position:absolute;left:5px;bottom:5px;font-style:normal;font-size:.72rem;font-weight:600;background:rgba(0,0,0,.6);color:#fff;border-radius:8px;padding:.05rem .4rem}
 .dish{display:flex;gap:.9rem;align-items:center;background:var(--surface);border:1.5px dashed var(--line);border-radius:var(--r);padding:.9rem 1rem}.dish.on{border-style:solid;border-color:var(--saffron)}.dish-ico{font-size:1.9rem;flex:none}.dish-t{display:flex;flex-direction:column;gap:.35rem;min-width:0;font-size:.92rem}.dish-t .btn{align-self:flex-start;padding:.5rem .95rem;margin-top:.15rem}.dish-img{position:relative;flex:none;width:76px;height:76px;border-radius:14px;overflow:hidden}.dish-img img{width:100%;height:100%;object-fit:cover;display:block}.dish-img button{position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:15px;line-height:1;cursor:pointer}
 .notice.chk{margin-top:12px;display:flex;flex-direction:column;gap:.4rem;font-size:.92rem}.notice.chk ul{margin:0;padding-left:1.1rem}.notice.chk .btn{align-self:flex-start;padding:.45rem .95rem}
 .sstep{display:flex;gap:.75rem;align-items:flex-start}.snum{flex:none;width:28px;height:28px;border-radius:50%;background:var(--basil);color:var(--bg);display:grid;place-items:center;font-weight:600;font-size:.9rem;margin-top:1px}.shots{display:flex;gap:.5rem;flex-wrap:wrap}.shot{position:relative;width:72px}.shot img{width:72px;height:128px;object-fit:cover;border-radius:10px;display:block;border:1px solid var(--line)}.shot .iconbtn{position:absolute;top:-8px;right:-8px;padding:.1rem .45rem;background:var(--bg)}.pastealt summary{cursor:pointer}.frames{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;border-radius:10px;overflow:hidden}.frames img{width:100%;aspect-ratio:9/16;object-fit:cover;display:block}
@@ -845,7 +853,7 @@ section.block>h2 .hand{color:var(--saffron);font-size:1.2rem}
   <button data-v="lib" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5M12 6.5c2-1.5 5-2 8.5-1.5v13c-3.5-.5-6.5 0-8.5 1.5M12 6.5v13"/><path d="M6.5 9c1.2-.1 2.4.1 3 .4M6.5 12c1.2-.1 2.4.1 3 .4"/></svg>Carnet</button>
   <button data-v="sauces"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M4 11h13v4.5a4.5 4.5 0 0 1-4.5 4.5h-4A4.5 4.5 0 0 1 4 15.5z"/><path d="M4 11h13v4.5a4.5 4.5 0 0 1-4.5 4.5h-4A4.5 4.5 0 0 1 4 15.5z"/><path d="M17 12.5h3.5"/><path d="M8 7.5c0-1 .8-1.3.8-2.3M11.5 7.5c0-1 .8-1.3.8-2.3"/></svg>Sauces</button>
   <button data-v="scan" class="add"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="disc" cx="12" cy="12" r="10"/><path class="plus" d="M12 7.5v9M7.5 12h9"/></svg>Ajouter</button>
-  <button data-v="fridge"><svg viewBox="0 0 24 24" aria-hidden="true"><rect class="fill" x="5.5" y="2.5" width="13" height="19" rx="3"/><rect x="5.5" y="2.5" width="13" height="19" rx="3"/><path d="M5.5 9.5h13M8.5 5.5v1.5M8.5 12.5v3"/><path d="M9 21.5v.8M15 21.5v.8"/></svg>Frigo</button>
+  <button data-v="fridge"><svg viewBox="0 0 24 24" aria-hidden="true"><rect class="fill" x="2.5" y="2.5" width="11.5" height="19" rx="3"/><rect x="2.5" y="2.5" width="11.5" height="19" rx="3"/><path d="M2.5 9.5H14M5.5 5.5v1.5M5.5 12.5v3"/><path d="M16.5 12h5v8a1.5 1.5 0 0 1-1.5 1.5h-2a1.5 1.5 0 0 1-1.5-1.5z"/><path d="M17 9.5h4v2.5h-4z"/></svg>Frigo</button>
   <button data-v="album"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M5.5 3.5h11a2 2 0 0 1 2 2v15h-11a2 2 0 0 1-2-2z"/><path d="M5.5 18.5v-13a2 2 0 0 1 2-2h11v15h-11a2 2 0 0 0 0 4h11"/><path d="M12 13.2c-1.6-1-2.6-2-2.6-3.1 0-.9.7-1.5 1.4-1.5.6 0 1 .3 1.2.8.2-.5.6-.8 1.2-.8.7 0 1.4.6 1.4 1.5 0 1.1-1 2.1-2.6 3.1z"/></svg>Livre</button>
 </nav></div>
 
@@ -2471,7 +2479,7 @@ function dishHTML(s,max){
     </div></div>`;
 }
 function thumbsHTML(files,kind){
-  return files.length?`<div class="thumbs">${files.map((f,i)=>`<div><img src="${f.url}" alt="Photo ${i+1}"><button data-rm="${kind}" data-i="${i}" aria-label="Retirer la photo ${i+1}">×</button></div>`).join("")}</div>`:"";
+  return files.length?`<div class="thumbs">${files.map((f,i)=>`<div><img src="${f.url}" alt="Photo ${i+1}">${f.kind?`<i>${f.kind==="placard"?L("Placard","Cupboard"):L("Frigo","Fridge")}</i>`:""}<button data-rm="${kind}" data-i="${i}" aria-label="Retirer la photo ${i+1}">×</button></div>`).join("")}</div>`:"";
 }
 const MODES=[["photo","Livres"],["social","Réseaux"],["lien","Lien"],["texte","Texte"],["pdf","PDF"]]; // Photos also reads social screenshots; Réseaux adds the video (Tullio, for his own use)
 const host=u=>{try{return new URL(u).hostname.replace(/^www\./,"")}catch{return ""}};
@@ -2666,22 +2674,29 @@ function viewAsk(){
     ${a.res?resultsHTML(a.res,false):""}
   </div>`;
 }
+// Frigo ET placards (Tullio, 24/12/2026 : « il faut comprendre aussi qu'on peut prendre les placards »).
+// Deux tuiles qui ouvrent l'appareil photo ou la galerie ; chaque photo s'ajoute aux précédentes (on peut y revenir plusieurs fois).
+const FRIDGE_MAX=6; // le serveur IA accepte jusqu'à 6 images
 function viewFridge(){
-  const f=st.fridge, max=imgLimits?.maxCount||4;
+  const f=st.fridge, max=FRIDGE_MAX, n=f.files.length, full=n>=max;
   return `
-  <div class="pagehead"><span class="emo pemo" aria-hidden="true">🥕</span><h1>${L("Frigo","Fridge")}</h1><p>${L("Une photo, et Mijonote te dit quoi cuisiner ou ce qui manque.","One photo, and Mijonote tells you what to cook or what's missing.")}</p></div>
+  <div class="pagehead"><span class="emo pemo" aria-hidden="true">🥕</span><h1>${L("Frigo et placards","Fridge and cupboards")}</h1><p>${L("Quelques photos de ton frigo et de tes placards, et Mijonote te dit quoi cuisiner ou ce qui manque.","A few photos of your fridge and cupboards, and Mijonote tells you what to cook or what's missing.")}</p></div>
   ${noAiNote()}
   <div class="stack">
     <div class="drop">
-      <strong>Photographie l'intérieur du frigo</strong>
-      <span class="muted" style="font-size:.9rem">${L(`Porte ouverte, étagères visibles. Ajoute le placard aussi si tu veux (jusqu'à ${max} photos).`,`Door open, shelves visible. Add the cupboard too if you like (up to ${max} photos).`)}</span>
-      <label class="btn" for="frfile">Prendre ou choisir des photos</label>
+      <strong>${n?L("Ajoute d'autres photos si tu veux","Add more photos if you like"):L("Photographie ce que tu as","Take photos of what you have")}</strong>
+      <div class="frpick">
+        <label for="frfile" class="${full?"off":""}"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="12" y="4" width="24" height="40" rx="5"/><path d="M12 17h24M17 9v3M17 22v6M16 44v1.5M32 44v1.5"/><path d="M27 26h4v4h-4zM18 33h5v4h-5z" class="soft"/></svg>${L("Le frigo","The fridge")}<small>${L("Porte ouverte","Door open")}</small></label>
+        <label for="plfile" class="${full?"off":""}"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="6" width="38" height="36" rx="4"/><path d="M5 24h38M24 6v36"/><path d="M10 12v8h5v-8zM17 14v6h4v-6zM29 30v8h4v-8zM35 28v10h4V28zM28 13h10v7H28z" class="soft"/><path d="M20 30h1M27 30h1"/></svg>${L("Les placards","The cupboards")}<small>${L("Étagères visibles","Shelves visible")}</small></label>
+      </div>
       <input id="frfile" type="file" accept="image/*" multiple hidden>
+      <input id="plfile" type="file" accept="image/*" multiple hidden>
+      <span class="muted" style="font-size:.85rem">${full?L(`${max} photos, c'est le maximum. Retire-en une pour en changer.`,`${max} photos is the maximum. Remove one to change it.`):n?L(`${n} photo${n>1?"s":""} sur ${max}. Les nouvelles s'ajoutent aux autres.`,`${n} of ${max} photos. New ones are added to the others.`):L(`Jusqu'à ${max} photos, frigo et placards mélangés.`,`Up to ${max} photos, fridge and cupboards together.`)}</span>
     </div>
     ${thumbsHTML(f.files,"fridge")}
     <div class="field"><label for="frExtra">Autre chose à dire ? <span class="muted" style="font-weight:400">(facultatif)</span></label>
       <input id="frExtra" placeholder="ex. j'ai aussi du riz, plutôt un dessert" value="${esc(f.extra)}"></div>
-    ${f.busy?`<div class="status"><span class="spin"></span>Mijonote regarde ton frigo et cherche dans tes livres…<button class="iconbtn" data-act="stop" style="margin-left:auto">Arrêter</button></div>`
+    ${f.busy?`<div class="status"><span class="spin"></span>${L("Mijonote regarde tes photos et cherche dans tes livres…","Mijonote is looking at your photos and searching your books…")}<button class="iconbtn" data-act="stop" style="margin-left:auto">Arrêter</button></div>`
       :`<button class="btn block" data-act="fridge" ${!sample||!f.files.length?"disabled":""}>Que puis-je cuisiner ?</button>`}
     ${f.err?`<div class="err">${esc(f.err)}</div>`:""}
     ${f.res?resultsHTML(f.res,true):""}
@@ -2694,7 +2709,7 @@ function resultsHTML(res,fridge,t){
   const split=t==="tout"&&new Set(picks.map(p=>byId[p.id].type)).size>1;
   if(split)picks=[...picks.filter(p=>byId[p.id].type==="salé"),...picks.filter(p=>byId[p.id].type!=="salé")];
   return `<div class="stack" style="margin-top:.4rem">
-    ${fridge&&arr(res.vus).length?`<div><div class="eyebrow" style="margin-bottom:.35rem">Vu dans ton frigo</div><div class="row" style="gap:.35rem">${res.vus.map(v=>`<span class="tag plain">${esc(v)}</span>`).join("")}</div></div>`:""}
+    ${fridge&&arr(res.vus).length?`<div><div class="eyebrow" style="margin-bottom:.35rem">${L("Vu chez toi","Seen at your place")}</div><div class="row" style="gap:.35rem">${res.vus.map(v=>`<span class="tag plain">${esc(v)}</span>`).join("")}</div></div>`:""}
     ${res.message?`<p class="answer" style="margin:.2rem 0">${esc(res.message)}</p>`:""}
     ${picks.length&&!split?`<div class="eyebrow">Dans tes livres</div>`:""}
     ${picks.map((p,i)=>{const r=byId[p.id];const miss=arr(p.manquants);return `${split&&(i===0||byId[picks[i-1].id].type!==r.type)?`<div class="eyebrow">${r.type==="salé"?L("Salé","Savoury"):L("Sucré","Sweet")}</div>`:""}<button class="pick" data-open="${esc(r.id)}">
@@ -3678,7 +3693,8 @@ function bind(root){
   const pfr=root.querySelector("#pFrom");if(pfr)pfr.onchange=()=>{const p=st.scan.pdf;p.from=clampP(pfr.value);if(p.to<p.from)p.to=p.from;render()};
   const pto=root.querySelector("#pTo");if(pto)pto.onchange=()=>{const p=st.scan.pdf;p.to=clampP(pto.value);if(p.from>p.to)p.from=p.to;render()};
   const pau=root.querySelector("#pAuto");if(pau)pau.onchange=()=>{st.scan.auto=pau.checked};
-  const ff=root.querySelector("#frfile");if(ff)ff.onchange=()=>addFiles(ff,st.fridge);
+  const ff=root.querySelector("#frfile");if(ff)ff.onchange=()=>addFiles(ff,st.fridge,"frigo");
+  const plf=root.querySelector("#plfile");if(plf)plf.onchange=()=>addFiles(plf,st.fridge,"placard");
   const cf=root.querySelector("#coverfile");if(cf)cf.onchange=async()=>{
     const f=cf.files&&cf.files[0];if(!f||!sample)return;st.coverBusy=true;render();
     try{const out=await sample.json(`Cette photo montre la couverture (ou la page de titre) d'un livre de cuisine. Lis le titre du livre et l'auteur. Réponds UNIQUEMENT avec ce JSON : {"titre":"...","auteur":"..." ou null}. Si ce n'est pas lisible : {"titre":null,"auteur":null}`,{images:[f],modelTier:"default"});
@@ -3798,12 +3814,12 @@ function draftHTML(s){
     <span class="muted" style="font-size:.88rem">${L("Elles ont été gardées même si l'appli s'est fermée.","They were kept even though the app closed.")}</span>
     <div class="row"><button class="btn" data-act="draftgo">${L("Reprendre","Resume")}</button><button class="btn ghost" data-act="draftno">${L("Effacer","Delete")}</button></div></div>`;
 }
-function addFiles(input,bucket){
-  const max=imgLimits?.maxCount||4;
+function addFiles(input,bucket,kind){
+  const max=bucket===st.fridge?FRIDGE_MAX:(imgLimits?.maxCount||4);
   for(const f of input.files){
     if(bucket===st.scan&&(f.type==="application/pdf"||/\.pdf$/i.test(f.name))){openPdf(f);return}
     if(!/^image\//.test(f.type))continue;
-    if(bucket.files.length>=(bucket===st.scan?MAX_SHOTS:max))break;bucket.files.push({file:f,url:URL.createObjectURL(f)})}
+    if(bucket.files.length>=(bucket===st.scan?MAX_SHOTS:max))break;bucket.files.push({file:f,url:URL.createObjectURL(f),...(kind?{kind}:{})})}
   if(bucket===st.scan)shrinkAll(bucket);
   if(bucket===st.scan&&isBatch(bucket))setDish(null);
   bucket.err="";render();
@@ -4511,7 +4527,8 @@ RECETTE suit ce schéma : ${SCHEMA}`;
 async function fridge(){
   const f=st.fridge;f.busy=true;f.err="";f.res=null;render();
   ctl=new AbortController();
-  const prompt=`Les image(s) montrent l'intérieur d'un frigo (et peut-être d'un placard).
+  const quoi=f.files.map((x,i)=>`photo ${i+1} : ${x.kind==="placard"?"placard":"frigo"}`).join(", ");
+  const prompt=`Les image(s) montrent l'intérieur d'un frigo et/ou de placards de cuisine (${quoi}). Prends en compte tout ce qui est visible sur toutes les photos, y compris les conserves, pâtes, riz, céréales, bocaux et produits secs des placards.
 ${f.extra.trim()?`La personne précise : « ${f.extra.trim()} »`:""}
 1. Liste les aliments que tu identifies clairement ("vus"), ${L("en français","in English")}, courts.
 2. Parmi les recettes de SES livres ci-dessous, trouve jusqu'à 5 recettes réalisables ou presque. Considère comme disponibles les basiques du placard : sel, poivre, huile, vinaigre, farine, sucre, épices courantes. Classe d'abord celles où il manque le moins de choses. Pour chacune, donne "manquants" (liste courte des ingrédients importants absents ; [] si rien ne manque) et une raison en 1 phrase (tutoiement).
@@ -6637,7 +6654,7 @@ const TOUR_MAIN=[
 // Plus tard, une seule bulle la 1re fois qu'on ouvre ces onglets (choix de Tullio du 24/12/2026 : 12 bulles d'affilée → 4)
 const TOUR_TABS={
   sauces:[{tab:"sauces",sel:null,t:["Sauces","Sauces"],d:["Toutes celles de tes livres, même cachées dans un plat.","All the ones in your books, even hidden inside a dish."],go:["Compris","Got it"]}],
-  fridge:[{tab:"fridge",sel:null,t:["Frigo","Fridge"],d:["Une photo, et Mijonote te dit quoi cuisiner et ce qui manque.","One photo, and Mijonote tells you what to cook and what's missing."],go:["Compris","Got it"]}],
+  fridge:[{tab:"fridge",sel:null,t:["Frigo et placards","Fridge and cupboards"],d:["Photographie ton frigo et tes placards : Mijonote te dit quoi cuisiner et ce qui manque.","Take photos of your fridge and cupboards: Mijonote tells you what to cook and what's missing."],go:["Compris","Got it"]}],
   album:[{tab:"album",sel:null,t:["Livre","Book"],d:["Tes recettes de cœur mises en page, à offrir : en PDF, ou imprimé et relié.","Your heart recipes laid out as a gift: a PDF, or printed and bound."],go:["Compris","Got it"]}]
 };
 const TOUR_RECIPE=[
