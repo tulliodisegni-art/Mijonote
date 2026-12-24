@@ -4495,7 +4495,7 @@ function showRecipe(r,opt={}){
   $("#minus").onclick=()=>{if(portions>1){factor=(portions-1)/(r.portions||4);showRecipe(r,{...opt,refresh:true})}};
   $("#plus").onclick=()=>{factor=(portions+1)/(r.portions||4);showRecipe(r,{...opt,refresh:true})};
   $("#cookGo").onclick=()=>startCook(R);
-  const er=$("#editR");if(er)er.onclick=()=>{sh.classList.add("editing");editForm(r)};
+  const er=$("#editR");if(er)er.onclick=()=>editForm(r);
   const mr=$("#moreR"),mm=$("#moreMenu");
   if(mr&&mm){const shut=()=>{mm.hidden=true;mr.setAttribute("aria-expanded","false")};
     mr.onclick=ev=>{ev.stopPropagation();const open=mm.hidden;mm.hidden=!open;mr.setAttribute("aria-expanded",String(open))};
@@ -4507,7 +4507,6 @@ function showRecipe(r,opt={}){
     try{await db.collection("recettes").doc(r.id).update(data);Object.assign(r._raw||r,data);showRecipe(loc(r._raw||r),{refresh:true});toast(L("Rangée dans tes recettes de cœur","Moved to your family recipes"))}catch{toast(L("Impossible d'enregistrer","Could not save"))}};
   const sa=$("#secAdd");if(sa)sa.onclick=()=>editSecret(r);
   const ci=$("#coverIn");if(ci)ci.onchange=async()=>{const f=ci.files&&ci.files[0];if(!f)return;toast(L("Envoi de la photo…","Uploading photo…"));try{const sm=await shrinkPhoto(f,1600);const id=(await assets.upload(sm,{type:"image/jpeg"})).id;await albumSetPhoto(r.id,id);showRecipe(loc((r._raw||r)),{...opt,refresh:true});toast(L("Photo ajoutée","Photo added"))}catch{toast(L("Impossible d'enregistrer","Could not save"))}};
-  const cia=$("#coverIA");if(cia)cia.onclick=()=>{cia.lastChild.textContent=" "+L("Photo en cours…","Photo on its way…");imgAsk(r)};
   const cil=$("#coverIllu");if(cil)cil.onclick=async()=>{cil.disabled=true;await albumIllu(r.id,cil);const x=recettes.find(y=>y.id===r.id);if(x)showRecipe(x,{...opt,refresh:true})};
   sh.querySelectorAll("[data-tip]").forEach(b=>b.onclick=()=>editTip(r,null,b.dataset.tip));
   sh.querySelectorAll("[data-stip]").forEach(b=>b.onclick=()=>{const [si,ti]=b.dataset.stip.split(":");editTip(r,+si,ti)});
@@ -5582,6 +5581,7 @@ function readEditContent(was,raw){
 
 function editForm(r){
   const z=$("#editZone"),was=freshRaw(r);
+  $("#sheet").classList.add("editing"); // les photos et astuces de chaque étape apparaissent
   z.innerHTML=`<section class="block preview"><h2>Modifier</h2>
     <div class="field"><label for="e-titre">Titre</label><input id="e-titre" value="${esc(r.titre)}"></div>
     <div class="two"><div class="field"><label for="e-livre">${r.provenance==="texte"?L("De qui ?","From whom?"):L("Livre","Book")}</label><input id="e-livre" value="${esc(r.livre||"")}"></div>
