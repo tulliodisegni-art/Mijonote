@@ -497,6 +497,16 @@ section.block>h2 .hand{color:var(--saffron);font-size:1.2rem}
 .stepadd{display:inline-flex;align-items:center;gap:.35rem;margin-top:.5rem;font-size:.82rem;font-weight:600;color:var(--tomato-ink);background:var(--tomato-soft);border-radius:999px;padding:.3rem .75rem;cursor:pointer}
 .stepadd .emo{font-size:1rem;line-height:1}
 .coverbtns{gap:.4rem;justify-content:center;margin:-.2rem 0 .4rem}
+.motmenu{display:flex;flex-direction:column;gap:.4rem;margin:.5rem 0 0}.motmenu[hidden]{display:none}
+/* fiche recette : les actions rares sont rangées dans « ⋯ » (choix de Tullio du 24/12/2026, 22 → 10 boutons) */
+.sheet .cover .bar{position:relative}
+#moreR{font-size:1.3rem;line-height:1;padding:.35rem .85rem}
+.moremenu{position:absolute;right:0;top:calc(100% + 6px);z-index:40;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:.3rem 0;min-width:240px;max-width:calc(100vw - 32px);display:flex;flex-direction:column}
+.moremenu[hidden]{display:none}
+.moremenu>*{display:flex!important;align-items:center;gap:.55rem;width:100%;min-height:44px;margin:0!important;padding:.6rem 1rem!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:var(--ink)!important;font:inherit;font-size:.95rem!important;font-weight:500!important;text-align:left;justify-content:flex-start;cursor:pointer;text-decoration:none!important;align-self:stretch!important}
+.moremenu>*:disabled{opacity:.5}
+/* les boutons d'ajout de chaque étape n'apparaissent qu'en mode Modifier */
+.sheet:not(.editing) .stepacts>.stepadd{display:none}
 .steptips{margin:.5rem 0 0;display:flex;flex-direction:column;gap:.35rem}
 .steptips p{margin:0;display:block;background:var(--saffron-soft);border-radius:12px;padding:.45rem .7rem;font-size:.88rem;cursor:pointer}
 .stepadd.tip{border:0;font:inherit;font-size:.82rem;font-weight:600;color:var(--ink);background:var(--saffron-soft);margin-left:.35rem}
@@ -1886,7 +1896,7 @@ function bindAccount(root){
     else if(a==="saveaddr"){const w=(st.addr.where||"").trim();if(!/\d{5}/.test(w)){toast("Ajoute le code postal à l'adresse");return}
       const F=favs();F.push({label:(st.addr.label||"").trim()||L("Maison","Home"),mode:"LAD",where:w,fsid:null,name:"",city:"",min:"",cartId:null});ls.set("shopfavs",F.slice(-8));st.addr=null;toast("Adresse enregistrée")}
     else if(a==="rmaddr"){const F=favs();F.splice(i,1);ls.set("shopfavs",F)}
-    else if(a==="tuto"){tutoMark("tuto_recette",0);ls.set("tuto_v1",0);st.view="lib";render();startTour(TOUR_MAIN,"tuto_v1");return}
+    else if(a==="tuto"){tutoMark("tuto_recette",0);for(const v of Object.keys(TOUR_TABS))tutoMark("tuto_tab_"+v,0);ls.set("tuto_v1",0);st.view="lib";render();startTour(TOUR_MAIN,"tuto_v1");return}
     else if(a==="export"){exportCarnet();return}
     else if(a==="shareapp"){inviteSheet();return}
     else if(a==="sharelink"){st.shareOpen=false;render();shareApp();return}
@@ -4389,8 +4399,10 @@ function openRecipe(id,refresh){
   if(!r){if(refresh){closeSheet()}return}
   showRecipe(r,{refresh});
 }
+// un toucher en dehors du menu « ⋯ » de la fiche le ferme
+document.addEventListener("click",ev=>{const mm=document.getElementById("moreMenu");if(mm&&!mm.hidden&&!ev.target.closest("#moreMenu,#moreR")){mm.hidden=true;document.getElementById("moreR")?.setAttribute("aria-expanded","false")}});
 function showRecipe(r,opt={}){
-  if(!opt.refresh){factor=1;partSel=null;IMG.noteFor=null;if(!opt.temp){imgSlowAgain(r.id);maybeRecipeTour()}}
+  if(!opt.refresh){$("#sheet").classList.remove("editing");factor=1;partSel=null;IMG.noteFor=null;if(!opt.temp){imgSlowAgain(r.id);maybeRecipeTour()}}
   const full=r,parts=partsOf(full);if(partSel!=null&&!parts.some(p=>p.i===partSel))partSel=null;
   const R=onlyPart(full,partSel);
   cur={r,opt};openId=opt.temp?null:r.id;
@@ -4402,15 +4414,14 @@ function showRecipe(r,opt={}){
   sh.innerHTML=`
   <div class="cover ${fam(r)}"><div class="inner">
     <div class="bar"><button class="iconbtn" id="closeSh">‹ Retour</button>
-      ${opt.temp?((opt.idea||opt.fam||opt.lien)&&db?`<button class="btn" id="saveIdea" style="padding:.5rem 1rem">Ajouter au carnet</button>`:"<span></span>"):`<span class="row" style="gap:.4rem"><button class="iconbtn" id="shareR">${L("Partager","Share")}</button><button class="iconbtn" id="editR">Modifier</button></span>`}</div>
+      ${opt.temp?((opt.idea||opt.fam||opt.lien)&&db?`<button class="btn" id="saveIdea" style="padding:.5rem 1rem">Ajouter au carnet</button>`:"<span></span>"):`<span class="row" style="gap:.4rem"><button class="iconbtn" id="shareR">${L("Partager","Share")}</button><button class="iconbtn" id="moreR" aria-haspopup="true" aria-expanded="false" aria-label="${L("Plus","More")}">⋯</button></span>
+      <div class="moremenu" id="moreMenu" role="menu" hidden><button id="editR">${emo("✏️")} ${L("Modifier (photos et astuces des étapes)","Edit (step photos and tips)")}</button>${db&&assets?`<label class="stepadd">${emo("📷")} ${r.photo?L("Changer la photo","Change photo"):L("Ajouter une photo","Add a photo")}<input type="file" accept="image/*" id="coverIn" hidden></label>${!r.photo&&sample&&!imgAvail()?`<button class="stepadd tip" id="coverIllu">${emo("🎨")} ${L("Illustration créée par IA","AI illustration")}</button>`:""}`:""}${!isBase(r)?albAddBtn(r):""}</div>`}</div>
     ${r.photo||r._preview?`<div class="coverphoto"><img src="${esc(r.photo?pic(r.photo):r._preview)}" alt="${esc(r.titre)}"></div>`:`<div class="bigart">${icoOf(r)}</div>`}
-    ${!opt.temp&&db&&assets?`<div class="row coverbtns"><label class="stepadd">${emo("📷")} ${r.photo?L("Changer la photo","Change photo"):L("Ajouter une photo","Add a photo")}<input type="file" accept="image/*" id="coverIn" hidden></label>${!r.photo&&imgOpen()&&!(r._raw||r).photoNon?`<button class="stepadd tip" id="coverIA">${emo("📸")} ${IMG.force.has(r.id)?L("Photo en cours…","Photo on its way…"):L("Photo créée par l'IA","AI photo")}</button>`:!r.photo&&sample&&!imgAvail()?`<button class="stepadd tip" id="coverIllu">${emo("🎨")} ${L("Illustration créée par IA","AI illustration")}</button>`:""}</div>`:""}
     <div class="hero">
       <div class="row" style="gap:.4rem"><span class="tag ${isBase(r)?"base":esc(r.type)}">${isBase(r)?"sauce & base":esc(r.type)}</span><span class="tag plain" style="background:var(--surface)">${esc(r.categorie)}</span>${r.difficulte?`<span class="tag plain" style="background:var(--surface)">${esc(r.difficulte)}</span>`:""}</div>
       <h1>${esc(r.titre)}</h1>
       ${r.resume?`<p style="margin:0">${esc(r.resume)}</p>`:""}
       ${(()=>{const x=srcOf(r);return x?`<div class="srcfrom">${emo(x[0])}<span><span class="srclbl">${L("Source","Source")}</span> ${esc(x[1])}</span></div>`:""})()}
-      ${!opt.temp&&!isBase(r)?albAddBtn(r):""}
       ${r.lien&&/^https?:\/\//i.test(String(r.lien).trim())?`<a class="srclink" href="${esc(r.lien)}" target="_blank" rel="noopener">${r.video||platformOf(r.lien)?L(`▶ Voir la vidéo sur ${platformOf(r.lien)||host(r.lien)}`,`▶ Watch the video on ${platformOf(r.lien)||host(r.lien)}`)+" ↗":`Voir la recette sur ${esc(host(r.lien)||"le site")} ↗`}</a>`:""}
       ${!opt.temp&&vers.length>1?`<div><div class="eyebrow" style="color:var(--ink);opacity:.7;margin-top:.4rem">${vers.length} versions dans tes livres</div><div class="versions">${vers.map(v=>`<button data-ver="${esc(v.id)}" aria-pressed="${v.id===r.id}">${esc(v.livre||"Sans livre")}${v.page?" · p. "+esc(v.page):""}</button>`).join("")}</div></div>`:""}
     </div>
@@ -4457,8 +4468,8 @@ function showRecipe(r,opt={}){
       <ol class="steps">${arr(R.etapes).map((e,ei)=>`<li data-step="${arr(full.etapes).indexOf(e)}"><div><div><span class="st">${esc(e.titre)}</span>${e.duree_min?`<span class="du">${stepMin(full,e,f)!==Number(e.duree_min)?"≈ ":""}${mins(stepMin(full,e,f))}</span>`:""}</div><div>${esc(stepText(full,e,f,scaleText(e.texte,f)))}</div>${arr(e.ingredients).length?`<div class="use">${esc(e.ingredients.map(x=>scaleText(x,f)).join(" · "))}</div>`:""}${stepPicsHTML(e,arr(full.etapes).indexOf(e))||(!opt.temp&&imgPending(full,arr(full.etapes).indexOf(e))?stepWaitHTML():"")}<div class="stepacts">${!opt.temp&&assets&&db&&stepIds(e).length<MAX_STEP_PICS?`<label class="stepadd">${emo("📷")} <span>${stepIds(e).length?L("Ajouter d'autres photos","Add more photos"):L("Ajouter des photos","Add photos")}</span><input type="file" accept="image/*" multiple data-stepimg="${arr(full.etapes).indexOf(e)}" hidden></label>`:""}${arr(e.astuces).length?`<div class="steptips">${e.astuces.map((t,ti)=>`<p ${!opt.temp&&db?`data-stip="${arr(full.etapes).indexOf(e)}:${ti}"`:""}>${emo("💡")} ${esc(t)}</p>`).join("")}</div>`:""}${!opt.temp&&db?`<button class="stepadd tip" data-stip="${arr(full.etapes).indexOf(e)}:new">${emo("💡")} ${L("Ajouter une astuce","Add a tip")}</button>`:""}</div></div></li>`).join("")}</ol>
     </section>
 
-    ${arr(r.secrets).length||r.histoire||!opt.temp?secretHTML(r):""}
-    ${!opt.temp&&db&&isPerso(r)?voixHTML(r):""}
+    ${(arr(r.secrets).length||r.histoire||!opt.temp)&&!motCombo(r,opt)?secretHTML(r):""}
+    ${!opt.temp&&db&&isPerso(r)?voixHTML(r,motCombo(r,opt)):""}
     ${arr(r.astuces).length||(!opt.temp&&db)?`<section class="block"><h2>Astuces</h2>${arr(r.astuces).length?`<ul class="tips">${r.astuces.map((a,ti)=>`<li ${!opt.temp&&db?`data-tip="${ti}"`:""}>${esc(a)}</li>`).join("")}</ul>`:`<p class="note" style="margin:0">${L("Un geste du chef, le truc de mamie, ce que tu changerais la prochaine fois…","A chef's trick, grandma's secret, what you'd change next time…")}</p>`}${!opt.temp&&db?`<button class="btn soft tipadd" data-tip="new">${emo("💡")} ${L("Ajouter une astuce","Add a tip")}</button>`:""}</section>`:""}
 
     ${!opt.temp&&db?journalHTML(r):""}
@@ -4485,6 +4496,10 @@ function showRecipe(r,opt={}){
   $("#plus").onclick=()=>{factor=(portions+1)/(r.portions||4);showRecipe(r,{...opt,refresh:true})};
   $("#cookGo").onclick=()=>startCook(R);
   const er=$("#editR");if(er)er.onclick=()=>editForm(r);
+  const mr=$("#moreR"),mm=$("#moreMenu");
+  if(mr&&mm){const shut=()=>{mm.hidden=true;mr.setAttribute("aria-expanded","false")};
+    mr.onclick=ev=>{ev.stopPropagation();const open=mm.hidden;mm.hidden=!open;mr.setAttribute("aria-expanded",String(open))};
+    mm.addEventListener("click",ev=>{if(ev.target.closest("label"))setTimeout(shut,0);else if(ev.target.closest("button"))shut()});}
   const shr=$("#shareR");if(shr)shr.onclick=()=>shareSheet([recRaw.find(x=>x.id===r.id)||r._raw||r]);
   const ff=$("#famFix");if(ff)ff.onclick=async()=>{
     const who=prompt(L("De qui est cette recette ? (ex. Mamie Rose)\n\nEn validant, tu confirmes qu'elle vient d'un proche (famille, ami) ou de toi, et pas d'un livre de chef.","Whose recipe is it?\n\nBy confirming, you state it comes from your family or yourself, not from a chef's book."),r.livre||"");if(who===null)return;
@@ -4492,7 +4507,6 @@ function showRecipe(r,opt={}){
     try{await db.collection("recettes").doc(r.id).update(data);Object.assign(r._raw||r,data);showRecipe(loc(r._raw||r),{refresh:true});toast(L("Rangée dans tes recettes de cœur","Moved to your family recipes"))}catch{toast(L("Impossible d'enregistrer","Could not save"))}};
   const sa=$("#secAdd");if(sa)sa.onclick=()=>editSecret(r);
   const ci=$("#coverIn");if(ci)ci.onchange=async()=>{const f=ci.files&&ci.files[0];if(!f)return;toast(L("Envoi de la photo…","Uploading photo…"));try{const sm=await shrinkPhoto(f,1600);const id=(await assets.upload(sm,{type:"image/jpeg"})).id;await albumSetPhoto(r.id,id);showRecipe(loc((r._raw||r)),{...opt,refresh:true});toast(L("Photo ajoutée","Photo added"))}catch{toast(L("Impossible d'enregistrer","Could not save"))}};
-  const cia=$("#coverIA");if(cia)cia.onclick=()=>{cia.lastChild.textContent=" "+L("Photo en cours…","Photo on its way…");imgAsk(r)};
   const cil=$("#coverIllu");if(cil)cil.onclick=async()=>{cil.disabled=true;await albumIllu(r.id,cil);const x=recettes.find(y=>y.id===r.id);if(x)showRecipe(x,{...opt,refresh:true})};
   sh.querySelectorAll("[data-tip]").forEach(b=>b.onclick=()=>editTip(r,null,b.dataset.tip));
   sh.querySelectorAll("[data-stip]").forEach(b=>b.onclick=()=>{const [si,ti]=b.dataset.stip.split(":");editTip(r,+si,ti)});
@@ -5567,6 +5581,7 @@ function readEditContent(was,raw){
 
 function editForm(r){
   const z=$("#editZone"),was=freshRaw(r);
+  $("#sheet").classList.add("editing"); // les photos et astuces de chaque étape apparaissent
   z.innerHTML=`<section class="block preview"><h2>Modifier</h2>
     <div class="field"><label for="e-titre">Titre</label><input id="e-titre" value="${esc(r.titre)}"></div>
     <div class="two"><div class="field"><label for="e-livre">${r.provenance==="texte"?L("De qui ?","From whom?"):L("Livre","Book")}</label><input id="e-livre" value="${esc(r.livre||"")}"></div>
@@ -5586,14 +5601,14 @@ function editForm(r){
   fill();$("#e-type").onchange=fill;bindEditContent();
   z.dataset.open="1";
   z.scrollIntoView({behavior:"smooth",block:"start"});
-  $("#e-cancel").onclick=()=>{delete z.dataset.open;z.innerHTML="";const x=recettes.find(y=>y.id===r.id);if(x&&JSON.stringify(x._raw||x)!==JSON.stringify(was))openRecipe(r.id,true)};
+  $("#e-cancel").onclick=()=>{$("#sheet").classList.remove("editing");delete z.dataset.open;z.innerHTML="";const x=recettes.find(y=>y.id===r.id);if(x&&JSON.stringify(x._raw||x)!==JSON.stringify(was))openRecipe(r.id,true)};
   $("#e-save").onclick=async()=>{
     const tags=$("#e-th").value.split(",").map(s=>s.trim()).filter(Boolean).map(t=>ENVIES.find(e=>tr(e)===t)||t);
     const upd={titre:$("#e-titre").value.trim()||r.titre,livre:$("#e-livre").value.trim(),auteur:$("#e-auteur").value.trim(),page:$("#e-page").value.trim(),lien:normUrl($("#e-lien").value)||"",
       type:$("#e-type").value,categorie:$("#e-cat").value,base:$("#e-base").checked,portions:(n=>Number.isInteger(n)&&n>=1&&n<=50?n:r.portions)(Math.round(Number(String($("#e-port").value).replace(",","."))))||r.portions||4,
       envies:tags.filter(t=>ENVIES.includes(t)),themes:tags.filter(t=>!ENVIES.includes(t))};
     Object.assign(upd,readEditContent(was,recRaw.find(x=>x.id===r.id)||was));
-    $("#e-save").disabled=true;delete z.dataset.open;
+    $("#e-save").disabled=true;delete z.dataset.open;$("#sheet").classList.remove("editing");
     if(r._raw){const k="tr_"+LANG,o={...(r._raw[k]||{})};o.titre=upd.titre;o.themes=upd.themes;delete upd.titre;delete upd.themes;upd[k]=o}
     try{await db.collection("recettes").doc(r.id).update(upd);toast("Modifications enregistrées");if(z.isConnected&&openId===r.id&&z.innerHTML)openRecipe(r.id,true)}catch(e){z.dataset.open="1";$("#e-save").disabled=false;toast("Échec de l'enregistrement")}
   };
@@ -5711,17 +5726,24 @@ function playVoix(id,btn){
   voixAu.ontimeupdate=()=>{const d=voixAu.duration||1;document.querySelectorAll(`[data-vbar="${CSS.escape(id)}"]`).forEach(x=>x.style.width=Math.min(100,voixAu.currentTime/d*100)+"%")};
   voixAu.play().catch(()=>toast(L("Lecture impossible","Can't play it")));
 }
-function voixHTML(r){
+// recette d'un proche sans secret ni voix : un seul bouton « Le mot de maman (un secret, sa voix) » au lieu de deux (choix du 24/12/2026)
+const motCombo=(r,opt)=>!opt.temp&&!!db&&isPerso(r)&&!arr(r.secrets).length&&!r.histoire&&!arr((r._raw||r).voix).length;
+function voixHTML(r,combo){
   const raw=r._raw||r,V=arr(raw.voix),who=whoName(r.livre);
   return `<section class="block voix"><div class="jh"><h2>${L("Sa voix","Their voice")}</h2><span class="hand">${L("à garder pour toujours","to keep forever")}</span></div>
     ${V.map((v,i)=>`<div class="vrow"><button class="vplay" data-vplay="${esc(v.id)}" aria-label="${L("Écouter","Listen")}">▶</button><span class="vbody"><b>${esc(v.qui||who||L("Un proche","A loved one"))}</b><small>${durTxt(v.dur)}${v.ajoute?" · "+esc(new Date(v.ajoute).toLocaleDateString(EN()?"en-GB":"fr-FR",{day:"numeric",month:"short",year:"numeric"})):""}</small><span class="vtrack"><i data-vbar="${esc(v.id)}"></i></span></span><button class="iconbtn" data-vdel="${i}" aria-label="${L("Retirer","Remove")}">✕</button></div>`).join("")}
-    <button class="btn soft" id="vAdd">${emo("🎙️")} ${V.length?L("Ajouter un enregistrement","Add a recording"):who?L(`Enregistrer la voix de ${esc(who)}`,`Record ${esc(who)}'s voice`):L("Enregistrer sa voix","Record their voice")}</button>
+    ${combo?`<button class="btn soft" id="motAdd" aria-haspopup="true" aria-expanded="false">${emo("💬")} ${who?L(`Le mot de ${esc(who)}`,`A word from ${esc(who)}`):L("Le mot d'un proche","A word from a loved one")} <span style="font-weight:400">${L("(un secret, sa voix)","(a secret, their voice)")}</span></button>
+    <div class="motmenu" id="motMenu" hidden><button class="btn ghost" id="motSec">${emo("✍️")} ${L("Écrire un secret ou un souvenir","Write a secret or a memory")}</button><button class="btn ghost" id="motVoix">${emo("🎙️")} ${L("Enregistrer sa voix","Record their voice")}</button></div>`:""}
+    <button class="btn soft" id="vAdd" ${combo?"hidden":""}>${emo("🎙️")} ${V.length?L("Ajouter un enregistrement","Add a recording"):who?L(`Enregistrer la voix de ${esc(who)}`,`Record ${esc(who)}'s voice`):L("Enregistrer sa voix","Record their voice")}</button>
     ${V.length?"":`<p class="note" style="margin:0">${L("Qu'elle raconte la recette, un souvenir, sa façon de dire « une noix de beurre »… Dans le livre imprimé, un QR code permet de la réécouter.","Let them tell the recipe, a memory… In the printed book, a QR code plays it back.")}</p>`}
   </section>`;
 }
 function bindVoix(r){
   const sh=$("#sheet");
   sh.querySelectorAll("[data-vplay]").forEach(b=>b.onclick=()=>playVoix(b.dataset.vplay,b));
+  const ma=$("#motAdd"),mn=$("#motMenu");
+  if(ma&&mn){ma.onclick=()=>{mn.hidden=!mn.hidden;ma.setAttribute("aria-expanded",String(!mn.hidden))};
+    $("#motSec").onclick=()=>{mn.hidden=true;editSecret(r)};$("#motVoix").onclick=()=>{mn.hidden=true;$("#vAdd")?.click()}}
   const add=$("#vAdd");if(add)add.onclick=async()=>{
     const got=await recorder(r.livre);if(!got||!assets||!db)return;
     toast(L("J'enregistre…","Saving…"));
@@ -6393,26 +6415,19 @@ function ring(){
 const hasPlats=()=>recettes.some(r=>!isBase(r));
 const TOUR_MAIN=[
   {tab:"lib",sel:null,k:["Bienvenue sur Mijonote","Welcome to Mijonote"],t:["Le carnet de tes livres et de tes proches","The notebook of your books and your family"],d:["Photographie tes livres de cuisine et les recettes de tes proches : Mijonote les lit, les range, et tu en fais un livre à offrir.\n\nTu gardes aussi les recettes vues sur Insta, TikTok ou Facebook.\n\nOn fait le tour en 1 minute ?","Photograph your cookbooks and your family's recipes: Mijonote reads and files them, and you turn them into a book to give.\n\nYou can also keep the recipes you see on Insta, TikTok or Facebook.\n\nShall we take a 1-minute tour?"],go:["C'est parti","Let's go"]},
-  {tab:"scan",sel:"#tabs [data-v='scan']",t:["Ajouter","Add"],d:["On commence ici : c'est là que ton carnet se remplit.","Start here: this is where your cookbook fills up."]},
-  {tab:"scan",sel:()=>document.querySelector("[data-act='mode']")?.parentElement,t:["Livre, réseaux, lien, texte ou PDF","Book, social, link, text or PDF"],d:["Une page de livre, une vidéo Insta, un site : Mijonote lit et range tout.","A book page, an Insta video, a website: Mijonote reads and files it all."]},
-  {tab:"scan",when:()=>!!sample,sel:".coverbtn",t:["La couverture du livre","The book cover"],d:["En photo : le livre est reconnu et ses recettes rangées avec.","Snap it: the book is recognised and its recipes filed together."]},
-  {tab:"lib",sel:"#tabs [data-v='lib']",t:["Carnet","Cookbook"],d:["Tes recettes de cœur, tes livres de cuisine et l'idée du jour.","Your heart recipes, your cookbooks and today's idea."]},
-  {tab:"lib",sel:".envie",when:hasPlats,t:["Ta barre « Envie »","Your “Craving” bar"],d:["Essaie « chocolat » ou « un truc léger et rapide ».","Try “chocolate” or “something light and quick”."]},
-  {tab:"lib",sel:".empty",when:()=>!hasPlats(),t:["Ton carnet est vide","Your cookbook is empty"],d:["Normal pour un début : tu le remplis avec Ajouter.","That's normal at first: fill it with Add."]},
-  {tab:"lib",when:hasPlats,sel:".feature",t:["L'idée du jour","Today's idea"],d:["Selon la saison et tes habitudes. « Selon ta journée » l'affine.","Based on the season and your habits. “Tailor to your day” refines it."]},
-  {tab:"sauces",sel:"#tabs [data-v='sauces']",t:["Sauces","Sauces"],d:["Toutes celles de tes livres, même cachées dans un plat.","All the ones in your books, even hidden inside a dish."]},
-  {tab:"fridge",sel:"#tabs [data-v='fridge']",t:["Frigo","Fridge"],d:["Une photo, et Mijonote te dit quoi cuisiner et ce qui manque.","One photo, and Mijonote tells you what to cook and what's missing."]},
-  {tab:"album",sel:"#tabs [data-v='album']",t:["Livre","Book"],d:["Tes recettes de cœur mises en page, à offrir : en PDF, ou imprimé et relié.","Your heart recipes laid out as a gift: a PDF, or printed and bound."]},
-  {tab:"lib",sel:".lux-top .row",t:["Réglages","Settings"],d:["Ton compte, la langue (FR ou EN) et le mode sombre.","Your account, the language (FR or EN) and dark mode."]},
-  {tab:"scan",sel:null,when:()=>!hasPlats(),k:["C'est à toi","Your turn"],t:["Ajoute ta première recette","Add your first recipe"],d:["Ouvre un livre, prends une page en photo. Bonne cuisine","Open a book and snap a page. Happy cooking!"],go:["Terminer","Finish"]},
-  {tab:"lib",sel:null,when:hasPlats,k:["C'est à toi","Your turn"],t:["Bonne cuisine","Happy cooking!"],d:["Ouvre une recette : on te montre ce qu'elle cache.","Open a recipe: we'll show you what it can do."],go:["Terminer","Finish"]}
+  {tab:"scan",sel:"#tabs [data-v='scan']",t:["Ajouter : livre, réseaux, lien, texte ou PDF","Add: book, social, link, text or PDF"],d:["On commence ici : une page de livre, une vidéo Insta, un site… Mijonote lit et range tout.","Start here: a book page, an Insta video, a website… Mijonote reads and files it all."]},
+  {tab:"lib",sel:"#tabs [data-v='lib']",t:["Carnet : tes recettes et l'idée du jour","Cookbook: your recipes and today's idea"],d:["Tes recettes de cœur, tes livres de cuisine, et une idée selon la saison.","Your heart recipes, your cookbooks, and an idea for the season."]},
+  {tab:"lib",sel:".lux-top .row",t:["Réglages","Settings"],d:["Ton compte, la langue (FR ou EN) et le mode sombre.","Your account, the language (FR or EN) and dark mode."],go:["C'est parti","Let's go"]}
 ];
+// Plus tard, une seule bulle la 1re fois qu'on ouvre ces onglets (choix de Tullio du 24/12/2026 : 12 bulles d'affilée → 4)
+const TOUR_TABS={
+  sauces:[{tab:"sauces",sel:null,t:["Sauces","Sauces"],d:["Toutes celles de tes livres, même cachées dans un plat.","All the ones in your books, even hidden inside a dish."],go:["Compris","Got it"]}],
+  fridge:[{tab:"fridge",sel:null,t:["Frigo","Fridge"],d:["Une photo, et Mijonote te dit quoi cuisiner et ce qui manque.","One photo, and Mijonote tells you what to cook and what's missing."],go:["Compris","Got it"]}],
+  album:[{tab:"album",sel:null,t:["Livre","Book"],d:["Tes recettes de cœur mises en page, à offrir : en PDF, ou imprimé et relié.","Your heart recipes laid out as a gift: a PDF, or printed and bound."],go:["Compris","Got it"]}]
+};
 const TOUR_RECIPE=[
   {sel:".serv",t:["Le nombre de personnes","Number of people"],d:["Change-le : quantités et étapes se recalculent.","Change it: quantities and steps are recalculated."]},
-  {sel:".health",t:["Les repères santé","Health benchmarks"],d:["Protéines, gras, saturés : comparés aux repères officiels.","Protein, fat, saturated fat: compared with official benchmarks."]},
-  {when:()=>!!sample,sel:".variants",t:["Une autre version","Another version"],d:["Plus protéinée ou plus healthy, en un geste.","Higher-protein or healthier, in one tap."]},
-  {sel:".ing",t:["Coche ce que tu as","Tick what you have"],d:["Le reste part dans ta liste de courses.","The rest goes on your shopping list."]},
-  {sel:"#shopGo",t:["Les courses","Groceries"],d:()=>mcp?["Ce qui manque part chez Carrefour, en drive ou en livraison.","What's missing goes to Carrefour, for pick-up or delivery."]:["Ce qui manque devient une liste, prête à coller sur le site de ton magasin.","What's missing becomes a list, ready to paste on your store's website."]},
+  {sel:".ing",t:["Coche ce que tu as","Tick what you have"],d:["Le reste part dans ta liste de courses, en bas.","The rest goes on your shopping list, below."]},
   {sel:"#cookGo",t:["Le mode cuisine","Cooking mode"],d:["Une étape à la fois, en grand, avec minuteur.","One step at a time, in big type, with a timer."],go:["Compris","Got it"]}
 ];
 let tour=null;
@@ -6426,7 +6441,7 @@ function startTour(steps,key){
   o.addEventListener("click",ev=>{const b=ev.target.closest("[data-tour]");if(!b)return;b.dataset.tour==="skip"?endTour():tourStep(tour.i+1)});
   tourStep(0);
 }
-function endTour(){if(!tour)return;tutoMark(tour.key,1);const sheetOpen=!$("#sheet").hidden;tour=null;$("#tour")?.remove();document.body.style.overflow=sheetOpen?"hidden":""}
+function endTour(){if(!tour)return;tutoMark(tour.key,1);if(tour.key==="tuto_v1"&&!tutoSeen("tuto_tabs"))tutoMark("tuto_tabs",1);const sheetOpen=!$("#sheet").hidden;tour=null;$("#tour")?.remove();document.body.style.overflow=sheetOpen?"hidden":""}
 function tourStep(i){
   if(!tour)return;
   const steps=tour.steps;
@@ -6464,8 +6479,13 @@ let tourAsked=false,tutoDb=null;
 const tutoSeen=k=>ls.get(k,0)||tutoDb?.[k];
 function tutoMark(k,v){ls.set(k,v);tutoDb={...(tutoDb||{}),[k]:v};if(db)db.collection("reglages").doc("tuto").set(tutoDb).catch(()=>{})}
 function maybeTour(){
+  if(tutoSeen("tuto_v1")){maybeTabTour();return}
   if(tourAsked||tour||tutoSeen("tuto_v1")||!ready.db||(db&&(!loaded||!tutoDb)))return;
   tourAsked=true;setTimeout(()=>{if(!tour&&!tutoSeen("tuto_v1")&&$("#sheet").hidden)startTour(TOUR_MAIN,"tuto_v1")},500);
+}
+function maybeTabTour(){
+  const v=st.view,steps=TOUR_TABS[v];if(!steps||tour||!tutoSeen("tuto_tabs")||tutoSeen("tuto_tab_"+v)||(db&&!tutoDb)||!$("#sheet").hidden)return;
+  setTimeout(()=>{if(!tour&&st.view===v&&$("#sheet").hidden&&!tutoSeen("tuto_tab_"+v))startTour(steps,"tuto_tab_"+v)},400);
 }
 function maybeRecipeTour(){
   if(tour||tutoSeen("tuto_recette")||(db&&!tutoDb))return;
