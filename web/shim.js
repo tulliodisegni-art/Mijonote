@@ -233,7 +233,7 @@ function iaAsk(){
       <p style="margin:0 0 10px;line-height:1.45;font-size:.95rem">${iaL("Pour lire tes recettes (photos, vidéos, liens, messages vocaux), te proposer des idées et illustrer les étapes, Mijonote envoie ces contenus à des services d'intelligence artificielle :","To read your recipes (photos, videos, links, voice messages), suggest ideas and illustrate the steps, Mijonote sends this content to artificial intelligence services:")}</p>
       <ul style="margin:0 0 10px;padding-left:1.2rem;line-height:1.4;font-size:.92rem">
         <li style="${li}"><b>Anthropic Claude</b>${iaL(", pour lire tes recettes et répondre à tes demandes ;",", to read your recipes and answer your requests;")}</li>
-        <li style="${li}"><b>Google Gemini</b>${iaL(", pour les messages vocaux, les recherches sur le web, et en secours si Claude ne répond pas ;",", for voice messages, web searches, and as a backup if Claude doesn't answer;")}</li>
+        <li style="${li}"><b>Google Gemini</b>${iaL(", pour les messages vocaux, les recherches sur le web, « Créer une image » (les photos que tu choisis et ta phrase) et en secours si Claude ne répond pas ;",", for voice messages, web searches, “Create an image” (the photos you pick and your sentence) and as a backup if Claude doesn't answer;")}</li>
         <li style="${li}"><b>Cloudflare</b>${iaL(", pour les images des étapes, à partir du texte de la recette seulement.",", for the step pictures, from the recipe text only.")}</li>
       </ul>
       <p style="margin:0 0 10px;line-height:1.45;font-size:.9rem;color:#776252">${iaL("Ton e-mail et ton nom ne sont jamais envoyés. Anthropic et Google ne s'en servent pas pour entraîner leurs modèles. Tu peux retirer ton accord à tout moment dans Mon compte.","Your email and name are never sent. Anthropic and Google don't use this content to train their models. You can withdraw your consent at any time in My account.")}
@@ -382,10 +382,13 @@ function parseJSON(t){
    du service d'images. Offre gratuite uniquement : un nombre limité d'images par jour, puis « quota » jusqu'au lendemain. ---------- */
 const IMG_URL="https://vvxkkqcmjrwytagbxdfg.supabase.co/functions/v1/image";
 async function image(prompt,o={}){
-  await iaGate(true);
+  // les images des étapes se font en fond (on ne demande rien) ; « Créer une image » est un geste de la personne : on lui demande son accord
+  await iaGate(!o.photo);
   let r;
   try{const h=await authHdr();r=await fetch(IMG_URL,{method:"POST",signal:o.signal,headers:{"content-type":"application/json",apikey:IA.key,...h},
-    body:JSON.stringify({prompt:String(prompt||"").slice(0,1500),...(Number.isInteger(o.seed)?{seed:o.seed}:{})})})}
+    body:JSON.stringify({prompt:String(prompt||"").slice(0,1500),...(Number.isInteger(o.seed)?{seed:o.seed}:{}),
+      // « Créer une image » (onglet Livre) : l'image composée par l'IA à partir des photos de la personne (refs = data:image/…)
+      ...(o.photo?{mode:"photo",refs:(o.refs||[]).slice(0,3),format:o.format||"4:3"}:{})})})}
   catch(e){if(o.signal&&o.signal.aborted)throw err("cancelled");throw err("network")}
   if(r.ok&&/^image\//.test(r.headers.get("content-type")||"")){
     let b;

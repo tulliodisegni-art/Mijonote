@@ -5,7 +5,7 @@
 // (un plafond par adresse IP et un plafond pour tout le monde, par jour). Sans offre payante, Cloudflare refuse après le gratuit (« quota »).
 // Secrets : CLOUDFLARE_API_TOKEN (jeton « Workers AI ») et CLOUDFLARE_ACCOUNT_ID (l'identifiant du compte, 32 caractères).
 // (Sans le second, la fonction cherche le compte du jeton, mais un jeton « Workers AI » seul ne peut pas lister les comptes.)
-// Appel : POST { prompt, seed? } avec l'en-tête apikey de l'appli -> l'image (image/jpeg) ; sinon { code } :
+// Appel : POST { prompt, seed? } (ou { mode: "photo", … } : voir photoIA plus bas) avec l'en-tête apikey de l'appli -> l'image (image/jpeg) ; sinon { code } :
 //   quota (plus d'images aujourd'hui), off (pas branché ; « missing » nomme le secret absent, « bad » celui dont la valeur
 //   n'a pas la bonne forme), busy (réessayer plus tard), slow (Cloudflare n'a pas répondu dans les temps : redemander cette image),
 //   refused (image refusée par le filtre de Cloudflare), bad_request, unauthorized.
@@ -121,6 +121,82 @@ function bytesOf(b64) {
   return out;
 }
 
+// 24/12/2026 (version 15) : « Créer une image » de l'onglet Livre de Mijonote. La personne choisit 0 à 3 photos à elle
+// (un proche, le plat) et écrit ce qu'elle veut (« Maguy qui tient le plat d'aubergines en souriant ») : Gemini (« Nano Banana »)
+// compose l'image à partir de ces photos. Environ 0,034 $ l'image (1K), donc réservé aux comptes connectés, avec un plafond
+// par compte (IMAGE_IA_JOUR, 20 par jour) et pour tout le monde (IMAGE_IA_TOTAL, 300 par jour, soit 10 $ au plus).
+// Appel : POST { mode: "photo", prompt, refs?: ["data:image/jpeg;base64,…", …], format?: "4:3" | "3:4" | "1:1" } -> l'image ; sinon { code }.
+const IA_MODELES = (Deno.env.get("IMAGE_IA_MODELES") || "gemini-nano-banana-2.1,gemini-3.1-flash-image").split(",").map((m) => m.trim()).filter(Boolean);
+const IA_JOUR = Number(Deno.env.get("IMAGE_IA_JOUR")) || 20;
+const IA_TOTAL = Number(Deno.env.get("IMAGE_IA_TOTAL")) || 300;
+const FORMATS = ["4:3", "3:4", "1:1", "2:3", "3:2"];
+async function photoIA(req, body, qui) {
+  if (!qui) return json({ code: "unauthorized" }, 401);
+  const prompt = typeof body?.prompt === "string" ? body.prompt.trim() : "";
+  const refs = Array.isArray(body?.refs) ? body.refs : [];
+  if (!prompt || prompt.length > MAX_PROMPT || refs.length > 3) return json({ code: "bad_request" }, 400);
+  const parts = [];
+  for (const d of refs) {
+    const m = typeof d === "string" ? d.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/) : null;
+    if (!m || m[2].length > 5_000_000) return json({ code: "bad_request" }, 400);
+    parts.push({ inline_data: { mime_type: m[1], data: m[2] } });
+  }
+  const g = await garde(req, "image-ia", IA_JOUR, qui);
+  if (g === "origine") return json({ code: "unauthorized" }, 403);
+  if (g === "quota") return json({ code: "quota" }, 429);
+  const sr = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "", url = Deno.env.get("SUPABASE_URL") || "";
+  if (sr && url) {
+    try {
+      const r = await fetch(`${url}/rest/v1/rpc/fn_quota_hit`, {
+        method: "POST",
+        headers: { apikey: sr, ...(sr.startsWith("eyJ") ? { authorization: `Bearer ${sr}` } : {}), "content-type": "application/json" },
+        body: JSON.stringify({ p_ip: "*tout*", p_fn: "image-ia", p_max: IA_TOTAL }),
+      });
+      if (r.ok && (await r.json()) === false) return json({ code: "quota" }, 429);
+    } catch { /* compteur indisponible : on laisse passer */ }
+  }
+  const key = (Deno.env.get("GEMINI_API_KEY") || Deno.env.get("GEMINI_API_kEY") || "").trim();
+  if (!key) return json({ code: "off", missing: ["GEMINI_API_KEY"] }, 503);
+  const format = FORMATS.includes(body?.format) ? body.format : "4:3";
+  const consigne = `${prompt}\n\n${parts.length ? "Utilise les photos jointes comme modèles : garde fidèlement le visage, les traits et l'allure des personnes, et l'aspect des plats et des objets qu'elles montrent. " : ""}` +
+    "Photo réaliste, naturelle et chaleureuse, lumière douce, pour un livre de recettes de famille. Pas de texte, pas de logo, pas de cadre.";
+  parts.push({ text: consigne });
+  let last = "busy";
+  for (const model of IA_MODELES) {
+    let r, res;
+    try {
+      r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST",
+        signal: AbortSignal.timeout(90_000),
+        headers: { "x-goog-api-key": key, "content-type": "application/json" },
+        body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: format } } }),
+      });
+      res = await r.json();
+    } catch (e) {
+      console.error("image ia:", model, "pas de réponse", String(e?.name || e));
+      last = "slow";
+      continue;
+    }
+    if (r.ok) {
+      const c = res?.candidates?.[0];
+      const img = (c?.content?.parts || []).map((p) => p.inlineData || p.inline_data).find((d) => d?.data);
+      console.log(JSON.stringify({ model, refs: refs.length, fin: c?.finishReason, block: res?.promptFeedback?.blockReason, image: !!img }));
+      if (img) {
+        let bytes;
+        try { bytes = bytesOf(img.data); } catch { return json({ code: "busy" }, 502); }
+        return new Response(bytes, { headers: { ...cors, "content-type": img.mimeType || img.mime_type || "image/png", "cache-control": "no-store" } });
+      }
+      // pas d'image : refus du filtre (personne connue, contenu interdit…) ou réponse en texte seul
+      return json({ code: "refused" }, 422);
+    }
+    console.error("image ia:", model, r.status, String(res?.error?.status || ""), String(res?.error?.message || "").slice(0, 160));
+    if (r.status === 400 && /safety|blocked|policy/i.test(String(res?.error?.message || ""))) return json({ code: "refused" }, 422);
+    if (![400, 404, 429, 500, 503].includes(r.status)) break;
+    last = r.status === 429 ? "busy" : last;
+  }
+  return json({ code: last }, last === "slow" ? 504 : 503);
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ code: "bad_request" }, 405);
@@ -129,6 +205,10 @@ Deno.serve(async (req) => {
   if (!PUBLIC_KEYS.includes(key)) return json({ code: "unauthorized" }, 401);
   const qui = await compte(req);
   if (!qui && EXIGER_COMPTE) return json({ code: "unauthorized" }, 401);
+  // Mode « photo » (24/12/2026, onglet Livre : « Créer une image ») : on lit le corps tout de suite pour savoir quel service appeler
+  let body;
+  try { body = await req.json(); } catch { return json({ code: "bad_request" }, 400); }
+  if (body?.mode === "photo") return photoIA(req, body, qui);
   const g = await garde(req, "image", PLAFOND_JOUR, qui);
   if (g === "origine") return json({ code: "unauthorized" }, 403);
   if (g === "quota") return json({ code: "quota" }, 429);
@@ -144,8 +224,6 @@ Deno.serve(async (req) => {
     return json({ code: "off", bad: ["CLOUDFLARE_ACCOUNT_ID"] }, 503);
   }
 
-  let body;
-  try { body = await req.json(); } catch { return json({ code: "bad_request" }, 400); }
   const prompt = typeof body?.prompt === "string" ? body.prompt.trim() : "";
   if (!prompt || prompt.length > MAX_PROMPT) return json({ code: "bad_request" }, 400);
   const seed = Number.isInteger(body?.seed) && body.seed >= 0 && body.seed <= 4294967295 ? body.seed : null;
