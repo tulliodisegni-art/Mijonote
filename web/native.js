@@ -192,7 +192,9 @@
 
   /* ---------- « Partager › Mijonote » depuis Instagram, TikTok, Safari… ----------
      iPhone : extension « Partage » (ios/App/Partage) ; Android : menu Partager (MainActivity.java).
-     Les deux ouvrent l'appli avec mijonote://partage?texte=… : on recharge la page avec ?texte=…, lu comme le partage du site.
+     Android ouvre l'appli avec mijonote://partage?texte=… : on recharge la page avec ?texte=…, lu comme le partage du site.
+     iPhone : l'extension n'ouvre plus l'appli, elle range le partage dans le trousseau (lu plus bas, « partages gardés »).
+     Le lien mijonote://partage?texte=… reste accepté (anciens builds de l'extension).
      L'adresse déjà lue est notée : après le rechargement, l'adresse de lancement est encore la même, il ne faut pas la relire. */
   if (App) {
     const recevoir = (u, auLancement) => {
@@ -211,7 +213,8 @@
 
   /* iPhone : depuis la fin 2026, l'extension « Partage » n'ouvre plus l'appli (Apple ne le permet pas) : elle range le
      lien dans le trousseau partagé, et on le lit ici à chaque ouverture ou retour dans l'appli. Chaque partage n'est
-     effacé qu'une fois ajouté au carnet ; après 3 essais ratés, il est abandonné (sinon il reviendrait à chaque ouverture). */
+     effacé qu'une fois ajouté au carnet. Un échec hors ligne ou pendant une autre lecture ne compte pas : on réessaie à la
+     prochaine ouverture. Seul un partage de plus de 7 jours qui échoue encore en ligne est abandonné. */
   const Pont = plugin("Widget");
   if (Pont && platform === "ios") {
     const enCours = new Set();
@@ -223,11 +226,12 @@
         for (let i = 0; i < 100 && typeof window.importShared !== "function"; i++) await new Promise((ok) => setTimeout(ok, 200));
         if (typeof window.importShared !== "function") return;
         enCours.add(p.id);
-        const fini = () => { enCours.delete(p.id); try { localStorage.removeItem("partage.essais." + p.id); } catch (e) {} return Pont.partageFait({ id: p.id }).catch(() => {}); };
+        const fini = () => { enCours.delete(p.id); return Pont.partageFait({ id: p.id }).catch(() => {}); };
         const rate = () => {
           enCours.delete(p.id);
-          let n = 0; try { n = +(localStorage.getItem("partage.essais." + p.id) || 0) + 1; localStorage.setItem("partage.essais." + p.id, String(n)); } catch (e) {}
-          if (n >= 3) fini();
+          if (navigator.onLine === false) return;
+          const quand = parseInt(p.id, 10);
+          if (quand && Date.now() - quand > 7 * 864e5) fini();
         };
         window.importShared(String(p.texte || ""), fini, rate);
       }
