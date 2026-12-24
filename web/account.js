@@ -156,7 +156,7 @@
 
   /* ---------- fichiers (photos) ---------- */
   const fpath = (id) => user.id + "/" + C.app + "/" + id;
-  async function putBlob(id, blob) { if (!user) return; await sb.storage.from("fichiers").upload(fpath(id), blob, { upsert: true, contentType: blob.type || "application/octet-stream" }); }
+  async function putBlob(id, blob) { if (!user) return; const { error } = await sb.storage.from("fichiers").upload(fpath(id), blob, { upsert: true, contentType: blob.type || "application/octet-stream" }); if (error) throw error; }
   async function getBlob(id) { if (!user) return null; const { data, error } = await sb.storage.from("fichiers").download(fpath(id)); return error ? null : data; }
   async function delBlob(id) { if (!user) return; await sb.storage.from("fichiers").remove([fpath(id)]); }
   async function listBlobs() {

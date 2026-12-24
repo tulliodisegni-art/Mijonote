@@ -3596,7 +3596,17 @@ function bind(root){
   const si=root.querySelector("#srcIn");if(si)si.oninput=()=>{st.scan.source=si.value;ls.set("source",si.value)};
   const ui=root.querySelector("#urlIn");if(ui)ui.oninput=()=>{if(ui.value.length>60&&!normUrl(ui.value)&&/\s/.test(ui.value.trim())){st.scan.text=ui.value;st.scan.url="";st.scan.mode="texte";ls.set("scanmode","texte");render();toast("C'est un texte : je l'ai mis dans l'onglet Texte");return}const was=!!normUrl(st.scan.url);st.scan.url=ui.value;if(was!==!!normUrl(ui.value)||!ui.value)render()};
   const ti=root.querySelector("#txtIn");if(ti)ti.oninput=()=>{const ok=v=>v.trim().length>30;const was=ok(st.scan.text);st.scan.text=ti.value;if(was!==ok(ti.value))render()};
-  root.querySelectorAll("[data-readlink]").forEach(b=>b.onclick=()=>{const u=b.dataset.readlink;st.scan.mode="lien";st.scan.url=u;st.scan.text="";readLinkNow(u)});
+  // relire un lien en attente : jamais par-dessus une recette en cours sans demander, et Instagram/TikTok lus comme un partage (4e tour)
+  root.querySelectorAll("[data-readlink]").forEach(b=>b.onclick=async()=>{const u=b.dataset.readlink,s=st.scan,S=s.social;if(s.busy)return;
+    if(s.found?.length||s.files.length||S.shots.length||S.frames.length){if(!confirm(L("Remplacer la recette en cours par ce lien ?","Replace the recipe in progress with this link?")))return;
+      s.files.forEach(f=>URL.revokeObjectURL(f.url));s.files=[];s.found=null;clearFrames();S.shots.forEach(f=>URL.revokeObjectURL(f.url));S.shots=[]}
+    const plat=platformOf(u);
+    if(plat){s.mode="social";S.fam=false;S.url=u;S.text="";s.err="";s.busy=true;render();const sh=ONLINE()?await sharedText(u):{txt:""};s.busy=false;
+      if(s.mode!=="social"||S.url!==u){render();return}
+      S.text=String(sh.txt||"").slice(0,8000);
+      if(S.text.length<=20){s.err=L(`${plat} ne laisse pas lire cette publication. Fais une capture d'écran de la légende et ajoute-la à l'étape 1, plus haut.`,`${plat} won't let this post be read. Add a screenshot of the caption below.`);render();return}
+      await extractSocial();render();return}
+    s.mode="lien";s.url=u;s.text="";readLinkNow(u)});
   root.querySelectorAll("[data-rmlink]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{await db.collection("liens").doc(b.dataset.rmlink).delete()}catch{b.disabled=false;toast("Impossible de retirer ce lien")}});
 }
 function authorOf(livre){
@@ -4124,6 +4134,7 @@ async function saveOne(r){
       comps.push({nom:c.nom,achat:false,id:ref?.id||null});
     }
     await db.collection("recettes").add(await withPhoto(r,{...(comps.length?{composants:comps}:{}),livre:r._social.plat,...(r._social.createur?{auteur:r._social.createur}:{}),...(vid?{videoAsset:vid,videoDur:Math.round(r._dur*10)/10,...(r._cut?.length?{videoCut:r._cut}:{})}:{}),page:"",video:true,provenance:r._social.fam?"famille":"reseau",ajoute:Date.now()}));
+    if(r.lien){const pend=liens.find(l=>l.url===r.lien);if(pend){try{await db.collection("liens").doc(pend.id).delete()}catch{}}}
     if(!s.found||s.found.length<=1){const S=s.social;clearFrames();S.url="";S.text="";S.said="";S.shots.forEach(f=>URL.revokeObjectURL(f.url));S.shots=[]}
     return;
   }
@@ -5952,7 +5963,14 @@ async function famSync(){
       const {error}=await sb.from("mj_partages").upsert({famille:famille.id,auteur:uid,id,auteur_nom:prenomMoi()||famille.prenom||"",recette:rec,photo:ph,maj:new Date().toISOString()});
       if(!error)cache[id]=h;
     }
+    // retirer aussi ce qui est en ligne mais plus partagé, même si la mémoire locale a été vidée (reconnexion, 2e appareil).
+    // Seulement après la 1re synchro (sinon des recettes pas encore arrivées seraient retirées), et « cœur ou tout » seulement si le choix a été fait ici.
     const gone=Object.keys(cache).filter(id=>!seen.has(id));
+    if(window.Account&&window.Account.isFirstSync&&!window.Account.isFirstSync()){
+      const {data:mine,error:e1}=await sb.from("mj_partages").select("id").eq("famille",famille.id).eq("auteur",uid);
+      if(!e1){const choisi=ls.get("famquoi."+famille.id,null)!=null||!famille.partage;
+        for(const {id} of mine||[])if(!seen.has(id)&&!gone.includes(id)&&(choisi||!recRaw.some(r=>r.id===id)))gone.push(id)}
+    }
     if(gone.length){const {error}=await sb.from("mj_partages").delete().eq("famille",famille.id).eq("auteur",uid).in("id",gone);
       if(!error){await sb.storage.from("mj-famille").remove(gone.map(id=>`${famille.id}/${uid}/${id}.jpg`)).catch(()=>{});gone.forEach(id=>delete cache[id])}}
   }catch{}finally{ls.set(key,cache);famBusy=false}
@@ -6228,8 +6246,9 @@ async function shareRun(){
 }
 // returns true once the share is handled (saved, already there, or left in the form with its link)
 // true : le lien est gardé (déjà là, ou ajouté « en attente ») ; false : impossible de le garder, le partage doit attendre
-async function sharePending(url){if(!url)return false;if(liens.some(l=>l.url===url)||recettes.some(r=>r.lien===url))return true;
-  try{if(!db)return false;await db.collection("liens").add({url,ajoute:Date.now(),statut:"à importer"});const S=st.scan.social;if(S.url===url)S.url="";if(normUrl(st.scan.url||"")===url)st.scan.url="";s_toastLater(L("Le lien est gardé dans Ajouter › « en attente » : touche-le pour réessayer","The link is kept in Add › “waiting”: tap it to try again"));return true}catch{return false}}
+// garder : le champ Réseaux reste rempli (on attend une capture de la légende) ; sinon le formulaire est vidé, pour ne pas bloquer les partages suivants
+async function sharePending(url,garder){if(!url)return false;if(liens.some(l=>l.url===url)||recettes.some(r=>r.lien===url))return true;
+  try{if(!db)return false;await db.collection("liens").add({url,ajoute:Date.now(),statut:"à importer"});const S=st.scan.social;if(!garder){if(S.url===url){S.url="";S.text=""}if(normUrl(st.scan.url||"")===url){st.scan.url="";st.scan.text=""}}s_toastLater(L("Le lien est gardé dans Ajouter › « en attente » : touche-le pour réessayer","The link is kept in Add › “waiting”: tap it to try again"));return true}catch{return false}}
 const s_toastLater=t=>setTimeout(()=>toast(t),2500);
 async function importOne(raw){
   const t=String(raw||"").trim(),m=t.match(/https?:\/\/[^\s<>"']+/i),rest=(m?t.replace(m[0],""):t).trim();
@@ -6245,6 +6264,8 @@ async function importOne(raw){
   if(dup){toast(L("Cette recette est déjà dans ton carnet","This recipe is already in your cookbook"));openRecipe(dup.id);return true}
   const s=st.scan,S=s.social,plat=url?platformOf(url):"";
   while(s.busy)await new Promise(ok=>setTimeout(ok,500));
+  // une fiche en cours de modification n'est pas remplacée : le partage attend le prochain retour dans l'appli (4e tour)
+  if(editOpen()){toast(L("Un partage t'attend : enregistre d'abord ta modification, puis rouvre Mijonote","A share is waiting: save your edit first"));return null}
   // une recette en cours (photos, vidéo, résultat pas encore enregistré) n'est jamais effacée : le partage attend
   if(s.files.length||s.found?.length||s.pdf||S.shots.length||S.frames.length||(st.view==="scan"&&(String(s.text||"").trim()||String(s.url||"").trim()||String(S.url||"").trim()||String(S.text||"").trim()))){
     toast(L("Un partage t'attend : enregistre ou retire d'abord la recette en cours, puis rouvre Mijonote","A share is waiting: finish the recipe in progress first"));return null}
@@ -6262,7 +6283,7 @@ async function importOne(raw){
     const txt=[cap,rest].filter(Boolean).join("\n\n");
     if(plat){
       S.text=txt.slice(0,8000);
-      if(txt.length<=20){s.err=L(`${plat} ne laisse pas lire cette publication. Fais une capture d'écran de la légende et ajoute-la à l'étape 1, plus haut : le lien est gardé.`,`${plat} won't let this post be read. Add a screenshot of the caption below: the link is kept.`);if(s.failed&&!(await sharePending(url))){render();return null}render();return true}
+      if(txt.length<=20){s.err=L(`${plat} ne laisse pas lire cette publication. Fais une capture d'écran de la légende et ajoute-la à l'étape 1, plus haut : le lien est gardé.`,`${plat} won't let this post be read. Add a screenshot of the caption below: the link is kept.`);if(!(await sharePending(url,true))){render();return null}render();return true}
       await extractSocial();
     }else{s.text=txt;await extractLink(txt.length<=80)}
   }
