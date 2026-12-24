@@ -14,7 +14,8 @@ public class WidgetPlugin: CAPPlugin, CAPBridgedPlugin {
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "maj", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "partages", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "partageFait", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "partageFait", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "partageCle", returnType: CAPPluginReturnPromise)
     ]
 
     private var groupe: String { Bundle.main.object(forInfoDictionaryKey: "AppGroupe") as? String ?? "" }
@@ -91,6 +92,25 @@ public class WidgetPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func partageFait(_ call: CAPPluginCall) {
         guard let id = call.getString("id"), !id.isEmpty, !groupe.isEmpty else { call.resolve(); return }
         SecItemDelete(partage(id) as CFDictionary)
+        call.resolve()
+    }
+
+    // La clé de la boîte de partage du compte (+ la langue), pour que la fenêtre « Enregistrer » fasse lire et ranger la
+    // recette par le serveur (fonction « mijonote », actions importer / suivre). Donnée seulement avec un compte connecté
+    // et l'accord pour l'IA ; cle vide = effacée (déconnexion, IA coupée) : la fenêtre range alors le lien comme avant.
+    @objc func partageCle(_ call: CAPPluginCall) {
+        if groupe.isEmpty { call.resolve(); return }
+        let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "partage-cle",
+                                kSecAttrAccessGroup as String: groupe, kSecAttrAccount as String: "cle"]
+        let cle = call.getString("cle") ?? ""
+        if cle.isEmpty { SecItemDelete(q as CFDictionary); call.resolve(); return }
+        let data = Data(cle.utf8)
+        if SecItemUpdate(q as CFDictionary, [kSecValueData as String: data] as CFDictionary) != errSecSuccess {
+            var a = q
+            a[kSecValueData as String] = data
+            a[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+            SecItemAdd(a as CFDictionary, nil)
+        }
         call.resolve()
     }
 }
