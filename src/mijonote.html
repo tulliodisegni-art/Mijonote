@@ -4186,6 +4186,8 @@ async function readLinkNow(url){
   if(s.mode!=="lien"||normUrl(s.url)!==url)return; // la personne a changé d'avis pendant ce temps
   s.text=sh.txt.length>80?sh.txt.slice(0,60000):"";
   await extractLink(!s.text);
+  // relecture ratée d'un lien déjà en attente : il reste dans la liste, le formulaire est vidé pour ne pas bloquer les partages (6e tour)
+  if(!s.found?.length&&liens.some(l=>l.url===url)){s.url="";s.text=""}
   if(sh.img&&s.found)s.found.forEach(r=>{if(!r._photo){hide(r,"_photo",sh.img);r._preview=URL.createObjectURL(sh.img)}});
   if(s.found)render();
 }
@@ -5850,7 +5852,7 @@ async function albumQr(a,rs){
 }
 
 /* ---------- demander une recette à un proche + carnet de famille (appli en ligne uniquement) ---------- */
-let envois=[],famille=null,famRecs=[],famBusy=false,famSyncT=null,famLast=0;const famPhotos={};
+let envois=[],famille=null,famRecs=[],famBusy=false,famAgain=false,famSyncT=null,famLast=0;const famPhotos={};
 const prenomMoi=()=>(profile().prenom||"").trim();
 /* Sur iPhone, la feuille de partage et le presse-papiers ne s'ouvrent que juste après un toucher.
    Quand la préparation a été longue (clé, recettes, photos), le toucher est « périmé » et Safari refuse :
@@ -5951,10 +5953,13 @@ let famChoixIci=false; // « cœur / tout » choisi sur cet appareil pendant cet
 const famQuoi=()=>!famille||!famille.partage?"rien":ls.get("famquoi."+famille.id,"coeur");
 const famOk=r=>!r.partageePar&&(famQuoi()==="tout"||(isPerso(r)&&!["claude","suggestion"].includes(provOf(r))));
 async function famSync(){
-  const sb=SB(),uid=UID();if(!sb||!uid||!famille||famBusy||!loaded)return;famBusy=true;
+  const sb=SB(),uid=UID();if(!sb||!uid||!famille||!loaded)return;
+  if(famBusy){famAgain=true;return} // un choix fait pendant un envoi est appliqué juste après (6e tour)
+  famBusy=true;famAgain=false;const quoi0=famQuoi(),fam0=famille.id;
   const key="famsync."+famille.id,cache=ls.get(key,{})||{},seen=new Set();
   try{
     for(const r of famille.partage?recRaw.filter(famOk):[]){
+      if(!famille||famille.id!==fam0||famQuoi()!==quoi0){famAgain=true;break}
       seen.add(r.id);
       const {id,photo,voix,videoAsset,videoCut,videoDur,faite,maNote,composants,imgIA,imgNon,imgGen,...rec}=r;
       rec.etapes=arr(rec.etapes).map(({image,images,...e})=>e);
@@ -5976,7 +5981,7 @@ async function famSync(){
     }
     if(gone.length){const {error}=await sb.from("mj_partages").delete().eq("famille",famille.id).eq("auteur",uid).in("id",gone);
       if(!error){await sb.storage.from("mj-famille").remove(gone.map(id=>`${famille.id}/${uid}/${id}.jpg`)).catch(()=>{});gone.forEach(id=>delete cache[id])}}
-  }catch{}finally{ls.set(key,cache);famBusy=false}
+  }catch{}finally{ls.set(key,cache);famBusy=false;if(famAgain&&famille){famAgain=false;setTimeout(famSync,300)}}
 }
 function famShelfHTML(){
   if(!famille||!famRecs.length)return "";
@@ -6024,7 +6029,13 @@ async function famAct(k){
     const {data,error}=await sb.rpc("mj_nouveau_code",{p_famille:famille.id});if(error||!data){toast(L("Impossible pour le moment. Réessaie plus tard.","Not possible right now."));return}
     famille.code=data;render();toast(L("Nouveau code : ","New code: ")+data)}
   else if(k==="quitter"&&famille){if(!confirm(L("Quitter le carnet de famille ? Tes recettes partagées en seront retirées (elles restent dans ton carnet).","Leave? Your shared recipes are removed from it (they stay in your cookbook).")+(famille.chef&&famille.membres.length>1?" "+L("Un autre membre deviendra responsable du carnet.","Another member will manage it."):"")))return;
-    famille.partage=false;await famSync();await sb.from("mj_membres").delete().eq("famille",famille.id).eq("membre",UID());famille=null;famRecs=[];render();toast(L("Tu as quitté le carnet de famille","You left the family cookbook"))}
+    famille.partage=false;
+    // les partages sont retirés ici, sans attendre la synchro (un envoi en cours ou un appareil neuf les laissait en ligne, 6e tour)
+    {const f=famille.id,u=UID();for(let i=0;famBusy&&i<150;i++)await new Promise(ok=>setTimeout(ok,200)); // l'envoi en cours s'arrête au prochain tour de boucle
+      const {data:mine,error:se}=await sb.from("mj_partages").select("id").eq("famille",f).eq("auteur",u);
+      const {error:de}=se?{error:se}:mine&&mine.length?await sb.from("mj_partages").delete().eq("famille",f).eq("auteur",u).in("id",mine.map(x=>x.id)):{error:null};if(de){famille.partage=true;toast(L("Impossible pour le moment. Réessaie avec du réseau.","Not possible right now."));return}
+      if(mine&&mine.length)await sb.storage.from("mj-famille").remove(mine.map(x=>`${f}/${u}/${x.id}.jpg`)).catch(()=>{});ls.set("famsync."+f,{})}
+    await sb.from("mj_membres").delete().eq("famille",famille.id).eq("membre",UID());famille=null;famRecs=[];render();toast(L("Tu as quitté le carnet de famille","You left the family cookbook"))}
 }
 async function famJoin(code){
   const sb=SB();if(!sb)return;const p=prenomMoi()||(prompt(L("Ton prénom (les autres le verront)","Your first name (others will see it)"))||"").trim();if(!p)return;
@@ -6250,7 +6261,7 @@ async function shareRun(){
 // returns true once the share is handled (saved, already there, or left in the form with its link)
 // true : le lien est gardé (déjà là, ou ajouté « en attente ») ; false : impossible de le garder, le partage doit attendre
 // garder : le champ Réseaux reste rempli (on attend une capture de la légende) ; sinon le formulaire est vidé, pour ne pas bloquer les partages suivants
-async function sharePending(url,garder){if(!url)return false;if(liens.some(l=>l.url===url)||recettes.some(r=>r.lien===url))return true;
+async function sharePending(url,garder){if(!url)return false;if(/recette\.html#[0-9a-f]{32}|[?&]recette=[0-9a-f]{32}/.test(url))return true;if(liens.some(l=>l.url===url)||recettes.some(r=>r.lien===url))return true;
   try{if(!db)return false;await db.collection("liens").add({url,ajoute:Date.now(),statut:"à importer"});const S=st.scan.social;if(!garder){if(S.url===url){S.url="";S.text=""}if(normUrl(st.scan.url||"")===url){st.scan.url="";st.scan.text=""}}s_toastLater(L("Le lien est gardé dans Ajouter › « en attente » : touche-le pour réessayer","The link is kept in Add › “waiting”: tap it to try again"));return true}catch{return false}}
 const s_toastLater=t=>setTimeout(()=>toast(t),2500);
 async function importOne(raw){
@@ -6264,6 +6275,8 @@ async function importOne(raw){
   if(!url&&rest.length<20)return true;
   if(!navigator.onLine||!sample)return null;
   if(editOpen()){toast(L("Un partage t'attend : enregistre d'abord ta modification, puis rouvre Mijonote","A share is waiting: save your edit first"));return null}
+  // lien d'une recette Mijonote (recette.html#… ou ?recette=…) : on ouvre « Ajouter à mon carnet », sans lecture ni attente (6e tour)
+  {const m=url&&t.match(/recette\.html#([0-9a-f]{32})|[?&]recette=([0-9a-f]{32})/);if(m&&typeof openLien==="function"){openLien(m[1]||m[2]);return true}}
   const dup=url&&recettes.find(r=>r.lien===url);
   if(dup){toast(L("Cette recette est déjà dans ton carnet","This recipe is already in your cookbook"));openRecipe(dup.id);return true}
   const s=st.scan,S=s.social,plat=url?platformOf(url):"";
