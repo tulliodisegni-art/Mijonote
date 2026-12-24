@@ -236,6 +236,12 @@
         window.importShared(String(p.texte || ""), fini, rate);
       }
     };
+    // déconnexion, suppression ou changement de compte : les partages pas encore lus sont oubliés (ils ne passent pas à un autre compte)
+    window.mjPartagesEffacer = async () => {
+      let liste = [];
+      try { liste = ((await Pont.partages()) || {}).liste || []; } catch (e) { return; }
+      for (const p of liste) if (p && p.id) { try { await Pont.partageFait({ id: p.id }); } catch (e) {} }
+    };
     lireGardes();
     if (App) App.addListener("appStateChange", (e) => { if (e && e.isActive) lireGardes(); });
   }
@@ -303,7 +309,7 @@
         if (p.display !== "granted") return;
         await Notif.cancel({ notifications: [{ id: NID }] }).catch(() => {});
         if (moi !== gen || fin - Date.now() < 2000) return;
-        await Notif.schedule({ notifications: [{ id: NID, title: "Mijonote", body: texte, schedule: { at: new Date(fin), allowWhileIdle: true } }] });
+        await Notif.schedule({ notifications: [{ id: NID, title: "Mijonote", body: texte, schedule: { at: new Date(fin), allowWhileIdle: true }, isExactNotification: false }] });
       } catch (e) {}
     },
     annuler() { gen++; if (Notif) Notif.cancel({ notifications: [{ id: NID }] }).catch(() => {}); },

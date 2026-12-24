@@ -94,6 +94,9 @@ const LSK=()=>"acct.mijonote."+(window.Account&&window.Account.user?window.Accou
 const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 let lastSync=0;
+// JSON aux clés triées : la base en ligne range les clés à sa façon, une recette identique ne doit pas compter comme changée
+const stab=v=>JSON.stringify(v,(k,x)=>x&&typeof x==="object"&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,n)=>(o[n]=x[n],o),{}):x);
+window.mjStab=stab;
 const hashKeys=a=>{let h=5381;for(const c of a.sort().join("|"))h=(h*33+c.charCodeAt(0))>>>0;return h.toString(36)+"."+a.length};
 function syncAccount(){
   const Acc=window.Account;if(!Acc||syncing)return syncing;
@@ -132,7 +135,7 @@ function syncAccount(){
     for(const n of LOCAL_ONLY)if(rmap.has("ls/"+n)){Acc.push("ls/"+n,undefined);rmap.delete("ls/"+n)}
     for(const [k,v] of rmap){if(pend.has(k)||dirty.has(k))continue;
       if(k.startsWith("ls/")){const n=k.slice(3);if(!LSYNC.includes(n))continue;const cur=localStorage.getItem(n),nv=JSON.stringify(v);if(cur!==nv){try{localStorage.setItem(n,nv)}catch{}lsChanged=true}continue}
-      if(JSON.stringify(m.get(k))!==JSON.stringify(v)){m.set(k,v);await tx("docs","readwrite",s=>s.put(v,k));changed.push(k)}}
+      if(stab(m.get(k))!==stab(v)){m.set(k,v);await tx("docs","readwrite",s=>s.put(v,k));changed.push(k)}}
     Acc.markSynced();{const pn=new Set(Acc.pending());lsSet(LSK()+".keys",[...new Set([...rmap.keys(),...m.keys()])].filter(k=>!k.startsWith("ls/")&&!isLocalDoc(k)&&(rmap.has(k)||!pn.has(k))))}lastSync=Date.now();changed.forEach(notify);if(lsChanged||changed.length)document.dispatchEvent(new Event("mj-sync"));
     // photos : on envoie celles qui manquent en ligne, on récupère celles qui manquent ici
     const local=await tx("blobs","readonly",s=>s.getAllKeys());const online=new Set(await Acc.listBlobs());
@@ -174,14 +177,17 @@ if(window.Account&&window.Account.setReader)window.Account.setReader(async k=>{
 // Déconnexion, suppression du compte : on efface aussi ce qui reste sur le téléphone (prénom, téléphone, allergies, adresse,
 // clé IA perso, accords…). On ne garde que les réglages de l'appareil : thème, langue, invitation du site, tutoriel vu (2e jugement du 23/12/2026).
 const MJ_GARDE=/^(theme|lang|gate\.|tuto|mesure\.off$|td\.deja$|appli\.installee$)/;
+// vide le téléphone : recettes, photos, vignettes et stockage local (sauf réglages de l'appareil ; garderSession garde la connexion)
+const mjVider=async garderSession=>{await tx("docs","readwrite",s=>s.clear());await tx("blobs","readwrite",s=>s.clear());try{await caches.delete("mijonote-vignettes")}catch{}try{window.mjVignettesEffacer&&window.mjVignettesEffacer()}catch{}try{for(const k of LSYNC)localStorage.removeItem(k);for(const k of Object.keys(localStorage))if(!MJ_GARDE.test(k)&&!(garderSession&&/^(td\.auth|acct\.)/.test(k)))localStorage.removeItem(k)}catch{}try{window.mjPartagesEffacer&&await window.mjPartagesEffacer()}catch{}};
+window.AcctAutreCompte=()=>mjVider(true);
 window.MJ.manage=()=>!!(window.Account&&window.Account.manage&&window.Account.manage({signOut:()=>window.MJ.signOut(),deleteAccount:()=>{const b=document.querySelector('[data-acc="delacc"]');if(b)b.click()}}));
 window.MJ.account=()=>window.Account&&window.Account.user?window.Account.user.email:null;
 window.MJ.signOut=async()=>{const A=window.Account;if(!A)return;
   // des changements pas encore partis (réseau coupé) seraient perdus : on essaie de les envoyer, sinon on prévient
   try{await A.flush()}catch{}
   if(A.pending().length&&!confirm("Certains changements ne sont pas encore enregistrés en ligne (pas de réseau ?). Si tu te déconnectes maintenant, ils seront perdus. Te déconnecter quand même ?"))return;
-  return A.signOut(async()=>{await tx("docs","readwrite",s=>s.clear());await tx("blobs","readwrite",s=>s.clear());try{await caches.delete("mijonote-vignettes")}catch{}try{window.mjVignettesEffacer&&window.mjVignettesEffacer()}catch{}try{for(const k of LSYNC)localStorage.removeItem(k);for(const k of Object.keys(localStorage))if(!MJ_GARDE.test(k))localStorage.removeItem(k)}catch{}})};
-window.MJ.deleteAccount=()=>window.Account&&window.Account.deleteAccount(async()=>{await tx("docs","readwrite",s=>s.clear());await tx("blobs","readwrite",s=>s.clear());try{await caches.delete("mijonote-vignettes")}catch{}try{window.mjVignettesEffacer&&window.mjVignettesEffacer()}catch{}try{for(const k of LSYNC)localStorage.removeItem(k);for(const k of Object.keys(localStorage))if(!MJ_GARDE.test(k))localStorage.removeItem(k)}catch{}});
+  return A.signOut(()=>mjVider(false))};
+window.MJ.deleteAccount=()=>window.Account&&window.Account.deleteAccount(()=>mjVider(false));
 
 /* ---------- downloads ---------- */
 const downloads=Object.freeze({save:async({filename,data})=>{
