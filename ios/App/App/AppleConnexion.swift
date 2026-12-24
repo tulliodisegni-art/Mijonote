@@ -65,7 +65,7 @@ public class AppleConnexionPlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationC
 
 // « Continuer avec Google » (iPhone) : Google refuse qu'on se connecte dans la page de l'appli. On ouvre donc sa page dans la
 // fenêtre de connexion d'iOS (ASWebAuthenticationSession), qui se referme toute seule quand Google renvoie vers
-// <schéma>://connexion#access_token=… ; la page de l'appli lit cette adresse pour ouvrir la session (account.js, googleNatif).
+// <schéma>://connexion?code=… ; la page de l'appli lit cette adresse pour ouvrir la session (account.js, googleNatif).
 @objc(ConnexionWebPlugin)
 public class ConnexionWebPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticationPresentationContextProviding {
     public let identifier = "ConnexionWebPlugin"

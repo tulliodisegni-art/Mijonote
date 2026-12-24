@@ -38,20 +38,32 @@
   }
   /* « Continuer avec Google » dans l'appli : la page de Google s'ouvre dans le navigateur du téléphone (iPhone : fenêtre de
      connexion d'Apple, ASWebAuthenticationSession, module ConnexionWeb dans AppleConnexion.swift ; Android : onglet Chrome,
-     @capacitor/browser). Google renvoie ensuite vers mijonote://connexion#access_token=…, que l'appli lit pour ouvrir la session.
+     @capacitor/browser). Google renvoie ensuite vers mijonote://connexion?code=…, que l'appli lit pour ouvrir la session.
      Cette adresse doit être dans Supabase › Authentication › URL Configuration › Redirect URLs. */
   const RETOUR = (C.schema || "mijonote") + "://connexion";
+  // Client à part, en PKCE, rien que pour « Continuer avec Google » dans l'appli : le « code » renvoyé ne sert qu'avec le
+  // secret (code_verifier) gardé sur ce téléphone au moment où l'appli a lancé la connexion. Un lien piégé qui porterait
+  // directement des jetons (…://connexion#access_token=…) ou le code de quelqu'un d'autre est donc refusé.
+  const PK_KEY = "td.auth" + ".google";
+  let pk = null;
+  const pkce = () => pk || (pk = window.supabase.createClient(C.url, C.key, { auth: { flowType: "pkce", storageKey: PK_KEY, persistSession: true, autoRefreshToken: false, detectSessionInUrl: false } }));
   async function poserSession(u) {
     let x; try { x = new URL(u); } catch (e) { throw new Error("ERREUR"); }
     const p = new URLSearchParams((x.hash || "").replace(/^#/, "") + "&" + (x.search || "").replace(/^\?/, ""));
     if (p.get("error")) throw new Error(p.get("error_description") || p.get("error"));
-    if (p.get("code")) return sb.auth.exchangeCodeForSession(p.get("code"));
-    if (!p.get("access_token") || !p.get("refresh_token")) throw new Error("ERREUR");
-    return sb.auth.setSession({ access_token: p.get("access_token"), refresh_token: p.get("refresh_token") });
+    if (!p.get("code")) throw new Error("ERREUR");
+    try {
+      const r = await pkce().auth.exchangeCodeForSession(p.get("code"));
+      if (r.error) return r;
+      return await sb.auth.setSession({ access_token: r.data.session.access_token, refresh_token: r.data.session.refresh_token });
+    } finally {
+      // la session passe au client habituel ; la copie du client PKCE (et son secret, déjà utilisé) est effacée
+      try { Object.keys(localStorage).forEach((k) => { if (k.indexOf(PK_KEY) === 0) localStorage.removeItem(k); }); } catch (e) {}
+    }
   }
   async function googleNatif() {
     const P = window.Capacitor.Plugins;
-    const o = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: RETOUR, skipBrowserRedirect: true } });
+    const o = await pkce().auth.signInWithOAuth({ provider: "google", options: { redirectTo: RETOUR, skipBrowserRedirect: true } });
     if (o.error) throw o.error;
     if (window.Capacitor.getPlatform() === "ios") {
       const r = await P.ConnexionWeb.ouvrir({ url: o.data.url, schema: RETOUR.split(":")[0] });
