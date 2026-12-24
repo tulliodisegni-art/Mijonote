@@ -19,7 +19,8 @@
 
   /* ---------- connexion avec Google / Apple ----------
      Les boutons n'apparaissent que si le fournisseur est activé dans Supabase (Authentication › Providers) :
-     rien à republier le jour où on l'active. Pas dans l'appli iPhone / Android (Google refuse les connexions dans une appli emballée). */
+     rien à republier le jour où on l'active. Dans l'appli iPhone / Android, Google refuse qu'on se connecte dans la page de l'appli :
+     « Continuer avec Google » s'ouvre donc dans le navigateur du téléphone, puis revient dans l'appli (googleNatif ci-dessous). */
   const SOC_ICON = {
     google: '<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>',
     apple: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.5 1.3-.1 1.7-.8 3.3-.8 1.5 0 1.9.8 3.3.8 1.4 0 2.2-1.2 3-2.4 1-1.4 1.3-2.7 1.4-2.8-.1 0-2.6-1-2.4-4.2zM13.9 5c.7-.8 1.2-2 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.9-1.4z"/></svg>',
@@ -30,9 +31,52 @@
   const appleNatif = () => { try { return !!(window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === "ios" && window.Capacitor.Plugins && window.Capacitor.Plugins.AppleConnexion); } catch (e) { return false; } };
   async function socialProviders(url, key) {
     const natif = !!(native());
-    if (natif && !appleNatif()) return [];
     // Site : Google seulement (Apple sur le web demanderait un « Services ID » et un secret à renouveler tous les 6 mois).
-    try { const r = await fetch(url + "/auth/v1/settings", { headers: { apikey: key } }); const j = await r.json(); return (natif ? ["apple"] : ["google"]).filter((p) => j && j.external && j.external[p]); } catch (e) { return []; }
+    // iPhone : Apple puis Google. Android : Google.
+    const voulus = !natif ? ["google"] : appleNatif() ? ["apple", "google"] : ["google"];
+    try { const r = await fetch(url + "/auth/v1/settings", { headers: { apikey: key } }); const j = await r.json(); return voulus.filter((p) => j && j.external && j.external[p]); } catch (e) { return []; }
+  }
+  /* « Continuer avec Google » dans l'appli : la page de Google s'ouvre dans le navigateur du téléphone (iPhone : fenêtre de
+     connexion d'Apple, ASWebAuthenticationSession, module ConnexionWeb dans AppleConnexion.swift ; Android : onglet Chrome,
+     @capacitor/browser). Google renvoie ensuite vers mijonote://connexion#access_token=…, que l'appli lit pour ouvrir la session.
+     Cette adresse doit être dans Supabase › Authentication › URL Configuration › Redirect URLs. */
+  const RETOUR = (C.schema || "mijonote") + "://connexion";
+  async function poserSession(u) {
+    let x; try { x = new URL(u); } catch (e) { throw new Error("ERREUR"); }
+    const p = new URLSearchParams((x.hash || "").replace(/^#/, "") + "&" + (x.search || "").replace(/^\?/, ""));
+    if (p.get("error")) throw new Error(p.get("error_description") || p.get("error"));
+    if (p.get("code")) return sb.auth.exchangeCodeForSession(p.get("code"));
+    if (!p.get("access_token") || !p.get("refresh_token")) throw new Error("ERREUR");
+    return sb.auth.setSession({ access_token: p.get("access_token"), refresh_token: p.get("refresh_token") });
+  }
+  async function googleNatif() {
+    const P = window.Capacitor.Plugins;
+    const o = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: RETOUR, skipBrowserRedirect: true } });
+    if (o.error) throw o.error;
+    if (window.Capacitor.getPlatform() === "ios") {
+      const r = await P.ConnexionWeb.ouvrir({ url: o.data.url, schema: RETOUR.split(":")[0] });
+      return poserSession(r.url);
+    }
+    // Android : l'onglet Chrome se ferme tout seul quand Google renvoie vers l'appli ; s'il est fermé à la main, c'est annulé.
+    const url = await new Promise((ok, ko) => {
+      const fini = []; let rendu = false;
+      const stop = (f, v) => { if (rendu) return; rendu = true; fini.forEach((h) => { try { h.remove(); } catch (e) {} }); f(v); };
+      Promise.resolve(P.App.addListener("appUrlOpen", (e) => { if (e && e.url && e.url.indexOf(RETOUR) === 0) stop(ok, e.url); })).then((h) => fini.push(h));
+      Promise.resolve(P.Browser.addListener("browserFinished", () => setTimeout(() => stop(ko, new Error("ANNULE")), 1500))).then((h) => fini.push(h));
+      P.Browser.open({ url: o.data.url }).catch((e) => stop(ko, e));
+    });
+    return poserSession(url);
+  }
+  // Android a pu fermer l'appli pendant la connexion : elle se rouvre alors directement sur l'adresse de retour.
+  async function retourAuLancement() {
+    try {
+      if (!native() || !window.Capacitor.Plugins.App) return;
+      const r = await window.Capacitor.Plugins.App.getLaunchUrl();
+      if (!r || !r.url || r.url.indexOf(RETOUR) !== 0) return;
+      if (sessionStorage.getItem("connexion.lue") === r.url) return;
+      sessionStorage.setItem("connexion.lue", r.url);
+      await poserSession(r.url);
+    } catch (e) {}
   }
   // Jeton d'Apple donné à Supabase : le nonce brut part ici, sa version hachée (SHA-256) part chez Apple (module natif).
   // Même e-mail vérifié qu'un compte existant (si on choisit « Partager mon adresse e-mail ») : Supabase rattache Apple à ce compte.
@@ -175,6 +219,11 @@ html[data-theme=dark] .ac-ov{background:var(--bg,#171411)}`;
               catch (e) { const m = String((e && (e.code || e.message)) || ""); say(/ANNULE/.test(m) ? "" : offline(m) ? "Pas de connexion. Réessaie avec du réseau." : "Connexion avec Apple impossible pour l'instant."); }
               return;
             }
+            if (b.dataset.p === "google" && native()) {
+              try { const r = await googleNatif(); if (r.error) throw r.error; try { window.mesure && mesure("connexion"); } catch (e) {} finish(r.data.user); }
+              catch (e) { const m = String((e && (e.code || e.message)) || ""); say(/ANNULE/.test(m) ? "" : offline(m) ? "Pas de connexion. Réessaie avec du réseau." : "Connexion avec Google impossible pour l'instant."); }
+              return;
+            }
             const r = await sb.auth.signInWithOAuth({ provider: b.dataset.p, options: { redirectTo: C.link } });
             if (r.error) say(offline(r.error.message) ? "Pas de connexion. Réessaie avec du réseau." : "Connexion avec " + SOC_NAME[b.dataset.p] + " impossible pour l'instant.");
           }));
@@ -286,6 +335,7 @@ html[data-theme=dark] .ac-ov{background:var(--bg,#171411)}`;
   });
 
   async function start() {
+    await retourAuLancement();
     const { data } = await sb.auth.getSession();
     user = data.session?.user || null;
     if (!user) user = await login();

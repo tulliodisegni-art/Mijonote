@@ -24,6 +24,13 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
+            <!-- Retour de « Continuer avec Google » (ouvert dans un onglet Chrome) : mijonote://connexion#… (account.js) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="mijonote" android:host="connexion" />
+            </intent-filter>
         </activity>
 
         <!-- Widget de l'écran d'accueil (WidgetAccueil.java) -->
