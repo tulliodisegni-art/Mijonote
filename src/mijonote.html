@@ -920,9 +920,9 @@ section.block>h2 .hand{color:var(--saffron);font-size:1.125rem}
 <style>/* fenêtre « Partager › Mijonote » de l'iPhone (extension) : la page Ajouter seule, avec une barre « Fermer » */
 html.fenetre .tabs{display:none!important}html.fenetre body{padding-bottom:env(safe-area-inset-bottom)}
 #fenbar{position:sticky;top:0;z-index:85;display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.7rem 1rem;background:var(--bg);border-bottom:1px solid var(--line)}
-#fenbar b{font-size:1.05rem}#fenbar button{border:0;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:.45rem .95rem;font:inherit;font-weight:700}
+#fenbar b{font-size:1rem}#fenbar button{border:0;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:.45rem .95rem;font:inherit;font-weight:700}
 html.fenlit [data-act="stop"]{display:none}
-.fensrc{display:flex;gap:.7rem;align-items:center;padding:.8rem 1rem;border-radius:16px;background:var(--card,#fff);box-shadow:0 1px 3px rgba(0,0,0,.06)}.fensrc .muted{display:block;font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}</style>
+.fensrc{display:flex;gap:.7rem;align-items:center;padding:.8rem 1rem;border-radius:18px;background:var(--card,#fff);box-shadow:0 1px 3px rgba(0,0,0,.06)}.fensrc .muted{display:block;font-size:.875rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}</style>
 <div class="wrap" id="app"></div>
 
 <div class="tabs"><nav id="tabs" aria-label="Navigation">
@@ -6909,7 +6909,7 @@ async function fenSuivre(limite){
 }
 function fenSourceHTML(s){
   const u=s.social.url||s.url,txt=s.text||s.social.text,pl=u?platformOf(u):"";
-  return `<div class="fensrc">${emo(pl?"🎬":u?"🔗":"📝")}<div style="min-width:0"><b>${pl?esc(pl):u?L("Une page web","A web page"):L("Un texte","A text")}</b><span class="muted">${esc(u?u.replace(/^https?:\/\/(www\.)?/,""):String(txt||"").slice(0,90))}</span></div></div>${s.busy?`<div class="status"><span class="spin"></span><div>${L("L'IA lit la recette…","AI is reading the recipe…")} <span class="muted">(20 à 90 s)</span><br><span class="muted" style="font-size:.88rem">${L("Tu peux fermer cette fenêtre : elle sera rangée dans ton carnet quand même.","You can close this window: it will still be saved to your cookbook.")}</span></div></div>`:""}`;
+  return `<div class="fensrc">${emo(pl?"🎬":u?"🔗":"📝")}<div style="min-width:0"><b>${pl?esc(pl):u?L("Une page web","A web page"):L("Un texte","A text")}</b><span class="muted">${esc(u?u.replace(/^https?:\/\/(www\.)?/,""):String(txt||"").slice(0,90))}</span></div></div>${s.busy?`<div class="status"><span class="spin"></span><div>${L("L'IA lit la recette…","AI is reading the recipe…")} <span class="muted">(20 à 90 s)</span><br><span class="muted" style="font-size:.875rem">${L("Tu peux fermer cette fenêtre : elle sera rangée dans ton carnet quand même.","You can close this window: it will still be saved to your cookbook.")}</span></div></div>`:""}`;
 }
 async function fenRangee(res){
   const s=st.scan;s.busy=false;s.found=null;s.err="";
