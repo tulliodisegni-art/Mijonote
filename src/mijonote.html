@@ -3598,7 +3598,7 @@ function bind(root){
   const ti=root.querySelector("#txtIn");if(ti)ti.oninput=()=>{const ok=v=>v.trim().length>30;const was=ok(st.scan.text);st.scan.text=ti.value;if(was!==ok(ti.value))render()};
   // relire un lien en attente : jamais par-dessus une recette en cours sans demander, et Instagram/TikTok lus comme un partage (4e tour)
   root.querySelectorAll("[data-readlink]").forEach(b=>b.onclick=async()=>{const u=b.dataset.readlink,s=st.scan,S=s.social;if(s.busy)return;
-    if(s.found?.length||s.files.length||S.shots.length||S.frames.length){if(!confirm(L("Remplacer la recette en cours par ce lien ?","Replace the recipe in progress with this link?")))return;
+    if(s.found?.length||s.files.length||S.shots.length||S.frames.length||String(s.text||"").trim()||String(S.text||"").trim()){if(!confirm(L("Remplacer la recette en cours par ce lien ?","Replace the recipe in progress with this link?")))return;
       s.files.forEach(f=>URL.revokeObjectURL(f.url));s.files=[];s.found=null;clearFrames();S.shots.forEach(f=>URL.revokeObjectURL(f.url));S.shots=[]}
     const plat=platformOf(u);
     if(plat){s.mode="social";S.fam=false;S.url=u;S.text="";s.err="";s.busy=true;render();const sh=ONLINE()?await sharedText(u):{txt:""};s.busy=false;
@@ -5947,6 +5947,7 @@ async function famLoad(force){
   famSync();
 }
 function famSyncSoon(){if(!famille)return;clearTimeout(famSyncT);famSyncT=setTimeout(famSync,4000)}
+let famChoixIci=false; // « cœur / tout » choisi sur cet appareil pendant cette ouverture : seul cas où l'écart est retiré en ligne
 const famQuoi=()=>!famille||!famille.partage?"rien":ls.get("famquoi."+famille.id,"coeur");
 const famOk=r=>!r.partageePar&&(famQuoi()==="tout"||(isPerso(r)&&!["claude","suggestion"].includes(provOf(r))));
 async function famSync(){
@@ -5959,16 +5960,18 @@ async function famSync(){
       rec.etapes=arr(rec.etapes).map(({image,images,...e})=>e);
       const h=hstr(JSON.stringify(rec)+"|"+(photo||"")+"|"+prenomMoi());if(cache[id]===h)continue;
       let ph=null;
-      if(photo){try{const b=await (await fetch(pic(photo))).blob();ph=`${famille.id}/${uid}/${id}.jpg`;const up=await sb.storage.from("mj-famille").upload(ph,b,{contentType:/^image\//.test(b.type)?b.type:"image/jpeg",upsert:true});if(up.error)ph=null}catch{ph=null}}
+      // photo pas encore téléchargée sur cet appareil (réponse vide) : on n'envoie rien et on réessaie plus tard (5e tour)
+      if(photo){let b=null;try{const rp=await fetch(pic(photo));if(rp.ok)b=await rp.blob()}catch{}if(!b||!b.size)continue;
+        try{ph=`${famille.id}/${uid}/${id}.jpg`;const up=await sb.storage.from("mj-famille").upload(ph,b,{contentType:/^image\//.test(b.type)?b.type:"image/jpeg",upsert:true});if(up.error)ph=null}catch{ph=null}}
       const {error}=await sb.from("mj_partages").upsert({famille:famille.id,auteur:uid,id,auteur_nom:prenomMoi()||famille.prenom||"",recette:rec,photo:ph,maj:new Date().toISOString()});
       if(!error)cache[id]=h;
     }
     // retirer aussi ce qui est en ligne mais plus partagé, même si la mémoire locale a été vidée (reconnexion, 2e appareil).
     // Seulement après la 1re synchro (sinon des recettes pas encore arrivées seraient retirées), et « cœur ou tout » seulement si le choix a été fait ici.
     const gone=Object.keys(cache).filter(id=>!seen.has(id));
-    if(window.Account&&window.Account.isFirstSync&&!window.Account.isFirstSync()){
+    if(window.MJ&&window.MJ.syncedAt){
       const {data:mine,error:e1}=await sb.from("mj_partages").select("id").eq("famille",famille.id).eq("auteur",uid);
-      if(!e1){const choisi=ls.get("famquoi."+famille.id,null)!=null||!famille.partage;
+      if(!e1){const choisi=famChoixIci||!famille.partage;
         for(const {id} of mine||[])if(!seen.has(id)&&!gone.includes(id)&&(choisi||!recRaw.some(r=>r.id===id)))gone.push(id)}
     }
     if(gone.length){const {error}=await sb.from("mj_partages").delete().eq("famille",famille.id).eq("auteur",uid).in("id",gone);
@@ -6040,7 +6043,7 @@ function bindFam(root){
     if(!confirm(L(`Retirer ${m?.prenom||"cette personne"} du carnet de famille ? Ses recettes partagées en seront retirées (elles restent dans son carnet à elle).`,`Remove ${m?.prenom||"this person"}? Their shared recipes leave the family cookbook.`)))return;
     const {data,error}=await sb.rpc("mj_exclure",{p_famille:famille.id,p_membre:b.dataset.famx});if(error||!data){toast(L("Impossible pour le moment. Réessaie plus tard.","Not possible right now."));return}
     await famLoad(true);toast(L("C'est fait","Done"))});
-  root.querySelectorAll("[data-famq]").forEach(b=>b.onclick=async()=>{const sb=SB();if(!sb||!famille)return;const k=b.dataset.famq;ls.set("famquoi."+famille.id,k);famille.partage=k!=="rien";render();
+  root.querySelectorAll("[data-famq]").forEach(b=>b.onclick=async()=>{const sb=SB();if(!sb||!famille)return;const k=b.dataset.famq;famChoixIci=true;ls.set("famquoi."+famille.id,k);famille.partage=k!=="rien";render();
     await sb.from("mj_membres").update({partage:famille.partage}).eq("famille",famille.id).eq("membre",UID());famSync();
     toast(k==="tout"?L("Tout ton carnet est partagé","Your whole cookbook is shared"):k==="coeur"?L("Tes recettes de cœur sont partagées","Your heart recipes are shared"):L("Tes recettes ne sont plus partagées","Your recipes are no longer shared"))});
 }
@@ -6260,6 +6263,7 @@ async function importOne(raw){
     x.hash="";url=x.href}catch{}
   if(!url&&rest.length<20)return true;
   if(!navigator.onLine||!sample)return null;
+  if(editOpen()){toast(L("Un partage t'attend : enregistre d'abord ta modification, puis rouvre Mijonote","A share is waiting: save your edit first"));return null}
   const dup=url&&recettes.find(r=>r.lien===url);
   if(dup){toast(L("Cette recette est déjà dans ton carnet","This recipe is already in your cookbook"));openRecipe(dup.id);return true}
   const s=st.scan,S=s.social,plat=url?platformOf(url):"";
@@ -6289,14 +6293,14 @@ async function importOne(raw){
   }
   // lecture refusée (accord IA, limite) ou serveur en panne : le lien rejoint « recettes en attente d'import » dans Ajouter,
   // où on le relit d'un toucher ou on le retire (3e jugement, tour 3 : avant, le partage était retenté tout seul et s'emmêlait)
-  if(!s.found||!s.found.length){if(!s.err)s.err=L("Je n'ai pas trouvé de recette dans ce partage.","No recipe found in this share.");if(s.failed&&url&&!(await sharePending(url))){render();return null}render();return true}
+  if(!s.found||!s.found.length){if(!s.err)s.err=L("Je n'ai pas trouvé de recette dans ce partage.","No recipe found in this share.");if(url&&!(await sharePending(url))){render();return null}render();return true}
   if(cover)s.found.forEach(r=>{if(!r._photo){hide(r,"_photo",cover);r._preview=URL.createObjectURL(cover)}});
   const first=s.found[0].titre,n=s.found.length;
   await saveAll({});
   if(s.found&&s.found.length){render();return true}
   const pickNew=()=>recettes.filter(r=>url?r.lien===url:r.titre===first).sort((a,b)=>(b.ajoute||0)-(a.ajoute||0))[0];
   let r=null;for(let i=0;i<10&&!(r=pickNew());i++)await new Promise(ok=>setTimeout(ok,200));
-  if(r&&n===1)openRecipe(r.id);
+  if(r&&n===1&&!editOpen())openRecipe(r.id);
   mq("recette_ajoutee",{source:"partage",nombre:n});
   toast(n>1?L(`${n} recettes ajoutées ✓`,`${n} recipes added ✓`):L(`« ${first} » ajoutée ✓ Vérifie-la quand tu veux`,`“${first}” added ✓`));
   return true;
