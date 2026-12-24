@@ -228,19 +228,19 @@ function iaAsk(){
     w.setAttribute("role","dialog");w.setAttribute("aria-modal","true");w.setAttribute("aria-labelledby","mjIaT");
     w.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(58,36,24,.45);display:flex;align-items:flex-end;justify-content:center;padding:12px;font-family:Figtree,-apple-system,system-ui,sans-serif";
     const li="margin:0 0 4px";
-    w.innerHTML=`<div style="background:#fffdfa;color:#3a2a20;border-radius:22px;max-width:440px;width:100%;max-height:92vh;overflow:auto;padding:22px 20px calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 20px 60px rgba(58,36,24,.3)">
-      <h3 id="mjIaT" style="margin:0 0 10px;font:400 1.35rem 'Young Serif',Georgia,serif">${iaL("Mijonote utilise l'IA","Mijonote uses AI")}</h3>
-      <p style="margin:0 0 10px;line-height:1.45;font-size:.95rem">${iaL("Pour lire tes recettes (photos, vidéos, liens, messages vocaux), te proposer des idées et illustrer les étapes, Mijonote envoie ces contenus à des services d'intelligence artificielle :","To read your recipes (photos, videos, links, voice messages), suggest ideas and illustrate the steps, Mijonote sends this content to artificial intelligence services:")}</p>
-      <ul style="margin:0 0 10px;padding-left:1.2rem;line-height:1.4;font-size:.92rem">
+    w.innerHTML=`<div style="background:#fffdfa;color:#3a2a20;border-radius:18px;max-width:440px;width:100%;max-height:92vh;overflow:auto;padding:22px 20px calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 20px 60px rgba(58,36,24,.3)">
+      <h3 id="mjIaT" style="margin:0 0 10px;font:400 1.375rem 'Young Serif',Georgia,serif">${iaL("Mijonote utilise l'IA","Mijonote uses AI")}</h3>
+      <p style="margin:0 0 10px;line-height:1.45;font-size:1rem">${iaL("Pour lire tes recettes (photos, vidéos, liens, messages vocaux), te proposer des idées et illustrer les étapes, Mijonote envoie ces contenus à des services d'intelligence artificielle :","To read your recipes (photos, videos, links, voice messages), suggest ideas and illustrate the steps, Mijonote sends this content to artificial intelligence services:")}</p>
+      <ul style="margin:0 0 10px;padding-left:1.2rem;line-height:1.4;font-size:.875rem">
         <li style="${li}"><b>Anthropic Claude</b>${iaL(", pour lire tes recettes et répondre à tes demandes ;",", to read your recipes and answer your requests;")}</li>
         <li style="${li}"><b>Google Gemini</b>${iaL(", pour les messages vocaux, les recherches sur le web, « Créer une image » (les photos que tu choisis et ta phrase) et en secours si Claude ne répond pas ;",", for voice messages, web searches, “Create an image” (the photos you pick and your sentence) and as a backup if Claude doesn't answer;")}</li>
         <li style="${li}"><b>Cloudflare</b>${iaL(", pour les images des étapes, à partir du texte de la recette seulement.",", for the step pictures, from the recipe text only.")}</li>
       </ul>
-      <p style="margin:0 0 10px;line-height:1.45;font-size:.9rem;color:#776252">${iaL("Ton e-mail et ton nom ne sont jamais envoyés. Anthropic et Google ne s'en servent pas pour entraîner leurs modèles. Tu peux retirer ton accord à tout moment dans Mon compte.","Your email and name are never sent. Anthropic and Google don't use this content to train their models. You can withdraw your consent at any time in My account.")}
+      <p style="margin:0 0 10px;line-height:1.45;font-size:.875rem;color:#776252">${iaL("Ton e-mail et ton nom ne sont jamais envoyés. Anthropic et Google ne s'en servent pas pour entraîner leurs modèles. Tu peux retirer ton accord à tout moment dans Mon compte.","Your email and name are never sent. Anthropic and Google don't use this content to train their models. You can withdraw your consent at any time in My account.")}
         <a href="confidentialite.html" target="_blank" rel="noopener" style="color:#a63d27">${iaL("En savoir plus","Learn more")}</a></p>
       <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px">
-        <button data-c style="min-height:48px;padding:.7rem 1.1rem;border-radius:999px;border:1px solid #e6d3bd;background:transparent;color:#3a2a20;font:inherit;font-weight:600;font-size:.95rem;cursor:pointer">${iaL("Pas maintenant","Not now")}</button>
-        <button data-o style="min-height:48px;padding:.7rem 1.3rem;border-radius:999px;border:0;background:#c4492f;color:#fff;font:inherit;font-weight:600;font-size:.95rem;cursor:pointer">${iaL("J'accepte","I agree")}</button>
+        <button data-c style="min-height:48px;padding:.7rem 1.1rem;border-radius:999px;border:1px solid #e6d3bd;background:transparent;color:#3a2a20;font:inherit;font-weight:600;font-size:1rem;cursor:pointer">${iaL("Pas maintenant","Not now")}</button>
+        <button data-o style="min-height:48px;padding:.7rem 1.3rem;border-radius:999px;border:0;background:#c4492f;color:#fff;font:inherit;font-weight:600;font-size:1rem;cursor:pointer">${iaL("J'accepte","I agree")}</button>
       </div></div>`;
     document.body.appendChild(w);
     const yes=w.querySelector("[data-o]");setTimeout(()=>yes.focus(),50);
@@ -259,14 +259,14 @@ function askKey(){
     const w=document.createElement("div");
     w.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(20,12,8,.55);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Figtree,-apple-system,sans-serif";
     w.innerHTML=`<div style="background:#fffaf3;color:#2b1d14;border-radius:18px;max-width:420px;width:100%;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.3)">
-      <h3 style="margin:0 0 8px;font:600 1.2rem 'Young Serif',Georgia,serif">Activer la lecture des recettes</h3>
-      <p style="margin:0 0 12px;line-height:1.45;font-size:.92rem">Pour lire tes photos et créer les recettes, Mijonote utilise Claude avec ta propre clé Anthropic. Elle reste sur ce téléphone. Compte quelques centimes par lecture.</p>
-      <p style="margin:0 0 12px;font-size:.85rem"><a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener" style="color:#b8402c">Créer une clé sur console.anthropic.com</a></p>
-      <input type="password" autocomplete="off" placeholder="sk-ant-..." style="width:100%;box-sizing:border-box;padding:.7rem;border:1px solid #d9c6b0;border-radius:10px;font-size:16px;background:#fff">
-      <p data-e style="color:#b8402c;font-size:.8rem;min-height:1em;margin:6px 0 0"></p>
+      <h3 style="margin:0 0 8px;font:600 1.125rem 'Young Serif',Georgia,serif">Activer la lecture des recettes</h3>
+      <p style="margin:0 0 12px;line-height:1.45;font-size:.875rem">Pour lire tes photos et créer les recettes, Mijonote utilise Claude avec ta propre clé Anthropic. Elle reste sur ce téléphone. Compte quelques centimes par lecture.</p>
+      <p style="margin:0 0 12px;font-size:.875rem"><a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener" style="color:#b8402c">Créer une clé sur console.anthropic.com</a></p>
+      <input type="password" autocomplete="off" placeholder="sk-ant-..." style="width:100%;box-sizing:border-box;padding:.7rem;border:1px solid #d9c6b0;border-radius:12px;font-size:1rem;background:#fff">
+      <p data-e style="color:#b8402c;font-size:.8125rem;min-height:1em;margin:6px 0 0"></p>
       <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">
-        <button data-c style="padding:.6rem 1rem;border-radius:999px;border:1px solid #d9c6b0;background:transparent;font-size:.95rem">Annuler</button>
-        <button data-o style="padding:.6rem 1.1rem;border-radius:999px;border:0;background:#b8402c;color:#fff;font-weight:600;font-size:.95rem">Enregistrer</button>
+        <button data-c style="padding:.6rem 1rem;border-radius:999px;border:1px solid #d9c6b0;background:transparent;font-size:1rem">Annuler</button>
+        <button data-o style="padding:.6rem 1.1rem;border-radius:999px;border:0;background:#b8402c;color:#fff;font-weight:600;font-size:1rem">Enregistrer</button>
       </div></div>`;
     document.body.appendChild(w);
     const inp=w.querySelector("input");setTimeout(()=>inp.focus(),50);
