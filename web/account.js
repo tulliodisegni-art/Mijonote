@@ -167,11 +167,11 @@
 
   /* ---------- écran de connexion ---------- */
   const css = `.ac-ov{position:fixed;inset:0;z-index:2147482000;background:var(--ac-bg,#0E1838);display:flex;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 20px) 20px calc(env(safe-area-inset-bottom,0px) + 20px);font-family:var(--body,system-ui,-apple-system,"Segoe UI",sans-serif);overflow:auto;-webkit-overflow-scrolling:touch}
-.ac-card{background:#fff;color:#0A1330;border-radius:20px;padding:24px 20px;width:100%;max-width:380px;margin:auto 0;display:flex;flex-direction:column;gap:12px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.ac-card{background:#fff;color:#0A1330;border-radius:18px;padding:24px 20px;width:100%;max-width:380px;margin:auto 0;display:flex;flex-direction:column;gap:12px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .ac-card img{width:72px;height:72px;border-radius:18px;align-self:center}
-.ac-card h1{margin:0;text-align:center;font-size:1.5rem;font-weight:600} .ac-card p{margin:0;color:#4A5270;font-size:.9375rem;text-align:center;line-height:1.4}
+.ac-card h1{margin:0;text-align:center;font-size:1.375rem;font-weight:600} .ac-card p{margin:0;color:#4A5270;font-size:1rem;text-align:center;line-height:1.4}
 .ac-card label{font-size:.8125rem;font-weight:500;color:#626A87;display:grid;gap:4px}
-.ac-card input{font:inherit;font-size:1rem;padding:12px 14px;min-height:48px;border-radius:10px;border:1px solid rgba(10,19,48,.16);background:#F4F5F8;color:#0A1330;width:100%;box-sizing:border-box}
+.ac-card input{font:inherit;font-size:1rem;padding:12px 14px;min-height:48px;border-radius:12px;border:1px solid rgba(10,19,48,.16);background:#F4F5F8;color:#0A1330;width:100%;box-sizing:border-box}
 .ac-card button{font:inherit;font-weight:600;min-height:48px;padding:12px 20px;border-radius:12px;border:0;background:var(--ac-acc,#E9B949);box-shadow:inset 0 1px 0 rgba(255,255,255,.3);color:var(--ac-on,#0A1330);cursor:pointer}
 .ac-card button.ghost{background:none;box-shadow:none;border:1px solid rgba(10,19,48,.16);font-weight:500;color:#0A1330}
 .ac-pw{position:relative;display:block} .ac-pw input{padding-right:92px}
@@ -179,7 +179,7 @@
 .ac-card button.soc{display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;box-shadow:none;border:1px solid rgba(10,19,48,.16);color:#0A1330;font-weight:600}
 .ac-or{display:flex;align-items:center;gap:10px;color:#4A5270;font-size:.8125rem;margin:2px 0}.ac-or::before,.ac-or::after{content:"";flex:1;height:1px;background:rgba(10,19,48,.12)}
 .ac-card button.link{background:none;box-shadow:none;border:0;min-height:0;padding:8px;font-weight:500;font-size:.875rem;color:#4A5270;text-decoration:underline;text-underline-offset:3px}
-.ac-card .err{min-height:1.2em;font-size:.88rem;text-align:center;color:#C8352B} .ac-card .err.ok{color:#15803D}
+.ac-card .err{min-height:1.2em;font-size:.875rem;text-align:center;color:#C8352B} .ac-card .err.ok{color:#15803D}
 .ac-card h1{font-family:var(--display,inherit)}
 /* Mijonote : le premier écran reprend les couleurs de l'appli (crème en clair, brun chaud en sombre) au lieu d'un blanc pur */
 html[data-theme] .ac-card{background:var(--surface,#fff);color:var(--ink,#0A1330)}
@@ -219,7 +219,7 @@ html[data-theme=dark] .ac-ov{background:var(--bg,#171411)}`;
         <label>E-mail<input id="ac-mail" type="email" autocomplete="username" inputmode="email" autocapitalize="off" value="${esc(lastMail)}"></label>
         <label>Mot de passe<span class="ac-pw"><input id="ac-pass" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="${up ? "new-password" : "current-password"}"><button type="button" class="ac-eye" id="ac-eye" aria-pressed="false" aria-controls="ac-pass">Afficher</button></span></label>
         <div class="err" id="ac-err" role="alert"></div>
-        ${up ? `<button id="ac-up">Créer mon compte</button><button class="link" id="ac-sw">J'ai déjà un compte</button>` : `<button id="ac-in">Se connecter</button><button class="link" id="ac-otp">Me connecter sans mot de passe</button><button class="link" id="ac-fg">Mot de passe oublié</button><button class="link" id="ac-sw">Créer un compte</button>`}${C.privacy ? `<p style="font-size:.8rem">En créant un compte, tu acceptes ${C.terms ? `les <a href="${esc(C.terms)}" target="_blank" rel="noopener" style="color:inherit">conditions d'utilisation</a> et ` : ""}la <a href="${esc(C.privacy)}" target="_blank" rel="noopener" style="color:inherit">politique de confidentialité</a>. Il faut avoir 15 ans ou l'accord d'un parent.</p>` : ""}</div>`;
+        ${up ? `<button id="ac-up">Créer mon compte</button><button class="link" id="ac-sw">J'ai déjà un compte</button>` : `<button id="ac-in">Se connecter</button><button class="link" id="ac-otp">Me connecter sans mot de passe</button><button class="link" id="ac-fg">Mot de passe oublié</button><button class="link" id="ac-sw">Créer un compte</button>`}${C.privacy ? `<p style="font-size:.8125rem">En créant un compte, tu acceptes ${C.terms ? `les <a href="${esc(C.terms)}" target="_blank" rel="noopener" style="color:inherit">conditions d'utilisation</a> et ` : ""}la <a href="${esc(C.privacy)}" target="_blank" rel="noopener" style="color:inherit">politique de confidentialité</a>. Il faut avoir 15 ans ou l'accord d'un parent.</p>` : ""}</div>`;
         const say = sayer();
         if (msg) say(msg, true);
         socialProviders(C.url, C.key).then((ps) => {

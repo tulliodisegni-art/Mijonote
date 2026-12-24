@@ -13,24 +13,24 @@
 (function () {
   if (window.Compte) return;
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  const css = `.cpt-ov{position:fixed;inset:0;z-index:2147482500;background:rgba(10,14,24,.55);display:flex;align-items:flex-start;justify-content:center;padding:calc(16px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom));overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;box-sizing:border-box}
-.cpt-card{margin:auto 0;background:#fff;color:#141824;border-radius:20px;padding:22px 18px;width:100%;max-width:400px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  const css = `.cpt-ov{position:fixed;inset:0;z-index:2147482500;background:rgba(10,14,24,.55);display:flex;align-items:flex-start;justify-content:center;padding:calc(16px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom));overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;font:1rem/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;box-sizing:border-box}
+.cpt-card{margin:auto 0;background:#fff;color:#141824;border-radius:18px;padding:22px 18px;width:100%;max-width:400px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 .cpt-card *{box-sizing:border-box}
-.cpt-card h1{margin:0;font-size:1.35rem;font-weight:700;text-align:center}
+.cpt-card h1{margin:0;font-size:1.375rem;font-weight:700;text-align:center}
 .cpt-card h2{margin:10px 0 0;font-size:1rem;font-weight:700}
-.cpt-card p{margin:0;color:#5a6172;font-size:.9rem;line-height:1.4}
-.cpt-who{text-align:center;background:#f3f4f7;border-radius:14px;padding:12px}
+.cpt-card p{margin:0;color:#5a6172;font-size:.875rem;line-height:1.4}
+.cpt-who{text-align:center;background:#f3f4f7;border-radius:12px;padding:12px}
 .cpt-who b{display:block;color:#141824;font-size:1rem;word-break:break-all}
-.cpt-card label{display:grid;gap:4px;font-size:.8rem;font-weight:600;color:#5a6172}
+.cpt-card label{display:grid;gap:4px;font-size:.8125rem;font-weight:600;color:#5a6172}
 .cpt-card input{font:inherit;font-size:1rem;padding:12px 14px;min-height:48px;border-radius:12px;border:1px solid rgba(20,24,36,.16);background:#f6f7f9;color:#141824;width:100%}
 .cpt-pw{position:relative;display:block}.cpt-pw input{padding-right:92px}
 .cpt-card button{font:inherit;font-weight:600;min-height:48px;padding:10px 18px;border-radius:12px;border:0;cursor:pointer;background:var(--cpt-acc,#141824);color:var(--cpt-on,#fff)}
 .cpt-card button.ghost{background:none;color:inherit;border:1px solid rgba(20,24,36,.18);font-weight:600}
 .cpt-card button.danger{background:none;color:#c0392b;border:1px solid #f0c4bd}
-.cpt-card button.link{background:none;color:#5a6172;min-height:36px;padding:4px;font-weight:500;font-size:.86rem;text-decoration:underline;text-underline-offset:3px}
-.cpt-card button.eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);min-height:40px;padding:6px 12px;background:none;color:#5a6172;font-weight:500;font-size:.8rem}
+.cpt-card button.link{background:none;color:#5a6172;min-height:36px;padding:4px;font-weight:500;font-size:.875rem;text-decoration:underline;text-underline-offset:3px}
+.cpt-card button.eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);min-height:40px;padding:6px 12px;background:none;color:#5a6172;font-weight:500;font-size:.8125rem}
 .cpt-card button:disabled{opacity:.6}
-.cpt-msg{min-height:1.2em;font-size:.86rem;color:#c0392b}.cpt-msg.ok{color:#1e8c6e}
+.cpt-msg{min-height:1.2em;font-size:.875rem;color:#c0392b}.cpt-msg.ok{color:#1e8c6e}
 .cpt-sep{height:1px;background:rgba(20,24,36,.1);margin:6px 0}
 .cpt-row{display:grid;gap:8px}
 @media (prefers-color-scheme:dark){.cpt-card{background:#181c26;color:#eef0f5}.cpt-who{background:#222735}.cpt-who b{color:#eef0f5}.cpt-card p,.cpt-card label,.cpt-card button.link,.cpt-card button.eye{color:#a8afc0}.cpt-card input{background:#222735;border-color:#323a4d;color:#eef0f5}.cpt-card button.ghost{border-color:#3a4256}.cpt-sep{background:#2c3242}}

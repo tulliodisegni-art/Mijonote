@@ -34,13 +34,13 @@
     d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-labelledby", "mjplusT");
     d.innerHTML = `<style>
 #mjplus{position:fixed;inset:0;z-index:9999;background:rgba(60,40,30,.35);display:flex;align-items:flex-end;justify-content:center;font-family:inherit}
-#mjplus .b{background:#fff8ef;color:#3b2a22;width:100%;max-width:460px;border-radius:22px 22px 0 0;padding:1.5rem 1.4rem calc(1.4rem + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px rgba(0,0,0,.12)}
-@media(min-width:600px){#mjplus{align-items:center}#mjplus .b{border-radius:22px}}
-#mjplus h2{margin:0 0 .4rem;font-size:1.3rem}
+#mjplus .b{background:#fff8ef;color:#3b2a22;width:100%;max-width:460px;border-radius:18px 18px 0 0;padding:1.5rem 1.4rem calc(1.4rem + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px rgba(0,0,0,.12)}
+@media(min-width:600px){#mjplus{align-items:center}#mjplus .b{border-radius:18px}}
+#mjplus h2{margin:0 0 .4rem;font-size:1.375rem}
 #mjplus p{margin:.3rem 0 .8rem;line-height:1.45}
 #mjplus ul{margin:.2rem 0 1rem;padding-left:1.2rem;line-height:1.6}
 #mjplus .prix{font-weight:600;color:#c4492f}
-#mjplus button{display:block;width:100%;border:0;border-radius:14px;padding:.85rem;font:inherit;font-weight:600;margin-top:.5rem;cursor:pointer}
+#mjplus button{display:block;width:100%;border:0;border-radius:12px;padding:.85rem;font:inherit;font-weight:600;margin-top:.5rem;cursor:pointer}
 #mjplus .go{background:#c4492f;color:#fff}#mjplus .go[disabled]{opacity:.55;cursor:default}
 #mjplus .no{background:transparent;color:#3b2a22}
 </style><div class="b">
