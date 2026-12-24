@@ -6232,7 +6232,7 @@ async function importOne(raw){
     const txt=[cap,rest].filter(Boolean).join("\n\n");
     if(plat){
       S.text=txt.slice(0,8000);
-      if(txt.length<=20){s.err=L(`${plat} ne laisse pas lire cette publication. Fais une capture d'écran de la légende et ajoute-la à l'étape 1, plus haut : le lien est gardé.`,`${plat} won't let this post be read. Add a screenshot of the caption below: the link is kept.`);render();return false}
+      if(txt.length<=20){s.err=L(`${plat} ne laisse pas lire cette publication. Fais une capture d'écran de la légende et ajoute-la à l'étape 1, plus haut : le lien est gardé.`,`${plat} won't let this post be read. Add a screenshot of the caption below: the link is kept.`);render();return true}
       await extractSocial();
     }else{s.text=txt;await extractLink(txt.length<=80)}
   }

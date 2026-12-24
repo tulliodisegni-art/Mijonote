@@ -355,8 +355,10 @@ html[data-theme=dark] .ac-ov{background:var(--bg,#171411)}`;
     // ailleurs) : les données du précédent ne doivent ni s'afficher ni partir dans ce compte (3e jugement du 24/12/2026).
     const prev = LS.get(lastKey, "");
     if (user && prev && prev !== user.id && typeof window.AcctAutreCompte === "function") {
-      LS.set(lastKey, user.id);
-      try { await window.AcctAutreCompte(); } catch (e) {}
+      // le dernier compte n'est changé qu'une fois le téléphone vidé ; si le vidage échoue, on se déconnecte ici
+      // et l'écran de connexion revient (le vidage sera retenté), plutôt que de mélanger les deux comptes
+      let ok = false; try { await window.AcctAutreCompte(); ok = true; } catch (e) {}
+      if (ok) LS.set(lastKey, user.id); else { try { await sb.auth.signOut({ scope: "local" }); } catch (e) {} }
       location.reload(); return;
     }
     if (user) { LS.set(lastKey, user.id); }
