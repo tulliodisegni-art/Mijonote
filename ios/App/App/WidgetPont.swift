@@ -12,7 +12,9 @@ public class WidgetPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "WidgetPlugin"
     public let jsName = "Widget"
     public let pluginMethods: [CAPPluginMethod] = [
-        CAPPluginMethod(name: "maj", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "maj", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "partages", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "partageFait", returnType: CAPPluginReturnPromise)
     ]
 
     private var groupe: String { Bundle.main.object(forInfoDictionaryKey: "AppGroupe") as? String ?? "" }
@@ -55,6 +57,40 @@ public class WidgetPlugin: CAPPlugin, CAPBridgedPlugin {
         let texte = call.getString("donnees") ?? "{}"
         if !ecrire("donnees.json", Data(texte.utf8)) { call.reject("Écriture impossible", "ECRITURE"); return }
         if #available(iOS 14.0, *) { WidgetCenter.shared.reloadAllTimelines() }
+        call.resolve()
+    }
+
+    // « Partager › Mijonote » : l'extension Partage range chaque lien ou texte sous le service « partage » du même
+    // trousseau ; la page les lit à l'ouverture (native.js), puis efface chacun une fois ajouté au carnet.
+    private func partage(_ nom: String?) -> [String: Any] {
+        var q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "partage",
+                                kSecAttrAccessGroup as String: groupe]
+        if let nom = nom { q[kSecAttrAccount as String] = nom }
+        return q
+    }
+
+    @objc func partages(_ call: CAPPluginCall) {
+        if groupe.isEmpty { call.resolve(["liste": []]); return }
+        var q = partage(nil)
+        q[kSecReturnAttributes as String] = true
+        q[kSecReturnData as String] = true
+        q[kSecMatchLimit as String] = kSecMatchLimitAll
+        var r: CFTypeRef?
+        var liste: [[String: String]] = []
+        if SecItemCopyMatching(q as CFDictionary, &r) == errSecSuccess, let l = r as? [[String: Any]] {
+            for e in l {
+                guard let id = e[kSecAttrAccount as String] as? String, let d = e[kSecValueData as String] as? Data,
+                      let t = String(data: d, encoding: .utf8) else { continue }
+                liste.append(["id": id, "texte": t])
+            }
+        }
+        liste.sort { ($0["id"] ?? "") < ($1["id"] ?? "") }
+        call.resolve(["liste": liste])
+    }
+
+    @objc func partageFait(_ call: CAPPluginCall) {
+        guard let id = call.getString("id"), !id.isEmpty, !groupe.isEmpty else { call.resolve(); return }
+        SecItemDelete(partage(id) as CFDictionary)
         call.resolve()
     }
 }

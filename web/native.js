@@ -209,6 +209,33 @@
     App.addListener("appUrlOpen", (e) => e && e.url && recevoir(e.url, false));
   }
 
+  /* iPhone : depuis la fin 2026, l'extension « Partage » n'ouvre plus l'appli (Apple ne le permet pas) : elle range le
+     lien dans le trousseau partagé, et on le lit ici à chaque ouverture ou retour dans l'appli. Chaque partage n'est
+     effacé qu'une fois ajouté au carnet ; après 3 essais ratés, il est abandonné (sinon il reviendrait à chaque ouverture). */
+  const Pont = plugin("Widget");
+  if (Pont && platform === "ios") {
+    const enCours = new Set();
+    const lireGardes = async () => {
+      let liste = [];
+      try { liste = ((await Pont.partages()) || {}).liste || []; } catch (e) { return; }
+      for (const p of liste) {
+        if (!p || !p.id || enCours.has(p.id)) continue;
+        for (let i = 0; i < 100 && typeof window.importShared !== "function"; i++) await new Promise((ok) => setTimeout(ok, 200));
+        if (typeof window.importShared !== "function") return;
+        enCours.add(p.id);
+        const fini = () => { enCours.delete(p.id); try { localStorage.removeItem("partage.essais." + p.id); } catch (e) {} return Pont.partageFait({ id: p.id }).catch(() => {}); };
+        const rate = () => {
+          enCours.delete(p.id);
+          let n = 0; try { n = +(localStorage.getItem("partage.essais." + p.id) || 0) + 1; localStorage.setItem("partage.essais." + p.id, String(n)); } catch (e) {}
+          if (n >= 3) fini();
+        };
+        window.importShared(String(p.texte || ""), fini, rate);
+      }
+    };
+    lireGardes();
+    if (App) App.addListener("appStateChange", (e) => { if (e && e.isActive) lireGardes(); });
+  }
+
   /* ---------- widgets de l'écran d'accueil (ios/App/WidgetAccueil, android …/WidgetMijonote.java) ----------
      La page prépare ce qu'ils montrent (mjWidget, dans mijonote.html) ; on y joint les photos, réduites, lues dans la
      base du téléphone, et on l'écrit pour le widget quand l'appli s'ouvre puis quand on la quitte. */
