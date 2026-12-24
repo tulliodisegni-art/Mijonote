@@ -77,11 +77,14 @@ function parseJ(t: string) {
 }
 
 // Claude Haiku (comme la fonction « ia »), Gemini Flash-Lite en secours. Le plafond du jour est celui du compte dans « ia ».
-async function ia(prompt: string): Promise<string> {
+// La fonction est coupée au bout de 150 s : tout doit finir avant (marge pour ranger la recette), sinon elle serait rangée
+// à moitié puis relue par l'appli (relecture de la PR 104).
+async function ia(prompt: string, fin: number): Promise<string> {
+  const reste = () => fin - Date.now();
   const ak = Deno.env.get("ANTHROPIC_API_KEY");
   if (ak) try {
     const r = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST", signal: AbortSignal.timeout(90_000),
+      method: "POST", signal: AbortSignal.timeout(Math.max(5_000, Math.min(85_000, reste() - 25_000))),
       headers: { "x-api-key": ak, "anthropic-version": "2023-06-01", "content-type": "application/json" },
       body: JSON.stringify({ model: "claude-haiku-5-5", max_tokens: 16000, messages: [{ role: "user", content: prompt }] }),
     });
@@ -93,9 +96,10 @@ async function ia(prompt: string): Promise<string> {
   const gk = Deno.env.get("GEMINI_API_KEY") || Deno.env.get("GEMINI_API_kEY");
   if (!gk) throw new Error("IA indisponible");
   for (const model of ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-flash-lite-latest"]) {
+    if (reste() < 8_000) break;
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: "POST", signal: AbortSignal.timeout(40_000),
+        method: "POST", signal: AbortSignal.timeout(Math.min(40_000, reste())),
         headers: { "x-goog-api-key": gk, "content-type": "application/json" },
         body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }] }),
       });
@@ -156,6 +160,7 @@ async function finir(sb: SB, id: string, etat: string | null, resultat: unknown,
 async function travail(sb: SB, lire: Lecteur, job: { id: string; owner: string; texte: string; en: boolean }) {
   const { id, owner, texte, en } = job;
   const L = (fr: string, e: string) => en ? e : fr;
+  const fin = Date.now() + 125_000;
   try {
     const { url, rest } = lienDe(texte);
     // lien d'une recette Mijonote, ou presque rien à lire : l'appli s'en occupe à l'ouverture (comme avant)
@@ -175,7 +180,7 @@ async function travail(sb: SB, lire: Lecteur, job: { id: string; owner: string; 
     const { data: ok } = await sb.rpc("fn_quota_hit", { p_ip: `u:${owner}`, p_fn: "ia", p_max: Number(Deno.env.get("IA_PLAFOND_JOUR")) || 300 });
     if (ok === false) return await finir(sb, id, null, { erreur: L("Trop de lectures aujourd'hui : réessaie demain depuis Mijonote.", "Too many readings today: try again tomorrow.") });
     const liste = carnet.map((r) => [r.id, r.titre, r.categorie].join(" | ")).join("\n");
-    const out = parseJ(await ia(consigne(url, plat, txt, liste, en)));
+    const out = parseJ(await ia(consigne(url, plat, txt, liste, en), fin));
     const ids = new Set(carnet.map((r) => r.id));
     const trouvees = arr(out?.recettes).map((raw: any) => ({ raw, r: clean(raw, ids, en) })).filter(({ r }) => r.ingredients.length || r.etapes.length);
     if (!trouvees.length) return await finir(sb, id, null, { erreur: L("Je n'ai pas trouvé de recette dans ce partage. Ouvre Mijonote : le lien t'attend dans Ajouter.", "No recipe found in this share. Open Mijonote: the link is waiting in Add.") });
