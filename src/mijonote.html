@@ -2385,6 +2385,15 @@ function normUrl(u){
   else if(/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(u))u="https://"+u;
   try{const x=new URL(u);if(!/^https?:$/.test(x.protocol))return "";return x.href}catch{return ""}
 }
+// liens en attente (gardés au tour 3 du 3e jugement : un partage qui n'a pas pu être lu y attend, on le relit d'un toucher)
+function pendingHTML(){const pending=liens.length;return !pending?"":`<div class="notice" style="display:flex;flex-direction:column;gap:.5rem">
+      <strong>${pending} recette${pending>1?"s":""} en attente d'import</strong>
+      <span style="font-size:.9rem">${importing?"Lancement de l'import…":mcp?"Mijonote ouvre le site et range la recette dans ton carnet (2 à 3 min). Tu reçois une notification quand c'est fait.":L("Touche un lien pour le lire maintenant.","Tap a link to read it now.")}</span>
+      ${mcp?`<button class="btn soft" data-act="fireimport" ${importing?"disabled":""} style="align-self:flex-start;padding:.55rem 1rem">Relancer l'import</button>`:""}
+      ${liens.map(l=>`<div class="row" style="flex-wrap:nowrap;gap:.5rem;background:var(--surface);border-radius:12px;padding:.45rem .5rem .45rem .8rem">
+        <span ${mcp?"":`data-readlink="${esc(l.url)}" role="button" tabindex="0" `}style="min-width:0;flex:1;font-size:.86rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap${mcp?"":";cursor:pointer;text-decoration:underline"}"><b>${esc(host(l.url))}</b> · ${esc(decodeURIComponent(l.url.replace(/^https?:\/\/[^/]+/,"")).replace(/[-_/]+/g," ").trim().slice(0,70))}</span>
+        <button class="iconbtn" data-rmlink="${esc(l.id)}" aria-label="Retirer ce lien" style="flex:none;padding:.3rem .65rem">×</button></div>`).join("")}
+    </div>`}
 function linkModeHTML(s){
   const max=imgLimits?.maxCount||4, url=normUrl(s.url), dupe=url&&recettes.find(r=>r.lien===url);
   const hasExtra=s.text.trim().length>30||s.files.length;
@@ -2403,14 +2412,7 @@ function linkModeHTML(s){
         :hasExtra?`<button class="btn block" data-act="extractlink" ${!sample?"disabled":""}>Lire et ranger la recette</button>`
         :`<button class="btn block" data-act="keeplink" ${!url||!db||dupe?"disabled":""}>Importer cette recette</button>`}
     </div>
-    ${pending?`<div class="notice" style="display:flex;flex-direction:column;gap:.5rem">
-      <strong>${pending} recette${pending>1?"s":""} en attente d'import</strong>
-      <span style="font-size:.9rem">${importing?"Lancement de l'import…":mcp?"Mijonote ouvre le site et range la recette dans ton carnet (2 à 3 min). Tu reçois une notification quand c'est fait.":L("Touche un lien pour le lire maintenant.","Tap a link to read it now.")}</span>
-      ${mcp?`<button class="btn soft" data-act="fireimport" ${importing?"disabled":""} style="align-self:flex-start;padding:.55rem 1rem">Relancer l'import</button>`:""}
-      ${liens.map(l=>`<div class="row" style="flex-wrap:nowrap;gap:.5rem;background:var(--surface);border-radius:12px;padding:.45rem .5rem .45rem .8rem">
-        <span ${mcp?"":`data-readlink="${esc(l.url)}" role="button" tabindex="0" `}style="min-width:0;flex:1;font-size:.86rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap${mcp?"":";cursor:pointer;text-decoration:underline"}"><b>${esc(host(l.url))}</b> · ${esc(decodeURIComponent(l.url.replace(/^https?:\/\/[^/]+/,"")).replace(/[-_/]+/g," ").trim().slice(0,70))}</span>
-        <button class="iconbtn" data-rmlink="${esc(l.id)}" aria-label="Retirer ce lien" style="flex:none;padding:.3rem .65rem">×</button></div>`).join("")}
-    </div>`:""}
+    ${pendingHTML()}
     <details ${hasExtra?"open":""} style="background:var(--surface);border-radius:var(--r);padding:.8rem 1rem;box-shadow:var(--shadow)">
       <summary style="font-weight:700;cursor:pointer">Pour l'avoir tout de suite : coller le texte ou des captures</summary>
       <div class="stack" style="margin-top:.7rem">
@@ -2492,6 +2494,7 @@ function viewScan(){
   ${noAiNote()}${noDbNote()}
   <div class="stack">
     <div class="seg" role="group" aria-label="Source de la recette" style="grid-template-columns:repeat(${MODES.length},1fr)">${segBtns}</div>
+    ${mode!=="lien"&&!mcp?pendingHTML():""}
     ${mode==="lien"?linkModeHTML(s):mode==="texte"?textModeHTML(s):mode==="social"?socialModeHTML(s):`
     ${s.pdf?pdfCardHTML(s):mode==="pdf"?`<div class="drop">
       <strong>Choisis un PDF de recettes</strong>
@@ -3593,7 +3596,7 @@ function bind(root){
   const si=root.querySelector("#srcIn");if(si)si.oninput=()=>{st.scan.source=si.value;ls.set("source",si.value)};
   const ui=root.querySelector("#urlIn");if(ui)ui.oninput=()=>{if(ui.value.length>60&&!normUrl(ui.value)&&/\s/.test(ui.value.trim())){st.scan.text=ui.value;st.scan.url="";st.scan.mode="texte";ls.set("scanmode","texte");render();toast("C'est un texte : je l'ai mis dans l'onglet Texte");return}const was=!!normUrl(st.scan.url);st.scan.url=ui.value;if(was!==!!normUrl(ui.value)||!ui.value)render()};
   const ti=root.querySelector("#txtIn");if(ti)ti.oninput=()=>{const ok=v=>v.trim().length>30;const was=ok(st.scan.text);st.scan.text=ti.value;if(was!==ok(ti.value))render()};
-  root.querySelectorAll("[data-readlink]").forEach(b=>b.onclick=()=>{const u=b.dataset.readlink;st.scan.url=u;st.scan.text="";readLinkNow(u)});
+  root.querySelectorAll("[data-readlink]").forEach(b=>b.onclick=()=>{const u=b.dataset.readlink;st.scan.mode="lien";st.scan.url=u;st.scan.text="";readLinkNow(u)});
   root.querySelectorAll("[data-rmlink]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{await db.collection("liens").doc(b.dataset.rmlink).delete()}catch{b.disabled=false;toast("Impossible de retirer ce lien")}});
 }
 function authorOf(livre){
@@ -4209,7 +4212,7 @@ ${L("Tout en français.","Free text in English; fixed-list values stay in French
     }
     if(!list.length)s.err="Aucune recette trouvée. Vérifie que tu as bien copié les ingrédients et les étapes.";
     else{s.found=list;s.text=""}
-  }catch(e){s.err=errText(e);s.failed=e?.code!=="ai_refused"}
+  }catch(e){s.err=errText(e);s.failed=true}
   s.busy=false;render();
 }
 const MAX_FRAMES=36,MAX_VIDEO=19*1024*1024;
@@ -4349,7 +4352,7 @@ ${L("Tout en français.","Free text in English; fixed-list values stay in French
     }
     if(!list.length)s.err=L("Aucune recette trouvée. Colle bien toute la légende, ou ajoute la vidéo.","No recipe found. Paste the whole caption, or add the video.");
     else s.found=list;
-  }catch(e){s.err=errText(e);s.failed=e?.code!=="ai_refused"}
+  }catch(e){s.err=errText(e);s.failed=true}
   s.busy=false;render();
 }
 async function saveFound(i,btn){
@@ -4361,19 +4364,13 @@ async function saveFound(i,btn){
     render();toast("Recette ajoutée au carnet");
   }catch(e){btn.disabled=false;btn.textContent="Enregistrer";s.err="Enregistrement impossible : "+(e?.message||e?.code||"erreur")+". Réessaie.";render()}
 }
-// partages ratés de cette ouverture, gardés pour être retentés : si on enregistre leur recette à la main, ils sont finis
-// (sinon ils reviendraient en double au prochain lancement, 3e jugement tour 2)
-const shareHeld=[];
-const shareKey=raw=>{const t=String(raw||"").trim(),m=t.match(/https?:\/\/[^\s<>"']+/i);return m?normUrl(m[0]).replace(/[?#].*$/,""):t.replace(/\s+/g," ").slice(0,80)};
 async function saveAll(btn){
   const s=st.scan;btn.disabled=true;btn.textContent="Enregistrement…";
-  const keys=new Set([...arr(s.found).map(r=>r&&r.lien?String(r.lien).replace(/[?#].*$/,""):"").filter(Boolean),String(s.url||"").replace(/[?#].*$/,""),String(s.social?.url||"").replace(/[?#].*$/,""),String(s.text||"").trim().replace(/\s+/g," ").slice(0,80)].filter(Boolean));
   let n=0;
   while(s.found&&s.found.length){
     try{const r0=s.found[0];await saveOne(r0);mqRecette(r0);s.found.shift();n++}catch(e){s.err="Certaines recettes n'ont pas pu être enregistrées. Réessaie.";break}
   }
   if(s.found&&!s.found.length){dropDraft();s.found=null;s.files.forEach(f=>URL.revokeObjectURL(f.url));s.files=[];setDish(null);s.page="";s.url="";s.text="";envoiDone()}
-  if(n)for(let i=shareHeld.length-1;i>=0;i--)if(keys.has(shareHeld[i].k)){try{shareHeld[i].done()}catch{}shareHeld.splice(i,1)}
   render();toast(n+" recette"+(n>1?"s":"")+" ajoutée"+(n>1?"s":""));
 }
 const ETYPES=[["tout","Les deux","Both"],["salé","Salé","Savoury"],["sucré","Sucré","Sweet"]];
@@ -6225,12 +6222,15 @@ async function shareRun(){
   try{
     for(let i=0;i<200&&!(loaded&&db&&ready.sample);i++)await new Promise(ok=>setTimeout(ok,300));
     if(!(loaded&&db))return;
-    // importOne : true = fini, false = raté (retenté au prochain lancement), null = attendre (hors ligne, autre recette en cours)
-    while(shareQ.length){const j=shareQ.shift();let ok=false;try{ok=await importOne(j.raw)}catch{}if(ok&&j.done)try{await j.done()}catch{}
-      if(ok===false&&j.done)shareHeld.push({k:shareKey(j.raw),done:j.done});if(!ok&&j.fail)j.fail(ok)}
+    // importOne : true = fini (enregistré, déjà là, ou lien gardé « en attente »), null = attendre (hors ligne, autre recette en cours)
+    while(shareQ.length){const j=shareQ.shift();let ok=null;try{ok=await importOne(j.raw)}catch{}if(ok&&j.done)try{await j.done()}catch{}if(!ok&&j.fail)j.fail(ok)}
   }finally{sharing=false}
 }
 // returns true once the share is handled (saved, already there, or left in the form with its link)
+// true : le lien est gardé (déjà là, ou ajouté « en attente ») ; false : impossible de le garder, le partage doit attendre
+async function sharePending(url){if(!url)return false;if(liens.some(l=>l.url===url)||recettes.some(r=>r.lien===url))return true;
+  try{if(!db)return false;await db.collection("liens").add({url,ajoute:Date.now(),statut:"à importer"});const S=st.scan.social;if(S.url===url)S.url="";if(normUrl(st.scan.url||"")===url)st.scan.url="";s_toastLater(L("Le lien est gardé dans Ajouter › « en attente » : touche-le pour réessayer","The link is kept in Add › “waiting”: tap it to try again"));return true}catch{return false}}
+const s_toastLater=t=>setTimeout(()=>toast(t),2500);
 async function importOne(raw){
   const t=String(raw||"").trim(),m=t.match(/https?:\/\/[^\s<>"']+/i),rest=(m?t.replace(m[0],""):t).trim();
   let url=m?normUrl(m[0]):"";
@@ -6262,12 +6262,13 @@ async function importOne(raw){
     const txt=[cap,rest].filter(Boolean).join("\n\n");
     if(plat){
       S.text=txt.slice(0,8000);
-      if(txt.length<=20){s.err=L(`${plat} ne laisse pas lire cette publication. Fais une capture d'écran de la légende et ajoute-la à l'étape 1, plus haut : le lien est gardé.`,`${plat} won't let this post be read. Add a screenshot of the caption below: the link is kept.`);render();return !s.failed}
+      if(txt.length<=20){s.err=L(`${plat} ne laisse pas lire cette publication. Fais une capture d'écran de la légende et ajoute-la à l'étape 1, plus haut : le lien est gardé.`,`${plat} won't let this post be read. Add a screenshot of the caption below: the link is kept.`);if(s.failed&&!(await sharePending(url))){render();return null}render();return true}
       await extractSocial();
     }else{s.text=txt;await extractLink(txt.length<=80)}
   }
-  // lecture refusée (accord IA, limite) ou serveur en panne : le partage reste gardé et sera relu à la prochaine ouverture (3e jugement)
-  if(!s.found||!s.found.length){if(!s.err)s.err=L("Je n'ai pas trouvé de recette dans ce partage.","No recipe found in this share.");render();return !s.failed}
+  // lecture refusée (accord IA, limite) ou serveur en panne : le lien rejoint « recettes en attente d'import » dans Ajouter,
+  // où on le relit d'un toucher ou on le retire (3e jugement, tour 3 : avant, le partage était retenté tout seul et s'emmêlait)
+  if(!s.found||!s.found.length){if(!s.err)s.err=L("Je n'ai pas trouvé de recette dans ce partage.","No recipe found in this share.");if(s.failed&&url&&!(await sharePending(url))){render();return null}render();return true}
   if(cover)s.found.forEach(r=>{if(!r._photo){hide(r,"_photo",cover);r._preview=URL.createObjectURL(cover)}});
   const first=s.found[0].titre,n=s.found.length;
   await saveAll({});
