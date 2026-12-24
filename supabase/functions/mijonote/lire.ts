@@ -242,6 +242,17 @@ async function travail(sb: SB, lire: Lecteur, job: { id: string; owner: string; 
         if (!e) return; // effacée
         if (e.etat !== "lu") { choix = String(e.etat || ""); break; }
       }
+      if (!choix) {
+        // délai fini sans choix : on prend la ligne « lu » → « garder » d'un seul coup, pour qu'un « Ignorer » touché au même
+        // moment ne soit pas annoncé comme fait alors que la recette est rangée (decider ne trouve plus « lu » et répond l'état)
+        const { data: pris } = await sb.from("mj_envois").update({ etat: "garder" }).eq("id", id).eq("etat", "lu").select("id");
+        if (pris && pris.length) choix = "garder";
+        else {
+          const { data: e } = await sb.from("mj_envois").select("etat").eq("id", id).maybeSingle();
+          if (!e) return;
+          choix = String(e.etat || "");
+        }
+      }
       if (choix === "ignore") { console.log(JSON.stringify({ lire: "ignorée" })); return await finir(sb, id, "fait", { ignore: true, recettes: vues }, vues[0].titre); }
       // « garder », ou fenêtre fermée sans choisir : on range quand même (Tullio : « qu'il continue d'enregistrer »)
       if (choix && choix !== "garder") return;

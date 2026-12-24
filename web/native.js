@@ -276,6 +276,15 @@
     };
     window.mjPartagesEffacer = async () => {
       window.mjCleFenetre("");
+      // la session de la fenêtre est fermée côté serveur aussi (sinon son jeton de rafraîchissement resterait valable), puis effacée
+      try {
+        const cur = ((await Pont.partageSession({ lire: true })) || {}).valeur || "", o = cur ? JSON.parse(cur) : null, C = window.ACCT_CFG || {};
+        if (o && o.access_token && o.refresh_token && C.url && C.key && window.supabase) {
+          const c = window.supabase.createClient(C.url, C.key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "td.fenetre" } });
+          await c.auth.setSession({ access_token: o.access_token, refresh_token: o.refresh_token });
+          await c.auth.signOut({ scope: "local" });
+        }
+      } catch (e) {}
       Pont.partageSession({ valeur: "" }).catch(() => {});
       let liste = [];
       try { liste = ((await Pont.partages()) || {}).liste || []; } catch (e) { return; }
