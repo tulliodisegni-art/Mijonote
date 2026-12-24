@@ -1336,8 +1336,10 @@ function harden(r){if(!r||typeof r!=="object")return r;const n=v=>v==null||v==="
   if(Array.isArray(o.etapes))o.etapes=o.etapes.map(e=>{if(!e||typeof e!=="object")return e;const x={...e};for(const k of Object.keys(x))if(k[0]==="_")delete x[k];if("duree_min" in x)x.duree_min=n(x.duree_min);if("image" in x&&!okId(x.image))delete x.image;if(Array.isArray(x.images))x.images=x.images.filter(okId);return x});
   return o}
 // Un livre, un proche, un réglage venus d'une sauvegarde (3e jugement, tour 2) : aucun texte ne peut sortir de son attribut
-// ou de son style. Les caractères " < > ` sont retirés de tous les textes, et les positions (pos) redeviennent des nombres.
-function hardenAny(v,d=0){if(d>8)return null;if(typeof v==="string")return v.replace(/["<>`]/g,"");
+// ou de son style. Les caractères " < > ` sont remplacés par leurs cousins typographiques (” ‹ › ’ : le texte se lit pareil),
+// et les positions (pos) redeviennent des nombres.
+const HTY={'"':"”","<":"‹",">":"›","`":"’"};
+function hardenAny(v,d=0){if(d>8)return null;if(typeof v==="string")return v.replace(/["<>`]/g,c=>HTY[c]);
   if(Array.isArray(v))return v.map(x=>hardenAny(x,d+1));if(!v||typeof v!=="object")return v;const o={};
   for(const [k,x] of Object.entries(v)){const kk=String(k).replace(/["<>`]/g,"");
     if(k==="pos"&&x&&typeof x==="object"){o.pos={};for(const [pk,q] of Object.entries(x)){if(!q||typeof q!=="object")continue;const n=w=>Number.isFinite(+w)?+w:0;o.pos[String(pk).replace(/[^\w.-]/g,"")]={x:n(q.x),y:n(q.y),...(q.r!=null?{r:n(q.r)}:{}),...(q.s!=null?{s:n(q.s)||1}:{}),...(q.h?{h:1}:{})}}}
@@ -4761,7 +4763,10 @@ const signalerIA=(quoi,titre)=>`<button type="button" class="signal" data-signal
 document.addEventListener("click",async ev=>{const b=ev.target.closest&&ev.target.closest("[data-signal]");if(!b)return;ev.preventDefault();ev.stopPropagation();
   const quoi=b.dataset.signal,titre=b.dataset.stitre;
   const note=prompt(L("Qu'est-ce qui ne va pas ? (facultatif)","What is wrong? (optional)"),"");if(note===null)return;
-  try{if(!db)throw 0;await db.collection("signalements").add({quoi,titre,note:String(note).slice(0,1000),quand:Date.now(),appli:"mijonote"});toast(L("Merci, c'est signalé. On regarde ça.","Thanks, it's reported."))}
+  try{const A=window.Account;if(!db||!A||!A.user)throw 0;await db.collection("signalements").add({quoi,titre,note:String(note).slice(0,1000),quand:Date.now(),appli:"mijonote"});
+    // « Merci » seulement une fois parti en ligne ; sans réseau, il part tout seul au retour du réseau, et on le dit
+    try{await A.flush()}catch{}const reste=A.pending().some(k=>k.startsWith("signalements/"));
+    toast(reste?L("Signalement gardé : il partira dès que le réseau revient.","Report kept: it will be sent when you are back online."):L("Merci, c'est signalé. On regarde ça.","Thanks, it's reported."))}
   catch{location.href=`mailto:contact@officinadisegni.fr?subject=${encodeURIComponent(L("Signaler un contenu de l'IA","Report AI content")+" (Mijonote)")}&body=${encodeURIComponent(quoi+(titre?" : « "+titre+" »":"")+"\n\n"+String(note||""))}`}},true);
 function stepsHeadBind(){
   const ds=$("#drawSteps");if(ds)ds.onclick=()=>{if(cur)drawSchemas(cur.r)};
