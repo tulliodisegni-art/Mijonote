@@ -224,6 +224,18 @@
       try { liste = ((await Pont.partages()) || {}).liste || []; } catch (e) { return; }
       for (const p of liste) {
         if (!p || !p.id || enCours.has(p.id)) continue;
+        // Partage confié au serveur par la fenêtre « Enregistrer » (nom = heure + identifiant) : s'il l'a bien reçu, c'est lui
+        // qui lit et range la recette (fonction « mijonote », mj_envois) ; on oublie juste cette copie de secours.
+        const job = /^\d{13}-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/.exec(p.id);
+        if (job) {
+          try { if (window.Account && window.Account.ready) await window.Account.ready; } catch (e) {}
+          const sb = window.Account && window.Account.user ? window.Account.sb : null;
+          if (!sb) continue;
+          let data = null, error = true;
+          try { ({ data, error } = await sb.from("mj_envois").select("id").eq("id", job[1]).maybeSingle()); } catch (e) { error = true; }
+          if (error) continue; // hors ligne : on regardera au prochain retour dans l'appli
+          if (data) { await Pont.partageFait({ id: p.id }).catch(() => {}); continue; }
+        }
         for (let i = 0; i < 100 && typeof window.importShared !== "function"; i++) await new Promise((ok) => setTimeout(ok, 200));
         if (typeof window.importShared !== "function") return;
         enCours.add(p.id);
@@ -233,7 +245,10 @@
       }
     };
     // déconnexion, suppression ou changement de compte : les partages pas encore lus sont oubliés (ils ne passent pas à un autre compte)
+    // la clé que la fenêtre « Enregistrer » montre au serveur (voir cleFenetre dans mijonote.html) ; "" = effacée
+    window.mjCleFenetre = (cle) => Pont.partageCle({ cle: cle || "" }).catch(() => {});
     window.mjPartagesEffacer = async () => {
+      window.mjCleFenetre("");
       let liste = [];
       try { liste = ((await Pont.partages()) || {}).liste || []; } catch (e) { return; }
       for (const p of liste) if (p && p.id) { try { await Pont.partageFait({ id: p.id }); } catch (e) {} }

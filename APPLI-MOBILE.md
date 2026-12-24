@@ -5,6 +5,7 @@ Elle se fabrique sur les serveurs de GitHub : pas besoin de Mac.
 
 ## Différences avec le site
 - **Partager › Mijonote** (Instagram, TikTok, Safari…) : iPhone = extension `ios/App/Partage` (cible « Partage », `fr.officinadisegni.mijonote.partage`), Android = menu Partager (`MainActivity.java`). Les deux ouvrent `mijonote://partage?texte=…`, que `web/native.js` passe à la page comme le partage du site (`?texte=…`).
+  Depuis le 24/12/2026 sur iPhone : la petite fenêtre « Enregistrer » fait lire la recette par le serveur (fonction Supabase « mijonote », `supabase/functions/mijonote/lire.ts`), qui la range directement dans le carnet, même si on ferme la fenêtre. Elle montre la lecture puis la recette (photo, ingrédients). La clé vient de l'appli (`cleFenetre`, seulement connecté et avec l'accord pour l'IA) ; sans elle, le lien est gardé et lu à la prochaine ouverture. Après un changement des consignes de lecture dans `src/mijonote.html` : `node scripts/consignes_serveur.mjs`, puis redéployer la fonction.
 - **Widgets de l'écran d'accueil** (23/12/2026) : « L'idée du jour » avec sa photo et les autres repas de la journée.
   iPhone = extension `ios/App/WidgetAccueil` (WidgetKit, `fr.officinadisegni.mijonote.widget`, petit, moyen et écran
   verrouillé), Android = `WidgetAccueil.java` + `res/layout/widget_accueil.xml`. La page prépare les données

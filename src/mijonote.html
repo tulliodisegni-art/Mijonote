@@ -1056,7 +1056,7 @@ new MutationObserver(ms=>{if(LANG!=="en"||trBusy)return;trBusy=true;try{for(cons
   .observe(document.documentElement,{childList:true,subtree:true,characterData:true});
 document.addEventListener("DOMContentLoaded",()=>trNode(document.body));if(document.body)trNode(document.body);
 function setLang(l){LANG=l==="en"?"en":"fr";ls.set("lang",LANG);document.documentElement.lang=LANG;document.title="Mijonote";
-  if(LANG==="fr"){location.reload();return}relocalize();render();trNode(document.body);if(openId)openRecipe(openId,true);trQueue()}
+  if(LANG==="fr"){location.reload();return}try{cleFenetre()}catch{}relocalize();render();trNode(document.body);if(openId)openRecipe(openId,true);trQueue()}
 document.addEventListener("click",ev=>{const b=ev.target.closest("[data-lang]");if(b)setLang(b.dataset.lang)});
 /* ---------- recettes dans l'autre langue : Mijonote les traduit une fois, la traduction est gardée avec la recette ---------- */
 let recRaw=[];
@@ -5887,13 +5887,32 @@ async function askProche(){
   await shareLink(APP_URL+"proche.html#"+data.token,L("Ta recette pour mon carnet","Your recipe for my cookbook"),
     L(`${qui.trim()}, tu veux bien m'envoyer ta recette ? Une photo de ta fiche, un petit texte ou même ta voix : il n'y a rien à installer.${me?" "+me:""}`,`${qui.trim()}, would you send me your recipe? A photo, a few lines or even your voice: nothing to install.${me?" "+me:""}`));
 }
+// iPhone : la fenêtre « Enregistrer » (Partager › Mijonote) reçoit la clé de la boîte de partage du compte, pour faire lire
+// et ranger la recette par le serveur même fenêtre fermée. Seulement connecté et avec l'accord pour l'IA ; sinon la clé est
+// effacée et la fenêtre garde le lien pour la prochaine ouverture, comme avant.
+async function cleFenetre(){
+  if(typeof window.mjCleFenetre!=="function")return;
+  try{if(!(ONLINE()&&iaOn()&&window.MJ&&MJ.ia)){window.mjCleFenetre("");return}
+    const tok=await shareBox(true);window.mjCleFenetre(tok?JSON.stringify({token:tok,lang:LANG}):"")}catch{}
+}
+document.addEventListener("mj-ia",()=>cleFenetre());
 async function loadEnvois(){
   const sb=SB();if(!sb)return;
   let {data,error}=await sb.from("mj_envois").select("*").order("cree",{ascending:false});if(error)return;
   // 📲 les liens envoyés par le Raccourci iPhone : ils s'importent tout seuls, du plus ancien au plus récent
   const box=await shareBox(false).catch(()=>null);
   if(box){const mine=(data||[]).filter(e=>e.token===box);data=(data||[]).filter(e=>e.token!==box);
-    mine.reverse().forEach(e=>{if(shareSeen.has(e.id))return;shareSeen.add(e.id);importShared(e.texte,()=>sb.from("mj_envois").delete().eq("id",e.id),()=>shareSeen.delete(e.id))});
+    // fenêtre « Enregistrer » de l'iPhone : le serveur lit la recette (etat « lecture ») puis la range lui-même dans le carnet
+    // (« fait ») ; on va la chercher tout de suite (synchro) et on efface la ligne. Une lecture bloquée plus de 10 minutes,
+    // ou ratée (etat vide), est lue ici comme avant.
+    const age=e=>Date.now()-new Date(e.cree).getTime();
+    const faits=mine.filter(e=>e.etat==="fait");
+    if(faits.length){const neuves=faits.filter(e=>!shareSeen.has(e.id));neuves.forEach(e=>shareSeen.add(e.id));
+      Promise.resolve(window.MJ&&MJ._sync&&MJ._sync()).catch(()=>{}).then(()=>{
+        for(const e of faits)sb.from("mj_envois").delete().eq("id",e.id).then(()=>{},()=>{});
+        const t=neuves.filter(e=>age(e)<6*3600e3&&e.titre&&!e.resultat?.deja).map(e=>e.titre);
+        if(t.length)toast(t.length>1?L(`${t.length} recettes ajoutées ✓`,`${t.length} recipes added ✓`):L(`« ${t[0]} » ajoutée ✓`,`“${t[0]}” added ✓`))})}
+    mine.filter(e=>e.etat!=="fait"&&!(e.etat==="lecture"&&age(e)<10*60e3)).reverse().forEach(e=>{if(shareSeen.has(e.id))return;shareSeen.add(e.id);importShared(e.texte,()=>sb.from("mj_envois").delete().eq("id",e.id),()=>shareSeen.delete(e.id))});
     if(!mine.length)shareSeen.clear()}
   if(JSON.stringify(data||[])!==JSON.stringify(envois)){envois=data||[];if(st.view==="lib")render()}
 }
@@ -6408,7 +6427,7 @@ async function inviteRecipes(){
 if(MJ_SRV&&window.MJ_PWA&&window.Account)window.Account.ready.then(async u=>{
   if(!u)return;
   const code=new URLSearchParams(location.search).get("famille");
-  await famLoad(true);loadEnvois();loadRecus();setTimeout(cleanLiens,8000);
+  await famLoad(true);loadEnvois();loadRecus();setTimeout(cleanLiens,8000);cleFenetre();
   {let n=0;const t=setInterval(()=>{if((loaded&&db)||++n>120){clearInterval(t);if(loaded&&db)inviteRecipes()}},500)}
   if(code){history.replaceState(null,"",location.pathname+location.hash);if(!famille||famille.code!==code.toUpperCase()){if(famille)toast(L("Tu es déjà dans un carnet de famille","You're already in a family cookbook"));else if(confirm(L("Rejoindre le carnet de famille auquel on t'a invité ?","Join the family cookbook you were invited to?")))famJoin(code)}}
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){loadEnvois();loadRecus();famLoad()}});

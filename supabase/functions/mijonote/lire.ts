@@ -1,0 +1,259 @@
+// « Partager › Mijonote » sur iPhone (24/12/2026, demande de Tullio) : la petite fenêtre « Enregistrer » fait lire la recette par
+// l'IA ICI, sur le serveur, puis la range directement dans le carnet du compte (table docs, comme l'appli). Le travail continue
+// même si on ferme la fenêtre ou l'appli d'où l'on partage (EdgeRuntime.waitUntil) ; la fenêtre suit l'avancée par « suivre ».
+// - La fenêtre n'a pas de session : elle s'identifie avec la clé de la boîte de partage du compte (mj_demandes, de = 📲partage),
+//   que l'appli lui donne seulement quand on est connecté ET qu'on a accepté l'IA (Mon compte › Intelligence artificielle).
+// - Chaque partage = une ligne de mj_envois (id choisi par la fenêtre) : etat « lecture » pendant le travail, « fait » quand la
+//   recette est rangée (resultat = ce que la fenêtre montre). En cas d'échec, etat redevient vide : l'appli le lit à la prochaine
+//   ouverture, comme avant (lien gardé « en attente » dans Ajouter si la lecture rate encore).
+// - Mêmes consignes que l'appli (consignes.ts, recopiées de src/mijonote.html par scripts/consignes_serveur.mjs).
+import { CATS, GOALS, RULES, SCHEMA } from "./consignes.ts";
+
+type SB = any;
+type Lecteur = (lien: string) => Promise<{ texte: string; image: string }>;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const APP = "mijonote/";
+const arr = (a: any) => Array.isArray(a) ? a : [];
+const SOCIAL: [RegExp, string][] = [[/instagram\.com|instagr\.am/, "Instagram"], [/tiktok\.com/, "TikTok"], [/youtube\.com|youtu\.be/, "YouTube"], [/facebook\.com|fb\.watch/, "Facebook"], [/pinterest\.|pin\.it/, "Pinterest"]];
+const platformOf = (u: string) => (SOCIAL.find(([rx]) => rx.test(u || "")) || [])[1] || "";
+const host = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
+const rid = () => { const c = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789", a = crypto.getRandomValues(new Uint8Array(20)); return Array.from(a, (x) => c[x % 62]).join(""); };
+const hex = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+
+// Le lien du partage, sans les codes de suivi (comme importOne dans l'appli) : il sert à reconnaître une recette déjà rangée.
+export function lienDe(texte: string) {
+  const t = String(texte || "").trim(), m = t.match(/https?:\/\/[^\s<>"']+/i), rest = (m ? t.replace(m[0], "") : t).trim();
+  let url = "";
+  if (m) try {
+    const x = new URL(m[0]);
+    if (/^https?:$/.test(x.protocol)) {
+      if (platformOf(x.href)) {
+        if (/(^|\.)(instagram\.com|instagr\.am|tiktok\.com)$/.test(x.hostname)) x.search = "";
+        else [...x.searchParams.keys()].filter((k) => /^(utm_|igsh|si$|fbclid|mibextid|rdid|share_url)/.test(k)).forEach((k) => x.searchParams.delete(k));
+        x.hash = "";
+      }
+      url = x.href;
+    }
+  } catch { /* lien abîmé */ }
+  return { url, rest };
+}
+
+// Recopie de clean() de l'appli (src/mijonote.html) : une réponse de l'IA devient une recette propre.
+function clean(r: any, ids: Set<string>, en: boolean): any {
+  const t = r?.type === "sucré" ? "sucré" : "salé";
+  const n = (v: any) => v == null || v === "" || isNaN(+v) ? null : +v;
+  return {
+    titre: String(r?.titre || (en ? "Untitled recipe" : "Recette sans titre")).slice(0, 140), type: t,
+    categorie: CATS[t].includes(r?.categorie) ? r.categorie : (t === "sucré" ? "Gâteau" : "Plat"),
+    themes: arr(r?.themes).map(String).slice(0, 6), envies: arr(r?.envies).map(String).slice(0, 6),
+    saison: typeof r?.saison === "string" && r.saison ? r.saison : "toute l'année", portions: Math.max(1, Math.min(50, Math.round(Number(r?.portions) || 4))),
+    prepa_min: n(r?.prepa_min), cuisson_min: n(r?.cuisson_min), repos_min: n(r?.repos_min),
+    difficulte: typeof r?.difficulte === "string" && r.difficulte ? r.difficulte : "facile", resume: String(r?.resume || ""),
+    ingredients: arr(r?.ingredients).map((g: any) => ({ groupe: String(g?.groupe || ""), items: arr(g?.items).map((i: any) => ({ q: n(i?.q), unite: String(i?.unite || ""), nom: String(i?.nom || ""), note: String(i?.note || "") })) })),
+    materiel: arr(r?.materiel).map(String), miseEnPlace: arr(r?.miseEnPlace).map(String),
+    etapes: arr(r?.etapes).map((e: any) => ({ titre: String(e?.titre || ""), texte: String(e?.texte || ""), duree_min: n(e?.duree_min), ingredients: arr(e?.ingredients).map(String), ...(e?.partie ? { partie: String(e.partie) } : {}), ...(arr(e?.astuces).length ? { astuces: arr(e.astuces).map(String).filter(Boolean) } : {}) })),
+    astuces: arr(r?.astuces).map(String),
+    ...(r?.manuscrit === true ? { manuscrit: true } : {}),
+    ...(arr(r?.secrets).length ? { secrets: arr(r.secrets).map(String).filter(Boolean).slice(0, 6) } : {}),
+    ...(r?.histoire && String(r.histoire).trim() ? { histoire: String(r.histoire).trim().slice(0, 600) } : {}),
+    base: !!r?.base || r?.categorie === "Sauce",
+    nutrition: r?.nutrition && typeof r.nutrition === "object" ? { kcal: Math.round(+r.nutrition.kcal || 0), proteines: Math.round(+r.nutrition.proteines || 0), glucides: Math.round(+r.nutrition.glucides || 0), lipides: Math.round(+r.nutrition.lipides || 0), ...(r.nutrition.satures != null && !isNaN(r.nutrition.satures) ? { satures: Math.round(+r.nutrition.satures) } : {}), ...(r.nutrition.sucres != null && !isNaN(r.nutrition.sucres) ? { sucres: Math.round(+r.nutrition.sucres) } : {}) } : null,
+    sport: arr(r?.sport).map(String).filter((s: string) => GOALS.includes(s)),
+    ...(arr(r?.composants).length ? { composants: arr(r.composants).slice(0, 6).map((c: any) => {
+      const id = c?.id && ids.has(String(c.id)) ? String(c.id) : null, achat = !id && c?.achat === true;
+      const rec = !id && !achat && c?.recette && typeof c.recette === "object" ? { ...clean({ ...c.recette, composants: [] }, ids, en), proposee: c.recette.proposee !== false } : null;
+      return { nom: String(c?.nom || rec?.titre || "").slice(0, 80), achat, id, ...(rec ? { recette: rec } : {}) };
+    }).filter((c: any) => c.nom) } : {}),
+    origine: typeof r?.origine === "string" && r.origine.trim() ? { titre: r.origine.trim() } : (r?.origine?.titre ? { titre: String(r.origine.titre) } : null),
+  };
+}
+
+function parseJ(t: string) {
+  t = String(t || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
+  try { return JSON.parse(t); } catch { /* on cherche le JSON dans le texte */ }
+  const s = t.search(/[\[{]/), e = Math.max(t.lastIndexOf("}"), t.lastIndexOf("]"));
+  if (s < 0 || e < s) throw new Error("réponse illisible");
+  return JSON.parse(t.slice(s, e + 1));
+}
+
+// Claude Haiku (comme la fonction « ia »), Gemini Flash-Lite en secours. Le plafond du jour est celui du compte dans « ia ».
+async function ia(prompt: string): Promise<string> {
+  const ak = Deno.env.get("ANTHROPIC_API_KEY");
+  if (ak) try {
+    const r = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST", signal: AbortSignal.timeout(90_000),
+      headers: { "x-api-key": ak, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      body: JSON.stringify({ model: "claude-haiku-5-5", max_tokens: 16000, messages: [{ role: "user", content: prompt }] }),
+    });
+    const o = await r.json().catch(() => ({}));
+    const text = arr(o?.content).filter((b: any) => b?.type === "text").map((b: any) => b.text).join("");
+    console.log(JSON.stringify({ lire: "claude", status: r.status, fin: o?.stop_reason, sortie: o?.usage?.output_tokens }));
+    if (r.ok && text.trim() && o?.stop_reason !== "refusal") return text;
+  } catch (e) { console.log(JSON.stringify({ lire: "claude", erreur: String((e as Error)?.message || e).slice(0, 120) })); }
+  const gk = Deno.env.get("GEMINI_API_KEY") || Deno.env.get("GEMINI_API_kEY");
+  if (!gk) throw new Error("IA indisponible");
+  for (const model of ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-flash-lite-latest"]) {
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST", signal: AbortSignal.timeout(40_000),
+        headers: { "x-goog-api-key": gk, "content-type": "application/json" },
+        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }] }),
+      });
+      const o = await r.json().catch(() => ({}));
+      const text = (o?.candidates?.[0]?.content?.parts || []).filter((p: any) => !p.thought).map((p: any) => p.text || "").join("");
+      if (r.ok && text.trim()) return text;
+    } catch { /* modèle suivant */ }
+  }
+  throw new Error("IA indisponible");
+}
+
+function consigne(url: string, plat: string, texte: string, liste: string, en: boolean) {
+  const langue = en ? "Free text in English; fixed-list values stay in French exactly as listed." : "Tout en français.";
+  if (plat) {
+    let p = `Tu es un chef qui range dans une appli de cuisine des recettes vues sur les réseaux sociaux (ici ${plat}, ${url}).
+Voici la légende du post (elle peut contenir des hashtags, des emojis, des mentions, des pubs : garde seulement la recette) :
+"""
+${texte.slice(0, 20000)}
+"""
+"createur" = le compte du créateur (ex. "@chef.julie") s'il apparaît dans la légende, sinon null.
+${RULES}
+8. ASSEMBLAGE : si le plat est un assemblage d'éléments qui sont chacun une vraie recette à part (ex. un dessert cookie + brownie + glace, un burger avec son pain et sa sauce maison), la RECETTE principale ne garde que l'assemblage :
+   - ses ingrédients : un groupe "Les éléments" avec chaque élément (ex. { "q": 1, "unite": "", "nom": "cookie", "note": "voir sa recette" }), puis ce qui sert seulement au montage ;
+   - ses étapes : une 1re étape « Préparer les éléments » qui dit lesquels faire et dans quel ordre, puis le montage et le service ;
+   - et "composants" : un objet par élément { "nom": "Cookie", "achat": true si c'est un produit qu'on achète d'habitude tout fait (glace, biscuits, pâte feuilletée, sauce en pot…) sinon false, "id": l'id d'une recette de SON carnet qui correspond à cet élément (liste ci-dessous) ou null, "recette": si "achat" est false et "id" est null, la RECETTE complète de cet élément (même schéma, sans "composants", plus "proposee": true si tu la proposes toi-même parce que la légende ne la donne pas) }.
+   N'invente jamais une recette d'élément quand la légende la donne : prends celle de la légende. Pour une recette proposée, choisis une version classique et fiable, aux quantités précises.
+   Si ce n'est pas un assemblage, "composants": [].
+Recettes de son carnet (id | titre | catégorie) :
+§LISTE§
+
+Réponds UNIQUEMENT avec ce JSON : {"recettes":[ RECETTE, ... ]} où chaque RECETTE suit ce schéma, plus "createur" et "composants" :
+${SCHEMA}
+${langue}`;
+    let room = 27500 - p.length; const lignes: string[] = [];
+    for (const l of liste.split("\n")) { if (!l || room - l.length - 1 < 0) break; room -= l.length + 1; lignes.push(l); }
+    return p.replace("§LISTE§", () => lignes.join("\n") || "(aucune)");
+  }
+  return `Tu es un chef qui range des recettes trouvées sur internet dans une appli mobile de cuisine.
+${url ? `La recette vient du site ${host(url)} (${url}).` : "La recette a été copiée depuis un message, un mail ou une note. Elle peut être écrite en vrac, en abrégé, avec des fautes ou sans quantités précises : remets-la au propre sans rien inventer."}
+Voici le texte copié (il peut contenir d'autres choses autour, comme des menus, des publicités, des commentaires ou une conversation : ignore tout ce qui n'est pas la recette) :
+"""
+${texte.slice(0, 60000)}
+"""
+Garde seulement la ou les vraies recettes (en général une seule).
+${RULES}
+
+Réponds UNIQUEMENT avec ce JSON : {"recettes":[ RECETTE, ... ]} où chaque RECETTE suit ce schéma :
+${SCHEMA}
+${langue}`;
+}
+
+const ingLignes = (r: any) => arr(r.ingredients).flatMap((g: any) => arr(g.items)).map((i: any) => [i.q != null ? String(i.q).replace(".", ",") : "", i.unite, i.nom].filter(Boolean).join(" ").trim()).filter(Boolean);
+
+async function finir(sb: SB, id: string, etat: string | null, resultat: unknown, titre = "") {
+  await sb.from("mj_envois").update({ etat, resultat, ...(titre ? { titre: titre.slice(0, 120) } : {}) }).eq("id", id);
+}
+
+async function travail(sb: SB, lire: Lecteur, job: { id: string; owner: string; texte: string; en: boolean }) {
+  const { id, owner, texte, en } = job;
+  const L = (fr: string, e: string) => en ? e : fr;
+  try {
+    const { url, rest } = lienDe(texte);
+    // lien d'une recette Mijonote, ou presque rien à lire : l'appli s'en occupe à l'ouverture (comme avant)
+    if ((url && /recette\.html#[0-9a-f]{32}|[?&]recette=[0-9a-f]{32}/.test(texte)) || (!url && rest.length < 20)) return await finir(sb, id, null, { appli: true });
+    const plat = url ? platformOf(url) : "";
+    const { data: miennes } = await sb.from("docs").select("path,titre:data->>titre,categorie:data->>categorie,lien:data->>lien").eq("owner", owner).like("path", APP + "recettes/%").limit(3000);
+    const carnet = arr(miennes).map((d: any) => ({ id: String(d.path).slice((APP + "recettes/").length), titre: d.titre || "", categorie: d.categorie || "", lien: d.lien || "" }));
+    const deja = url && carnet.find((r) => r.lien === url);
+    if (deja) return await finir(sb, id, "fait", { deja: true, recettes: [{ titre: deja.titre }] }, deja.titre);
+    let cap = "", image = "";
+    if (url) { try { const o = await lire(url); cap = String(o.texte || "").trim(); image = o.image || ""; } catch { /* la page n'a pas pu être lue */ } }
+    const txt = [cap, rest].filter(Boolean).join("\n\n");
+    if (plat && txt.length <= 20) {
+      return await finir(sb, id, null, { erreur: L(`${plat} ne laisse pas lire cette publication. Ouvre Mijonote : le lien t'attend dans Ajouter, avec une capture de la légende ce sera bon.`, `${plat} won't let this post be read. Open Mijonote: the link is waiting in Add.`) });
+    }
+    if (!txt.trim()) return await finir(sb, id, null, { erreur: L("Je n'ai pas pu ouvrir cette page. Ouvre Mijonote : le lien t'attend dans Ajouter.", "Couldn't open this page. Open Mijonote: the link is waiting in Add.") });
+    const { data: ok } = await sb.rpc("fn_quota_hit", { p_ip: `u:${owner}`, p_fn: "ia", p_max: Number(Deno.env.get("IA_PLAFOND_JOUR")) || 300 });
+    if (ok === false) return await finir(sb, id, null, { erreur: L("Trop de lectures aujourd'hui : réessaie demain depuis Mijonote.", "Too many readings today: try again tomorrow.") });
+    const liste = carnet.map((r) => [r.id, r.titre, r.categorie].join(" | ")).join("\n");
+    const out = parseJ(await ia(consigne(url, plat, txt, liste, en)));
+    const ids = new Set(carnet.map((r) => r.id));
+    const trouvees = arr(out?.recettes).map((raw: any) => ({ raw, r: clean(raw, ids, en) })).filter(({ r }) => r.ingredients.length || r.etapes.length);
+    if (!trouvees.length) return await finir(sb, id, null, { erreur: L("Je n'ai pas trouvé de recette dans ce partage. Ouvre Mijonote : le lien t'attend dans Ajouter.", "No recipe found in this share. Open Mijonote: the link is waiting in Add.") });
+    // la photo de couverture de la publication (souvent le plat terminé), rangée avec les photos du compte
+    let photo = "";
+    const m = image.match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/);
+    if (m) try {
+      const bin = atob(m[2]), u = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      const pid = hex();
+      const up = await sb.storage.from("fichiers").upload(`${owner}/mijonote/${pid}`, u, { contentType: m[1], upsert: true });
+      if (!up.error) photo = pid;
+    } catch { /* sans photo */ }
+    const lang = en ? "en" : "fr", now = () => new Date().toISOString(), livre = plat || host(url) || L("Recette perso", "Personal recipe");
+    const ecrire = async (data: any) => {
+      const k = rid();
+      const { error } = await sb.from("docs").upsert({ owner, path: APP + "recettes/" + k, col: APP + "recettes", data, updated_at: now() });
+      if (error) throw new Error(error.message);
+      return k;
+    };
+    const vues: any[] = [];
+    for (const { raw, r } of trouvees) {
+      const comps: any[] = [];
+      for (const c of arr(r.composants)) {
+        if (!c.recette) { comps.push({ nom: c.nom, achat: !!c.achat, id: c.id || null }); continue; }
+        const { proposee, ...sub } = c.recette;
+        const k = await ecrire({ lang, ...sub, astuces: [...(proposee ? [L(`Recette classique proposée par Mijonote pour « ${r.titre} » : la vidéo ne la détaille pas. Adapte-la à ton goût.`, `Classic recipe suggested by Mijonote for “${r.titre}”: the video doesn't show it. Adjust it to your taste.`)] : []), ...arr(sub.astuces)], origine: { titre: r.titre }, livre, page: "", provenance: proposee ? "suggestion" : (plat ? "reseau" : "site"), ajoute: Date.now() });
+        comps.push({ nom: c.nom, achat: false, id: k });
+      }
+      const { composants: _c, ...base } = r;
+      const createur = plat ? String(raw?.createur || "").trim().slice(0, 80) : "";
+      await ecrire({
+        lang, ...base, ...(comps.length ? { composants: comps } : {}), page: "", ...(url ? { lien: url } : {}), livre,
+        ...(createur ? { auteur: createur } : {}), ...(photo ? { photo } : {}), ...(plat ? { video: true } : {}),
+        provenance: plat ? "reseau" : url ? "site" : "texte", ajoute: Date.now(),
+      });
+      vues.push({ titre: r.titre, resume: r.resume, portions: r.portions, temps: (r.prepa_min || 0) + (r.cuisson_min || 0) + (r.repos_min || 0) || null, ingredients: ingLignes(r).slice(0, 14) });
+    }
+    console.log(JSON.stringify({ lire: "rangée", n: vues.length, plat, photo: !!photo }));
+    await finir(sb, id, "fait", { recettes: vues, ...(photo ? { photo } : {}) }, vues[0].titre);
+  } catch (e) {
+    console.log(JSON.stringify({ lire: "échec", erreur: String((e as Error)?.message || e).slice(0, 160) }));
+    await finir(sb, id, null, { erreur: L("La lecture n'a pas marché. Ouvre Mijonote : la recette sera relue là-bas.", "Reading failed. Open Mijonote: it will be read again there.") }).catch(() => {});
+  }
+}
+
+// POST { action: "importer", token, id, texte, lang } -> { ok, id } tout de suite ; la lecture continue en arrière-plan.
+export async function importer(sb: SB, lire: Lecteur, body: any, SHARE_DE: string) {
+  const token = String(body?.token || ""), id = String(body?.id || "").toLowerCase(), texte = String(body?.texte || "").slice(0, 6000).trim();
+  if (!/^[a-f0-9]{32}$/.test(token) || !UUID.test(id) || !texte) return { status: 400, body: { error: "requête invalide" } };
+  const { data: d } = await sb.from("mj_demandes").select("owner").eq("token", token).eq("de", SHARE_DE).maybeSingle();
+  if (!d) return { status: 404, body: { error: "clé inconnue : ouvre Mijonote une fois" } };
+  const { data: deja } = await sb.from("mj_envois").select("id,token").eq("id", id).maybeSingle();
+  if (deja) return deja.token === token ? { status: 200, body: { ok: true, id } } : { status: 409, body: { error: "requête invalide" } };
+  const { count } = await sb.from("mj_envois").select("id", { count: "exact", head: true }).eq("token", token).or("etat.is.null,etat.neq.fait");
+  if ((count || 0) >= 30) return { status: 429, body: { error: "Ta boîte Mijonote est pleine : ouvre l'appli pour ranger les recettes." } };
+  const { data: q } = await sb.rpc("fn_quota_hit", { p_ip: `t:${token}`, p_fn: "mj_importer", p_max: 60 });
+  if (q === false) return { status: 429, body: { error: "Trop de partages aujourd'hui." } };
+  const { error } = await sb.from("mj_envois").insert({ id, token, owner: d.owner, qui: "Partager", titre: "", texte, fichiers: [], etat: "lecture" });
+  if (error) return { status: 500, body: { error: error.message } };
+  const job = travail(sb, lire, { id, owner: d.owner, texte, en: body?.lang === "en" });
+  // @ts-ignore EdgeRuntime existe dans les fonctions Supabase
+  if (typeof EdgeRuntime !== "undefined" && EdgeRuntime?.waitUntil) EdgeRuntime.waitUntil(job); else job.catch(() => {});
+  return { status: 200, body: { ok: true, id } };
+}
+
+// POST { action: "suivre", token, id } -> { etat, resultat, photo? } (photo = adresse signée 10 minutes)
+export async function suivre(sb: SB, body: any) {
+  const token = String(body?.token || ""), id = String(body?.id || "").toLowerCase();
+  if (!/^[a-f0-9]{32}$/.test(token) || !UUID.test(id)) return { status: 400, body: { error: "requête invalide" } };
+  const { data: e } = await sb.from("mj_envois").select("owner,etat,resultat").eq("id", id).eq("token", token).maybeSingle();
+  if (!e) return { status: 200, body: { etat: "parti" } }; // déjà rangée et effacée par l'appli
+  let photo = "";
+  const p = e.resultat?.photo;
+  if (typeof p === "string" && /^[0-9a-f]{32}$/.test(p)) {
+    const { data } = await sb.storage.from("fichiers").createSignedUrl(`${e.owner}/mijonote/${p}`, 600);
+    photo = data?.signedUrl || "";
+  }
+  const { photo: _p, ...resultat } = e.resultat || {};
+  return { status: 200, body: { etat: e.etat || "", resultat, ...(photo ? { photo } : {}) } };
+}
