@@ -129,7 +129,9 @@
         const path = A + key, col = A + key.slice(0, Math.max(0, key.lastIndexOf("/")));
         let val = op.v;
         if (op.s) { try { val = reader ? await reader(key) : undefined; } catch (e) { break; } }
-        const del = op.del || val === undefined;
+        // relue absente du téléphone (vidé au changement de compte…) : ce n'est PAS une suppression, on n'efface rien en ligne
+        if (!op.del && val === undefined) { const cur = LS.get(okey(), {}); if (JSON.stringify(cur[key]) === JSON.stringify(op)) { delete cur[key]; LS.set(okey(), cur); } continue; }
+        const del = !!op.del;
         const r = del ? await sb.from("docs").delete().eq("path", path) : await sb.from("docs").upsert({ owner: user.id, path, col, data: val, updated_at: new Date().toISOString() });
         if (r.error) { flush.again = false; return; }
         const cur = LS.get(okey(), {}); if (JSON.stringify(cur[key]) === JSON.stringify(op)) { delete cur[key]; LS.set(okey(), cur); } else if (cur[key]) encore = true;
@@ -357,6 +359,13 @@ html[data-theme=dark] .ac-ov{background:var(--bg,#171411)}`;
     if (user && prev && prev !== user.id && typeof window.AcctAutreCompte === "function") {
       // le dernier compte n'est changé qu'une fois le téléphone vidé ; si le vidage échoue, on se déconnecte ici
       // et l'écran de connexion revient (le vidage sera retenté), plutôt que de mélanger les deux comptes
+      // les modifications de l'ancien compte pas encore parties sont recopiées dans SA file avant le vidage (elles partiront
+      // quand il se reconnectera) ; si c'est trop gros pour le stockage, elles sont abandonnées plutôt que mal envoyées
+      try {
+        const pk = "acct." + C.app + "." + prev + ".outbox", pob = LS.get(pk, {});
+        for (const [k, op] of Object.entries(pob)) if (op && op.s) { let v; try { v = reader ? await reader(k) : undefined; } catch (e) {} if (v === undefined) delete pob[k]; else pob[k] = { v, n: op.n }; }
+        try { localStorage.setItem(pk, JSON.stringify(pob)); } catch (e) { for (const k of Object.keys(pob)) if (pob[k].v !== undefined) delete pob[k]; LS.set(pk, pob); }
+      } catch (e) {}
       let ok = false; try { await window.AcctAutreCompte(); ok = true; } catch (e) {}
       if (ok) LS.set(lastKey, user.id); else { try { await sb.auth.signOut({ scope: "local" }); } catch (e) {} }
       location.reload(); return;

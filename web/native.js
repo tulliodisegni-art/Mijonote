@@ -213,25 +213,31 @@
 
   /* iPhone : depuis la fin 2026, l'extension « Partage » n'ouvre plus l'appli (Apple ne le permet pas) : elle range le
      lien dans le trousseau partagé, et on le lit ici à chaque ouverture ou retour dans l'appli. Chaque partage n'est
-     effacé qu'une fois ajouté au carnet. Un échec hors ligne ou pendant une autre lecture ne compte pas : on réessaie à la
-     prochaine ouverture. Seul un partage de plus de 7 jours qui échoue encore en ligne est abandonné. */
+     effacé qu'une fois ajouté au carnet. Un échec hors ligne ne compte pas. Un échec en ligne est retenté au lancement
+     suivant, 3 fois au plus (ou 7 jours), puis abandonné. */
   const Pont = plugin("Widget");
   if (Pont && platform === "ios") {
-    const enCours = new Set();
+    // Un partage raté n'est retenté qu'au lancement suivant de l'appli (pas à chaque retour dedans), et 3 fois au plus :
+    // avant, il revenait sans fin et écrasait ce qu'on faisait (3e jugement, tour 2).
+    const enCours = new Set(), vus = new Set(), EK = "partage.essais";
+    const essais = () => { try { return JSON.parse(localStorage.getItem(EK) || "{}") || {}; } catch (e) { return {}; } };
+    const noter = (id, n) => { try { const o = essais(); if (n == null) delete o[id]; else o[id] = n; localStorage.setItem(EK, JSON.stringify(o)); } catch (e) {} };
     const lireGardes = async () => {
       let liste = [];
       try { liste = ((await Pont.partages()) || {}).liste || []; } catch (e) { return; }
       for (const p of liste) {
-        if (!p || !p.id || enCours.has(p.id)) continue;
+        if (!p || !p.id || enCours.has(p.id) || vus.has(p.id)) continue;
         for (let i = 0; i < 100 && typeof window.importShared !== "function"; i++) await new Promise((ok) => setTimeout(ok, 200));
         if (typeof window.importShared !== "function") return;
         enCours.add(p.id);
-        const fini = () => { enCours.delete(p.id); return Pont.partageFait({ id: p.id }).catch(() => {}); };
-        const rate = () => {
+        const fini = () => { enCours.delete(p.id); vus.add(p.id); noter(p.id, null); return Pont.partageFait({ id: p.id }).catch(() => {}); };
+        const rate = (r) => {
           enCours.delete(p.id);
-          if (navigator.onLine === false) return;
-          const quand = parseInt(p.id, 10);
-          if (quand && Date.now() - quand > 7 * 864e5) fini();
+          // hors ligne, ou une autre recette en cours : retenté au prochain retour dans l'appli, sans compter
+          if (r === null || navigator.onLine === false) return;
+          vus.add(p.id);
+          const n = (essais()[p.id] || 0) + 1, quand = parseInt(p.id, 10);
+          if (n >= 3 || (quand && Date.now() - quand > 7 * 864e5)) fini(); else noter(p.id, n);
         };
         window.importShared(String(p.texte || ""), fini, rate);
       }

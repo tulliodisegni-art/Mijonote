@@ -376,7 +376,7 @@ textarea{resize:vertical;min-height:4.5rem}
 .pick .miss{font-size:.86rem;color:var(--berry)}
 .pick .ok{font-size:.86rem;color:var(--basil);font-weight:600}
 .idea{background:var(--saffron-soft)}
-.signal{color:inherit;text-decoration:underline;white-space:nowrap}
+.signal{color:inherit;text-decoration:underline;white-space:nowrap;background:none;border:0;padding:0;font:inherit;cursor:pointer}
 
 /* recipe sheet */
 .sheet{position:fixed;inset:0;background:var(--bg);z-index:30;overflow-y:auto;-webkit-overflow-scrolling:touch}
@@ -1194,7 +1194,7 @@ let foundSeen=null;
         if(n!==null){const t=document.getElementById("maNote");if(t){t.value=n;t.focus()}}}}}
       trQueue();imgSoon();
     },e=>{loaded=true;render()});
-      db.collection("albums").onSnapshot(s=>{st.album.list=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.maj||0)-(a.maj||0));if(st.view==="album"&&!st.album.cur)render()},()=>{});
+      db.collection("albums").onSnapshot(s=>{st.album.list=s.docs.map(d=>({...hardenAny(d.data()),id:d.id})).sort((a,b)=>(b.maj||0)-(a.maj||0));if(st.view==="album"&&!st.album.cur)render()},()=>{});
       db.collection("proches").onSnapshot(s=>{proches=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));if(st.view==="lib"||st.view==="album")render()},()=>{});
       db.collection("liens").onSnapshot(s=>{liens=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.ajoute||0)-(a.ajoute||0));if(st.view==="scan")render()},()=>{});
     }else{thDone();render()}
@@ -1334,6 +1334,14 @@ function harden(r){if(!r||typeof r!=="object")return r;const n=v=>v==null||v==="
   if("portions" in o)o.portions=Math.max(1,Math.min(50,Math.round(n(o.portions)||4)));
   for(const k of ["prepa_min","cuisson_min","repos_min"])if(k in o)o[k]=n(o[k]);
   if(Array.isArray(o.etapes))o.etapes=o.etapes.map(e=>{if(!e||typeof e!=="object")return e;const x={...e};for(const k of Object.keys(x))if(k[0]==="_")delete x[k];if("duree_min" in x)x.duree_min=n(x.duree_min);if("image" in x&&!okId(x.image))delete x.image;if(Array.isArray(x.images))x.images=x.images.filter(okId);return x});
+  return o}
+// Un livre, un proche, un réglage venus d'une sauvegarde (3e jugement, tour 2) : aucun texte ne peut sortir de son attribut
+// ou de son style. Les caractères " < > ` sont retirés de tous les textes, et les positions (pos) redeviennent des nombres.
+function hardenAny(v,d=0){if(d>8)return null;if(typeof v==="string")return v.replace(/["<>`]/g,"");
+  if(Array.isArray(v))return v.map(x=>hardenAny(x,d+1));if(!v||typeof v!=="object")return v;const o={};
+  for(const [k,x] of Object.entries(v)){const kk=String(k).replace(/["<>`]/g,"");
+    if(k==="pos"&&x&&typeof x==="object"){o.pos={};for(const [pk,q] of Object.entries(x)){if(!q||typeof q!=="object")continue;const n=w=>Number.isFinite(+w)?+w:0;o.pos[String(pk).replace(/[^\w.-]/g,"")]={x:n(q.x),y:n(q.y),...(q.r!=null?{r:n(q.r)}:{}),...(q.s!=null?{s:n(q.s)||1}:{}),...(q.h?{h:1}:{})}}}
+    else o[kk]=hardenAny(x,d+1)}
   return o}
 // an assembled dish (cookie + brownie + ice cream): each element links to its own recipe, or is bought ready-made
 function cleanComp(list){
@@ -1987,9 +1995,10 @@ async function importCarnet(file){
   }
   const docs=JSON.parse(JSON.stringify(data.docs).replace(/"([0-9a-f]{32})"/g,(m,id)=>map[id]?`"${map[id]}"`:m));
   for(const x of arr(docs.recettes))if(x&&x.d)x.d=harden(x.d);
+  for(const col of ["albums","liens","proches","reglages"])for(const x of arr(docs[col]))if(x&&x.d)x.d=hardenAny(x.d);
   // Ce qui a changé ici depuis la sauvegarde n'est plus écrasé sans prévenir (jugement du 23/12/2026) : on demande d'abord.
   const COLS=["recettes","albums","liens","proches","reglages"],diff=[];
-  for(const col of COLS)for(const x of arr(docs[col])){if(!x?.id||!x.d)continue;try{const g=await db.collection(col).doc(String(x.id)).get();const sj=window.mjStab||JSON.stringify;if(g.exists&&sj(col==="recettes"?harden(g.data()):g.data())!==sj(x.d))diff.push(col+"/"+x.id)}catch{}}
+  for(const col of COLS)for(const x of arr(docs[col])){if(!x?.id||!x.d)continue;try{const g=await db.collection(col).doc(String(x.id)).get();const sj=window.mjStab||JSON.stringify;if(g.exists&&sj(col==="recettes"?harden(g.data()):hardenAny(g.data()))!==sj(x.d))diff.push(col+"/"+x.id)}catch{}}
   const nRec=diff.filter(k=>k.startsWith("recettes/")).length;
   const replace=!diff.length||confirm(nRec?L(`${nRec} recette${nRec>1?"s":""} de ton carnet ${nRec>1?"ont":"a"} changé depuis cette sauvegarde.\n\nOK : remettre la version de la sauvegarde.\nAnnuler : garder ta version actuelle (les recettes qui manquent sont quand même ajoutées).`,`${nRec} recipe${nRec>1?"s have":" has"} changed since this backup.\n\nOK: put back the backup version.\nCancel: keep your current version (missing recipes are still added).`)
     :L("Certains réglages ont changé depuis cette sauvegarde.\n\nOK : remettre ceux de la sauvegarde.\nAnnuler : garder les tiens.","Some settings changed since this backup.\n\nOK: put back the backup's.\nCancel: keep yours."));
@@ -4198,7 +4207,7 @@ ${L("Tout en français.","Free text in English; fixed-list values stay in French
     }
     if(!list.length)s.err="Aucune recette trouvée. Vérifie que tu as bien copié les ingrédients et les étapes.";
     else{s.found=list;s.text=""}
-  }catch(e){s.err=errText(e);s.failed=true}
+  }catch(e){s.err=errText(e);s.failed=e?.code!=="ai_refused"}
   s.busy=false;render();
 }
 const MAX_FRAMES=36,MAX_VIDEO=19*1024*1024;
@@ -4338,7 +4347,7 @@ ${L("Tout en français.","Free text in English; fixed-list values stay in French
     }
     if(!list.length)s.err=L("Aucune recette trouvée. Colle bien toute la légende, ou ajoute la vidéo.","No recipe found. Paste the whole caption, or add the video.");
     else s.found=list;
-  }catch(e){s.err=errText(e);s.failed=true}
+  }catch(e){s.err=errText(e);s.failed=e?.code!=="ai_refused"}
   s.busy=false;render();
 }
 async function saveFound(i,btn){
@@ -4350,13 +4359,19 @@ async function saveFound(i,btn){
     render();toast("Recette ajoutée au carnet");
   }catch(e){btn.disabled=false;btn.textContent="Enregistrer";s.err="Enregistrement impossible : "+(e?.message||e?.code||"erreur")+". Réessaie.";render()}
 }
+// partages ratés de cette ouverture, gardés pour être retentés : si on enregistre leur recette à la main, ils sont finis
+// (sinon ils reviendraient en double au prochain lancement, 3e jugement tour 2)
+const shareHeld=[];
+const shareKey=raw=>{const t=String(raw||"").trim(),m=t.match(/https?:\/\/[^\s<>"']+/i);return m?normUrl(m[0]).replace(/[?#].*$/,""):t.replace(/\s+/g," ").slice(0,80)};
 async function saveAll(btn){
   const s=st.scan;btn.disabled=true;btn.textContent="Enregistrement…";
+  const keys=new Set([...arr(s.found).map(r=>r&&r.lien?String(r.lien).replace(/[?#].*$/,""):"").filter(Boolean),String(s.url||"").replace(/[?#].*$/,""),String(s.social?.url||"").replace(/[?#].*$/,""),String(s.text||"").trim().replace(/\s+/g," ").slice(0,80)].filter(Boolean));
   let n=0;
   while(s.found&&s.found.length){
     try{const r0=s.found[0];await saveOne(r0);mqRecette(r0);s.found.shift();n++}catch(e){s.err="Certaines recettes n'ont pas pu être enregistrées. Réessaie.";break}
   }
   if(s.found&&!s.found.length){dropDraft();s.found=null;s.files.forEach(f=>URL.revokeObjectURL(f.url));s.files=[];setDish(null);s.page="";s.url="";s.text="";envoiDone()}
+  if(n)for(let i=shareHeld.length-1;i>=0;i--)if(keys.has(shareHeld[i].k)){try{shareHeld[i].done()}catch{}shareHeld.splice(i,1)}
   render();toast(n+" recette"+(n>1?"s":"")+" ajoutée"+(n>1?"s":""));
 }
 const ETYPES=[["tout","Les deux","Both"],["salé","Salé","Savoury"],["sucré","Sucré","Sweet"]];
@@ -4740,7 +4755,14 @@ function stepsHeadHTML(r,opt){
   return (sample&&!imgOpen()?`<button class="stepadd draw${drawing.has(r.id)?" busy":""}" id="drawSteps">${emo("✏️")} ${drawing.has(r.id)?"Mijonote dessine…":drawFail.has(r.id)?"Réessayer les schémas":"Dessiner les schémas des étapes"}</button>`:"")+gen;
 }
 // Signaler un contenu créé par l'IA (exigé par Google Play) : un e-mail prérempli, sans rien d'autre de la recette que son titre
-const signalerIA=(quoi,titre)=>`<a class="signal" href="mailto:contact@officinadisegni.fr?subject=${encodeURIComponent(L("Signaler un contenu de l'IA","Report AI content")+" (Mijonote)")}&body=${encodeURIComponent(quoi+(titre?" : « "+titre+" »":"")+"\n\n"+L("Ce qui ne va pas :","What is wrong:")+"\n")}">${L("Signaler un problème","Report a problem")}</a>`;
+// « Signaler un problème » sur ce que crée l'IA : envoyé depuis l'appli, sans la quitter (Google Play, 3e jugement tour 2).
+// Rangé dans le compte de la personne (signalements/…), lisible par l'éditeur ; si l'envoi rate, le courriel s'ouvre.
+const signalerIA=(quoi,titre)=>`<button type="button" class="signal" data-signal="${esc(quoi)}" data-stitre="${esc(titre||"")}">${L("Signaler un problème","Report a problem")}</button>`;
+document.addEventListener("click",async ev=>{const b=ev.target.closest&&ev.target.closest("[data-signal]");if(!b)return;ev.preventDefault();ev.stopPropagation();
+  const quoi=b.dataset.signal,titre=b.dataset.stitre;
+  const note=prompt(L("Qu'est-ce qui ne va pas ? (facultatif)","What is wrong? (optional)"),"");if(note===null)return;
+  try{if(!db)throw 0;await db.collection("signalements").add({quoi,titre,note:String(note).slice(0,1000),quand:Date.now(),appli:"mijonote"});toast(L("Merci, c'est signalé. On regarde ça.","Thanks, it's reported."))}
+  catch{location.href=`mailto:contact@officinadisegni.fr?subject=${encodeURIComponent(L("Signaler un contenu de l'IA","Report AI content")+" (Mijonote)")}&body=${encodeURIComponent(quoi+(titre?" : « "+titre+" »":"")+"\n\n"+String(note||""))}`}},true);
 function stepsHeadBind(){
   const ds=$("#drawSteps");if(ds)ds.onclick=()=>{if(cur)drawSchemas(cur.r)};
   const gs=$("#genSteps");if(gs)gs.onclick=()=>{if(cur)imgAsk(cur.r)};
@@ -6191,14 +6213,16 @@ const shortcutUrl=tok=>`${MJ_FN}?apikey=${SUPA.key}&partage=${tok}&lien=`;
 // la légende + l'image de couverture de la publication (souvent le plat terminé), lues par le serveur
 async function sharedText(url){try{const o=await mjCall({action:"legende",lien:url});let img=null;
   if(typeof o?.image==="string"&&o.image.startsWith("data:image/"))try{img=await (await fetch(o.image)).blob()}catch{}
-  return {txt:String(o?.texte||"").trim(),img}}catch{return {txt:"",img:null}}}
+  return {txt:String(o?.texte||"").trim(),img}}catch{return {txt:"",img:null,err:true}}}
 function importShared(raw,done,fail){shareQ.push({raw,done,fail});if(!sharing)shareRun()}
 async function shareRun(){
   sharing=true;
   try{
     for(let i=0;i<200&&!(loaded&&db&&ready.sample);i++)await new Promise(ok=>setTimeout(ok,300));
     if(!(loaded&&db))return;
-    while(shareQ.length){const j=shareQ.shift();let ok=false;try{ok=await importOne(j.raw)}catch{}if(ok&&j.done)try{await j.done()}catch{}if(!ok&&j.fail)j.fail()}
+    // importOne : true = fini, false = raté (retenté au prochain lancement), null = attendre (hors ligne, autre recette en cours)
+    while(shareQ.length){const j=shareQ.shift();let ok=false;try{ok=await importOne(j.raw)}catch{}if(ok&&j.done)try{await j.done()}catch{}
+      if(ok===false&&j.done)shareHeld.push({k:shareKey(j.raw),done:j.done});if(!ok&&j.fail)j.fail(ok)}
   }finally{sharing=false}
 }
 // returns true once the share is handled (saved, already there, or left in the form with its link)
@@ -6211,14 +6235,14 @@ async function importOne(raw){
     else [...x.searchParams.keys()].filter(k=>/^(utm_|igsh|si$|fbclid|mibextid|rdid|share_url)/.test(k)).forEach(k=>x.searchParams.delete(k));
     x.hash="";url=x.href}catch{}
   if(!url&&rest.length<20)return true;
-  if(!navigator.onLine||!sample)return false;
+  if(!navigator.onLine||!sample)return null;
   const dup=url&&recettes.find(r=>r.lien===url);
   if(dup){toast(L("Cette recette est déjà dans ton carnet","This recipe is already in your cookbook"));openRecipe(dup.id);return true}
   const s=st.scan,S=s.social,plat=url?platformOf(url):"";
   while(s.busy)await new Promise(ok=>setTimeout(ok,500));
   // une recette en cours (photos, vidéo, résultat pas encore enregistré) n'est jamais effacée : le partage attend
-  if(s.files.length||s.found?.length||s.pdf||S.shots.length||S.frames.length){
-    toast(L("Un partage t'attend : enregistre ou retire d'abord la recette en cours, puis rouvre Mijonote","A share is waiting: finish the recipe in progress first"));return false}
+  if(s.files.length||s.found?.length||s.pdf||S.shots.length||S.frames.length||(st.view==="scan"&&(String(s.text||"").trim()||String(s.url||"").trim()||String(S.url||"").trim()||String(S.text||"").trim()))){
+    toast(L("Un partage t'attend : enregistre ou retire d'abord la recette en cours, puis rouvre Mijonote","A share is waiting: finish the recipe in progress first"));return null}
   dropDraft();s.files.forEach(f=>URL.revokeObjectURL(f.url));s.files=[];setDish(null);s.found=null;s.err="";s.report="";s.saved=null;s.burst=false;s.fam=false;s.envoi=null;
   if(s.pdf){try{s.pdf.doc?.destroy()}catch{};s.pdf=null}
   clearFrames();S.fam=false;S.shots.forEach(f=>URL.revokeObjectURL(f.url));S.shots=[];S.text="";S.url="";
@@ -6229,10 +6253,11 @@ async function importOne(raw){
     if(plat)S.url=url;else{s.url=url;s.text=""}
     s.busy=true;go("scan");toast(L(`Je récupère la recette${plat?" sur "+plat:""}…`,`Fetching the recipe${plat?" from "+plat:""}…`));
     const sh=await sharedText(url),cap=sh.txt;cover=sh.img;s.busy=false;
+    if(sh.err&&plat)s.failed=true;
     const txt=[cap,rest].filter(Boolean).join("\n\n");
     if(plat){
       S.text=txt.slice(0,8000);
-      if(txt.length<=20){s.err=L(`${plat} ne laisse pas lire cette publication. Fais une capture d'écran de la légende et ajoute-la à l'étape 1, plus haut : le lien est gardé.`,`${plat} won't let this post be read. Add a screenshot of the caption below: the link is kept.`);render();return true}
+      if(txt.length<=20){s.err=L(`${plat} ne laisse pas lire cette publication. Fais une capture d'écran de la légende et ajoute-la à l'étape 1, plus haut : le lien est gardé.`,`${plat} won't let this post be read. Add a screenshot of the caption below: the link is kept.`);render();return !s.failed}
       await extractSocial();
     }else{s.text=txt;await extractLink(txt.length<=80)}
   }
