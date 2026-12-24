@@ -4,7 +4,7 @@
 // Copie de la version en ligne gardée dans le dépôt depuis le 24/12/2026 (version 13) : actions « importer » et « suivre »
 // (la fenêtre « Enregistrer » de l'iPhone fait lire et ranger la recette ici, voir lire.ts).
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { importer, suivre } from "./lire.ts";
+import { decider, importer, suivre } from "./lire.ts";
 
 const cors = {
   "access-control-allow-origin": "*",
@@ -272,12 +272,34 @@ Deno.serve(async (req) => {
       const r = await suivre(admin(), body);
       return json(r.body, r.status);
     }
+    if (body?.action === "decider") {
+      if (!(await quota(req, "mj_suivre", 4000))) return json({ error: "trop de demandes aujourd'hui" }, 429);
+      const r = await decider(admin(), body);
+      return json(r.body, r.status);
+    }
     if (body?.action === "legende") {
       const jwt = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       const { data } = jwt ? await admin().auth.getUser(jwt) : { data: null };
       if (!data?.user) return json({ error: "connecte-toi à Mijonote" }, 401);
       if (!(await quota(req, "mj_legende", 100))) return json({ error: "trop de demandes aujourd'hui" }, 429);
       return await legende(body);
+    }
+    // Fenêtre « Partager › Mijonote » de l'iPhone (24/12/2026) : l'extension affiche la vraie page de l'appli, avec sa propre
+    // session. L'appli connectée la demande ici (une 2e session du même compte, jamais la sienne : si l'extension faisait
+    // tourner le jeton de l'appli, Supabase déconnecterait l'appli). Lien magique fabriqué sans e-mail envoyé ; l'appli
+    // l'échange aussitôt contre une session (verifyOtp) et la range dans le trousseau partagé avec l'extension.
+    if (body?.action === "session") {
+      const jwt = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      const sb = admin();
+      const { data } = jwt ? await sb.auth.getUser(jwt) : { data: null };
+      const email = data?.user?.email;
+      if (!data?.user) return json({ error: "connecte-toi à Mijonote" }, 401);
+      if (!email) return json({ error: "compte sans adresse e-mail" }, 400);
+      if (!(await quota(req, "mj_session", 30))) return json({ error: "trop de demandes aujourd'hui" }, 429);
+      const { data: l, error } = await sb.auth.admin.generateLink({ type: "magiclink", email });
+      const h = l?.properties?.hashed_token;
+      if (error || !h || l?.user?.id !== data.user.id) return json({ error: "session impossible" }, 500);
+      return json({ token_hash: h });
     }
     if (body?.action === "audio") {
       const jwt = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
