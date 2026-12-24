@@ -59,6 +59,8 @@ function clean(r: any, ids: Set<string>, en: boolean): any {
     base: !!r?.base || r?.categorie === "Sauce",
     nutrition: r?.nutrition && typeof r.nutrition === "object" ? { kcal: Math.round(+r.nutrition.kcal || 0), proteines: Math.round(+r.nutrition.proteines || 0), glucides: Math.round(+r.nutrition.glucides || 0), lipides: Math.round(+r.nutrition.lipides || 0), ...(r.nutrition.satures != null && !isNaN(r.nutrition.satures) ? { satures: Math.round(+r.nutrition.satures) } : {}), ...(r.nutrition.sucres != null && !isNaN(r.nutrition.sucres) ? { sucres: Math.round(+r.nutrition.sucres) } : {}) } : null,
     sport: arr(r?.sport).map(String).filter((s: string) => GOALS.includes(s)),
+    // pesées de chaque ingrédient : l'appli en tire les calories et macros avec la table Ciqual (nutriMaj, PR 105)
+    ...(pesees(r).length ? { pesees: pesees(r) } : {}),
     ...(arr(r?.composants).length ? { composants: arr(r.composants).slice(0, 6).map((c: any) => {
       const id = c?.id && ids.has(String(c.id)) ? String(c.id) : null, achat = !id && c?.achat === true;
       const rec = !id && !achat && c?.recette && typeof c.recette === "object" ? { ...clean({ ...c.recette, composants: [] }, ids, en), proposee: c.recette.proposee !== false } : null;
@@ -67,6 +69,10 @@ function clean(r: any, ids: Set<string>, en: boolean): any {
     origine: typeof r?.origine === "string" && r.origine.trim() ? { titre: r.origine.trim() } : (r?.origine?.titre ? { titre: String(r.origine.titre) } : null),
   };
 }
+
+// Recopie de pesOf() de l'appli
+const pesees = (r: any) => arr(r?.pesees).filter((p: any) => p && typeof p === "object" && p.g != null && p.g !== "" && +p.g >= 0 && +p.g <= 5000 && String(p.nom || "").trim()).slice(0, 60)
+  .map((p: any) => ({ ing: String(p.ing || "").slice(0, 120), nom: String(p.nom).slice(0, 80), g: +p.g, ...(p.estime === true ? { estime: true } : {}) }));
 
 function parseJ(t: string) {
   t = String(t || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
@@ -201,7 +207,7 @@ async function travail(sb: SB, lire: Lecteur, job: { id: string; owner: string; 
       if (error) throw new Error(error.message);
       return k;
     };
-    const vues: any[] = [];
+    const vues: any[] = [], ids_rangees: string[] = [];
     for (const { raw, r } of trouvees) {
       const comps: any[] = [];
       for (const c of arr(r.composants)) {
@@ -212,15 +218,16 @@ async function travail(sb: SB, lire: Lecteur, job: { id: string; owner: string; 
       }
       const { composants: _c, ...base } = r;
       const createur = plat ? String(raw?.createur || "").trim().slice(0, 80) : "";
-      await ecrire({
+      const cle = await ecrire({
         lang, ...base, ...(comps.length ? { composants: comps } : {}), page: "", ...(url ? { lien: url } : {}), livre,
         ...(createur ? { auteur: createur } : {}), ...(photo ? { photo } : {}), ...(plat ? { video: true } : {}),
         provenance: plat ? "reseau" : url ? "site" : "texte", ajoute: Date.now(),
       });
+      ids_rangees.push(cle);
       vues.push({ titre: r.titre, resume: r.resume, portions: r.portions, temps: (r.prepa_min || 0) + (r.cuisson_min || 0) + (r.repos_min || 0) || null, ingredients: ingLignes(r).slice(0, 14) });
     }
     console.log(JSON.stringify({ lire: "rangée", n: vues.length, plat, photo: !!photo }));
-    await finir(sb, id, "fait", { recettes: vues, ...(photo ? { photo } : {}) }, vues[0].titre);
+    await finir(sb, id, "fait", { recettes: vues, ids: ids_rangees, ...(photo ? { photo } : {}) }, vues[0].titre);
   } catch (e) {
     console.log(JSON.stringify({ lire: "échec", erreur: String((e as Error)?.message || e).slice(0, 160) }));
     await finir(sb, id, null, { erreur: L("La lecture n'a pas marché. Ouvre Mijonote : la recette sera relue là-bas.", "Reading failed. Open Mijonote: it will be read again there.") }).catch(() => {});

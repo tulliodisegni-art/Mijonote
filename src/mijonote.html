@@ -6014,6 +6014,8 @@ async function loadEnvois(){
     if(faits.length){const neuves=faits.filter(e=>!shareSeen.has(e.id));neuves.forEach(e=>shareSeen.add(e.id));
       Promise.resolve(window.MJ&&MJ._sync&&MJ._sync()).catch(()=>{}).then(()=>{
         for(const e of faits)sb.from("mj_envois").delete().eq("id",e.id).then(()=>{},()=>{});
+        // calories et macros avec la table Ciqual, à partir des pesées données par le serveur (comme une recette lue ici)
+        for(const e of neuves)for(const id of arr(e.resultat?.ids))if(typeof id==="string")setTimeout(()=>nutriMaj(id),1500);
         const t=neuves.filter(e=>age(e)<6*3600e3&&e.titre&&!e.resultat?.deja).map(e=>e.titre);
         if(t.length)toast(t.length>1?L(`${t.length} recettes ajoutées ✓`,`${t.length} recipes added ✓`):L(`« ${t[0]} » ajoutée ✓`,`“${t[0]}” added ✓`))})}
     mine.filter(e=>e.etat!=="fait"&&!(e.etat==="lecture"&&age(e)<10*60e3)).reverse().forEach(e=>{if(shareSeen.has(e.id))return;shareSeen.add(e.id);importShared(e.texte,()=>sb.from("mj_envois").delete().eq("id",e.id),()=>shareSeen.delete(e.id))});

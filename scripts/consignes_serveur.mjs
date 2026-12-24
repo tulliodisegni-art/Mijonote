@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 const html = readFileSync(new URL("../src/mijonote.html", import.meta.url), "utf8");
 const bout = (debut, fin) => { const i = html.indexOf(debut); if (i < 0) throw new Error("introuvable : " + debut); const j = html.indexOf(fin, i); return html.slice(i, j + fin.length); };
-const code = [bout("const CATS={", "};"), bout("const ENVIES=", "];"), bout("const SCHEMA=`", "}`;"), bout("const RULES=`", "`;")].join("\n");
+const code = [bout("const CATS={", "};"), bout("const ENVIES=", "];"), bout("const PESEE_REGLE=`", "`;"), bout("const PESEE_FMT=`", "`;"), bout("const SCHEMA=`", "}`;"), bout("const RULES=`", "`;")].join("\n");
 const v = new Function(code + "\nreturn {CATS,ENVIES,SCHEMA,RULES};")();
 const GOALS = [...html.matchAll(/\{k:"([^"]+)",label:/g)].map((m) => m[1]).slice(0, 6);
 writeFileSync(new URL("../supabase/functions/mijonote/consignes.ts", import.meta.url),
