@@ -18,7 +18,7 @@
 //   - une demande qui porte la session d'un compte de cette base (en-tête authorization: Bearer <jeton>) est comptée par compte
 //     (IA_PLAFOND_JOUR par compte et par jour) ;
 //   - une demande sans compte garde l'ancien plafond par adresse IP, plus un plafond pour tous les « sans compte » (IA_ANON_TOTAL,
-//     600 par jour par défaut depuis la version 23), et n'a plus droit au modèle soigné (Opus) que dans la limite de IA_QUALITE_ANON_TOTAL (50 par jour depuis la version 23) ;
+//     100 par jour par défaut depuis le 26/12), et n'a plus droit au modèle soigné (Opus) que dans la limite de IA_QUALITE_ANON_TOTAL (0 par défaut depuis le 26/12 : Opus coupé sans compte) ;
 //   - interrupteur IA_EXIGER_COMPTE = 1 : les demandes sans compte sont refusées (401). À allumer quand toutes les applis
 //     qui appellent la fonction envoient leur session (Mijonote : fait ; QG, Repz, Mach-1, Jobolino : pas encore).
 import Anthropic from "npm:@anthropic-ai/sdk@1";
@@ -51,14 +51,15 @@ const ORIGINES = [/^https:\/\/tulliodisegni-art\.github\.io$/, /^capacitor:\/\/l
 const PLAFOND_JOUR = Number(Deno.env.get("IA_PLAFOND_JOUR")) || 300;
 const QUALITE_JOUR = Number(Deno.env.get("IA_QUALITE_JOUR")) || 60;
 type Appli = "jobello" | "jobolino" | "anon";
-// Plafonds du jour (UTC) par appli. Valeurs par défaut : la même dépense maximale qu'avant (3000 + 300 Opus au total).
+// Plafonds du jour (UTC) par appli. 26/12/2026 (Tullio : « 160 € par jour c'est pas rentable ») : bas avant la sortie,
+// 300 + 300 + 100 demandes et 20 Opus (Jobolino seulement), soit ~30 $ par jour au pire ; l'usage réel du 24/12 était de 118 demandes.
 // Pour les changer sans toucher au code : secrets de la fonction.
 // (0 est permis : par exemple IA_QUALITE_ANON_TOTAL = 0 coupe Opus pour les demandes sans compte)
 const num = (k: string, d: number) => { const t = (Deno.env.get(k) || "").trim(); const v = Number(t); return t && Number.isFinite(v) && v >= 0 ? v : d; };
 const TOTAUX: Record<Appli, { ia: number; qualite: number }> = {
-  jobello: { ia: num("IA_TOTAL_JOBELLO", 1200), qualite: num("IA_QUALITE_JOBELLO", 50) }, // Mijonote, site Jobolino, QG
-  jobolino: { ia: num("IA_TOTAL_JOBOLINO", 1200), qualite: num("IA_QUALITE_JOBOLINO", 200) }, // appli Jobolino des stores
-  anon: { ia: num("IA_ANON_TOTAL", 600), qualite: num("IA_QUALITE_ANON_TOTAL", 50) }, // sans compte (QG, Repz, Mach-1, anciennes versions)
+  jobello: { ia: num("IA_TOTAL_JOBELLO", 300), qualite: num("IA_QUALITE_JOBELLO", 0) }, // Mijonote, site Jobolino, QG
+  jobolino: { ia: num("IA_TOTAL_JOBOLINO", 300), qualite: num("IA_QUALITE_JOBOLINO", 20) }, // appli Jobolino des stores
+  anon: { ia: num("IA_ANON_TOTAL", 100), qualite: num("IA_QUALITE_ANON_TOTAL", 0) }, // sans compte (QG, Repz, Mach-1, anciennes versions)
 };
 // Base Jobolino (comptes de l'appli des stores) : adresse et clé PUBLIQUE, celles que l'appli contient déjà.
 const JOBOLINO_URL = Deno.env.get("IA_JOBOLINO_URL") || "https://plfxbkyxgjeovxlahasg.supabase.co";
