@@ -3603,7 +3603,7 @@ function bindAlbum(root){
     else if(k==="modele"){const was=JSON.parse(JSON.stringify(a));albModele(a,b.dataset.v);albumDirty();toast(L("Modèle appliqué","Template applied"),{fn:()=>{Object.keys(a).forEach(x=>delete a[x]);Object.assign(a,was);albumDirty();render()}})}
     else if(k==="saveout"){albumSaveOut(i);return}
     else if(k==="reset"){const was={edits:a.edits,pos:a.pos,sty:a.sty,crop:a.crop};a.edits={};a.pos={};a.sty={};a.crop={};albumDirty();toast(L("Retouches annulées","Edits undone"),{fn:()=>{Object.assign(a,was);albumDirty();render()}})}
-    else if(k==="del"){await albumSave();const {id,...data}=JSON.parse(JSON.stringify(A.list.find(x=>x.id===a.id)||a));A.cur=null;A.sig="";try{await delWithUndo("albums",a.id,data,L("Livre supprimé, tes recettes restent","Book deleted, your recipes stay"))}catch{}A.cur=null}
+    else if(k==="del"){await albumSave();const {id,...data}=JSON.parse(JSON.stringify(A.list.find(x=>x.id===a.id)||a));A.cur=null;try{await delWithUndo("albums",a.id,data,L("Livre supprimé, tes recettes restent","Book deleted, your recipes stay"))}catch{}A.cur=null}
     render();if(["new","open"].includes(k))window.scrollTo(0,0);
   });
 }
@@ -3647,7 +3647,7 @@ function albAddBtn(r){
 async function albumAddRecipe(id){
   const A=st.album,b=A.list[0];if(!db)return;
   try{
-    if(b){const ids=[...arr(b.recettes).filter(x=>x!==id),id];const {id:_,...rest}=b;await db.collection("albums").doc(b.id).set({...rest,recettes:ids,maj:Date.now()});b.recettes=ids;if(A.cur&&A.cur.id===b.id)A.cur.recettes=ids;toast(L(`Ajoutée à « ${b.titre} »`,`Added to “${b.titre}”`))}
+    if(b){let ids;if(A.cur&&A.cur.id===b.id){ids=[...arr(A.cur.recettes).filter(x=>x!==id),id];A.cur.recettes=ids;await albumSave()}else{const cur=await albFresh(b.id),base=Object.keys(cur).length?cur:(({id:_,...r})=>r)(b);ids=[...arr(base.recettes).filter(x=>x!==id),id];await db.collection("albums").doc(b.id).set({...base,recettes:ids,maj:Date.now()})}b.recettes=ids;toast(L(`Ajoutée à « ${b.titre} »`,`Added to “${b.titre}”`))}
     else{const a=newAlbum(),data={titre:a.titre,sous:a.sous,par:a.par,dedicace:"",theme:a.theme,recettes:[id],notes:{},maj:Date.now()};const ref=await db.collection("albums").add(data);A.list.unshift({id:ref.id,...data});toast(L(`Livre « ${a.titre} » commencé`,`Book “${a.titre}” started`))}
   }catch{toast(L("Impossible d'ajouter au livre","Could not add to the book"))}
 }
@@ -3704,52 +3704,73 @@ function albumDirty(){clearTimeout(albumT);albumT=setTimeout(albumSave,1200);con
    Avant, « Retour » ou un changement d'onglet renvoyait la copie ouverte même sans modification : un appareil resté sur
    le livre, hors ligne ou pas à jour remettait une vieille version par-dessus le travail fait ailleurs (titre, couverture, parties). */
 const albSig=a=>{try{const {maj,...d}=albumData(a);return JSON.stringify(d)}catch{return ""}};
-function albOpen(x){const A=st.album;A.cur={...newAlbum(),...JSON.parse(JSON.stringify(x))};A.sig=albSig(A.cur);A.base=JSON.parse(A.sig||"{}");A.baseId=A.cur.id;A.baseMaj=+x.maj||0;A.later=0;return A.cur}
+// État d'enregistrement PAR livre (tour 5 du 25/12/2026) : la dernière version connue d'ici (base), sa date, sa signature.
+const albBS=id=>(st.album.bs||(st.album.bs={}))[id];
+function albSetBS(id,sig,maj){(st.album.bs||(st.album.bs={}))[id]={sig,base:JSON.parse(sig||"{}"),maj:+maj||0}}
+function albOpen(x){const A=st.album;A.cur={...newAlbum(),...JSON.parse(JSON.stringify(x))};if(A.cur.id){const S=albBS(A.cur.id),sg=albSig(A.cur);if(!S||(+x.maj||0)>=S.maj)albSetBS(A.cur.id,sg,x.maj)}A.later=0;return A.cur}
+/* Fusion à trois (base = dernière version connue ici, m = ici, t = la version la plus récente ailleurs) :
+   ce qui n'a pas changé ici prend la valeur d'ailleurs ; ce qui a changé ici l'emporte ; objets fusionnés clé par clé,
+   listes d'ids ou d'éléments à id (recettes, parties…) élément par élément (ajouts et retraits des deux côtés gardés). */
+function albMerge3(b,m,t){const J=JSON.stringify;
+  if(J(m)===J(b))return t===undefined?m:t;if(t===undefined||J(t)===J(b)||J(m)===J(t))return m;
+  const isO=x=>x&&typeof x==="object"&&!Array.isArray(x);
+  if(isO(m)&&isO(t)){const bb=isO(b)?b:{},o={};for(const k of new Set([...Object.keys(m),...Object.keys(t),...Object.keys(bb)])){const v=albMerge3(bb[k],m[k],t[k]);if(v!==undefined)o[k]=v}return o}
+  if(Array.isArray(m)&&Array.isArray(t)){const bb=Array.isArray(b)?b:[],key=x=>typeof x==="string"||typeof x==="number"?"s:"+x:(x&&typeof x==="object"&&x.id!=null?"i:"+x.id:null);
+    if([...m,...t,...bb].every(x=>key(x)!=null)){const bm=new Map(bb.map(x=>[key(x),x])),mm=new Map(m.map(x=>[key(x),x])),tm=new Map(t.map(x=>[key(x),x])),out=[];
+      for(const x of t){const k=key(x);if(bm.has(k)&&!mm.has(k))continue;out.push(mm.has(k)?albMerge3(bm.get(k),mm.get(k),x):x)}
+      for(const x of m){const k=key(x);if(!tm.has(k)&&!bm.has(k))out.push(x)}
+      return out}}
+  return m}
+// La version la plus récente d'un livre : celle du téléphone, ou celle en ligne si elle est plus récente (2,5 s au plus).
+async function albFresh(id){
+  let cur={};try{const g=await db.collection("albums").doc(id).get();if(g.exists)cur=g.data()||{}}catch{}
+  try{const Acc=window.Account;if(Acc&&Acc.user&&Acc.sb&&navigator.onLine!==false){
+    const q=Acc.sb.from("docs").select("data").eq("path","mijonote/albums/"+id).maybeSingle();
+    const r=await Promise.race([q,new Promise(ok=>setTimeout(()=>ok(null),2500))]);
+    const srv=r&&!r.error&&r.data&&r.data.data;if(srv&&typeof srv==="object"&&(+srv.maj||0)>(+cur.maj||0))cur=hardenAny(srv);
+  }}catch{}
+  return cur;
+}
 /* Une nouvelle version du livre ouvert est arrivée (autre appareil, synchro) : on la prend si rien n'a changé ici ;
    supprimé ailleurs et pas touché ici : on le ferme. Une modification ou une retouche en cours n'est jamais perdue
    (pendant une retouche, on attend la fermeture de l'aperçu). */
 function albReconcile(){
   const A=st.album,a=A.cur;if(!a||!a.id||albumT)return false;
-  if(albSig(a)!==A.sig)return false;
+  const S=albBS(a.id);if(!S||albSig(a)!==S.sig)return false;
   const busy=!!document.getElementById("albPrev");
   const x=A.list.find(y=>y.id===a.id);
   if(!x){if(busy){A.later=1;return false}A.cur=null;A.link="";toast(L("Ce livre a été supprimé sur un autre appareil","This book was deleted on another device"));return true}
-  if((+x.maj||0)<=(A.baseMaj||0))return false;
+  if((+x.maj||0)<=(S.maj||0))return false;
   if(busy){A.later=1;return false}
   const keep={tab:A.tab,pick:A.pick,open:A.open,q:A.q,link:A.link};albOpen(x);Object.assign(A,keep);return true;
 }
 function albumData(a){
   return {titre:a.titre,sous:a.sous,par:a.par,dedicace:a.dedicace,theme:a.theme,imprimeur:!!a.imprimeur,pleine:!!a.pleine,portraits:a.portraits!==false,format:a.format||"a5",tfont:a.tfont||"serif",bfont:a.bfont||"moderne",bulle:a.bulle||"bulle",clay:a.clay||"haut",frame:a.frame||"aucun",pforme:a.pforme||"arrondie",ing:a.ing||"deux",modele:a.modele||"",rlay:a.rlay||"",rl:Object.fromEntries(Object.entries(a.rl||{}).filter(([id,v])=>v&&a.recettes.includes(id))),chap:a.chap||"aucun",folio:a.folio||"centre",thead:!!a.thead,deco:a.deco||"aucun",verso:a.verso||"",notesP:+a.notesP||0,crop:a.crop||{},dosmm:+a.dosmm||0,fit:a.fit!==false,color:a.color||"",bgc:a.bgc||"",cover:a.cover||"",vphoto:a.vphoto||"",vlay:a.vlay||"cadre",parts:arr(a.parts).map(p=>({id:String(p.id),n:String(p.n||""),ids:arr(p.ids).filter(id=>a.recettes.includes(id)),...(p.ph?{ph:String(p.ph)}:{})})),xp:arr(a.xp),mvp:a.mvp||{},hide:a.hide||{},brk:a.brk||{},tight:Object.fromEntries(Object.entries(a.tight||{}).filter(([id,v])=>v&&a.recettes.includes(id))),marg:a.marg||{},align:a.align!==false,phIng:a.phIng!==false,main:Object.fromEntries(Object.entries(a.main||{}).filter(([id,v])=>v&&a.recettes.includes(id))),photos:Object.fromEntries(Object.entries(a.photos||{}).filter(([id,l])=>arr(l).length&&a.recettes.includes(id))),bulles:Object.fromEntries(Object.entries(a.bulles||{}).filter(([id,l])=>arr(l).length&&a.recettes.includes(id))),sty:a.sty||{},edits:a.edits||{},pos:a.pos||{},recettes:a.recettes,notes:Object.fromEntries(Object.entries(a.notes||{}).filter(([id,t])=>t&&a.recettes.includes(id))),maj:Date.now()};
 }
-async function albumSave(){
-  clearTimeout(albumT);albumT=null;albCommit();const A=st.album,a=A.cur;if(!a||!db)return;
-  const still=()=>A.cur===a; // le livre ouvert peut changer pendant l'enregistrement (changement d'onglet sans attendre)
-  const data=albumData(a),sig=albSig(a);
-  if(a.id&&sig===A.sig)return; // rien n'a changé ici : on ne renvoie pas une copie peut-être ancienne
+/* Enregistrements à la file (tour 5) : deux enregistrements qui se croisent ne s'écrasent plus.
+   Le livre est pris au moment de l'appel (on peut avoir changé d'onglet ou de livre avant son tour). */
+let albQ=Promise.resolve();
+function albumSave(){clearTimeout(albumT);albumT=null;albCommit();const a=st.album.cur;if(!a||!db)return Promise.resolve();const p=albQ.then(()=>albumSave1(a),()=>albumSave1(a));albQ=p.catch(()=>{});return p}
+async function albumSave1(a){
+  const A=st.album;
+  if(!a.id&&a.recettes.length)a.id=db.collection("albums").doc().id;if(!a.id)return;
+  const S=albBS(a.id),data=albumData(a),sig=albSig(a);
+  if(S&&sig===S.sig)return; // rien n'a changé ici : on ne renvoie pas une copie peut-être ancienne
   try{
-    if(!a.id&&a.recettes.length)a.id=db.collection("albums").doc().id;
-    if(a.id){
-      // Les champs que cette version de l'appli ne connaît pas (livre retouché avec une version plus récente) sont gardés.
-      let cur={};try{const g=await db.collection("albums").doc(a.id).get();if(g.exists)cur=g.data()||{}}catch{}
-      // Livre ouvert en même temps sur un autre appareil (tour 4 du 25/12/2026) : la copie de ce téléphone peut être en retard.
-      // On relit la version en ligne (2,5 s au plus) et on part de la plus récente.
-      try{const Acc=window.Account;if(Acc&&Acc.user&&Acc.sb&&navigator.onLine!==false){
-        const q=Acc.sb.from("docs").select("data").eq("path","mijonote/albums/"+a.id).maybeSingle();
-        const r=await Promise.race([q,new Promise(ok=>setTimeout(()=>ok(null),2500))]);
-        const srv=r&&!r.error&&r.data&&r.data.data;if(srv&&typeof srv==="object"&&(+srv.maj||0)>(+cur.maj||0))cur=hardenAny(srv);
-      }}catch{}
-      // On n'envoie que ce qui a changé ICI depuis l'ouverture : le titre, la couverture ou les parties changés ailleurs restent.
-      let out=data;
-      if(A.base&&A.baseId===a.id&&Object.keys(cur).length){out={maj:data.maj};for(const k of Object.keys(data))if(k!=="maj"&&JSON.stringify(data[k])!==JSON.stringify(A.base[k]))out[k]=data[k]}
-      const next={...cur,...out};await db.collection("albums").doc(a.id).set(next);
-      if(!still())return;
-      // Ce qui vient de l'autre appareil est repris dans le livre ouvert, sauf ce qu'on a touché ici entre-temps
-      // (on tape peut-être encore : ces champs-là partiront au prochain enregistrement).
-      const old=A.base||{};
-      if(out!==data)for(const k of Object.keys(data))if(k!=="maj"&&!(k in out)&&JSON.stringify(next[k])!==JSON.stringify(a[k])&&JSON.stringify(a[k])===JSON.stringify(old[k])&&next[k]!==undefined)a[k]=JSON.parse(JSON.stringify(next[k]));
-      const saved=albSig({...newAlbum(),...JSON.parse(JSON.stringify(next))});
-      A.base=JSON.parse(saved||"{}");A.baseId=a.id;A.baseMaj=data.maj;A.sig=saved;
-    }
+    // Livre ouvert en même temps ailleurs : on part de la version la plus récente, et on n'y pose que ce qui a changé ICI
+    // (fusion champ par champ, partie par partie). Les champs que cette version de l'appli ne connaît pas sont gardés.
+    const cur=await albFresh(a.id);
+    let next;
+    if(S&&Object.keys(cur).length){next={...cur};for(const k of Object.keys(data)){if(k==="maj")continue;const v=albMerge3(S.base[k],data[k],cur[k]);if(v===undefined)delete next[k];else next[k]=v}next.maj=data.maj}
+    else next={...cur,...data};
+    await db.collection("albums").doc(a.id).set(next);
+    // Ce qui vient d'ailleurs est repris dans le livre ouvert, sauf ce qu'on a touché ici pendant l'enregistrement
+    // (ces champs-là partiront au prochain). L'historique Annuler/Rétablir le reprend aussi : « Annuler » ne défait que ce qui a été fait ici.
+    const now=albumData(a),took={},J=JSON.stringify;
+    for(const k of Object.keys(data))if(k!=="maj"&&next[k]!==undefined&&J(now[k])===J(data[k])&&J(next[k])!==J(data[k])){a[k]=JSON.parse(J(next[k]));took[k]=a[k]}
+    if(Object.keys(took).length&&A.histFor===a){const fix=sn=>{if(sn==null)return sn;try{return JSON.stringify({...JSON.parse(sn),...took})}catch{return sn}};A.hist=arr(A.hist).map(fix);A.redo=arr(A.redo).map(fix);A.last=fix(A.last)}
+    albSetBS(a.id,albSig({...newAlbum(),...JSON.parse(J(next))}),data.maj);
+    if(Object.keys(took).length&&A.cur===a&&st.view==="album"&&!document.getElementById("albPrev"))render();
   }catch{}
 }
 let pdfLibs=null;
