@@ -1,5 +1,5 @@
 // Fonction « ia » partagée (Mijonote, QG Business…) : garde la clé de l'IA côté serveur.
-// Copie de la version en ligne (version 22), gardée dans le dépôt de Mijonote depuis le 23/12/2026 pour qu'elle soit relue.
+// Copie de la version en ligne (version 23), gardée dans le dépôt de Mijonote depuis le 23/12/2026 pour qu'elle soit relue.
 // 16/12/2026 (version 12) : choix de Tullio = Claude pour les textes (Claude Haiku 5.5, crédits API offerts par son forfait Max),
 //   Gemini pour la recherche web (5 000 recherches Google offertes par mois) et en secours si Claude ne répond pas
 //   (crédits du mois épuisés, saturation, refus). Option « qualite: true » = Claude Sonnet 5.5, pour un texte soigné (CV final).
@@ -18,7 +18,7 @@
 //   - une demande qui porte la session d'un compte de cette base (en-tête authorization: Bearer <jeton>) est comptée par compte
 //     (IA_PLAFOND_JOUR par compte et par jour) ;
 //   - une demande sans compte garde l'ancien plafond par adresse IP, plus un plafond pour tous les « sans compte » (IA_ANON_TOTAL,
-//     1000 par jour par défaut), et n'a plus droit au modèle soigné (Opus) que dans la limite de IA_QUALITE_ANON_TOTAL (100 par jour) ;
+//     600 par jour par défaut depuis la version 23), et n'a plus droit au modèle soigné (Opus) que dans la limite de IA_QUALITE_ANON_TOTAL (50 par jour depuis la version 23) ;
 //   - interrupteur IA_EXIGER_COMPTE = 1 : les demandes sans compte sont refusées (401). À allumer quand toutes les applis
 //     qui appellent la fonction envoient leur session (Mijonote : fait ; QG, Repz, Mach-1, Jobolino : pas encore).
 import Anthropic from "npm:@anthropic-ai/sdk@1";
@@ -29,6 +29,13 @@ import Anthropic from "npm:@anthropic-ai/sdk@1";
 //   des appels sont restés 150 secondes sans réponse (jusqu'à l'arrêt de la fonction) parce qu'un des premiers modèles ne répondait pas.
 //   Sans « rapide », rien ne change pour l'appelant : mêmes modèles, même ordre, pas de délai.
 // 21/12/2026 (version 19) : plafonds pour tout le monde par jour (IA_PLAFOND_TOTAL 3000, IA_QUALITE_TOTAL 300), en plus de ceux par adresse IP.
+// 25/12/2026 (version 23, demande de Tullio : « limiter pour chaque appli ») : un plafond du jour PAR APPLI au lieu d'un seul pour toutes.
+//   L'appli est reconnue à la base qui a créé le compte, jamais à ce que l'appel déclare (impossible à falsifier) :
+//   - compte de la base Jobello (Mijonote, site Jobolino, QG…) -> IA_TOTAL_JOBELLO / IA_QUALITE_JOBELLO ;
+//   - compte de la base Jobolino (appli des stores, plfxbkyxgjeovxlahasg) -> IA_TOTAL_JOBOLINO / IA_QUALITE_JOBOLINO ;
+//   - sans compte -> IA_ANON_TOTAL / IA_QUALITE_ANON_TOTAL, comme avant.
+//   Un inconnu sans compte ne peut donc plus vider que le compteur « sans compte » : Mijonote et Jobolino continuent de répondre.
+//   Cozy Spots n'est pas concernée : elle a sa propre fonction « ia » dans la base Good Food, avec ses propres plafonds.
 const cors = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "apikey, authorization, content-type, x-client-info",
@@ -43,10 +50,19 @@ const json = (body: unknown, status = 200) =>
 const ORIGINES = [/^https:\/\/tulliodisegni-art\.github\.io$/, /^capacitor:\/\/localhost$/, /^https?:\/\/localhost(:\d+)?$/, /^https?:\/\/127\.0\.0\.1(:\d+)?$/];
 const PLAFOND_JOUR = Number(Deno.env.get("IA_PLAFOND_JOUR")) || 300;
 const QUALITE_JOUR = Number(Deno.env.get("IA_QUALITE_JOUR")) || 60;
-const PLAFOND_TOTAL = Number(Deno.env.get("IA_PLAFOND_TOTAL")) || 3000; // toutes les applis, tout le monde, par jour UTC
-const QUALITE_TOTAL = Number(Deno.env.get("IA_QUALITE_TOTAL")) || 300; // Opus (CV et lettres soignés), tout le monde, par jour UTC
-const ANON_TOTAL = Number(Deno.env.get("IA_ANON_TOTAL")) || 1000; // demandes sans compte, tout le monde, par jour UTC
-const QUALITE_ANON_TOTAL = Number(Deno.env.get("IA_QUALITE_ANON_TOTAL")) || 100; // Opus sans compte, tout le monde, par jour UTC
+type Appli = "jobello" | "jobolino" | "anon";
+// Plafonds du jour (UTC) par appli. Valeurs par défaut : la même dépense maximale qu'avant (3000 + 300 Opus au total).
+// Pour les changer sans toucher au code : secrets de la fonction.
+// (0 est permis : par exemple IA_QUALITE_ANON_TOTAL = 0 coupe Opus pour les demandes sans compte)
+const num = (k: string, d: number) => { const t = (Deno.env.get(k) || "").trim(); const v = Number(t); return t && Number.isFinite(v) && v >= 0 ? v : d; };
+const TOTAUX: Record<Appli, { ia: number; qualite: number }> = {
+  jobello: { ia: num("IA_TOTAL_JOBELLO", 1200), qualite: num("IA_QUALITE_JOBELLO", 50) }, // Mijonote, site Jobolino, QG
+  jobolino: { ia: num("IA_TOTAL_JOBOLINO", 1200), qualite: num("IA_QUALITE_JOBOLINO", 200) }, // appli Jobolino des stores
+  anon: { ia: num("IA_ANON_TOTAL", 600), qualite: num("IA_QUALITE_ANON_TOTAL", 50) }, // sans compte (QG, Repz, Mach-1, anciennes versions)
+};
+// Base Jobolino (comptes de l'appli des stores) : adresse et clé PUBLIQUE, celles que l'appli contient déjà.
+const JOBOLINO_URL = Deno.env.get("IA_JOBOLINO_URL") || "https://plfxbkyxgjeovxlahasg.supabase.co";
+const JOBOLINO_KEY = Deno.env.get("IA_JOBOLINO_KEY") || "sb_publishable_SqXqsjyHPQ9D8bb7k_JdfQ_VYYqN8Hv";
 const EXIGER_COMPTE = Deno.env.get("IA_EXIGER_COMPTE") === "1";
 
 const SR = () => Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
@@ -64,45 +80,46 @@ async function hit(who: string, fn: string, max: number): Promise<boolean | null
     return r.ok ? (await r.json()) !== false : null;
   } catch { return null; }
 }
-// Le compte qui appelle : la session envoyée dans « authorization » est vérifiée auprès de la base (jamais crue sur parole).
-// Renvoie l'identifiant du compte, ou null (pas de session, session expirée, clé publique à la place d'une session).
-async function compte(req: Request): Promise<string | null> {
+// Le compte qui appelle : la session envoyée dans « authorization » est vérifiée auprès de SA base (jamais crue sur parole).
+// L'émetteur écrit dans le jeton (« iss ») sert seulement à choisir quelle base interroger ; c'est cette base qui dit oui ou non.
+// Renvoie { id: « u:… » (base Jobello) ou « j:… » (base Jobolino), appli }, ou null (pas de session, session expirée, clé publique).
+type Qui = { id: string; appli: Appli };
+async function compte(req: Request): Promise<Qui | null> {
   const t = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
   if (!t || !t.startsWith("eyJ") || t.split(".").length !== 3) return null;
-  const sr = SR(), url = URL_BASE();
-  if (!sr || !url) return null;
+  let iss = "";
+  try { iss = String(JSON.parse(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).iss || ""); } catch { return null; }
+  const jobolino = iss.startsWith(JOBOLINO_URL + "/");
+  const sr = SR(), url = jobolino ? JOBOLINO_URL : URL_BASE();
+  const key = jobolino ? JOBOLINO_KEY : sr;
+  if (!key || !url) return null;
   try {
-    const r = await fetch(`${url}/auth/v1/user`, { headers: { apikey: sr, authorization: `Bearer ${t}` } });
+    const r = await fetch(`${url}/auth/v1/user`, { headers: { apikey: key, authorization: `Bearer ${t}` }, signal: AbortSignal.timeout(8000) });
     if (!r.ok) return null;
     const u = await r.json();
-    return typeof u?.id === "string" && u.id ? u.id : null;
+    if (typeof u?.id !== "string" || !u.id) return null;
+    return jobolino ? { id: `j:${u.id}`, appli: "jobolino" } : { id: `u:${u.id}`, appli: "jobello" };
   } catch { return null; }
 }
-async function garde(req: Request, fn: string, max: number, qui: string | null, sansOrigine = false): Promise<"origine" | "quota" | null> {
+async function garde(req: Request, fn: string, max: number, qui: Qui | null, sansOrigine = false): Promise<"origine" | "quota" | null> {
   const origine = req.headers.get("origin") || "";
   if (!sansOrigine && !ORIGINES.some((r) => r.test(origine))) {
     console.log(JSON.stringify({ garde: "origine refusée", origine: origine.slice(0, 80) }));
     return "origine";
   }
   const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "?";
-  // avec un compte : le plafond est par compte (« u: » n'est jamais une adresse IP) ; sans compte : par adresse IP
-  if ((await hit(qui ? `u:${qui}` : ip, fn, max)) === false) {
+  // avec un compte : le plafond est par compte (« u: » / « j: » ne sont jamais une adresse IP) ; sans compte : par adresse IP
+  if ((await hit(qui ? qui.id : ip, fn, max)) === false) {
     console.log(JSON.stringify({ garde: "plafond du jour atteint", fn, compte: !!qui }));
     return "quota";
   }
-  // Plafond pour les demandes sans compte, toutes ensemble (23/12/2026)
-  if (!qui) {
-    const anon = fn === "ia-qualite" ? QUALITE_ANON_TOTAL : ANON_TOTAL;
-    if ((await hit("*sans-compte*", fn, anon)) === false) {
-      console.log(JSON.stringify({ garde: "plafond du jour atteint (sans compte)", fn }));
-      return "quota";
-    }
-  }
-  // Plafond pour TOUT le monde (ajouté le 21/12/2026, contrôle de sécurité) : l'origine se falsifie hors navigateur et les adresses IP
-  // se changent ; ce compteur borne la dépense du jour quoi qu'il arrive (« *tout* » n'est jamais une adresse IP).
-  const total = fn === "ia-qualite" ? QUALITE_TOTAL : PLAFOND_TOTAL;
-  if ((await hit("*tout*", fn, total)) === false) {
-    console.log(JSON.stringify({ garde: "plafond total du jour atteint", fn }));
+  // Plafond du jour de l'appli (version 23) : chaque appli a le sien, une appli qui l'atteint ne bloque pas les autres.
+  // Ces compteurs bornent la dépense du jour quoi qu'il arrive (origine falsifiée, adresses IP changées) ; aucun n'est une adresse IP.
+  const appli: Appli = qui ? qui.appli : "anon";
+  const total = fn === "ia-qualite" ? TOTAUX[appli].qualite : TOTAUX[appli].ia;
+  const cle = appli === "anon" ? "*sans-compte*" : `*tout:${appli}*`;
+  if ((await hit(cle, fn, total)) === false) {
+    console.log(JSON.stringify({ garde: "plafond du jour de l'appli atteint", fn, appli }));
     return "quota";
   }
   return null;
