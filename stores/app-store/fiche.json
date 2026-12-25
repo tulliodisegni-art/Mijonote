@@ -79,7 +79,7 @@
         "duree": "ONE_MONTH",
         "prixFrance": "2.99",
         "nom": "Mijonote+ au mois",
-        "description": "Lectures sans limite, idées et livre de famille"
+        "description": "Lectures illimitées, idées et livre"
       },
       {
         "id": "mijonoteplus_annuel",
@@ -87,7 +87,7 @@
         "duree": "ONE_YEAR",
         "prixFrance": "24.99",
         "nom": "Mijonote+ à l'année",
-        "description": "Lectures sans limite, idées et livre de famille"
+        "description": "Lectures illimitées, idées et livre"
       }
     ]
   }

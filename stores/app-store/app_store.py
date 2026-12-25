@@ -491,6 +491,7 @@ def abonnements(asc, f):
     aid = app["id"]
     loc = f.get("langue", "fr-FR")
     print(f"== Abonnements (brouillon) : {app['attributes'].get('name')}")
+    ratés = []
     groupes = asc.tout(f"/apps/{aid}/subscriptionGroups")
     g = next((x for x in groupes if x["attributes"].get("referenceName") == a["groupe"]), None)
     if not g:
@@ -500,8 +501,9 @@ def abonnements(asc, f):
         print("   groupe déjà là :", a["groupe"])
     gl = asc.tout(f"/subscriptionGroups/{g['id']}/subscriptionGroupLocalizations")
     if not any(x["attributes"].get("locale") == loc for x in gl):
-        asc.post("subscriptionGroupLocalizations", {"locale": loc, "name": a["nomGroupe"]},
-                 {"subscriptionGroup": lien("subscriptionGroups", g["id"])}, fatal=False)
+        if asc.post("subscriptionGroupLocalizations", {"locale": loc, "name": a["nomGroupe"]},
+                    {"subscriptionGroup": lien("subscriptionGroups", g["id"])}, fatal=False) is None:
+            ratés.append("nom du groupe")
     existants = {x["attributes"].get("productId"): x for x in asc.tout(f"/subscriptionGroups/{g['id']}/subscriptions")}
     exclure = set((f.get("prix") or {}).get("exclure", []))
     terr = [t["id"] for t in asc.tout("/territories") if t["id"] not in exclure]
@@ -517,32 +519,42 @@ def abonnements(asc, f):
         sl = asc.tout(f"/subscriptions/{s['id']}/subscriptionLocalizations")
         l = next((x for x in sl if x["attributes"].get("locale") == loc), None)
         if l:
-            asc.patch("subscriptionLocalizations", l["id"], {"name": p["nom"], "description": p["description"]}, fatal=False)
+            r = asc.patch("subscriptionLocalizations", l["id"], {"name": p["nom"], "description": p["description"]}, fatal=False)
         else:
-            asc.post("subscriptionLocalizations", {"locale": loc, "name": p["nom"], "description": p["description"]},
-                     {"subscription": lien("subscriptions", s["id"])}, fatal=False)
+            r = asc.post("subscriptionLocalizations", {"locale": loc, "name": p["nom"], "description": p["description"]},
+                         {"subscription": lien("subscriptions", s["id"])}, fatal=False)
+        if r is None:
+            ratés.append(f"texte {p['id']}")
         # prix : point de prix France, puis les mêmes niveaux dans les autres pays (équivalences d'Apple)
-        deja = asc.req("GET", f"/subscriptions/{s['id']}/prices", params={"limit": 200}, fatal=False) or {}
-        if deja.get("data"):
-            print(f"   prix déjà posés ({len(deja['data'])}+ pays)")
+        # pays qui ont déjà un prix : on ne pose que ceux qui manquent (relancement après un échec partiel)
+        deja = {(((x.get("relationships") or {}).get("territory") or {}).get("data") or {}).get("id")
+                for x in asc.tout(f"/subscriptions/{s['id']}/prices", include="territory")}
+        if all(t in deja for t in terr):
+            print(f"   prix déjà posés ({len(deja)} pays)")
         else:
             pp = next((x for x in asc.tout(f"/subscriptions/{s['id']}/pricePoints", **{"filter[territory]": "FRA"})
                        if x["attributes"].get("customerPrice") == p["prixFrance"]), None)
             if not pp:
                 print(f"  ! point de prix {p['prixFrance']} € introuvable pour la France")
+                ratés.append(f"prix {p['id']}")
             else:
                 eq = asc.tout(f"/subscriptionPricePoints/{pp['id']}/equalizations", include="territory")
                 points = [("FRA", pp["id"])] + [
                     ((((x.get("relationships") or {}).get("territory") or {}).get("data") or {}).get("id"), x["id"]) for x in eq]
                 n = 0
                 for t, pid in points:
-                    if t not in terr:
+                    if t not in terr or t in deja:
                         continue
                     r = asc.post("subscriptionPrices", {"startDate": None, "preserveCurrentPrice": False},
                                  {"subscription": lien("subscriptions", s["id"]), "subscriptionPricePoint": lien("subscriptionPricePoints", pid),
                                   "territory": lien("territories", t)}, fatal=False)
                     n += r is not None
-                print(f"   prix : {p['prixFrance']} € en France, {n} pays au total")
+                    if r is None:
+                        ratés.append(f"prix {p['id']} {t}")
+                manque = [t for t in terr if t not in deja and t not in {x for x, _ in points}]
+                if manque:
+                    print(f"  ! pas de prix équivalent pour : {', '.join(manque)}")
+                print(f"   prix : {p['prixFrance']} € en France, {n} pays ajoutés")
         av = asc.req("GET", f"/subscriptions/{s['id']}/subscriptionAvailability", ok=(200, 404), fatal=False) or {}
         if not (av.get("data") or {}).get("id"):
             r = asc.post("subscriptionAvailabilities", {"availableInNewTerritories": True},
@@ -550,8 +562,12 @@ def abonnements(asc, f):
                           "availableTerritories": {"data": [{"type": "territories", "id": t} for t in terr]}}, fatal=False)
             if r is not None:
                 print(f"   pays : {len(terr)}")
+            else:
+                ratés.append(f"pays {p['id']}")
         etat = asc.get(f"/subscriptions/{s['id']}")["data"]["attributes"].get("state")
         print(f"   état chez Apple : {etat}")
+    if ratés:
+        raise SystemExit(f"Abonnements préparés en partie ({len(ratés)} échec(s) : {', '.join(ratés[:8])}). Relancer « Abonnements » reprend ce qui manque. Rien n'est mis en vente.")
     print("   ✅ abonnements préparés (rien n'est mis en vente ni envoyé à la relecture)")
 
 
