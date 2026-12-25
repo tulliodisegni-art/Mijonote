@@ -8,6 +8,8 @@
 //   ouverture, comme avant (lien gardé « en attente » dans Ajouter si la lecture rate encore).
 // - Mêmes consignes que l'appli (consignes.ts, recopiées de src/mijonote.html par scripts/consignes_serveur.mjs).
 import { CATS, GOALS, RULES, SCHEMA } from "./consignes.ts";
+// Plafond du jour des comptes Jobello, lu comme dans la fonction « ia » (0 permis, défaut 1200)
+const totalJobello = () => { const t = (Deno.env.get("IA_TOTAL_JOBELLO") || "").trim(); const v = Number(t); return t && Number.isFinite(v) && v >= 0 ? v : 1200; };
 
 type SB = any;
 type Lecteur = (lien: string) => Promise<{ texte: string; image: string }>;
@@ -313,12 +315,13 @@ async function travail(sb: SB, lire: Lecteur, job: { id: string; owner: string; 
     }
     if (!txt.trim()) return await finir(sb, id, null, { erreur: L("Je n'ai pas pu ouvrir cette page. Ouvre Mijonote : le lien t'attend dans Ajouter.", "Couldn't open this page. Open Mijonote: the link is waiting in Add.") });
     const double = Deno.env.get("MJ_DOUBLE") !== "non"; // secret MJ_DOUBLE=non pour revenir à une seule demande
-    // comme la fonction « ia » : chaque demande à Claude compte, pour le compte ET dans le plafond de tout le monde (« *tout* »)
+    // comme la fonction « ia » (version 23) : chaque demande à Claude compte, pour le compte ET dans le plafond du jour
+    // des comptes Jobello (« *tout:jobello* », IA_TOTAL_JOBELLO), le même que les demandes de Mijonote passées par « ia »
     let ok = true;
     for (let i = 0; i < (double ? 2 : 1) && ok; i++) {
       const moi = await sb.rpc("fn_quota_hit", { p_ip: `u:${owner}`, p_fn: "ia", p_max: Number(Deno.env.get("IA_PLAFOND_JOUR")) || 300 });
       if (moi.data === false) ok = false;
-      else if ((await sb.rpc("fn_quota_hit", { p_ip: "*tout*", p_fn: "ia", p_max: Number(Deno.env.get("IA_PLAFOND_TOTAL")) || 3000 })).data === false) ok = false;
+      else if ((await sb.rpc("fn_quota_hit", { p_ip: "*tout:jobello*", p_fn: "ia", p_max: totalJobello() })).data === false) ok = false;
     }
     if (!ok) return await finir(sb, id, null, { erreur: L("Trop de lectures aujourd'hui : réessaie demain depuis Mijonote.", "Too many readings today: try again tomorrow.") });
     const liste = carnet.map((r) => [r.id, r.titre, r.categorie].join(" | ")).join("\n");

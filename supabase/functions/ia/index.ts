@@ -18,7 +18,7 @@
 //   - une demande qui porte la session d'un compte de cette base (en-tête authorization: Bearer <jeton>) est comptée par compte
 //     (IA_PLAFOND_JOUR par compte et par jour) ;
 //   - une demande sans compte garde l'ancien plafond par adresse IP, plus un plafond pour tous les « sans compte » (IA_ANON_TOTAL,
-//     1000 par jour par défaut), et n'a plus droit au modèle soigné (Opus) que dans la limite de IA_QUALITE_ANON_TOTAL (100 par jour) ;
+//     600 par jour par défaut depuis la version 23), et n'a plus droit au modèle soigné (Opus) que dans la limite de IA_QUALITE_ANON_TOTAL (50 par jour depuis la version 23) ;
 //   - interrupteur IA_EXIGER_COMPTE = 1 : les demandes sans compte sont refusées (401). À allumer quand toutes les applis
 //     qui appellent la fonction envoient leur session (Mijonote : fait ; QG, Repz, Mach-1, Jobolino : pas encore).
 import Anthropic from "npm:@anthropic-ai/sdk@1";
