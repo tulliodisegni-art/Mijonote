@@ -3494,7 +3494,7 @@ function bindAlbum(root){
     else if(k==="modele"){const was=JSON.parse(JSON.stringify(a));albModele(a,b.dataset.v);albumDirty();toast(L("Modèle appliqué","Template applied"),{fn:()=>{Object.keys(a).forEach(x=>delete a[x]);Object.assign(a,was);albumDirty();render()}})}
     else if(k==="saveout"){albumSaveOut(i);return}
     else if(k==="reset"){const was={edits:a.edits,pos:a.pos,sty:a.sty,crop:a.crop};a.edits={};a.pos={};a.sty={};a.crop={};albumDirty();toast(L("Retouches annulées","Edits undone"),{fn:()=>{Object.assign(a,was);albumDirty();render()}})}
-    else if(k==="del"){await albumSave();const {id,...data}=JSON.parse(JSON.stringify(A.list.find(x=>x.id===a.id)||a));try{await delWithUndo("albums",a.id,data,L("Livre supprimé, tes recettes restent","Book deleted, your recipes stay"))}catch{}A.cur=null}
+    else if(k==="del"){await albumSave();const {id,...data}=JSON.parse(JSON.stringify(A.list.find(x=>x.id===a.id)||a));A.cur=null;A.sig="";try{await delWithUndo("albums",a.id,data,L("Livre supprimé, tes recettes restent","Book deleted, your recipes stay"))}catch{}A.cur=null}
     render();if(["new","open"].includes(k))window.scrollTo(0,0);
   });
 }
@@ -3614,6 +3614,7 @@ function albumData(a){
 }
 async function albumSave(){
   clearTimeout(albumT);albumT=null;albCommit();const A=st.album,a=A.cur;if(!a||!db)return;
+  const still=()=>A.cur===a; // le livre ouvert peut changer pendant l'enregistrement (changement d'onglet sans attendre)
   const data=albumData(a),sig=albSig(a);
   if(a.id&&sig===A.sig)return; // rien n'a changé ici : on ne renvoie pas une copie peut-être ancienne
   try{
@@ -3626,6 +3627,7 @@ async function albumSave(){
       let out=data;
       if(A.base&&A.baseId===a.id&&(+cur.maj||0)>(A.baseMaj||0)){out={maj:data.maj};for(const k of Object.keys(data))if(k!=="maj"&&JSON.stringify(data[k])!==JSON.stringify(A.base[k]))out[k]=data[k]}
       const next={...cur,...out};await db.collection("albums").doc(a.id).set(next);
+      if(!still())return;
       A.base=JSON.parse(JSON.stringify((({maj,...d})=>d)(next)));A.baseId=a.id;A.baseMaj=data.maj;A.sig=sig;
       // ce qui vient de l'autre appareil est repris dans le livre ouvert
       if(out!==data){Object.assign(a,JSON.parse(JSON.stringify(next)));A.sig=albSig(a)}
