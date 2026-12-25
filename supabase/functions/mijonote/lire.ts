@@ -164,15 +164,24 @@ export async function essai(lire: Lecteur, body: any) {
   const legende_ms = Date.now() - t0;
   const p = consigne(url, plat, [cap, rest].filter(Boolean).join("\n\n"), "", body?.lang === "en");
   const efforts = arr(body?.efforts).filter((x: any) => ["low", "medium", "high"].includes(x)).slice(0, 3);
-  const res = await Promise.all((efforts.length ? efforts : ["low", "medium"]).map(async (ef: string) => {
+  const double = body?.double === true;
+  const pA = consigne(url, plat, [cap, rest].filter(Boolean).join("\n\n"), "", body?.lang === "en", SCHEMA_SANS);
+  const pB = consigneNutri(url, plat, [cap, rest].filter(Boolean).join("\n\n"), body?.lang === "en");
+  const doubles = double ? [(async () => {
+    const t1 = Date.now();
+    const [a, b] = await Promise.all([claude(pA, "medium", 120_000), claude(pB, "medium", 120_000)]);
+    let recettes: any = null; try { recettes = a ? arr(fusion(parseJ(a.text), b ? parseJ(b.text) : null)?.recettes) : null; } catch { /* illisible */ }
+    return { effort: "double", ms: Date.now() - t1, recette: { ms: a?.ms, fin: a?.fin, sortie: a?.sortie }, pesee: { ms: b?.ms, fin: b?.fin, sortie: b?.sortie }, recettes };
+  })()] : [];
+  const res = await Promise.all([...doubles, ...(double && !efforts.length ? [] : efforts.length ? efforts : ["low", "medium"]).map(async (ef: string) => {
     const e = await claude(p, ef, 120_000);
     let recettes: any = null; try { recettes = e ? arr(parseJ(e.text)?.recettes) : null; } catch { /* illisible */ }
     return { effort: ef, ms: e?.ms, fin: e?.fin, sortie: e?.sortie, texte: e?.text.length, recettes };
-  }));
+  })]);
   return { status: 200, body: { legende_ms, legende: cap.length, essais: res } };
 }
 
-function consigne(url: string, plat: string, texte: string, liste: string, en: boolean) {
+function consigne(url: string, plat: string, texte: string, liste: string, en: boolean, schema = SCHEMA) {
   const langue = en ? "Free text in English; fixed-list values stay in French exactly as listed." : "Tout en français.";
   if (plat) {
     let p = `Tu es un chef qui range dans une appli de cuisine des recettes vues sur les réseaux sociaux (ici ${plat}, ${url}).
@@ -192,7 +201,7 @@ Recettes de son carnet (id | titre | catégorie) :
 §LISTE§
 
 Réponds UNIQUEMENT avec ce JSON : {"recettes":[ RECETTE, ... ]} où chaque RECETTE suit ce schéma, plus "createur" et "composants" :
-${SCHEMA}
+${schema}
 ${langue}`;
     let room = 27500 - p.length; const lignes: string[] = [];
     for (const l of liste.split("\n")) { if (!l || room - l.length - 1 < 0) break; room -= l.length + 1; lignes.push(l); }
@@ -208,8 +217,38 @@ Garde seulement la ou les vraies recettes (en général une seule).
 ${RULES}
 
 Réponds UNIQUEMENT avec ce JSON : {"recettes":[ RECETTE, ... ]} où chaque RECETTE suit ce schéma :
-${SCHEMA}
+${schema}
 ${langue}`;
+}
+
+// Lecture « double » (essai du 25/12/2026) : la plus grande part du temps est la réflexion de l'IA, surtout pour peser chaque
+// ingrédient et calculer les valeurs nutritionnelles. On essaie de faire faire ce calcul par une 2e demande, en même temps que
+// la recette : le temps devient celui de la plus longue des deux.
+const NUTRI_RX = /^ "(pesees|nutrition|sport)":/;
+const SCHEMA_SANS = SCHEMA.split("\n").filter((l) => !NUTRI_RX.test(l)).join("\n");
+const SCHEMA_NUTRI = "{\n \"titre\": string,\n \"portions\": nombre,\n" + SCHEMA.split("\n").filter((l) => NUTRI_RX.test(l)).join("\n").replace(/,\s*$/, "") + "\n}";
+function consigneNutri(url: string, plat: string, texte: string, en: boolean) {
+  return `Tu es un diététicien qui calcule les valeurs nutritionnelles d'une recette ${plat ? `vue sur ${plat} (${url})` : url ? `du site ${host(url)}` : "copiée par la personne"}.
+Voici le texte (il peut contenir des hashtags, des emojis, des pubs : garde seulement la recette) :
+"""
+${texte.slice(0, 20000)}
+"""
+Prends la recette PRINCIPALE (pas une base ni un élément à part) avec TOUS ses ingrédients, toutes ses parties comprises.
+Réponds UNIQUEMENT avec ce JSON :
+${SCHEMA_NUTRI}
+${en ? "Food names stay in French (Ciqual)." : "Tout en français."}`;
+}
+// fusionne la pesée dans la 1re recette ; les valeurs par portion suivent le nombre de portions de la recette
+function fusion(o: any, n: any) {
+  const r = arr(o?.recettes)[0];
+  if (!r || !n || typeof n !== "object") return o;
+  if (arr(n.pesees).length) r.pesees = n.pesees;
+  if (n.nutrition && typeof n.nutrition === "object") {
+    const k = (+n.portions || 0) > 0 && (+r.portions || 0) > 0 ? +n.portions / +r.portions : 1;
+    r.nutrition = Object.fromEntries(Object.entries(n.nutrition).map(([c, v]) => [c, typeof v === "number" ? Math.round(v * k * 10) / 10 : v]));
+  }
+  if (Array.isArray(n.sport)) r.sport = n.sport;
+  return o;
 }
 
 const ingLignes = (r: any) => arr(r.ingredients).flatMap((g: any) => arr(g.items)).map((i: any) => [i.q != null ? String(i.q).replace(".", ",") : "", i.unite, i.nom].filter(Boolean).join(" ").trim()).filter(Boolean);
