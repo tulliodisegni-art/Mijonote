@@ -1289,7 +1289,7 @@ let foundSeen=null;
         if(n!==null){const t=document.getElementById("maNote");if(t){t.value=n;t.focus()}}}}}
       trQueue();imgSoon();
     },e=>{loaded=true;render()});
-      db.collection("albums").onSnapshot(s=>{st.album.list=s.docs.map(d=>({...hardenAny(d.data()),id:d.id})).sort((a,b)=>(b.maj||0)-(a.maj||0));if(st.view==="album"&&!st.album.cur)render()},()=>{});
+      db.collection("albums").onSnapshot(s=>{st.album.ready=1;st.album.list=s.docs.map(d=>({...hardenAny(d.data()),id:d.id})).sort((a,b)=>(b.maj||0)-(a.maj||0));if(st.view==="album"&&!st.album.cur)render()},()=>{st.album.ready=1;if(st.view==="album"&&!st.album.cur)render()});
       db.collection("proches").onSnapshot(s=>{proches=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));if(st.view==="lib"||st.view==="album")render()},()=>{});
       db.collection("liens").onSnapshot(s=>{liens=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.ajoute||0)-(a.ajoute||0));if(st.view==="scan")render()},()=>{});
     }else{thDone();render()}
@@ -3087,6 +3087,8 @@ function albumHome(){
   // « Mijonote fait mon livre toute seule » reste là, en 2e carte (une utilité par bouton)
   const addCard=`<button class="albk add" data-alb="new"><span class="plus">+</span><span>${L("Nouveau livre","New book")}</span></button>${perso?`<button class="albk add" data-alb="autonew"><span class="plus">${emo("✨")}</span><span>${L("Mijonote le fait pour moi","Mijonote makes it for me")}</span></button>`:""}`;
   const ideaSec=ideas.length?`<section class="lux-sec"><div class="lux-h"><h2>${L("Prêts à devenir un livre","Ready to become a book")}</h2></div><p class="note" style="margin:-.3rem 0 .7rem">${L("Tes recettes de cœur, rangées par proche. Un toucher et le livre est créé avec elles.","Your heart recipes, by person. One tap creates the book with them.")}</p><div class="shelf albshelf">${ideas.map(albGhostHTML).join("")}</div></section>`:"";
+  // tant que les livres ne sont pas chargés, on n'affiche pas « Faire ce livre » : sinon on en crée un 2e par erreur (Tullio, 25/12)
+  if(!list.length&&!A.ready){if(!A.wait)A.wait=setTimeout(()=>{A.ready=1;if(st.view==="album"&&!A.cur)render()},4000);return `${head}<p class="muted" style="text-align:center;margin:2rem 0">${L("Chargement de tes livres…","Loading your books…")}</p>`}
   if(!list.length){const [top,...more]=ideas;
     if(top)return `${head}<section class="albhero"><button class="albhero-cov" data-alb="idea" data-l="${esc(top.n)}">${albCoverHTML({titre:top.n,theme:"terra",cover:top.photo,recettes:[]},"big")}</button>
       <h2>${esc(top.n)}</h2><p class="muted">${top.ids.length} ${top.ids.length>1?L("recettes de cœur, prêtes à devenir un livre","heart recipes, ready to become a book"):L("recette de cœur, prête à devenir un livre","heart recipe, ready to become a book")}</p>
