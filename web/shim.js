@@ -184,7 +184,10 @@ const mjVider=async garderSession=>{await tx("docs","readwrite",s=>s.clear());aw
 window.AcctAutreCompte=()=>mjVider(true);
 window.MJ.manage=()=>!!(window.Account&&window.Account.manage&&window.Account.manage({signOut:()=>window.MJ.signOut(),deleteAccount:()=>{const b=document.querySelector('[data-acc="delacc"]');if(b)b.click()}}));
 window.MJ.account=()=>window.Account&&window.Account.user?window.Account.user.email:null;
-window.MJ.signOut=async()=>{const A=window.Account;if(!A)return;
+window.MJ.signOut=async prevenu=>{const A=window.Account;if(!A)return;
+  // depuis « Gérer mon compte », la question n'a pas encore été posée : on prévient si des goûts ou allergies vont être effacés
+  if(prevenu!==true){let g={};try{g=JSON.parse(localStorage.getItem("gouts")||"{}")||{}}catch{}
+    if((g.regime||(g.allergies||[]).length||g.pasAime)&&!confirm(iaL("Te déconnecter ? Ton régime, tes allergies et « Je n'aime pas » sont gardés seulement sur ce téléphone : ils seront effacés.","Sign out? Your diet, allergies and “I don't like” are kept only on this phone: they will be erased.")))return}
   // des changements pas encore partis (réseau coupé) seraient perdus : on essaie de les envoyer, sinon on prévient
   try{await A.flush()}catch{}
   // les photos ajoutées hors ligne ne sont pas dans la file : on envoie celles qui manquent en ligne (3e jugement, tour 3)
@@ -230,7 +233,7 @@ function iaAsk(){
     w.setAttribute("role","dialog");w.setAttribute("aria-modal","true");w.setAttribute("aria-labelledby","mjIaT");
     w.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(58,36,24,.45);display:flex;align-items:flex-end;justify-content:center;padding:12px;font-family:Figtree,-apple-system,system-ui,sans-serif";
     const li="margin:0 0 4px";
-    w.innerHTML=`<div style="background:#fffdfa;color:#3a2a20;border-radius:18px;max-width:440px;width:100%;max-height:92vh;overflow:auto;padding:22px 20px calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 20px 60px rgba(58,36,24,.3)">
+    w.innerHTML=`<div style="background:var(--surface,#fffdfa);color:var(--ink,#3a2a20);border-radius:18px;max-width:440px;width:100%;max-height:92vh;overflow:auto;padding:22px 20px calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 20px 60px rgba(58,36,24,.3)">
       <h3 id="mjIaT" style="margin:0 0 10px;font:400 1.375rem 'Young Serif',Georgia,serif">${iaL("Mijonote utilise l'IA","Mijonote uses AI")}</h3>
       <p style="margin:0 0 10px;line-height:1.45;font-size:1rem">${iaL("Pour lire tes recettes (photos, vidéos, liens, messages vocaux), te proposer des idées et illustrer les étapes, Mijonote envoie ces contenus à des services d'intelligence artificielle :","To read your recipes (photos, videos, links, voice messages), suggest ideas and illustrate the steps, Mijonote sends this content to artificial intelligence services:")}</p>
       <ul style="margin:0 0 10px;padding-left:1.2rem;line-height:1.4;font-size:.875rem">
@@ -238,15 +241,15 @@ function iaAsk(){
         <li style="${li}"><b>Google Gemini</b>${iaL(", pour les messages vocaux, les recherches sur le web, « Créer une image » (les photos que tu choisis et ta phrase) et en secours si Claude ne répond pas ;",", for voice messages, web searches, “Create an image” (the photos you pick and your sentence) and as a backup if Claude doesn't answer;")}</li>
         <li style="${li}"><b>Cloudflare</b>${iaL(", pour les images des étapes, à partir du texte de la recette seulement.",", for the step pictures, from the recipe text only.")}</li>
       </ul>
-      <p style="margin:0 0 10px;line-height:1.45;font-size:.875rem;color:#776252">${iaL("Ton e-mail et ton nom ne sont jamais envoyés. Anthropic et Google ne s'en servent pas pour entraîner leurs modèles. Tu peux retirer ton accord à tout moment dans Mon compte.","Your email and name are never sent. Anthropic and Google don't use this content to train their models. You can withdraw your consent at any time in My account.")}
-        <a href="confidentialite.html" target="_blank" rel="noopener" style="color:#a63d27">${iaL("En savoir plus","Learn more")}</a></p>
+      <p style="margin:0 0 10px;line-height:1.45;font-size:.875rem;color:var(--muted,#776252)">${iaL("Ton e-mail et ton nom ne sont jamais envoyés. Anthropic et Google ne s'en servent pas pour entraîner leurs modèles. Tu peux retirer ton accord à tout moment dans Mon compte.","Your email and name are never sent. Anthropic and Google don't use this content to train their models. You can withdraw your consent at any time in My account.")}
+        <a href="confidentialite.html" target="_blank" rel="noopener" style="color:var(--tomato,#a63d27)">${iaL("En savoir plus","Learn more")}</a></p>
       <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px">
-        <button data-c style="min-height:48px;padding:.7rem 1.1rem;border-radius:999px;border:1px solid #e6d3bd;background:transparent;color:#3a2a20;font:inherit;font-weight:600;font-size:1rem;cursor:pointer">${iaL("Pas maintenant","Not now")}</button>
+        <button data-c style="min-height:48px;padding:.7rem 1.1rem;border-radius:999px;border:1px solid var(--line,#e6d3bd);background:transparent;color:var(--ink,#3a2a20);font:inherit;font-weight:600;font-size:1rem;cursor:pointer">${iaL("Pas maintenant","Not now")}</button>
         <button data-o style="min-height:48px;padding:.7rem 1.3rem;border-radius:999px;border:0;background:#c4492f;color:#fff;font:inherit;font-weight:600;font-size:1rem;cursor:pointer">${iaL("J'accepte","I agree")}</button>
       </div></div>`;
     document.body.appendChild(w);
-    const yes=w.querySelector("[data-o]");setTimeout(()=>yes.focus(),50);
-    const done=v=>{w.remove();if(v)iaSet(true);else iaNoUntil=Date.now()+30000;res(v)};
+    const yes=w.querySelector("[data-o]");setTimeout(()=>{yes.focus({preventScroll:true});w.firstElementChild.scrollTop=0},50);
+    const done=v=>{w.remove();if(v)iaSet(true);else iaNoUntil=Date.now()+1500;res(v)};
     w.querySelector("[data-c]").onclick=()=>done(false);
     yes.onclick=()=>done(true);
     w.addEventListener("keydown",e=>{if(e.key==="Escape")done(false)});
@@ -260,14 +263,14 @@ function askKey(){
   return new Promise(res=>{
     const w=document.createElement("div");
     w.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(20,12,8,.55);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Figtree,-apple-system,sans-serif";
-    w.innerHTML=`<div style="background:#fffaf3;color:#2b1d14;border-radius:18px;max-width:420px;width:100%;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.3)">
+    w.innerHTML=`<div style="background:var(--surface,#fffaf3);color:var(--ink,#2b1d14);border-radius:18px;max-width:420px;width:100%;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.3)">
       <h3 style="margin:0 0 8px;font:600 1.125rem 'Young Serif',Georgia,serif">Activer la lecture des recettes</h3>
       <p style="margin:0 0 12px;line-height:1.45;font-size:.875rem">Pour lire tes photos et créer les recettes, Mijonote utilise Claude avec ta propre clé Anthropic. Elle reste sur ce téléphone. Compte quelques centimes par lecture.</p>
       <p style="margin:0 0 12px;font-size:.875rem"><a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener" style="color:#b8402c">Créer une clé sur console.anthropic.com</a></p>
       <input type="password" autocomplete="off" placeholder="sk-ant-..." style="width:100%;box-sizing:border-box;padding:.7rem;border:1px solid #d9c6b0;border-radius:12px;font-size:1rem;background:#fff">
       <p data-e style="color:#b8402c;font-size:.8125rem;min-height:1em;margin:6px 0 0"></p>
       <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">
-        <button data-c style="padding:.6rem 1rem;border-radius:999px;border:1px solid #d9c6b0;background:transparent;font-size:1rem">Annuler</button>
+        <button data-c style="padding:.6rem 1rem;border-radius:999px;border:1px solid #d9c6b0;background:transparent;color:inherit;font-size:1rem">Annuler</button>
         <button data-o style="padding:.6rem 1.1rem;border-radius:999px;border:0;background:#b8402c;color:#fff;font-weight:600;font-size:1rem">Enregistrer</button>
       </div></div>`;
     document.body.appendChild(w);
@@ -322,7 +325,7 @@ async function callServer(input,o){
     // deuxième essai avec des images plus légères
     try{r=await send(1024,.75)}catch(e2){if(o.signal&&o.signal.aborted)throw err("cancelled");if(e2&&e2.code==="image_rejected")throw e2;throw err("network",navigator.onLine===false?"Pas de connexion. Vérifie internet et réessaie.":"Le serveur de lecture n'a pas répondu. Réessaie avec moins d'images, ou dans un instant.")}}
   const out=await r.json().catch(()=>({}));
-  if(!r.ok){const st=out.status||r.status;if(st===429)throw err("rate_limited");if(r.status===400)throw err("prompt_too_large");throw err("api_error","La lecture n'a pas marché ("+st+"). Réessaie dans un instant.")}
+  if(!r.ok){const st=out.status||r.status;if(st===429)throw err("rate_limited");if(r.status===400)throw err("prompt_too_large");throw err("api_error","La lecture n'a pas marché. Réessaie dans un instant.")}
   const text=String(out.text||"");o.onText&&o.onText({text,delta:text});
   // le serveur dit si la réponse a été coupée faute de place (24/12/2026 : avant, on l'oubliait et l'erreur parlait de photos floues)
   return {text,truncated:out.truncated===true,modelApplied:"serveur"};
