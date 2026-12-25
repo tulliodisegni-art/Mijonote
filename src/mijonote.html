@@ -229,7 +229,8 @@ textarea{resize:vertical;min-height:4.5rem}
 .bcat b{display:block;font-size:.875rem;line-height:1.2;overflow:hidden;text-overflow:ellipsis}
 .bcat small{color:var(--muted);font-size:.75rem}
 .bcat span{min-width:0}
-#mjMin{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 148px);z-index:45;display:flex;align-items:center;gap:.45rem;max-width:min(78vw,320px);min-height:44px;background:var(--ink);color:var(--bg);border:0;border-radius:999px;padding:.5rem .95rem;font:inherit;font-size:.875rem;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+body.mjmin-on{padding-bottom:64px}#mjMin span{max-width:30vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mjMin{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 148px);z-index:45;display:flex;align-items:center;gap:.45rem;max-width:min(52vw,260px);min-height:44px;background:var(--ink);color:var(--bg);border:0;border-radius:999px;padding:.5rem .95rem;font:inherit;font-size:.875rem;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.18)}
 #mjMin span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}#mjMin b{white-space:nowrap}
 #tour .tour-bub{max-height:calc(100% - 24px);overflow-y:auto;overscroll-behavior:contain}
 .sheet h1,.sheet h2,.preview h2,.card .t{overflow-wrap:anywhere}
@@ -470,7 +471,7 @@ section.block>h2 .hand{color:var(--saffron);font-size:1.125rem}
 .cook .txt{font-size:1.375rem;line-height:1.55}
 .cook .use{display:flex;flex-wrap:wrap;gap:.4rem}
 .cook .use span{border:1px solid color-mix(in srgb,var(--hero-ink) 35%,transparent);border-radius:999px;padding:.25rem .75rem;font-size:1rem}
-.timer{display:flex;align-items:center;gap:.8rem;font-variant-numeric:tabular-nums}
+.timer{display:flex;flex-wrap:wrap;align-items:center;gap:.8rem;font-variant-numeric:tabular-nums}
 .timer b{font-size:2.25rem;font-family:var(--display)}
 .timer button,.cook .nav button{border:0;border-radius:999px;padding:.85rem 1.25rem;font-weight:600;background:var(--saffron);color:#2b241f}
 .cook .nav{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;max-width:680px;margin:0 auto;width:100%}
@@ -3703,22 +3704,28 @@ function albumDirty(){clearTimeout(albumT);albumT=setTimeout(albumSave,1200);con
 /* Livre : on n'enregistre que ce qui a vraiment changé depuis l'ouverture (jugement du 25/12/2026).
    Avant, « Retour » ou un changement d'onglet renvoyait la copie ouverte même sans modification : un appareil resté sur
    le livre, hors ligne ou pas à jour remettait une vieille version par-dessus le travail fait ailleurs (titre, couverture, parties). */
-const albSig=a=>{try{const {maj,...d}=albumData(a);return JSON.stringify(d)}catch{return ""}};
+const albSig=a=>{try{const {maj,...d}=albumData(a);return (window.mjStab||JSON.stringify)(d)}catch{return ""}};
 // État d'enregistrement PAR livre (tour 5 du 25/12/2026) : la dernière version connue d'ici (base), sa date, sa signature.
 const albBS=id=>(st.album.bs||(st.album.bs={}))[id];
 function albSetBS(id,sig,maj){(st.album.bs||(st.album.bs={}))[id]={sig,base:JSON.parse(sig||"{}"),maj:+maj||0}}
-function albOpen(x){const A=st.album;A.cur={...newAlbum(),...JSON.parse(JSON.stringify(x))};if(A.cur.id){const S=albBS(A.cur.id),sg=albSig(A.cur);if(!S||(+x.maj||0)>=S.maj)albSetBS(A.cur.id,sg,x.maj)}A.later=0;return A.cur}
+function albOpen(x){const A=st.album;A.cur={...newAlbum(),...JSON.parse(JSON.stringify(x))};if(A.cur.id&&!albPend[A.cur.id]){const S=albBS(A.cur.id),sg=albSig(A.cur);if(!S||(+x.maj||0)>=S.maj)albSetBS(A.cur.id,sg,x.maj)}A.later=0;return A.cur}
 /* Fusion à trois (base = dernière version connue ici, m = ici, t = la version la plus récente ailleurs) :
    ce qui n'a pas changé ici prend la valeur d'ailleurs ; ce qui a changé ici l'emporte ; objets fusionnés clé par clé,
    listes d'ids ou d'éléments à id (recettes, parties…) élément par élément (ajouts et retraits des deux côtés gardés). */
-function albMerge3(b,m,t){const J=JSON.stringify;
-  if(J(m)===J(b))return t===undefined?m:t;if(t===undefined||J(t)===J(b)||J(m)===J(t))return m;
+// Comparaison à clés triées : la base en ligne peut rendre les clés dans un autre ordre (tour 6).
+const albJ=x=>{try{return (window.mjStab||JSON.stringify)(x)}catch{return JSON.stringify(x)}};
+function albMerge3(b,m,t,top){const J=albJ;
+  // au premier niveau, un champ absent ailleurs vient d'une version de l'appli qui ne le connaît pas : on garde le nôtre ;
+  // plus bas, absent ailleurs = retiré ailleurs.
+  if(J(m)===J(b))return t===undefined&&top?m:t;if((t===undefined&&top)||J(t)===J(b)||J(m)===J(t))return m;
   const isO=x=>x&&typeof x==="object"&&!Array.isArray(x);
   if(isO(m)&&isO(t)){const bb=isO(b)?b:{},o={};for(const k of new Set([...Object.keys(m),...Object.keys(t),...Object.keys(bb)])){const v=albMerge3(bb[k],m[k],t[k]);if(v!==undefined)o[k]=v}return o}
   if(Array.isArray(m)&&Array.isArray(t)){const bb=Array.isArray(b)?b:[],key=x=>typeof x==="string"||typeof x==="number"?"s:"+x:(x&&typeof x==="object"&&x.id!=null?"i:"+x.id:null);
     if([...m,...t,...bb].every(x=>key(x)!=null)){const bm=new Map(bb.map(x=>[key(x),x])),mm=new Map(m.map(x=>[key(x),x])),tm=new Map(t.map(x=>[key(x),x])),out=[];
-      for(const x of t){const k=key(x);if(bm.has(k)&&!mm.has(k))continue;out.push(mm.has(k)?albMerge3(bm.get(k),mm.get(k),x):x)}
-      for(const x of m){const k=key(x);if(!tm.has(k)&&!bm.has(k))out.push(x)}
+      const ord=l=>J(l.map(key).filter(k=>bm.has(k))),oB=J(bb.map(key)),mineOrder=ord(t)===oB&&ord(m)!==oB; // réordonné ici seulement : notre ordre
+      const A1=mineOrder?m:t,B1=mineOrder?t:m,am=mineOrder?tm:mm;
+      for(const x of A1){const k=key(x);if(bm.has(k)&&!(mineOrder?tm:mm).has(k))continue;const o=am.get(k);out.push(o!==undefined?(mineOrder?albMerge3(bm.get(k),x,o):albMerge3(bm.get(k),o,x)):x)}
+      for(const x of B1){const k=key(x);if(!(mineOrder?mm:tm).has(k)&&!bm.has(k))out.push(x)}
       return out}}
   return m}
 // La version la plus récente d'un livre : celle du téléphone, ou celle en ligne si elle est plus récente (2,5 s au plus).
@@ -3750,7 +3757,12 @@ function albumData(a){
 /* Enregistrements à la file (tour 5) : deux enregistrements qui se croisent ne s'écrasent plus.
    Le livre est pris au moment de l'appel (on peut avoir changé d'onglet ou de livre avant son tour). */
 let albQ=Promise.resolve();
-function albumSave(){clearTimeout(albumT);albumT=null;albCommit();const a=st.album.cur;if(!a||!db)return Promise.resolve();const p=albQ.then(()=>albumSave1(a),()=>albumSave1(a));albQ=p.catch(()=>{});return p}
+const albPend={};
+function albumSave(){clearTimeout(albumT);albumT=null;albCommit();const A=st.album,a=A.cur;if(!a||!db)return Promise.resolve();
+  // Rouvert avant la fin de l'enregistrement (tour 6) : la liste montre déjà ce qu'on vient de faire.
+  if(a.id){const i=A.list.findIndex(x=>x.id===a.id);if(i>=0){const S=albBS(a.id);if(!S||albSig(a)!==S.sig)A.list[i]={...A.list[i],...JSON.parse(JSON.stringify(albumData(a))),id:a.id}}albPend[a.id]=(albPend[a.id]||0)+1}
+  const id0=a.id,run=()=>albumSave1(a).finally(()=>{const k=id0||a.id;if(k&&albPend[k])albPend[k]--});
+  const p=albQ.then(run,run);albQ=p.catch(()=>{});return p}
 async function albumSave1(a){
   const A=st.album;
   if(!a.id&&a.recettes.length)a.id=db.collection("albums").doc().id;if(!a.id)return;
@@ -3761,12 +3773,12 @@ async function albumSave1(a){
     // (fusion champ par champ, partie par partie). Les champs que cette version de l'appli ne connaît pas sont gardés.
     const cur=await albFresh(a.id);
     let next;
-    if(S&&Object.keys(cur).length){next={...cur};for(const k of Object.keys(data)){if(k==="maj")continue;const v=albMerge3(S.base[k],data[k],cur[k]);if(v===undefined)delete next[k];else next[k]=v}next.maj=data.maj}
+    if(S&&Object.keys(cur).length){next={...cur};for(const k of Object.keys(data)){if(k==="maj")continue;const v=albMerge3(S.base[k],data[k],cur[k],true);if(v===undefined)delete next[k];else next[k]=v}next.maj=data.maj}
     else next={...cur,...data};
     await db.collection("albums").doc(a.id).set(next);
     // Ce qui vient d'ailleurs est repris dans le livre ouvert, sauf ce qu'on a touché ici pendant l'enregistrement
     // (ces champs-là partiront au prochain). L'historique Annuler/Rétablir le reprend aussi : « Annuler » ne défait que ce qui a été fait ici.
-    const now=albumData(a),took={},J=JSON.stringify;
+    const now=albumData(a),took={},J=albJ;
     for(const k of Object.keys(data))if(k!=="maj"&&next[k]!==undefined&&J(now[k])===J(data[k])&&J(next[k])!==J(data[k])){a[k]=JSON.parse(J(next[k]));took[k]=a[k]}
     if(Object.keys(took).length&&A.histFor===a){const fix=sn=>{if(sn==null)return sn;try{return JSON.stringify({...JSON.parse(sn),...took})}catch{return sn}};A.hist=arr(A.hist).map(fix);A.redo=arr(A.redo).map(fix);A.last=fix(A.last)}
     albSetBS(a.id,albSig({...newAlbum(),...JSON.parse(J(next))}),data.maj);
@@ -7428,6 +7440,7 @@ const ckPart=r=>partsOf(recettes.find(x=>x.id===r.id)||r).length?arr(r.ingredien
 function ckSave(){if(!ck.r||!ck.r.id)return;ls.set(CK_K,{id:ck.r.id,titre:ck.r.titre,part:ckPart(ck.r),i:ck.i,f:ck.f,ts:ck.ts??0,run:ck.run,end:ck.run?ck.end:0,left:ck.left,t:Date.now()})}
 function ckPill(){
   let b=$("#mjMin");const on=ck.r&&$("#cook").hidden&&(ck.run||ck.pret);
+  document.body.classList.toggle("mjmin-on",!!on);
   if(!on){b?.remove();return}
   if(!b){b=document.createElement("button");b.id="mjMin";b.type="button";b.dataset.notr="1";document.body.appendChild(b);b.onclick=()=>{ck.pret=false;startCook(ck.r)}}
   const t=ck.left,txt=ck.run?String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0"):L("C'est prêt","It's ready");
@@ -7561,7 +7574,7 @@ function startTour(steps,key){
   const o=document.createElement("div");o.id="tour";o.dataset.notr="1";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");o.setAttribute("aria-label",L("Visite guidée","Guided tour"));
   o.innerHTML=`<div class="tour-hole none" style="left:${innerWidth/2}px;top:${innerHeight/2}px;width:0;height:0;transition:none"></div><div class="tour-bub" aria-live="polite"></div>`;
   document.body.appendChild(o);document.body.style.overflow="hidden";
-  o.addEventListener("click",ev=>{const b=ev.target.closest("[data-tour]");if(!b)return;b.dataset.tour==="skip"?endTour():tourStep(tour.i+1)});
+  o.addEventListener("click",ev=>{const b=ev.target.closest("[data-tour]");if(!b)return;const n=Date.now();if(n-(o._t||0)<450)return;o._t=n;b.dataset.tour==="skip"?endTour():tourStep(tour.i+1)});
   tourStep(0);
 }
 function endTour(){if(!tour)return;tutoMark(tour.key,1);if(tour.key==="tuto_v1"&&!tutoSeen("tuto_tabs"))tutoMark("tuto_tabs",1);const sheetOpen=!$("#sheet").hidden;tour=null;$("#tour")?.remove();document.body.style.overflow=sheetOpen?"hidden":""}
