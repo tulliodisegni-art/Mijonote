@@ -6679,6 +6679,11 @@ function editForm(r){
       type:$("#e-type").value,categorie:$("#e-cat").value,base:$("#e-base").checked,portions:(n=>Number.isInteger(n)&&n>=1&&n<=50?n:r.portions)(Math.round(Number(String($("#e-port").value).replace(",","."))))||r.portions||4,
       envies:tags.filter(t=>ENVIES.includes(t)),themes:tags.filter(t=>!ENVIES.includes(t))};
     Object.assign(upd,readEditContent(was,recRaw.find(x=>x.id===r.id)||was));
+    // les cases « j'ai déjà » suivent leur ingrédient quand on en ajoute ou retire un (elles sont rangées par position, tour 18)
+    if(upd.ingredients&&r.id){try{const h=haveOf(r);if(h.size){const pos=new Map(),byNom=new Map();
+      upd.ingredients.forEach((g,gi)=>arr(g.items).forEach((it,ii)=>{const k=gi+"-"+ii;pos.set(it,k);if(it&&it.nom&&!byNom.has(it.nom))byNom.set(it.nom,k)}));
+      const nh=new Set();arr(was.ingredients).forEach((g,gi)=>arr(g.items).forEach((it,ii)=>{if(!h.has(gi+"-"+ii))return;const nk=pos.get(it)||(it&&byNom.get(it.nom));if(nk)nh.add(nk)}));
+      h.clear();nh.forEach(x=>h.add(x));crsSet(r.id,{have:[...nh]})}}catch{}}
     $("#e-save").disabled=true;delete z.dataset.open;$("#sheet").classList.remove("editing");
     if(r._raw){const k="tr_"+LANG,o={...(r._raw[k]||{})};o.titre=upd.titre;o.themes=upd.themes;delete upd.titre;delete upd.themes;upd[k]=o}
     try{await db.collection("recettes").doc(r.id).update(upd);toast("Modifications enregistrées");if(z.isConnected&&openId===r.id&&z.innerHTML)openRecipe(r.id,true)}catch(e){z.dataset.open="1";$("#e-save").disabled=false;toast("Échec de l'enregistrement")}
