@@ -6681,8 +6681,10 @@ function editForm(r){
     Object.assign(upd,readEditContent(was,recRaw.find(x=>x.id===r.id)||was));
     // les cases « j'ai déjà » suivent leur ingrédient quand on en ajoute ou retire un (elles sont rangées par position, tour 18)
     if(upd.ingredients&&r.id){try{const h=haveOf(r);if(h.size){const pos=new Map(),byNom=new Map();
-      upd.ingredients.forEach((g,gi)=>arr(g.items).forEach((it,ii)=>{const k=gi+"-"+ii;pos.set(it,k);if(it&&it.nom&&!byNom.has(it.nom))byNom.set(it.nom,k)}));
-      const nh=new Set();arr(was.ingredients).forEach((g,gi)=>arr(g.items).forEach((it,ii)=>{if(!h.has(gi+"-"+ii))return;const nk=pos.get(it)||(it&&byNom.get(it.nom));if(nk)nh.add(nk)}));
+      // repli par nom : seulement vers une ligne NOUVELLE (modifiée), d'abord dans la même partie (tour 19 : le même sucre dans deux parties)
+      const old=new Set(arr(was.ingredients).flatMap(g=>arr(g.items))),gN=g=>String(g&&g.groupe||"");
+      upd.ingredients.forEach((g,gi)=>arr(g.items).forEach((it,ii)=>{const k=gi+"-"+ii;pos.set(it,k);if(it&&it.nom&&!old.has(it)){const a=gN(g)+"\u0001"+it.nom;if(!byNom.has(a))byNom.set(a,k);if(!byNom.has(it.nom))byNom.set(it.nom,k)}}));
+      const nh=new Set(),used=new Set();arr(was.ingredients).forEach((g,gi)=>arr(g.items).forEach((it,ii)=>{if(!h.has(gi+"-"+ii))return;let nk=pos.get(it);if(!nk&&it&&it.nom){const c=byNom.get(gN(g)+"\u0001"+it.nom)||byNom.get(it.nom);if(c&&!used.has(c))nk=c}if(nk){nh.add(nk);used.add(nk)}}));
       h.clear();nh.forEach(x=>h.add(x));crsSet(r.id,{have:[...nh]})}}catch{}}
     $("#e-save").disabled=true;delete z.dataset.open;$("#sheet").classList.remove("editing");
     if(r._raw){const k="tr_"+LANG,o={...(r._raw[k]||{})};o.titre=upd.titre;o.themes=upd.themes;delete upd.titre;delete upd.themes;upd[k]=o}
