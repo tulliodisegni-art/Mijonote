@@ -526,6 +526,16 @@ def abonnements(asc, f):
         if r is None:
             ratés.append(f"texte {p['id']}")
         # prix : point de prix France, puis les mêmes niveaux dans les autres pays (équivalences d'Apple)
+        # pays d'abord : Apple refuse un prix (409) dans un pays où l'abonnement n'est pas encore proposé
+        av = asc.req("GET", f"/subscriptions/{s['id']}/subscriptionAvailability", ok=(200, 404), fatal=False) or {}
+        if not (av.get("data") or {}).get("id"):
+            r = asc.post("subscriptionAvailabilities", {"availableInNewTerritories": True},
+                         {"subscription": lien("subscriptions", s["id"]),
+                          "availableTerritories": {"data": [{"type": "territories", "id": t} for t in terr]}}, fatal=False)
+            if r is not None:
+                print(f"   pays : {len(terr)}")
+            else:
+                ratés.append(f"pays {p['id']}")
         # pays qui ont déjà un prix : on ne pose que ceux qui manquent (relancement après un échec partiel)
         deja = {(((x.get("relationships") or {}).get("territory") or {}).get("data") or {}).get("id")
                 for x in asc.tout(f"/subscriptions/{s['id']}/prices", include="territory")}
@@ -555,15 +565,6 @@ def abonnements(asc, f):
                 if manque:
                     print(f"  ! pas de prix équivalent pour : {', '.join(manque)}")
                 print(f"   prix : {p['prixFrance']} € en France, {n} pays ajoutés")
-        av = asc.req("GET", f"/subscriptions/{s['id']}/subscriptionAvailability", ok=(200, 404), fatal=False) or {}
-        if not (av.get("data") or {}).get("id"):
-            r = asc.post("subscriptionAvailabilities", {"availableInNewTerritories": True},
-                         {"subscription": lien("subscriptions", s["id"]),
-                          "availableTerritories": {"data": [{"type": "territories", "id": t} for t in terr]}}, fatal=False)
-            if r is not None:
-                print(f"   pays : {len(terr)}")
-            else:
-                ratés.append(f"pays {p['id']}")
         etat = asc.get(f"/subscriptions/{s['id']}")["data"]["attributes"].get("state")
         print(f"   état chez Apple : {etat}")
     if ratés:
