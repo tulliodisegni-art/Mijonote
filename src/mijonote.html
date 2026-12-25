@@ -806,7 +806,10 @@ section.block>h2 .hand{color:var(--saffron);font-size:1.125rem}
 .apg.cover.cl-cadre,.apg.cover.cl-bandeau,.apg.cover.cl-fenetre,.apg.cover.cl-mosaique,.apg.cover.cl-typo{display:block}
 .apg.cl-cadre .acfr{position:absolute;left:calc(var(--b) + 46px);right:calc(var(--b) + 46px);top:calc(var(--b) + 46px);height:60%}
 .apg.cl-cadre .acfr>i{position:absolute;inset:-9px;border:1.5px solid var(--c);background:#fff;box-shadow:0 1px 0 rgba(0,0,0,.04)}.apg.cl-cadre .acfr .acimg{position:absolute;inset:0;overflow:hidden}
-.apg.verso.vph{justify-content:flex-start;padding-top:calc(var(--b) + 70px)}.apg.verso .avph{width:62%;aspect-ratio:3/4;max-height:52%;border:8px solid #fff;box-shadow:0 0 0 1.5px rgba(255,255,255,.55),0 6px 18px rgba(0,0,0,.18);overflow:hidden;margin-bottom:28px;flex:none}
+.apg.verso.vph{justify-content:flex-start;padding-top:calc(var(--b) + 70px)}
+.apg.verso.vl-haut.vph{padding:0 0 90px}.apg.verso.vl-haut .avph{width:100%;max-height:none;height:56%;aspect-ratio:auto;border:0;box-shadow:none;margin:0 0 34px}.apg.verso.vl-haut .avs{padding:0 calc(var(--b) + 60px)}
+.apg.verso.vl-plein.vph{padding:0;justify-content:flex-end}.apg.verso.vl-plein .avph{position:absolute;inset:0;width:auto;max-height:none;aspect-ratio:auto;border:0;box-shadow:none;margin:0}.apg.verso.vl-plein .avs{position:relative;margin:0 calc(var(--b) + 34px) calc(var(--b) + 110px);padding:18px 22px;border-radius:14px;background:rgba(0,0,0,.42)}.apg.verso.vl-plein .avs:empty{display:none}.apg.verso.vl-plein .avsf{text-shadow:0 1px 6px rgba(0,0,0,.5)}
+.apg.verso.vl-clair{background:var(--bg);color:var(--c)}.apg.verso.vl-clair .avph{border:1.5px solid var(--c);padding:8px;background:#fff;box-shadow:none}.apg.verso.vl-clair .avsf .aorn path,.apg.verso.vl-clair .avsf .aorn circle{stroke:var(--c);fill:var(--c)}.apg.verso .avph{width:62%;aspect-ratio:3/4;max-height:52%;border:8px solid #fff;box-shadow:0 0 0 1.5px rgba(255,255,255,.55),0 6px 18px rgba(0,0,0,.18);overflow:hidden;margin-bottom:28px;flex:none}
 .apg.verso .avph img{width:100%;height:100%;object-fit:cover;display:block}
 .apg.cover.cl-cadre .actx,.apg.cover.cl-mosaique .actx{position:absolute;left:0;right:0;bottom:calc(var(--b) + 22px);height:28%;border-top:0;padding:0 calc(var(--b) + 48px)}
 .apg.cl-cadre .actx .aorn{margin:0 auto 12px}
@@ -3310,6 +3313,7 @@ function viewAlbum(){
     </section>
     <section class="block albsec"><h2>${L("Le dos du livre","The back cover")}</h2>
       <p class="albl" style="margin-top:0">${L("Photo du dos","Back photo")}</p>
+      <div class="rail pills" style="margin-bottom:.6rem">${ALB_VLAY.map(([v,n])=>`<button class="qf" data-alb="set" data-f="vlay" data-v="${v}" aria-pressed="${(ALB_VLAY.some(x=>x[0]===a.vlay)?a.vlay:"cadre")===v}">${esc(L(n[0],n[1]))}</button>`).join("")}</div>
       ${albPhotoRow(a.vphoto,'id="alVph"',"v","vphrm",L("Ajouter une photo","Add a photo"))}
       <div class="field" style="margin-top:.8rem"><label for="alV">${L("Texte au dos","Back text")}</label><textarea id="alV" rows="3" style="min-height:4.5rem" placeholder="${L("ex. Les recettes de Maman, réunies pour toute la famille.","e.g. Mum's recipes, gathered for the whole family.")}">${esc(a.verso||"")}</textarea></div>
     </section>
@@ -3584,7 +3588,7 @@ let albumT=null;
 function albumDirty(){clearTimeout(albumT);albumT=setTimeout(albumSave,1200);const A=st.album;clearTimeout(A.histT);A.histT=setTimeout(albCommit,700)}
 async function albumSave(){
   clearTimeout(albumT);albCommit();const a=st.album.cur;if(!a||!db)return;
-  const data={titre:a.titre,sous:a.sous,par:a.par,dedicace:a.dedicace,theme:a.theme,imprimeur:!!a.imprimeur,pleine:!!a.pleine,portraits:a.portraits!==false,format:a.format||"a5",tfont:a.tfont||"serif",bfont:a.bfont||"moderne",bulle:a.bulle||"bulle",clay:a.clay||"haut",frame:a.frame||"aucun",pforme:a.pforme||"arrondie",ing:a.ing||"deux",modele:a.modele||"",rlay:a.rlay||"",rl:Object.fromEntries(Object.entries(a.rl||{}).filter(([id,v])=>v&&a.recettes.includes(id))),chap:a.chap||"aucun",folio:a.folio||"centre",thead:!!a.thead,deco:a.deco||"aucun",verso:a.verso||"",notesP:+a.notesP||0,crop:a.crop||{},dosmm:+a.dosmm||0,fit:a.fit!==false,color:a.color||"",bgc:a.bgc||"",cover:a.cover||"",vphoto:a.vphoto||"",parts:arr(a.parts).map(p=>({id:String(p.id),n:String(p.n||""),ids:arr(p.ids).filter(id=>a.recettes.includes(id)),...(p.ph?{ph:String(p.ph)}:{})})),xp:arr(a.xp),mvp:a.mvp||{},hide:a.hide||{},brk:a.brk||{},marg:a.marg||{},align:a.align!==false,phIng:a.phIng!==false,main:Object.fromEntries(Object.entries(a.main||{}).filter(([id,v])=>v&&a.recettes.includes(id))),photos:Object.fromEntries(Object.entries(a.photos||{}).filter(([id,l])=>arr(l).length&&a.recettes.includes(id))),bulles:Object.fromEntries(Object.entries(a.bulles||{}).filter(([id,l])=>arr(l).length&&a.recettes.includes(id))),sty:a.sty||{},edits:a.edits||{},pos:a.pos||{},recettes:a.recettes,notes:Object.fromEntries(Object.entries(a.notes).filter(([id,t])=>t&&a.recettes.includes(id))),maj:Date.now()};
+  const data={titre:a.titre,sous:a.sous,par:a.par,dedicace:a.dedicace,theme:a.theme,imprimeur:!!a.imprimeur,pleine:!!a.pleine,portraits:a.portraits!==false,format:a.format||"a5",tfont:a.tfont||"serif",bfont:a.bfont||"moderne",bulle:a.bulle||"bulle",clay:a.clay||"haut",frame:a.frame||"aucun",pforme:a.pforme||"arrondie",ing:a.ing||"deux",modele:a.modele||"",rlay:a.rlay||"",rl:Object.fromEntries(Object.entries(a.rl||{}).filter(([id,v])=>v&&a.recettes.includes(id))),chap:a.chap||"aucun",folio:a.folio||"centre",thead:!!a.thead,deco:a.deco||"aucun",verso:a.verso||"",notesP:+a.notesP||0,crop:a.crop||{},dosmm:+a.dosmm||0,fit:a.fit!==false,color:a.color||"",bgc:a.bgc||"",cover:a.cover||"",vphoto:a.vphoto||"",vlay:a.vlay||"cadre",parts:arr(a.parts).map(p=>({id:String(p.id),n:String(p.n||""),ids:arr(p.ids).filter(id=>a.recettes.includes(id)),...(p.ph?{ph:String(p.ph)}:{})})),xp:arr(a.xp),mvp:a.mvp||{},hide:a.hide||{},brk:a.brk||{},marg:a.marg||{},align:a.align!==false,phIng:a.phIng!==false,main:Object.fromEntries(Object.entries(a.main||{}).filter(([id,v])=>v&&a.recettes.includes(id))),photos:Object.fromEntries(Object.entries(a.photos||{}).filter(([id,l])=>arr(l).length&&a.recettes.includes(id))),bulles:Object.fromEntries(Object.entries(a.bulles||{}).filter(([id,l])=>arr(l).length&&a.recettes.includes(id))),sty:a.sty||{},edits:a.edits||{},pos:a.pos||{},recettes:a.recettes,notes:Object.fromEntries(Object.entries(a.notes).filter(([id,t])=>t&&a.recettes.includes(id))),maj:Date.now()};
   try{if(!a.id&&a.recettes.length)a.id=db.collection("albums").doc().id;if(a.id)await db.collection("albums").doc(a.id).set(data)}catch{}
 }
 let pdfLibs=null;
@@ -3782,11 +3786,12 @@ function albCover(a,o){
   if(lay==="sans")return W(" nophoto",`<div class="acorn">${albOrn("#ffffff"," w big")}</div>${T()}`);
   return W("",`<div class="acph" ${mv("cph")}>${IMG(cp)}</div>${T()}`);
 }
-// le dos du livre (4e de couverture)
+// le dos du livre (4e de couverture) : sa disposition (Tullio 25/12 : « je peux pas changer la disposition de la quatrième de couverture »)
+const ALB_VLAY=[["cadre",["Photo encadrée","Framed photo"]],["haut",["Photo en haut","Photo on top"]],["plein",["Photo pleine page","Full-page photo"]],["clair",["Fond clair","Light background"]],["texte",["Texte seul","Text only"]]];
 function albVerso(a,o,bleed){
   const t=String((a.edits||{}).vs??a.verso??"").trim();
-  const vp=a.vphoto||"";
-  return `<div class="apg ${bleed?"bleed ":""}verso${vp?" vph":""}" style="${o.sty}">${vp?`<div class="avph" ${o.mv("vph")}>${o.IMG(vp)}</div>`:""}<div class="avs" ${o.mv("vsb")}>${t?o.tx("vs",a.verso||"","p","",1):""}</div><div class="avsf">${albOrn("#ffffff"," w")}<b>${esc(a.titre||"")}</b></div></div>`;
+  const vl=ALB_VLAY.some(x=>x[0]===a.vlay)?a.vlay:"cadre",vp=vl==="texte"?"":(a.vphoto||"");
+  return `<div class="apg ${bleed?"bleed ":""}verso vl-${vl}${vp?" vph":""}" style="${o.sty}">${vp?`<div class="avph" ${o.mv("vph")}>${o.IMG(vp)}</div>`:""}<div class="avs" ${o.mv("vsb")}>${t?o.tx("vs",a.verso||"","p","",1):""}</div><div class="avsf">${albOrn("#ffffff"," w")}<b>${esc(a.titre||"")}</b></div></div>`;
 }
 // lay the whole book out into fixed pages (shared by the preview and the PDF)
 // imprimeur : l'intérieur seul (une page de titre à la place de la couverture), la couverture part dans un fichier à part avec le dos
@@ -3943,7 +3948,7 @@ async function albumPreview(at){
       inp.onchange=()=>{const v=+inp.value;if(inp.dataset.sl==="z")setCrop(o=>{o.z=v});else setPos(q=>{q.s=Math.round(v*100)/100})}});
     tb.querySelectorAll("[data-tb]").forEach(b=>{b.onpointerdown=e=>e.preventDefault();b.onclick=()=>{const t=b.dataset.tb;
       if(t==="write"){write(ek||sel.querySelector("[data-ek]"));return}
-      if(t==="chg"){const k=sel.dataset.mv,inp=document.createElement("input");inp.type="file";inp.accept="image/*";inp.style.display="none";document.body.appendChild(inp);
+      if(t==="chg"){const k=sel.dataset.mv,inp=document.createElement("input");inp.type="file";inp.accept="image/*";inp.style.display="none";document.body.appendChild(inp);inp.addEventListener("cancel",()=>inp.remove());
         inp.onchange=async()=>{const ids=await albumUpload(inp);inp.remove();if(ids[0]&&albPhotoSlot(a,k,ids[0])){delete a.crop[k];albumDirty();toast(L("Photo changée","Photo changed"));albumPreview(rail.scrollLeft)}};inp.click();return}
       if(t==="mcrop"||t==="mmove"){mode=t==="mcrop"?"crop":"move";drawTb();return}
       if(t==="fs-"||t==="fs+")setSty((o,el)=>{const cur=o.fs||parseFloat(getComputedStyle(el.matches("[data-ek]")?el:(el.querySelector("[data-ek]")||el)).fontSize)||13;o.fs=Math.max(7,Math.min(90,Math.round(cur+(t==="fs+"?2:-2))))});
