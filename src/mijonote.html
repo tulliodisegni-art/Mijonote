@@ -6972,8 +6972,11 @@ async function fenetre(){
       hide(r,"_fen",{i,id:arr(res.ids)[i]});if(d.photo&&i===0)r._preview="_blob/"+d.photo;return r});
     if(!s.found.length)s.found=null;render();return}
   if(o.etat==="fait"||o.etat==="parti"){await fenRangee(res);return}
-  // lien d'une recette Mijonote, ou texte très court : comme dans l'appli
-  if(res.appli){s.fenjob=false;S.url="";s.url="";s.text="";importShared(raw);return}
+  // lien d'une recette Mijonote, ou texte très court : comme dans l'appli. Et si la lecture du serveur a échoué (IA coupée,
+  // indisponible : pas un « pas de recette »), la fenêtre la refait elle-même, comme l'appli (25/12 : le message « pas trouvé
+  // dans la légende » s'affichait à tort alors que la légende avait été lue)
+  const rate=res.erreur&&!/pas trouvé de recette|ne laisse pas lire|No recipe|won't let/i.test(String(res.erreur));
+  if(res.appli||rate){s.fenjob=false;S.url="";s.url="";s.text="";importShared(raw,()=>{const sb=SB();if(sb)return sb.from("mj_envois").delete().eq("id",FEN.job)});return}
   // pas de recette dans la légende : le formulaire Réseaux, avec le lien et la légende déjà là
   s.fenjob=false;
   if(plat){try{const sh=await sharedText(url);S.text=String(sh.txt||"").slice(0,8000)}catch{}

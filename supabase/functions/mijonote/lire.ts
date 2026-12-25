@@ -85,24 +85,38 @@ function parseJ(t: string) {
 // Claude Haiku (comme la fonction « ia »), Gemini Flash-Lite en secours. Le plafond du jour est celui du compte dans « ia ».
 // La fonction est coupée au bout de 150 s : tout doit finir avant (marge pour ranger la recette), sinon elle serait rangée
 // à moitié puis relue par l'appli (relecture de la PR 104).
-async function ia(prompt: string, fin: number): Promise<string> {
-  const reste = () => fin - Date.now();
+// 25/12/2026 : sur une longue légende, Haiku (effort « medium », réglage par défaut) a réfléchi jusqu'à épuiser les 16 000 jetons :
+// une minute pour une recette coupée, deux fois de suite (« réponse illisible »). L'appli s'en sortait parce que la fonction « ia »
+// refait alors la demande en effort « low ». Ici aussi maintenant : une lecture coupée, trop longue ou illisible est refaite en
+// « low », puis par Gemini. L'effort de la 1re lecture se règle sans redéployer (secret MJ_EFFORT).
+type Essai = { text: string; fin: string; sortie: number; ms: number };
+async function claude(prompt: string, effort: string, limite: number): Promise<Essai | null> {
   const ak = Deno.env.get("ANTHROPIC_API_KEY");
-  if (ak) try {
+  if (!ak || limite < 5_000) return null;
+  const t0 = Date.now();
+  try {
     const r = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST", signal: AbortSignal.timeout(Math.max(5_000, Math.min(85_000, reste() - 25_000))),
+      method: "POST", signal: AbortSignal.timeout(limite),
       headers: { "x-api-key": ak, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: "claude-haiku-5-5", max_tokens: 16000, messages: [{ role: "user", content: prompt }] }),
+      body: JSON.stringify({ model: "claude-haiku-5-5", max_tokens: 16000, output_config: { effort }, messages: [{ role: "user", content: prompt }] }),
     });
     const o = await r.json().catch(() => ({}));
     const text = arr(o?.content).filter((b: any) => b?.type === "text").map((b: any) => b.text).join("");
-    console.log(JSON.stringify({ lire: "claude", status: r.status, fin: o?.stop_reason, sortie: o?.usage?.output_tokens }));
-    if (r.ok && text.trim() && o?.stop_reason !== "refusal") return text;
-  } catch (e) { console.log(JSON.stringify({ lire: "claude", erreur: String((e as Error)?.message || e).slice(0, 120) })); }
+    const e = { text, fin: String(o?.stop_reason || r.status), sortie: +o?.usage?.output_tokens || 0, ms: Date.now() - t0 };
+    console.log(JSON.stringify({ lire: "claude", effort, status: r.status, fin: e.fin, sortie: e.sortie, ms: e.ms, texte: text.length }));
+    return r.ok ? e : null;
+  } catch (err) {
+    console.log(JSON.stringify({ lire: "claude", effort, ms: Date.now() - t0, erreur: String((err as Error)?.message || err).slice(0, 120) }));
+    return null;
+  }
+}
+async function gemini(prompt: string, fin: number): Promise<string> {
+  const reste = () => fin - Date.now();
   const gk = Deno.env.get("GEMINI_API_KEY") || Deno.env.get("GEMINI_API_kEY");
-  if (!gk) throw new Error("IA indisponible");
+  if (!gk) return "";
   for (const model of ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-flash-lite-latest"]) {
     if (reste() < 8_000) break;
+    const t0 = Date.now();
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: "POST", signal: AbortSignal.timeout(Math.min(40_000, reste())),
@@ -111,10 +125,48 @@ async function ia(prompt: string, fin: number): Promise<string> {
       });
       const o = await r.json().catch(() => ({}));
       const text = (o?.candidates?.[0]?.content?.parts || []).filter((p: any) => !p.thought).map((p: any) => p.text || "").join("");
+      console.log(JSON.stringify({ lire: "gemini", model, status: r.status, ms: Date.now() - t0, texte: text.length }));
       if (r.ok && text.trim()) return text;
     } catch { /* modèle suivant */ }
   }
+  return "";
+}
+// Une réponse est bonne si elle est complète et donne au moins une recette avec des ingrédients ou des étapes.
+function lisible(e: Essai | null): any {
+  if (!e || e.fin === "max_tokens" || e.fin === "refusal" || !e.text.trim()) return null;
+  try { const o = parseJ(e.text); return arr(o?.recettes).some((r: any) => arr(r?.ingredients).length || arr(r?.etapes).length) ? o : null; } catch { return null; }
+}
+async function lireIA(prompt: string, fin: number): Promise<any> {
+  const reste = () => fin - Date.now();
+  const effort = ["low", "medium", "high"].includes(Deno.env.get("MJ_EFFORT") || "") ? Deno.env.get("MJ_EFFORT")! : "medium";
+  // 1re lecture : au plus 60 s (une lecture normale prend 20 à 45 s), pour laisser le temps de la refaire en rapide
+  let o = lisible(await claude(prompt, effort, Math.min(60_000, reste() - 45_000)));
+  if (o) return o;
+  if (effort !== "low") { o = lisible(await claude(prompt, "low", Math.min(50_000, reste() - 15_000))); if (o) return o; }
+  const g = await gemini(prompt, fin);
+  if (g) try { return parseJ(g); } catch { /* illisible */ }
   throw new Error("IA indisponible");
+}
+
+// POST { action: "essai", cle, lien | texte } (cle = secret ESSAI_CLE) : lit la même recette en effort « low » et « medium »
+// en même temps, pour comparer le temps et le résultat (rien n'est rangé). Sert à mesurer avant de changer MJ_EFFORT.
+export async function essai(lire: Lecteur, body: any) {
+  const cle = Deno.env.get("ESSAI_CLE") || "";
+  if (cle.length < 24 || String(body?.cle || "") !== cle) return { status: 404, body: { error: "inconnu" } };
+  const { url, rest } = lienDe(String(body?.texte || body?.lien || ""));
+  const plat = url ? platformOf(url) : "";
+  let cap = "";
+  const t0 = Date.now();
+  if (url) { try { cap = String((await lire(url)).texte || "").trim(); } catch { /* rien */ } }
+  const legende_ms = Date.now() - t0;
+  const p = consigne(url, plat, [cap, rest].filter(Boolean).join("\n\n"), "", body?.lang === "en");
+  const efforts = arr(body?.efforts).filter((x: any) => ["low", "medium", "high"].includes(x)).slice(0, 3);
+  const res = await Promise.all((efforts.length ? efforts : ["low", "medium"]).map(async (ef: string) => {
+    const e = await claude(p, ef, 120_000);
+    let recettes: any = null; try { recettes = e ? arr(parseJ(e.text)?.recettes) : null; } catch { /* illisible */ }
+    return { effort: ef, ms: e?.ms, fin: e?.fin, sortie: e?.sortie, texte: e?.text.length, recettes };
+  }));
+  return { status: 200, body: { legende_ms, legende: cap.length, essais: res } };
 }
 
 function consigne(url: string, plat: string, texte: string, liste: string, en: boolean) {
@@ -166,7 +218,7 @@ async function finir(sb: SB, id: string, etat: string | null, resultat: unknown,
 async function travail(sb: SB, lire: Lecteur, job: { id: string; owner: string; texte: string; en: boolean; attente: boolean }) {
   const { id, owner, texte, en, attente } = job;
   const L = (fr: string, e: string) => en ? e : fr;
-  const fin = Date.now() + 125_000;
+  const debut = Date.now(), fin = debut + 125_000;
   try {
     const { url, rest } = lienDe(texte);
     // lien d'une recette Mijonote, ou presque rien à lire : l'appli s'en occupe à l'ouverture (comme avant)
@@ -186,7 +238,9 @@ async function travail(sb: SB, lire: Lecteur, job: { id: string; owner: string; 
     const { data: ok } = await sb.rpc("fn_quota_hit", { p_ip: `u:${owner}`, p_fn: "ia", p_max: Number(Deno.env.get("IA_PLAFOND_JOUR")) || 300 });
     if (ok === false) return await finir(sb, id, null, { erreur: L("Trop de lectures aujourd'hui : réessaie demain depuis Mijonote.", "Too many readings today: try again tomorrow.") });
     const liste = carnet.map((r) => [r.id, r.titre, r.categorie].join(" | ")).join("\n");
-    const out = parseJ(await ia(consigne(url, plat, txt, liste, en), fin));
+    const t_ia = Date.now();
+    const out = await lireIA(consigne(url, plat, txt, liste, en), fin);
+    console.log(JSON.stringify({ lire: "temps", legende_ms: t_ia - debut, ia_ms: Date.now() - t_ia }));
     const ids = new Set(carnet.map((r) => r.id));
     const trouvees = arr(out?.recettes).map((raw: any) => ({ raw, r: clean(raw, ids, en) })).filter(({ r }) => r.ingredients.length || r.etapes.length);
     if (!trouvees.length) return await finir(sb, id, null, { erreur: L("Je n'ai pas trouvé de recette dans ce partage. Ouvre Mijonote : le lien t'attend dans Ajouter.", "No recipe found in this share. Open Mijonote: the link is waiting in Add.") });
