@@ -19,6 +19,9 @@
   const plugin = (n) => !native ? null : (Cap.Plugins && Cap.Plugins[n]) || (Cap.registerPlugin ? Cap.registerPlugin(n) : null);
   document.documentElement.classList.add("native", "native-" + platform);
   if (fen) document.documentElement.classList.add("fenetre");
+  // la fenêtre n'a pas le stockage de l'appli : son accord à l'IA y est recopié (l'appli ne donne la clé de la fenêtre
+  // qu'une fois l'accord donné, Mon compte › Intelligence artificielle), sinon l'accord serait redemandé dans la fenêtre
+  if (fen && fen.token) { try { if (!localStorage.getItem("mj_ia_ok2")) localStorage.setItem("mj_ia_ok2", JSON.stringify(new Date().toISOString())); } catch (e) {} }
 
   /* ---------- photos et sons du carnet, gardés dans la base du téléphone (IndexedDB « mijonote », rayon « blobs ») ---------- */
   let dbp = null;

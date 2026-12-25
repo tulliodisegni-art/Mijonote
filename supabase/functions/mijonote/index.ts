@@ -4,7 +4,7 @@
 // Copie de la version en ligne gardée dans le dépôt depuis le 24/12/2026 (version 13) : actions « importer » et « suivre »
 // (la fenêtre « Enregistrer » de l'iPhone fait lire et ranger la recette ici, voir lire.ts).
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { decider, importer, suivre } from "./lire.ts";
+import { decider, essai, importer, suivre } from "./lire.ts";
 
 const cors = {
   "access-control-allow-origin": "*",
@@ -275,6 +275,11 @@ Deno.serve(async (req) => {
     if (body?.action === "decider") {
       if (!(await quota(req, "mj_suivre", 4000))) return json({ error: "trop de demandes aujourd'hui" }, 429);
       const r = await decider(admin(), body);
+      return json(r.body, r.status);
+    }
+    if (body?.action === "essai") {
+      if (!(await quota(req, "mj_essai", 60))) return json({ error: "trop de demandes aujourd'hui" }, 429);
+      const r = await essai(lireLien, body);
       return json(r.body, r.status);
     }
     if (body?.action === "legende") {
