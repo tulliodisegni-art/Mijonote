@@ -952,8 +952,9 @@ html.fenlit [data-act="stop"]{display:none}
   <button data-v="album"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M5.5 3.5h11a2 2 0 0 1 2 2v15h-11a2 2 0 0 1-2-2z"/><path d="M5.5 18.5v-13a2 2 0 0 1 2-2h11v15h-11a2 2 0 0 0 0 4h11"/><path d="M12 13.2c-1.6-1-2.6-2-2.6-3.1 0-.9.7-1.5 1.4-1.5.6 0 1 .3 1.2.8.2-.5.6-.8 1.2-.8.7 0 1.4.6 1.4 1.5 0 1.1-1 2.1-2.6 3.1z"/></svg>Livre</button>
 </nav></div>
 
-<div id="sheet" class="sheet" hidden></div>
-<div id="cook" class="cook" hidden></div>
+<div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-label="Recette" hidden></div>
+<div id="cook" class="cook" role="dialog" aria-modal="true" aria-label="Mode cuisine" hidden></div>
+<div id="mjLive" class="skel-sr" aria-live="polite"></div>
 
 <script>
 function skelHTML(n=4){return `<div class="skel" role="status"><span class="skel-sr">${L("On ouvre ton carnet…","Opening your cookbook…")}</span>${Array.from({length:n},()=>`<div class="skel-row" aria-hidden="true"><span class="skel-b"></span><div><span class="skel-b skel-t"></span><span class="skel-b"></span></div></div>`).join("")}</div>`}
@@ -1168,7 +1169,7 @@ function setLang(l){LANG=l==="en"?"en":"fr";ls.set("lang",LANG);document.documen
   if(LANG==="fr"){location.reload();return}try{cleFenetre()}catch{}relocalize();render();trNode(document.body);if(openId)openRecipe(openId,true);trQueue()}
 document.addEventListener("click",ev=>{const b=ev.target.closest("[data-lang]");if(b)setLang(b.dataset.lang)});
 /* ---------- recettes dans l'autre langue : Mijonote les traduit une fois, la traduction est gardée avec la recette ---------- */
-let recRaw=[];
+let recRaw=[],sheetFrom=null;
 const TR_TXT=r=>({titre:r.titre||"",resume:r.resume||"",themes:arr(r.themes),materiel:arr(r.materiel),miseEnPlace:arr(r.miseEnPlace),astuces:arr(r.astuces),
   ingredients:arr(r.ingredients).map(g=>({groupe:g.groupe||"",items:arr(g.items).map(i=>({nom:i.nom||"",note:i.note||""}))})),
   etapes:arr(r.etapes).map(e=>({titre:e.titre||"",texte:e.texte||"",ingredients:arr(e.ingredients)}))});
@@ -5415,6 +5416,8 @@ function showRecipe(r,opt={}){
   // fiche redessinée pendant « Modifier » (photo ou astuce d'étape ajoutée) : le formulaire en cours est gardé tel quel (tour 13)
   const ez0=opt.refresh&&!opt.temp&&openId===r.id?document.getElementById("editZone"):null,keepEdit=ez0&&ez0.dataset.open&&ez0.innerHTML?ez0:null;
   if(opt.refresh&&openId!==r.id)$("#sheet").classList.remove("editing");
+  const fid0=opt.refresh&&document.activeElement&&$("#sheet").contains(document.activeElement)?document.activeElement.id:"";
+  if(!opt.refresh&&$("#sheet").hidden)sheetFrom=document.activeElement;
   cur={r,opt};openId=opt.temp?null:r.id;
   const sh=$("#sheet"),headH=stepsHeadHTML(r,opt);
   const portions=Math.max(1,Math.round((r.portions||4)*factor));
@@ -5490,10 +5493,10 @@ function showRecipe(r,opt={}){
     <div class="cookbar"><button class="btn block" id="cookGo" ${!arr(r.etapes).length?"disabled":""}>${r.videoAsset?L("▶ La recette en vidéo, étape par étape","▶ Step-by-step video recipe"):"Lancer le mode cuisine"}</button></div>
   </div>`;
   if(keepEdit){const nz=document.getElementById("editZone");if(nz){nz.replaceWith(keepEdit);sh.classList.add("editing")}}
-  const wasOpen=!sh.hidden;sh.hidden=false;document.body.style.overflow="hidden";
+  const wasOpen=!sh.hidden;sh.hidden=false;document.body.style.overflow="hidden";mjInert();sh.setAttribute("aria-label",r.titre||L("Recette","Recipe"));
   // sur le site : le geste « retour » (ou le bouton retour d'Android dans Chrome) ferme la fiche au lieu de quitter Mijonote
   if(!wasOpen&&!window.MJ_NATIVE){try{if(!(history.state&&history.state.mjSheet))history.pushState({mjSheet:1},"")}catch(e){}}
-  if(!opt.refresh)sh.scrollTop=0;
+  if(!opt.refresh){sh.scrollTop=0;const cb=$("#closeSh");if(cb)try{cb.focus({preventScroll:true})}catch{}}else mjFocusBack(sh,fid0);
   sh.querySelectorAll("[data-have]").forEach(c=>c.onchange=()=>{const h=haveOf(r);c.checked?h.add(c.dataset.have):h.delete(c.dataset.have);crsSet(r.id||r.titre,{have:[...h]})});
   const sg=$("#shopGo");if(sg)sg.onclick=()=>openShop(R,f);
   sh.querySelectorAll("[data-part]").forEach(b=>b.onclick=()=>{partSel=b.dataset.part===""?null:+b.dataset.part;showRecipe(full,{...opt,refresh:true})});
@@ -5507,8 +5510,8 @@ function showRecipe(r,opt={}){
   sh.querySelectorAll("[data-ver]").forEach(b=>b.onclick=()=>{const v=recettes.find(x=>x.id===b.dataset.ver);if(v&&v.id!==r.id)showRecipe(v,{refresh:true})});
   sh.querySelectorAll("[data-go-r]").forEach(b=>b.onclick=()=>openRecipe(b.dataset.goR));
   const nc=$("#nutriCopy");if(nc)nc.onclick=async()=>{const n=r.nutrition,t=`${r.titre} — ${L("par personne","per person")} : ${n.kcal} kcal · ${n.proteines} g ${L("protéines","protein")} · ${n.glucides} g ${L("glucides","carbs")} · ${n.lipides} g ${L("lipides","fat")} (${n.src==="ciqual"?"Ciqual 2025, Anses":L("estimation","estimate")})`;try{await navigator.clipboard.writeText(t);toast(L("Copié ✓ Colle-le dans un message","Copied ✓"))}catch{toast(L("Copie impossible ici","Can't copy here"))}};
-  $("#minus").onclick=()=>{if(portions>1){factor=(portions-1)/(r.portions||4);showRecipe(r,{...opt,refresh:true})}};
-  $("#plus").onclick=()=>{factor=(portions+1)/(r.portions||4);showRecipe(r,{...opt,refresh:true})};
+  $("#minus").onclick=()=>{if(portions>1){factor=(portions-1)/(r.portions||4);showRecipe(r,{...opt,refresh:true});mjSay(L(`${portions-1} personne${portions-1>1?"s":""}`,`${portions-1} serving${portions-1>1?"s":""}`))}};
+  $("#plus").onclick=()=>{factor=(portions+1)/(r.portions||4);showRecipe(r,{...opt,refresh:true});mjSay(L(`${portions+1} personnes`,`${portions+1} servings`))};
   $("#cookGo").onclick=()=>{if(Date.now()<(window.mjSaveT||0))return;startCook(R)}; // 2e appui sur « Enregistrer » qui tombe ici : ignoré
   const er=$("#editR");if(er)er.onclick=()=>editForm(r);
   const ns=$("#nutriSrc");if(ns)ns.onclick=async()=>{const z=$("#nutriDet"),ouvrir=z.hidden;if(ouvrir){if(!await nutriLoad())return;z.innerHTML=nutriDetHTML(r)}z.hidden=!ouvrir;ns.setAttribute("aria-expanded",String(ouvrir))};
@@ -6513,10 +6516,18 @@ ${SCHEMA}`;
     showRecipe(v,{temp:true,idea:true,cmp:nutriCompare(r,v,kind)});
   }catch(e){document.querySelectorAll("[data-variant]").forEach(b=>b.disabled=false);const c=e&&e.code;z.innerHTML=`<p class="err">${esc(c==="invalid_json"||c==="truncated"?tr("Mijonote n'a pas réussi à adapter la recette cette fois. Réessaie dans un instant."):errText(e)||"Ça n'a pas marché, réessaie.")}</p>`}
 }
+const mjSay=t=>{const l=document.getElementById("mjLive");if(!l)return;l.textContent="";setTimeout(()=>{l.textContent=t},60)};
+function mjInert(){const sh=$("#sheet"),ckE=$("#cook"),app=$("#app"),tabs=$("#tabs"),cookOn=ckE&&!ckE.hidden,shOn=sh&&!sh.hidden;
+  if(app)app.inert=!!(shOn||cookOn);if(tabs)tabs.inert=!!(shOn||cookOn);if(sh)sh.inert=!!cookOn}
+// après un redessin, le focus revient sur le même bouton (sinon il part sur la page et le lecteur d'écran se perd)
+const mjFocusBack=(root,id)=>{if(!id)return;const el=root.querySelector("#"+CSS.escape(id));if(el)try{el.focus({preventScroll:true})}catch{}};
+document.addEventListener("keydown",ev=>{if(ev.key!=="Escape"||document.querySelector(".recov,.picov,.ac-ov,.gt-ov,#tour,#albPrev"))return;
+  const ckE=$("#cook");if(ckE&&!ckE.hidden){stopCook();return}const sh=$("#sheet");if(sh&&!sh.hidden)closeSheet()});
 function closeSheet(fromHistory){
   // « Modifier » avec des changements pas enregistrés : on demande avant de les jeter (tour 3 du 25/12/2026)
   {const z=$("#editZone");if(!fromHistory&&z&&z.dataset.dirty==="1"&&$("#sheet").classList.contains("editing")&&!confirm(L("Quitter sans enregistrer tes modifications ?","Leave without saving your changes?")))return}
-  const was=!$("#sheet").hidden;$("#sheet").hidden=true;$("#sheet").innerHTML="";openId=null;cur=null;document.body.style.overflow="";
+  const was=!$("#sheet").hidden;$("#sheet").hidden=true;$("#sheet").innerHTML="";openId=null;cur=null;document.body.style.overflow="";mjInert();
+  if(was&&sheetFrom&&sheetFrom.isConnected)try{sheetFrom.focus({preventScroll:true})}catch{};sheetFrom=null;
   if(was&&fromHistory!==true&&!window.MJ_NATIVE){try{if(history.state&&history.state.mjSheet)history.back()}catch(e){}}}
 window.addEventListener("popstate",()=>{if(!$("#sheet").hidden)closeSheet(true)});
 
@@ -7597,7 +7608,7 @@ async function startCook(r){
 function stopCook(fini){
   if(fini===true)ck.i=0;
   if(!ck.run){clearInterval(ck.t);window.mjMinuteur?.annuler()}
-  ckSave();$("#cook").hidden=true;$("#cook").innerHTML="";try{wake?.release()}catch{};wake=null;ckPill();
+  ckSave();$("#cook").hidden=true;$("#cook").innerHTML="";delete $("#cook").dataset.step;mjInert();{const g=$("#cookGo");if(g&&!$("#sheet").hidden)try{g.focus({preventScroll:true})}catch{}}try{wake?.release()}catch{};wake=null;ckPill();
   if(ck.run)toast(L("Le minuteur continue","The timer keeps running"));
 }
 // après un rechargement : un minuteur encore en route repart, avec son rappel en bas
@@ -7616,7 +7627,7 @@ function ckRestore(){
 let ckTape=0;const ckUnSeul=()=>{const n=Date.now();if(n-ckTape<400)return false;ckTape=n;return true};
 function drawCook(){
   const r=ck.r,steps=arr(r.etapes),e=steps[ck.i],n=steps.length;
-  const c=$("#cook");
+  const c=$("#cook"),fid=document.activeElement&&c.contains(document.activeElement)?document.activeElement.id:"",stepWas=c.dataset.step;
   const t=ck.left;const mm=String(Math.floor(t/60)).padStart(2,"0"),ss=String(t%60).padStart(2,"0");
   c.innerHTML=`<div class="head"><span style="font-family:var(--display);font-size:1rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.titre)}</span><button id="ckX">Fermer</button></div>
     <div class="prog"><i style="width:${(ck.i+1)/n*100}%"></i></div>
@@ -7634,6 +7645,8 @@ function drawCook(){
     </div>
     <div class="nav"><button class="prev" id="ckP" ${ck.i===0?"disabled":""}>Précédente</button><button id="ckN">${ck.i===n-1?"Terminé":"Suivante"}</button></div>`;
   $("#ckX").onclick=()=>stopCook();
+  c.setAttribute("aria-label",L("Mode cuisine","Cooking mode"));mjInert();if(fid)mjFocusBack(c,fid);else if(!stepWas)try{$("#ckX").focus({preventScroll:true})}catch{}
+  if(stepWas!==String(ck.i)){c.dataset.step=String(ck.i);mjSay(L(`Étape ${ck.i+1} sur ${n} : ${e.titre||""}`,`Step ${ck.i+1} of ${n}: ${e.titre||""}`))}
   ckPicsBind(c,r,e);
   $("#ckP").onclick=()=>{if(ck.i>0&&ckUnSeul()){ck.i--;drawCook();ckSave()}};
   $("#ckN").onclick=async()=>{if(!ckUnSeul())return;if(ck.i<n-1){ck.i++;drawCook();ckSave()}else{avaler();stopCook(true);const ok=await markMade(r,true);toast(ok?L("Bon appétit, c'est noté dans ton carnet","Enjoy! Noted in your cookbook"):"Bon appétit");if(ok&&cur&&cur.r.id===r.id)showRecipe(recettes.find(y=>y.id===r.id)||cur.r,{...cur.opt,refresh:true})}};
@@ -7666,7 +7679,7 @@ function toggleTimer(m){
   {const e=arr(ck.r?.etapes)[ck.ts],tt=ck.r?.titre||"";window.mjMinuteur?.planifier(ck.end,(e&&e.titre?L(`C'est prêt : ${e.titre}`,`Ready: ${e.titre}`):L("C'est prêt","It's ready"))+(tt?" · "+tt:""))}
   const moi=ck;const tick=()=>{if(ck!==moi||!ck.run){return}ck.left=Math.max(0,Math.round((ck.end-Date.now())/1000));const el=$("#tm");
     if(el)el.textContent=String(Math.floor(ck.left/60)).padStart(2,"0")+":"+String(ck.left%60).padStart(2,"0");
-    if(ck.left<=0){clearInterval(ck.t);ck.run=false;ck.left=0;if(document.visibilityState==="visible")window.mjMinuteur?.annuler();ring();const b=$("#tm");if(b)b.textContent="C'est prêt";const bt=$("#tmBtn");if(bt)bt.textContent="Relancer";if($("#cook").hidden){ck.pret=true;toast(L("Minuteur terminé : c'est prêt","Timer done: it's ready"))}ckSave()}
+    if(ck.left<=0){clearInterval(ck.t);ck.run=false;ck.left=0;if(document.visibilityState==="visible")window.mjMinuteur?.annuler();ring();mjSay(L("Minuteur terminé : c'est prêt","Timer done: it's ready"));const b=$("#tm");if(b)b.textContent="C'est prêt";const bt=$("#tmBtn");if(bt)bt.textContent="Relancer";if($("#cook").hidden){ck.pret=true;toast(L("Minuteur terminé : c'est prêt","Timer done: it's ready"))}ckSave()}
     ckPill()};
   ck.t=setInterval(tick,1000);ck.tick=tick;
 }
