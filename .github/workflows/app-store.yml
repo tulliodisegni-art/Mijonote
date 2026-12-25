@@ -5,6 +5,7 @@ name: App Store Connect (TestFlight et fiche)
 # - « Vérifier » : lit l'état de l'appli (builds, groupes de test, fiche, captures). Rien n'est changé.
 # - « TestFlight » : le dernier build envoyé part au groupe externe « Testeurs » (lien public), avec le texte
 #   « À tester », puis à la relecture bêta d'Apple (si le compte de revue est prêt quand l'appli en demande un).
+# - « Abonnements » : Mijonote+ (mois, an) en brouillon dans App Store Connect : rien n'est mis en vente.
 # - « Fiche App Store » : textes, catégories, âge, contact et captures de stores/app-store/. Rien n'est envoyé
 #   à la relecture de l'App Store : c'est fait à la main, après les tests.
 # Le mot de passe du compte de revue n'est jamais lu, affiché ni écrit ici : il se tape dans App Store Connect.
@@ -16,7 +17,7 @@ on:
       action:
         description: "Que faire ?"
         type: choice
-        options: ["Vérifier", "TestFlight", "Fiche App Store"]
+        options: ["Vérifier", "TestFlight", "Fiche App Store", "Abonnements"]
         default: "Vérifier"
   pull_request:
     paths: [".github/workflows/app-store.yml", "stores/app-store/**"]
