@@ -10,7 +10,13 @@
   const A = C.app + "/";
   let user = null, readyRes;
   const ready = new Promise((r) => (readyRes = r));
-  const LS = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set: (k, v) => { try { v === undefined ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+  // Téléphone plein : une écriture refusée reste en mémoire (la file d'envoi n'est plus perdue en silence, sinon la version en ligne
+  // écrasait la modification au retour de la synchro). Passe légère du 25/12/2026.
+  const MEM = new Map();
+  const LS = {
+    get: (k, d) => { if (MEM.has(k)) { const m = MEM.get(k); return m === undefined ? d : JSON.parse(JSON.stringify(m)); } try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set: (k, v) => { try { v === undefined ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); MEM.delete(k); } catch (e) { MEM.set(k, v); if (!LS.dit && window.toast) { LS.dit = 1; try { window.toast(/^en/.test(document.documentElement.lang || "") ? "Phone storage full: free some space so nothing is lost" : "Plus de place sur le téléphone : libère de l'espace pour ne rien perdre"); } catch (x) {} } } },
+  };
   // Sans session (expirée, hors ligne), la file reste celle du dernier compte connu sur cet appareil : rien n'est perdu
   // si l'appli est fermée avant le retour de la session (2e jugement du 23/12/2026). Un autre compte a sa propre file.
   const lastKey = "acct." + C.app + ".dernier";

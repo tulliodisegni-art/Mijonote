@@ -1623,7 +1623,10 @@ function harden(r){if(!r||typeof r!=="object")return r;const n=v=>v==null||v==="
   if(typeof o._preview==="string"&&!/^(https:|blob:|data:image\/)/.test(o._preview))delete o._preview;
   if("portions" in o)o.portions=Math.max(1,Math.min(50,Math.round(n(o.portions)||4)));
   for(const k of ["prepa_min","cuisson_min","repos_min"])if(k in o)o[k]=n(o[k]);
-  if(Array.isArray(o.etapes))o.etapes=o.etapes.map(e=>{if(!e||typeof e!=="object")return e;const x={...e};for(const k of Object.keys(x))if(k[0]==="_")delete x[k];if("duree_min" in x)x.duree_min=n(x.duree_min);if("image" in x&&!okId(x.image))delete x.image;if(Array.isArray(x.images))x.images=x.images.filter(okId);return x});
+  for(const k of ["titre","livre","categorie","source","lien","resume"])if(o[k]!=null&&typeof o[k]!=="string")o[k]=typeof o[k]==="number"?String(o[k]):"";
+  if("ingredients" in o)o.ingredients=(Array.isArray(o.ingredients)?o.ingredients:[]).filter(g=>g&&typeof g==="object").map(g=>({...g,items:(Array.isArray(g.items)?g.items:[]).filter(i=>i&&typeof i==="object")}));
+  if("etapes" in o&&!Array.isArray(o.etapes))o.etapes=[];
+  if(Array.isArray(o.etapes))o.etapes=o.etapes.filter(e=>e&&(typeof e==="object"||typeof e==="string")).map(e=>{if(typeof e!=="object")return e;const x={...e};for(const k of Object.keys(x))if(k[0]==="_")delete x[k];if("duree_min" in x)x.duree_min=n(x.duree_min);if("image" in x&&!okId(x.image))delete x.image;if(Array.isArray(x.images))x.images=x.images.filter(okId);return x});
   return o}
 // Un livre, un proche, un réglage venus d'une sauvegarde (3e jugement, tour 2) : aucun texte ne peut sortir de son attribut
 // ou de son style. Les caractères " < > ` sont remplacés par leurs cousins typographiques (” ‹ › ’ : le texte se lit pareil),
@@ -1692,7 +1695,7 @@ function apresRender(){
   brouillonTexte();frigoGarder();ckRestore();
 }
 /* brouillons (25/12/2026) : le texte tapé dans Ajouter et les photos du frigo survivent à un rechargement */
-function brouillonTexte(){if(window.MJ_FENETRE)return;try{for(const [k,v] of [["brouillon.texte",st.scan.text],["brouillon.frigo",st.fridge.extra]]){if(String(v||"").trim())localStorage.setItem(k,JSON.stringify(String(v).slice(0,60000)));else localStorage.removeItem(k)}}catch{}}
+function brouillonTexte(){if(window.MJ_FENETRE)return;try{for(const [k,v] of [["brouillon.texte",st.scan.text],["brouillon.frigo",st.fridge.extra]]){if(String(v||"").trim())localStorage.setItem(k,JSON.stringify(String(v).slice(0,60000)));else if(!(k==="brouillon.texte"&&arr(st.scan.found).length))localStorage.removeItem(k)}}catch{}}
 let frigoPret=false,frigoSig="",frigoQ=Promise.resolve();
 function frigoGarder(){
   if(!frigoPret||!db||!assets)return;
@@ -2338,10 +2341,11 @@ async function importCarnet(file){
   const replace=!diff.length||confirm(!nRec&&nAlb?L(`${nAlb} livre${nAlb>1?"s":""} (titre, couverture, parties, pages) ${nAlb>1?"ont":"a"} changé depuis cette sauvegarde.\n\nOK : remettre la version de la sauvegarde.\nAnnuler : garder ta version actuelle.`,`${nAlb} book${nAlb>1?"s have":" has"} changed since this backup (title, cover, sections, pages).\n\nOK: put back the backup version.\nCancel: keep your current version.`):nRec?L(`${nRec} recette${nRec>1?"s":""} de ton carnet ${nRec>1?"ont":"a"} changé depuis cette sauvegarde${nAlb?` (et ${nAlb} livre${nAlb>1?"s":""})`:""}.\n\nOK : remettre la version de la sauvegarde.\nAnnuler : garder ta version actuelle (les recettes qui manquent sont quand même ajoutées).`,`${nRec} recipe${nRec>1?"s have":" has"} changed since this backup.\n\nOK: put back the backup version.\nCancel: keep your current version (missing recipes are still added).`)
     :L("Certains réglages ont changé depuis cette sauvegarde.\n\nOK : remettre ceux de la sauvegarde.\nAnnuler : garder les tiens.","Some settings changed since this backup.\n\nOK: put back the backup's.\nCancel: keep yours."));
   const skip=new Set(replace?[]:diff);
-  let c=0;
-  for(const col of COLS)for(const x of arr(docs[col])){if(!x?.id||!x.d||skip.has(col+"/"+x.id))continue;if(pareil.has(col+"/"+x.id)){c++;continue}try{await db.collection(col).doc(String(x.id)).set(x.d);if(col==="recettes")c++}catch{}}
+  let c=0,rate=0,plein=false;
+  for(const col of COLS)for(const x of arr(docs[col])){if(!x?.id||!x.d||skip.has(col+"/"+x.id))continue;if(pareil.has(col+"/"+x.id)){c++;continue}try{await db.collection(col).doc(String(x.id)).set(x.d);if(col==="recettes")c++}catch(e){if(col==="recettes")rate++;if(e&&e.name==="QuotaExceededError")plein=true}}
   st.bk="";render();
-  toast(c===1?L("1 recette importée","1 recipe imported"):L(`${c} recettes importées`,`${c} recipes imported`));
+  const nPh=B.length-Object.keys(map).length;
+  toast((c===1?L("1 recette importée","1 recipe imported"):L(`${c} recettes importées`,`${c} recipes imported`))+(rate?L(` · ${rate} n'ont pas pu être enregistrée${rate>1?"s":""}`,` · ${rate} could not be saved`):"")+(nPh>0?L(` · ${nPh} photo${nPh>1?"s":""} manquante${nPh>1?"s":""}`,` · ${nPh} photo${nPh>1?"s":""} missing`):"")+(plein||rate&&nPh?L(" : plus de place sur le téléphone ?"," : phone storage full?"):""),rate||nPh?{ms:9000}:undefined);
 }
 /* ---------- mes goûts : régime, allergies, objectif (gardés sur l'appareil ET dans le carnet) ---------- */
 const DIETS=[["","Je mange de tout","I eat everything"],["vegetarien","Végétarien","Vegetarian"],["vegan","Vegan","Vegan"],["pesco","Pescétarien","Pescatarian"],["sansporc","Sans porc","No pork"]];
@@ -5096,7 +5100,7 @@ const canShow=b=>new Promise(ok=>{const u=URL.createObjectURL(b),im=new Image();
 async function withPhoto(r,extra){
   const {_preview,...rest}=r;
   const doc={lang:LANG,...rest,...extra};
-  if(r._photo&&assets){try{doc.photo=(await assets.upload(r._photo,{type:"image/jpeg"})).id}catch{}}
+  if(r._photo&&assets){try{doc.photo=(await assets.upload(r._photo,{type:"image/jpeg"})).id}catch(e){withPhoto.rate=(withPhoto.rate||0)+1}}
   if(r._voice&&assets){try{const t=audioType(r._voice.blob);doc.voix=[{id:(await assets.upload(r._voice.blob,{type:t})).id,qui:doc.livre||"",dur:Math.round((r._voice.dur||0)*10)/10,type:t,ajoute:Date.now()}]}catch{}}
   if(assets&&arr(r.etapes).some(e=>e._img)){
     doc.etapes=[];
@@ -5360,22 +5364,22 @@ ${L("Tout en français.","Free text in English; fixed-list values stay in French
 }
 async function saveFound(i,btn){
   if(st.scan.found?.[i]?._fen){fenGarder(btn);return}
-  const s=st.scan,r=s.found[i];btn.disabled=true;btn.textContent="Enregistrement…";
+  const s=st.scan,r=s.found[i];btn.disabled=true;btn.textContent="Enregistrement…";withPhoto.rate=0;
   try{
     await saveOne(r);mqRecette(r);
     const k=s.found?s.found.indexOf(r):-1;if(k>=0)s.found.splice(k,1);
     if(s.found&&!s.found.length){dropDraft();s.found=null;s.files.forEach(f=>URL.revokeObjectURL(f.url));s.files=[];setDish(null);s.page="";s.url="";s.text="";envoiDone()}
-    render();toast("Recette ajoutée au carnet");
+    render();toast(withPhoto.rate?L("Recette ajoutée, mais sans sa photo : plus de place sur le téléphone ?","Recipe added, but without its photo: phone storage full?"):"Recette ajoutée au carnet",withPhoto.rate?{ms:8000}:undefined);
   }catch(e){btn.disabled=false;btn.textContent="Enregistrer";s.err="Enregistrement impossible : "+(e?.message||e?.code||"erreur")+". Réessaie.";render()}
 }
 async function saveAll(btn){
-  const s=st.scan;btn.disabled=true;btn.textContent="Enregistrement…";
+  const s=st.scan;btn.disabled=true;btn.textContent="Enregistrement…";withPhoto.rate=0;
   let n=0;
   while(s.found&&s.found.length){
     try{const r0=s.found[0];await saveOne(r0);mqRecette(r0);s.found.shift();n++}catch(e){s.err="Certaines recettes n'ont pas pu être enregistrées. Réessaie.";break}
   }
   if(s.found&&!s.found.length){dropDraft();s.found=null;s.files.forEach(f=>URL.revokeObjectURL(f.url));s.files=[];setDish(null);s.page="";s.url="";s.text="";envoiDone()}
-  render();toast(n+" recette"+(n>1?"s":"")+" ajoutée"+(n>1?"s":""));
+  render();toast(n+" recette"+(n>1?"s":"")+" ajoutée"+(n>1?"s":"")+(withPhoto.rate?L(` (${withPhoto.rate} sans photo : plus de place sur le téléphone ?)`,` (${withPhoto.rate} without photo: phone storage full?)`):""),withPhoto.rate?{ms:8000}:undefined);
 }
 const ETYPES=[["tout","Les deux","Both"],["salé","Salé","Savoury"],["sucré","Sucré","Sweet"]];
 async function ask(){
@@ -7834,7 +7838,7 @@ function toast(m,act){
   let t=$("#toast");if(!t){t=document.createElement("div");t.id="toast";t.setAttribute("role","status");
     t.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 104px);background:var(--ink);color:var(--bg);padding:.6rem 1.1rem;border-radius:999px;font-weight:600;z-index:60;font-size:.875rem;max-width:90vw;display:flex;align-items:center;gap:.9rem;pointer-events:none";document.body.appendChild(t)}
   t.textContent=m;t.hidden=false;clearTimeout(t._h);
-  if(act){const b=document.createElement("button");b.textContent=act.label||L("Annuler","Undo");b.style.cssText="pointer-events:auto;border:0;background:none;color:var(--glow-saffron,#ffd9b8);font:inherit;font-weight:800;padding:.1rem 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px";
+  if(act&&act.fn){const b=document.createElement("button");b.textContent=act.label||L("Annuler","Undo");b.style.cssText="pointer-events:auto;border:0;background:none;color:var(--glow-saffron,#ffd9b8);font:inherit;font-weight:800;padding:.1rem 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px";
     b.onclick=()=>{t.hidden=true;clearTimeout(t._h);act.fn()};t.appendChild(b)}
   t._h=setTimeout(()=>t.hidden=true,act?(act.ms||6000):2400);
 }
