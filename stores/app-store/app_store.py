@@ -4,6 +4,7 @@
   python3 app_store.py Vérifier          lecture seule : appli, builds, groupes de test, fiche, captures
   python3 app_store.py TestFlight        dernier build -> groupe externe (lien public) + relecture bêta d'Apple
   python3 app_store.py "Fiche App Store" textes, catégories, âge et captures de stores/app-store/ (rien n'est envoyé à la relecture)
+  python3 app_store.py Abonnements       abonnements Mijonote+ en brouillon : groupe, produits, prix, pays (rien n'est mis en vente)
 
 Réglages de l'appli : stores/app-store/fiche.json. Captures : stores/app-store/captures/<type d'écran Apple>/*.png.
 Compte de démonstration : fiche « relecture.compteDemo » = false (l'appli s'ouvre sans compte) ou l'e-mail du compte
@@ -479,6 +480,81 @@ def prix_et_pays(asc, aid, p):
         print(f"   pays : {len(terr) - len(exclure & set(terr))} sur {len(terr)} ({p.get('pays', '')})")
 
 
+def abonnements(asc, f):
+    """Abonnements (achats intégrés) en BROUILLON : groupe, produits, textes, prix, pays.
+    Rien n'est mis en vente ni envoyé à la relecture : un abonnement n'est proposé qu'une fois soumis avec une version
+    de l'appli, ce qui se fait à la main. Relançable sans doublon (ce qui existe déjà est gardé)."""
+    a = f.get("abonnements")
+    if not a:
+        raise SystemExit("fiche.json : rubrique « abonnements » absente.")
+    app = appli(asc, f["bundleId"])
+    aid = app["id"]
+    loc = f.get("langue", "fr-FR")
+    print(f"== Abonnements (brouillon) : {app['attributes'].get('name')}")
+    groupes = asc.tout(f"/apps/{aid}/subscriptionGroups")
+    g = next((x for x in groupes if x["attributes"].get("referenceName") == a["groupe"]), None)
+    if not g:
+        g = asc.post("subscriptionGroups", {"referenceName": a["groupe"]}, {"app": lien("apps", aid)})
+        print("   groupe créé :", a["groupe"])
+    else:
+        print("   groupe déjà là :", a["groupe"])
+    gl = asc.tout(f"/subscriptionGroups/{g['id']}/subscriptionGroupLocalizations")
+    if not any(x["attributes"].get("locale") == loc for x in gl):
+        asc.post("subscriptionGroupLocalizations", {"locale": loc, "name": a["nomGroupe"]},
+                 {"subscriptionGroup": lien("subscriptionGroups", g["id"])}, fatal=False)
+    existants = {x["attributes"].get("productId"): x for x in asc.tout(f"/subscriptionGroups/{g['id']}/subscriptions")}
+    exclure = set((f.get("prix") or {}).get("exclure", []))
+    terr = [t["id"] for t in asc.tout("/territories") if t["id"] not in exclure]
+    for niveau, p in enumerate(a["produits"], start=1):
+        s = existants.get(p["id"])
+        if not s:
+            s = asc.post("subscriptions", {"name": p["reference"], "productId": p["id"], "subscriptionPeriod": p["duree"],
+                                           "familySharable": False, "groupLevel": niveau, "reviewNote": a.get("noteRelecture", "")},
+                         {"group": lien("subscriptionGroups", g["id"])})
+            print(f"   abonnement créé : {p['id']} ({p['duree']})")
+        else:
+            print(f"   abonnement déjà là : {p['id']} ({s['attributes'].get('state')})")
+        sl = asc.tout(f"/subscriptions/{s['id']}/subscriptionLocalizations")
+        l = next((x for x in sl if x["attributes"].get("locale") == loc), None)
+        if l:
+            asc.patch("subscriptionLocalizations", l["id"], {"name": p["nom"], "description": p["description"]}, fatal=False)
+        else:
+            asc.post("subscriptionLocalizations", {"locale": loc, "name": p["nom"], "description": p["description"]},
+                     {"subscription": lien("subscriptions", s["id"])}, fatal=False)
+        # prix : point de prix France, puis les mêmes niveaux dans les autres pays (équivalences d'Apple)
+        deja = asc.req("GET", f"/subscriptions/{s['id']}/prices", params={"limit": 200}, fatal=False) or {}
+        if deja.get("data"):
+            print(f"   prix déjà posés ({len(deja['data'])}+ pays)")
+        else:
+            pp = next((x for x in asc.tout(f"/subscriptions/{s['id']}/pricePoints", **{"filter[territory]": "FRA"})
+                       if x["attributes"].get("customerPrice") == p["prixFrance"]), None)
+            if not pp:
+                print(f"  ! point de prix {p['prixFrance']} € introuvable pour la France")
+            else:
+                eq = asc.tout(f"/subscriptionPricePoints/{pp['id']}/equalizations", include="territory")
+                points = [("FRA", pp["id"])] + [
+                    ((((x.get("relationships") or {}).get("territory") or {}).get("data") or {}).get("id"), x["id"]) for x in eq]
+                n = 0
+                for t, pid in points:
+                    if t not in terr:
+                        continue
+                    r = asc.post("subscriptionPrices", {"startDate": None, "preserveCurrentPrice": False},
+                                 {"subscription": lien("subscriptions", s["id"]), "subscriptionPricePoint": lien("subscriptionPricePoints", pid),
+                                  "territory": lien("territories", t)}, fatal=False)
+                    n += r is not None
+                print(f"   prix : {p['prixFrance']} € en France, {n} pays au total")
+        av = asc.req("GET", f"/subscriptions/{s['id']}/subscriptionAvailability", ok=(200, 404), fatal=False) or {}
+        if not (av.get("data") or {}).get("id"):
+            r = asc.post("subscriptionAvailabilities", {"availableInNewTerritories": True},
+                         {"subscription": lien("subscriptions", s["id"]),
+                          "availableTerritories": {"data": [{"type": "territories", "id": t} for t in terr]}}, fatal=False)
+            if r is not None:
+                print(f"   pays : {len(terr)}")
+        etat = asc.get(f"/subscriptions/{s['id']}")["data"]["attributes"].get("state")
+        print(f"   état chez Apple : {etat}")
+    print("   ✅ abonnements préparés (rien n'est mis en vente ni envoyé à la relecture)")
+
+
 def main():
     action = (sys.argv[1] if len(sys.argv) > 1 else "Vérifier").lower()
     for k in ("ASC_KEY_ID", "ASC_ISSUER_ID", "ASC_KEY_P8"):
@@ -491,6 +567,8 @@ def main():
         testflight(asc, f)
     elif action.startswith("f"):
         fiche_app_store(asc, f)
+    elif action.startswith("a"):
+        abonnements(asc, f)
     else:
         raise SystemExit(f"Action inconnue : {action}")
 
