@@ -163,13 +163,19 @@
   const retour = () => { // vrai si quelque chose a été fermé
     const cook = document.getElementById("cook");
     if (cook && !cook.hidden && typeof window.stopCook === "function") { window.stopCook(); return true; }
-    if (document.querySelector('#tour,[aria-modal="true"]')) { esc(); return true; }
+    // (la fiche et le mode cuisine portent aussi aria-modal depuis le tour 15 : ils sont traités plus bas, pas par Échap)
+    // « De quel livre vient cette page ? » : comme toucher à côté (tour 17)
+    const ab = document.querySelector(".askbook"); if (ab) { ab.click(); return true; }
+    if (document.querySelector('#tour,[aria-modal="true"]:not(#sheet):not(#cook)')) { esc(); return true; }
+    // l'aperçu du livre (posé par-dessus le livre) : on le ferme, pas le livre caché derrière
+    const apercu = document.querySelector('#albPrev [data-pv="close"]');
+    if (apercu) { apercu.click(); return true; }
     // fenêtres posées par-dessus (Partager, Envoyer, Recette reçue, Photos de l'étape) : la dernière ouverte se ferme d'abord
     const ov = [...document.querySelectorAll(".recov,.picov")].pop();
-    if (ov) { const x = ov.querySelector("[data-x]"); if (x) x.click(); else ov.remove(); return true; }
+    if (ov) { const x = ov.querySelector('[data-x],[data-r="x"]'); if (x) x.click(); else ov.remove(); return true; }
     const sheet = document.getElementById("sheet");
     if (sheet && !sheet.hidden && typeof window.closeSheet === "function") { window.closeSheet(); return true; }
-    const back = document.querySelector(".backlink");
+    const back = document.querySelector('.backlink, .pagehead [data-go="lib"]');
     if (back) { back.click(); return true; }
     return false;
   };
