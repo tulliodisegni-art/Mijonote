@@ -1600,7 +1600,7 @@ function errText(e){
   if(c==="not_granted")return "L'accès à Claude a été refusé pour cette page. Recharge-la pour l'autoriser.";
   if(c==="rate_limited")return "Trop de demandes d'un coup. Attends une minute puis réessaie.";
   if(c==="image_rejected")return "Une des photos n'a pas pu être lue (format ou taille). Essaie en JPEG ou PNG.";
-  if(c==="invalid_json")return "La réponse était illisible. Réessaie, avec des photos plus nettes si possible.";
+  if(c==="invalid_json")return L("La réponse était illisible. Réessaie (avec des photos plus nettes s'il s'agit de photos).","The answer was unreadable. Try again (with sharper photos if you used photos).");
   if(c==="truncated")return "La réponse de l'IA a été coupée en route. Réessaie.";
   if(c==="cancelled")return "";
   if(c==="prompt_too_large")return "Trop de recettes pour une seule question. Filtre d'abord par Salé ou Sucré.";
@@ -3248,7 +3248,7 @@ function albIaHTML(){
   return `<button class="backlink" data-alb="iaback">‹ ${L("Retour au livre","Back to the book")}</button>
   <div class="albiahead"><h1>✨ ${L("Créer une image","Create an image")}</h1><p class="muted">${L(`Pour ${where}.`,`For ${where}.`)}</p></div>
   ${X.out?`<section class="block albsec albia"><img class="albiaout" src="${X.out.url}" alt="${L("Image créée","Created image")}">
-      <p class="note" style="margin:.5rem 0 .8rem">${L("Image créée par l'IA à partir de tes photos et de ta description.","Image created by AI from your photos and description.")} ${signalerIA(L("Image créée par l'IA","AI picture"),a.title)}</p>
+      <p class="note" style="margin:.5rem 0 .8rem">${L("Image créée par l'IA à partir de tes photos et de ta description.","Image created by AI from your photos and description.")} ${signalerIA(L("Image créée par l'IA","AI picture"),a.titre)}</p>
       <button class="btn block" data-alb="iakeep">✓ ${L("Mettre cette image dans le livre","Put this image in the book")}</button>
       <button class="btn soft block" data-alb="iago" style="margin-top:.5rem">↻ ${L("En créer une autre","Make another one")}</button>
       <button class="linkbtn" data-alb="iaedit" style="display:block;margin:.6rem auto 0">${L("Changer les photos ou la description","Change the photos or the description")}</button></section>`
@@ -4435,7 +4435,7 @@ function srcOf(r){
   if(o==="famille")return ["🎥",L(`Filmée avec ${l}`,`Filmed with ${l}`)];
   if(o==="claude")return ["✨",L("Idée de Mijonote","Mijonote's idea")];
   if(o==="suggestion")return ["✨",L("Recette classique proposée par Mijonote","Classic recipe suggested by Mijonote")];
-  if(o==="texte")return ["💬",/^(Recette perso|Personal recipe)$/.test(l)?L("Texte copié-collé","Pasted text"):L(`Message de ${l}`,`Message from ${l}`)];
+  if(o==="texte")return ["💬",/^(Recette perso|Personal recipe)$/.test(l)?L("Texte copié-collé","Pasted text"):L(/^[aeiouyhàâéèêëîïôöûüœ]/i.test(l)?`Message d'${l}`:`Message de ${l}`,`Message from ${l}`)];
   if(o==="pdf")return ["📄",L(`PDF « ${l} »`,`PDF “${l}”`)+(a?L(` de ${a}`,` by ${a}`):"")+pg];
   if(l)return ["📖",L(`Livre « ${l} »`,`Book “${l}”`)+(a&&!l.includes(a)?L(` de ${a}`,` by ${a}`):"")+pg];
   return null;
@@ -6218,7 +6218,7 @@ function renderShop(){
 }
 async function shopAct(a,i,el){
   const S=shop;if(!S)return;S.err="";
-  if(a==="close"){shop=null;$("#shopZone").innerHTML="";return}
+  if(a==="close"){if(S.r)crsSet(S.r.id||S.r.titre,{open:false});shop=null;$("#shopZone").innerHTML="";return}
   if(a==="copy"){try{await navigator.clipboard.writeText(shopListText());toast("Liste copiée")}catch{toast("Copie impossible ici")}return}
   if(a==="copylink"){const u=S.done?.link||"https://www.carrefour.fr/mon-panier";try{await navigator.clipboard.writeText(u);toast("Lien copié : colle-le dans ton navigateur")}catch{prompt("Copie ce lien :",u)}return}
   if(a==="mode"){S.mode=el.dataset.m;S.stores=null;return renderShop()}
@@ -6358,7 +6358,10 @@ ${SCHEMA}`;
     showRecipe(v,{temp:true,idea:true,cmp:nutriCompare(r,v,kind)});
   }catch(e){document.querySelectorAll("[data-variant]").forEach(b=>b.disabled=false);const c=e&&e.code;z.innerHTML=`<p class="err">${esc(c==="invalid_json"||c==="truncated"?tr("Mijonote n'a pas réussi à adapter la recette cette fois. Réessaie dans un instant."):errText(e)||"Ça n'a pas marché, réessaie.")}</p>`}
 }
-function closeSheet(fromHistory){const was=!$("#sheet").hidden;$("#sheet").hidden=true;$("#sheet").innerHTML="";openId=null;cur=null;document.body.style.overflow="";
+function closeSheet(fromHistory){
+  // « Modifier » avec des changements pas enregistrés : on demande avant de les jeter (tour 3 du 25/12/2026)
+  {const z=$("#editZone");if(!fromHistory&&z&&z.dataset.dirty==="1"&&$("#sheet").classList.contains("editing")&&!confirm(L("Quitter sans enregistrer tes modifications ?","Leave without saving your changes?")))return}
+  const was=!$("#sheet").hidden;$("#sheet").hidden=true;$("#sheet").innerHTML="";openId=null;cur=null;document.body.style.overflow="";
   if(was&&fromHistory!==true&&!window.MJ_NATIVE){try{if(history.state&&history.state.mjSheet)history.back()}catch(e){}}}
 window.addEventListener("popstate",()=>{if(!$("#sheet").hidden)closeSheet(true)});
 
@@ -6464,7 +6467,7 @@ function readEditContent(was,raw){
 }
 
 function editForm(r){
-  const z=$("#editZone"),was=freshRaw(r);
+  const z=$("#editZone"),was=freshRaw(r);z.dataset.dirty="";z.oninput=z.onchange=()=>{z.dataset.dirty="1"};
   $("#sheet").classList.add("editing"); // les photos et astuces de chaque étape apparaissent
   z.innerHTML=`<section class="block preview"><h2>Modifier</h2>
     <div class="field"><label for="e-titre">Titre</label><input id="e-titre" value="${esc(r.titre)}"></div>
@@ -7404,7 +7407,7 @@ function ckPill(){
 function ckReprendre(r){
   const v=ls.get(CK_K,null);ck={r,i:0,t:null,left:0,run:false,f:factor||1};
   if(!v||v.id!==r.id||v.part!==ckPart(r)||Date.now()-v.t>43200000)return;
-  ck.i=Math.max(0,Math.min(arr(r.etapes).length-1,v.i|0));ck.f=factor&&factor!==1?factor:(v.f||1);ck.ts=v.ts|0;
+  ck.i=Math.max(0,Math.min(arr(r.etapes).length-1,v.i|0));ck.f=!$("#sheet").hidden&&openId===r.id?(factor||1):(v.f||1);ck.ts=v.ts|0;
   const left=v.run?Math.round((v.end-Date.now())/1000):v.left|0;
   if(left>0){ck.left=left;if(v.run)toggleTimer(0)}
 }
@@ -7431,7 +7434,7 @@ function ckRestore(){
   if(ckVu||!loaded||window.MJ_FENETRE)return;ckVu=true;
   const v=ls.get(CK_K,null);if(!v||!v.run||ck.r||v.end<Date.now()-3600000)return;
   const x=recettes.find(y=>y.id===v.id);if(!x||!arr(x.etapes).length)return;
-  let r=x;if(v.part){const gi=v.part.indexOf("1");if(gi>=0)r=onlyPart(x,gi)}
+  let r=x;if(v.part&&v.part.includes("0")){const gi=v.part.indexOf("1");if(gi>=0)r=onlyPart(x,gi)}
   ck={r,i:Math.max(0,Math.min(arr(r.etapes).length-1,v.i|0)),t:null,left:0,run:false,f:v.f||1,ts:v.ts|0};
   const left=Math.round((v.end-Date.now())/1000);
   if(left>0){ck.left=left;toggleTimer(0);$("#cook").innerHTML=""}else ck.pret=true;
