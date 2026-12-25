@@ -2346,30 +2346,30 @@ let gouts=ls.get("gouts",{});
 function setGouts(g){gouts=g;ls.set("gouts",g);if(db)db.collection("reglages").doc("gouts").set(g).catch(()=>{})}
 const RX={
   viande:/\b(basse cote|cotes? de (boeuf|veau|porc|agneau)|plat de cotes|entrecotes?|paleron|gite|jarret|bavette|onglet|tournedos(?! de (thon|saumon))|rumsteck|faux-filet|macreuse|joues? de (boeuf|porc|veau)|tripes|abats|rognons?|cervelle|echine|travers de porc|cotelettes?|escalopes?(?! de (soja|saumon|thon|poisson))|filet mignon|gigot|souris d'agneau|osso buco|chair a saucisse|cuisses? de (poulet|canard|dinde|lapin|grenouilles?)|pilons? de|ailes? de poulet|poules?|coqs?|pigeons?|sanglier|canettes?|jambonneau|cervelas|figatellu|foies? de (volaille|veau|poulet|lapin)|blancs? de (poulet|dinde)|boeuf|veau|porc|jambon|lard|lardons?|bacon|chorizo|saucisses?|saucisson|poulet|volaille|dinde|canard|agneau|mouton|lapin|gesiers?|foie gras|viande|steak|merguez|pancetta|coppa|speck|rillettes|magret|bresaola|pastrami|kebab|boudin|andouille|chevreuil|caille|pintade|cordon|nuggets?|knacks?|saindoux|bouillon de (volaille|boeuf|poulet)|fond de (veau|volaille)|gelatine)\b/,
-  poisson:/\b(poissons?|thon|saumon|cabillaud|colin|merlu|sardines?|maquereau|anchois|truite|daurade|dorade|hareng|lieu noir|bar|sole|tarama|surimi|oeufs de (lump|saumon|poisson)|nuoc|sauce poisson|bonite|espadon|fletan|flétan|eglefin|haddock|carpes?|morue|brandade|lotte|rougets?|merlans?|limandes?|raie|brochets?|anguilles?|caviar|poutargue|harengs?|sprats?|bar de ligne|lieu jaune|turbot|mulet|saint-pierre|loup de mer|truites?|omble|perche|sandre|tilapia|panga|pangasius|colin)\b/,
+  poisson:/\b(poissons?|thon|saumon|cabillaud|colin|merlu|sardines?|maquereau|anchois|truite|daurade|dorade|hareng|lieu noir|bar|sole|tarama|surimi|oeufs de (lump|saumon|poisson)|nuoc|sauce poisson|bonite|espadon|fletan|flétan|eglefin|haddock|carpes?|morue|brandade|lotte|rougets?|merlans?|limandes?|raie|brochets?|anguilles?|caviar|poutargue|harengs?|sprats?|bar de ligne|lieu jaune|worcester(shire)?|tapenade|sauce cesar|turbot|mulet|saint-pierre|loup de mer|truites?|omble|perche|sandre|tilapia|panga|pangasius|colin)\b/,
   crustaces:/\b(crevettes?|gambas|crabes?|homard|langoustes?|langoustines?|ecrevisses?|moules?|huitres?|coquilles? saint|saint-jacques|petoncles?|calamars?|seiche|poulpe|encornets?|bulots?|palourdes?|coques?)\b/,
   porc:/\b(porc|jambon|lard|lardons?|bacon|chorizo|saucisson|pancetta|coppa|speck|rillettes|andouille|boudin|saindoux|gelatine)\b/,
-  laitier:/\b(lait(?! (de coco|d'amande|d amande|de soja|d'avoine|d avoine|vegetal|de riz))|beurre(?! de (cacahuete|cacahuetes|amande|cajou))|creme(?! de (coco|marrons?|cassis|soja))|fromages?|yaourts?|mascarpone|ricotta|mozzarella|parmesan|comte|chevre|feta|camembert|emmental|gruyere|brie|roquefort|valencay|picodon|burrata|cheddar|reblochon|lactose|petits?[- ]suisses?|fromages? blancs?|philadelphia|kiri|boursin|cantal|tommes?|gorgonzola|pecorino|morbier|munster|raclette|maroilles|reblochon|saint-nectaire|bleu d'auvergne|yaourts?|yoghourts?|glace a la vanille|bechamel|nutella|caillebotte|lait concentre|lait en poudre|faisselle|skyr|ghee|chantilly)\b/,
-  oeuf:/\b(oeufs?|(?<!(poivrons?|piments?|courgettes?|tomates?|sucre|roux|ou|et|lieu|rhum|radis|vin|the|raisins?|cerises?|kiwis?|prunes?|carottes?|lentilles|haricots|pois|melons?|pommes?|poires?|curry|riz|vin|citrons?|pamplemousses?|betteraves?) )jaunes?|\d+ blancs?|(?<!(vin|rhum|radis|navets?|riz|lieu|poireaux?|haricots?|chou|asperges?|oignons?|vinaigre|poivre|sucre|fromages?|jambon|chocolat|riz|the|pain|fond|poulet|dinde|poisson|cabillaud|seiche) )blancs?(?= *(;|$| en neige| d'oeufs?| battus))|blancs? (montes? )?(en neige|d'oeufs?|battus)|mayonnaise|aioli|meringues?|meringuee?s?|oeufs? de caille|omelette|brioche|genoise|creme anglaise|flan|pate a choux)\b/,
+  laitier:/\b(lait(?! (de coco|d'amande|d amande|de soja|d'avoine|d avoine|vegetal|de riz))|beurre(?! de (cacahuete|cacahuetes|amande|cajou))|creme(?! de (coco|marrons?|cassis|soja))|fromages?|yaourts?|mascarpone|ricotta|mozzarella|parmesan|comte|chevre|feta|camembert|emmental|gruyere|brie|roquefort|valencay|picodon|burrata|cheddar|reblochon|lactose|petits?[- ]suisses?|pesto|vache qui rit|babybel|mimolette|beaufort|saint[- ]moret|chocolat blanc|glaces? (a la )?vanille|hollandaise|bearnaise|parmigiano|grana padano|eclairs?|fromages? blancs?|philadelphia|kiri|boursin|cantal|tommes?|gorgonzola|pecorino|morbier|munster|raclette|maroilles|reblochon|saint-nectaire|bleu d'auvergne|yaourts?|yoghourts?|glace a la vanille|bechamel|nutella|caillebotte|lait concentre|lait en poudre|faisselle|skyr|ghee|chantilly)\b/,
+  oeuf:/\b(oeufs?|(?<!(poivrons?|piments?|courgettes?|tomates?|sucre|roux|ou|et|lieu|rhum|radis|vin|the|raisins?|cerises?|kiwis?|prunes?|carottes?|lentilles|haricots|pois|melons?|pommes?|poires?|curry|riz|vin|citrons?|pamplemousses?|betteraves?) )jaunes?|\d+ blancs?|(?<!(vin|rhum|radis|navets?|riz|lieu|poireaux?|haricots?|chou|asperges?|oignons?|vinaigre|poivre|sucre|fromages?|jambon|chocolat|riz|the|pain|fond|poulet|dinde|poisson|cabillaud|seiche) )blancs?(?= *(;|$| en neige| d'oeufs?| battus))|blancs? (montes? )?(en neige|d'oeufs?|battus)|mayonnaise|aioli|meringues?|meringuee?s?|hollandaise|bearnaise|langues? de chat|biscuits? a la cuillere|sauce cesar|quenelles?|spatzle|eclairs?|oeufs? de caille|omelette|brioche|genoise|creme anglaise|flan|pate a choux)\b/,
   miel:/\bmiel\b/,
-  gluten:/\b(farine(?! de (riz|mais|chataigne|sarrasin|pois chiche|coco|amande|noisette|soja|lupin))|farine t\d+|ble|pain|pains|pates?(?! (de tomate|a tartiner|d'amande|de pistache|de curry))|(?<!sucre )semoule|boulgour|orge|seigle|epeautre|biscuits?|chapelure|feuilletee|brisee|sablee|brioche|spaghetti|linguine|lasagnes?|tagliatelles?|penne|fusilli|couscous|petits lu|speculoos|biere|panko|nouilles|gyoza|cracotte|madeleines?|genoise|biscottes?|baguettes?|petits?[- ]beurres?|boudoirs?|panee?s?|panure|gateaux secs|sables|gaufrettes?|bretzels?|ciabatta|naan|croissants?|crepes?|gaufres?|seitan|malt|sauce soja|soja sauce|tamari|corn flakes|cereales|vermicelles?|macaronis?|ravioles|pain de mie|pain d'epices|chapelure|matz[ao]h?s?|azymes?|pitas?|raviolis?|gnocchis?|filo|brick|crackers?(?! de (riz|mais|sarrasin))|croutons?|boudoirs?|wraps?|tortillas? de ble)\b/,
-  fruitsacoque:/\b(amandes?|noisettes?|noix(?! de (coco|muscade|saint|beurre|veau|jambon|st))|pistaches?|cajou|pecan|macadamia|pralines?|pralin|frangipane|nougat|gianduja|massepain|amandines?|noisettines?|nutella|pate d'amandes?|poudre d'amandes?)\b/,
-  arachide:/\b(arachides?|cacahuetes?|beurre de cacahuete)\b/,
-  sesame:/\b(sesame|tahin|tahini|tahine|halva|gomasio)\b/
+  gluten:/\b(farine(?! de (riz|mais|chataigne|sarrasin|pois chiche|coco|amande|noisette|soja|lupin))|farine t\d+|ble|pain|pains|pates?(?! (de tomate|a tartiner|d'amande|de pistache|de curry))|(?<!sucre )semoule|boulgour|orge|seigle|epeautre|biscuits?|chapelure|feuilletee|brisee|sablee|brioche|spaghetti|linguine|lasagnes?|tagliatelles?|penne|fusilli|couscous|petits lu|speculoos|biere|panko|nouilles|gyoza|cracotte|madeleines?|genoise|biscottes?|baguettes?|petits?[- ]beurres?|avoine|porridge|muesli|granola|coquillettes?|farfalles?|langues? de chat|digestives?|bechamel|quenelles?|spatzle|gressins?|bouchees? a la reine|vol[- ]au[- ]vent|eclairs?|boudoirs?|panee?s?|panure|gateaux secs|sables|gaufrettes?|bretzels?|ciabatta|naan|croissants?|crepes?|gaufres?|seitan|malt|sauce soja|soja sauce|tamari|corn flakes|cereales|vermicelles?|macaronis?|ravioles|pain de mie|pain d'epices|chapelure|matz[ao]h?s?|azymes?|pitas?|raviolis?|gnocchis?|filo|brick|crackers?(?! de (riz|mais|sarrasin))|croutons?|boudoirs?|wraps?|tortillas? de ble)\b/,
+  fruitsacoque:/\b(amandes?|noisettes?|noix(?! de (coco|muscade|saint|beurre|veau|jambon|st))|pistaches?|cajou|pecan|macadamia|pralines?|pralin|frangipane|nougat|gianduja|massepain|amandines?|noisettines?|nutella|pesto|pate d'amandes?|poudre d'amandes?)\b/,
+  arachide:/\b(arachides?|cacahuetes?|beurre de cacahuete|satay)\b/,
+  sesame:/\b(sesame|tahin|tahini|tahine|halva|houmous|hummus|za'?atar|gomasio)\b/
 };
 // les mêmes familles en anglais : une recette ajoutée en anglais est triée aussi (tour 10)
 const RX_EN={
   viande:/\b(beef|veal|pork|ham|bacon|chicken|turkey|duck|lamb|mutton|rabbit|meat|meatballs?|sausages?|pepperoni|salami|prosciutto|venison|gelatin|chicken stock|beef stock|lard|gammon|ribs|mince|minced meat|quail|goose|pigeon|hen)\b/,
-  poisson:/\b(fish|salmon|tuna|cod|haddock|hake|sardines?|anchov(y|ies)|trout|mackerel|herring|sea bass|sole|swordfish|fish sauce|monkfish|seabass|pollock|whiting|carp)\b/,
+  poisson:/\b(fish|salmon|tuna|cod|haddock|hake|sardines?|anchov(y|ies)|trout|mackerel|herring|sea bass|sole|swordfish|fish sauce|monkfish|seabass|pollock|whiting|carp|worcestershire|caesar dressing|tapenade)\b/,
   crustaces:/\b(shrimps?|prawns?|crabs?|lobsters?|crayfish|mussels?|oysters?|squids?|calamari|octopus|scallops?|clams?|cockles?)\b/,
   porc:/\b(pork|ham|bacon|sausages?|pepperoni|salami|prosciutto|chorizo|lard|gelatin)\b/,
-  laitier:/\b((?<!(coconut|almond|soy|oat|rice|peanut|nut|plant) )(milk|butter|cream)|cheeses?|yogh?urts?|creme fraiche|sour cream|whey|buttermilk|ghee|lactose|custard|paneer|halloumi|kefir|ice cream)\b/,
-  oeuf:/\b(eggs?|egg yolks?|egg whites?|yolks?|mayonnaise|meringues?|aioli|custard|brioche|omelettes?)\b/,
+  laitier:/\b((?<!(coconut|almond|soy|oat|rice|peanut|nut|plant) )(milk|butter|cream)|cheeses?|yogh?urts?|creme fraiche|sour cream|whey|buttermilk|ghee|lactose|custard|paneer|halloumi|kefir|ice cream|pesto|parmigiano|grana padano|red leicester|white chocolate|hollandaise|bearnaise)\b/,
+  oeuf:/\b(eggs?|egg yolks?|egg whites?|yolks?|mayonnaise|meringues?|aioli|custard|brioche|lemon curd|salad cream|hollandaise|bearnaise|caesar dressing|ladyfingers|yorkshire puddings?|omelettes?)\b/,
   miel:/\bhoney\b/,
-  gluten:/\b((?<!(rice|corn|almond|chickpea|coconut|buckwheat|oat|tapioca|potato|gluten-free) )flour|wheat|bread|breadcrumbs|pasta|noodles|bulgur|barley|rye|spelt|biscuits?|cookies?|crackers?|pastry|puff pastry|beer|tortillas?|pita|couscous|semolina|ladyfingers|soy sauce|macaroni|vermicelli|sourdough|shortbread|breadsticks|croissants?|pancakes?|waffles?|seitan|malt)\b/,
-  fruitsacoque:/\b(almonds?|hazelnuts?|walnuts?|pistachios?|cashews?|pecans?|macadamias?|praline|marzipan|nougat)\b/,
-  arachide:/\b(peanuts?|peanut butter)\b/,
-  sesame:/\b(sesame|tahini)\b/
+  gluten:/\b((?<!(rice|corn|almond|chickpea|coconut|buckwheat|oat|tapioca|potato|gluten-free) )flour|wheat|bread|breadcrumbs|pasta|noodles|bulgur|barley|rye|spelt|biscuits?|cookies?|crackers?|pastry|puff pastry|beer|tortillas?|pita|couscous|semolina|ladyfingers|oats|porridge|granola|muesli|digestives?|yorkshire puddings?|soy sauce|macaroni|vermicelli|sourdough|shortbread|breadsticks|croissants?|pancakes?|waffles?|seitan|malt)\b/,
+  fruitsacoque:/\b(almonds?|hazelnuts?|walnuts?|pistachios?|cashews?|pecans?|macadamias?|praline|marzipan|nougat|pesto|mixed nuts)\b/,
+  arachide:/\b(peanuts?|peanut butter|satay)\b/,
+  sesame:/\b(sesame|tahini|hummus|za'?atar)\b/
 };
 // une expression « sans … » / « de riz » ne vaut que pour le mot qu'elle suit : on retire ce morceau, pas tout l'ingrédient
 // (« crème de riz et beurre » reste signalé pour le lait, tour 12)
@@ -5414,6 +5414,7 @@ function showRecipe(r,opt={}){
   const R=onlyPart(full,partSel);
   // fiche redessinée pendant « Modifier » (photo ou astuce d'étape ajoutée) : le formulaire en cours est gardé tel quel (tour 13)
   const ez0=opt.refresh&&!opt.temp&&openId===r.id?document.getElementById("editZone"):null,keepEdit=ez0&&ez0.dataset.open&&ez0.innerHTML?ez0:null;
+  if(opt.refresh&&openId!==r.id)$("#sheet").classList.remove("editing");
   cur={r,opt};openId=opt.temp?null:r.id;
   const sh=$("#sheet"),headH=stepsHeadHTML(r,opt);
   const portions=Math.max(1,Math.round((r.portions||4)*factor));
@@ -5508,7 +5509,7 @@ function showRecipe(r,opt={}){
   const nc=$("#nutriCopy");if(nc)nc.onclick=async()=>{const n=r.nutrition,t=`${r.titre} — ${L("par personne","per person")} : ${n.kcal} kcal · ${n.proteines} g ${L("protéines","protein")} · ${n.glucides} g ${L("glucides","carbs")} · ${n.lipides} g ${L("lipides","fat")} (${n.src==="ciqual"?"Ciqual 2025, Anses":L("estimation","estimate")})`;try{await navigator.clipboard.writeText(t);toast(L("Copié ✓ Colle-le dans un message","Copied ✓"))}catch{toast(L("Copie impossible ici","Can't copy here"))}};
   $("#minus").onclick=()=>{if(portions>1){factor=(portions-1)/(r.portions||4);showRecipe(r,{...opt,refresh:true})}};
   $("#plus").onclick=()=>{factor=(portions+1)/(r.portions||4);showRecipe(r,{...opt,refresh:true})};
-  $("#cookGo").onclick=()=>startCook(R);
+  $("#cookGo").onclick=()=>{if(Date.now()<(window.mjSaveT||0))return;startCook(R)}; // 2e appui sur « Enregistrer » qui tombe ici : ignoré
   const er=$("#editR");if(er)er.onclick=()=>editForm(r);
   const ns=$("#nutriSrc");if(ns)ns.onclick=async()=>{const z=$("#nutriDet"),ouvrir=z.hidden;if(ouvrir){if(!await nutriLoad())return;z.innerHTML=nutriDetHTML(r)}z.hidden=!ouvrir;ns.setAttribute("aria-expanded",String(ouvrir))};
   if(!opt.temp&&r.id)setTimeout(()=>nutriMaj(r.id),0);
@@ -5565,7 +5566,9 @@ async function stepPhoto(r,i,inp){
   }catch(e){fail()}
 }
 // la recette telle qu'on la connaît à l'instant : celle qui est affichée (chaque modification la réaffiche), sinon celle du carnet
-const freshRaw=r=>{const c=cur&&!cur.opt?.temp&&cur.r&&cur.r.id===r.id?cur.r:recettes.find(x=>x.id===r.id)||r;return c._raw||c};
+const freshRaw=r=>{const c=cur&&!cur.opt?.temp&&cur.r&&cur.r.id===r.id?cur.r:recettes.find(x=>x.id===r.id)||r,shown=c._raw||c;
+  // une correction arrivée d'un autre appareil n'est pas écrasée (tour 14) : on part du carnet à jour quand il a le même nombre d'étapes
+  const live=r&&r.id?recRaw.find(x=>x.id===r.id):null;return live&&arr(live.etapes).length===arr(shown.etapes).length?live:shown};
 // change la liste des photos d'une étape (la 1re = image, les suivantes = images) à partir de la liste du moment, puis réaffiche la recette si elle est ouverte
 // more(recette) = d'autres champs à écrire en même temps ; soft = seules les images changent à l'écran, la fiche n'est pas redessinée
 async function stepSetPics(r,i,change,more,soft){
@@ -6655,7 +6658,7 @@ function editForm(r){
   z.scrollIntoView({behavior:"smooth",block:"start"});
   const ts=$("#e-toSteps");if(ts)ts.onclick=()=>{const st0=document.querySelector("#sheet .step, #sheet .steps, #sheet [data-step]");(st0||$("#sheet")).scrollIntoView({behavior:"smooth",block:"start"})};
   $("#e-cancel").onclick=()=>{$("#sheet").classList.remove("editing");delete z.dataset.open;z.innerHTML="";const x=recettes.find(y=>y.id===r.id);if(x&&JSON.stringify(x._raw||x)!==JSON.stringify(was))openRecipe(r.id,true)};
-  $("#e-save").onclick=async()=>{
+  $("#e-save").onclick=async()=>{window.mjSaveT=Date.now()+900;
     const tags=$("#e-th").value.split(",").map(s=>s.trim()).filter(Boolean).map(t=>ENVIES.find(e=>tr(e)===t)||t);
     const upd={titre:$("#e-titre").value.trim()||r.titre,livre:$("#e-livre").value.trim(),auteur:$("#e-auteur").value.trim(),page:$("#e-page").value.trim(),lien:normUrl($("#e-lien").value)||"",
       type:$("#e-type").value,categorie:$("#e-cat").value,base:$("#e-base").checked,portions:(n=>Number.isInteger(n)&&n>=1&&n<=50?n:r.portions)(Math.round(Number(String($("#e-port").value).replace(",","."))))||r.portions||4,
