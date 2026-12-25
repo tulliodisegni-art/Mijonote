@@ -1380,7 +1380,7 @@ function scaleText(t,f,note){
     // a per-piece amount (fill each mould with ~90 g, 120 g per ball) stays the same when making more pieces
     const before=str.slice(Math.max(0,at-60),at),after=str.slice(at+m.length,at+m.length+90);
     if(PAR_PIECE.test(after)||DANS_POELE.test(after))return m;
-    if(/(remplis|remplir|garnis|garnir|chaque|chacun|chacune|pièce|moule|boule|part)[^.;]*\(?\s*(environ|env\.|≈)?\s*$/i.test(before)&&/^\s*\)|^\s*(par|chacun|chacune|chaque)\b/i.test(after)||/^\s*(par (moule|pièce|boule|part|portion|cookie|cannelé|biscuit|tartelette|ramequin|verrine|personne)|chacun|chacune)\b/i.test(after)||/\b(boules?|pâtons?|pièces?|portions?|morceaux?|disques?|galettes?|bo[iî]tes?|sachets?|pots?|paquets?|briques?|tablettes?|barquettes?|bocaux|bocal|cubes?|escalopes?|filets?|pavés?|steaks?|tranches?|cuisses?|œufs?|oeufs?|poulets?|cans?|jars?|packs?)\s+(d['’]environ|de)\s*$/i.test(before)||/\b(chaque|chacun|chacune)\s+[a-zà-ÿœ]+\s+(avec|de)\s*(environ\s*)?$/i.test(before))return m;
+    if(/(remplis|remplir|garnis|garnir|chaque|chacun|chacune|pièce|moule|boule|part)[^.;]*\(?\s*(environ|env\.|≈)?\s*$/i.test(before)&&/^\s*\)|^\s*(par|chacun|chacune|chaque)\b/i.test(after)||/^\s*(par (moule|pièce|boule|part|portion|cookie|cannelé|biscuit|tartelette|ramequin|verrine|personne)|chacun|chacune)\b/i.test(after)||/(?<![a-zà-ÿœ])(boules?|pâtons?|pièces?|portions?|morceaux?|disques?|galettes?|bo[iî]tes?|sachets?|pots?|paquets?|briques?|tablettes?|barquettes?|bocaux|bocal|cubes?|escalopes?|filets?|pavés?|steaks?|tranches?|cuisses?|œufs?|oeufs?|poulets?|cans?|jars?|packs?)\s+(d['’]environ|de)\s*$/i.test(before)||/\b(chaque|chacun|chacune)\s+[a-zà-ÿœ]+\s+(avec|de)\s*(environ\s*)?$/i.test(before))return m;
     const mass=/^(kg|g|mg|cl|ml|dl|l|litres?)$/i.test(unit),U=mass?unit.toLowerCase():"";
     const acc=(u,q)=>mass||/^(jus|c\.)/i.test(u)?u:u.split(" ").length>1?u.replace(/^cuill(ères?|\.)/i,x=>acMot(x,q>=2)):acMot(u,q>=2);
     const rg=num.match(/^(\d+(?:[.,]\d+)?)(\s*(?:à|-|–|ou)\s*)(\d+(?:[.,]\d+)?)$/);
@@ -1416,9 +1416,9 @@ function scaleText(t,f,note){
 function scaleNote(t,f,i){
   if(!t||f===1||/(?<![a-zà-ÿ])(par|chacun|chacune|la pièce|l['’]unité|each|apiece|per)(?![a-zà-ÿ])/i.test(t))return t;
   // ingrédient qui se compte (3 œufs, 2 boîtes, 4 escalopes ; pas les pots de yaourt, qui servent de mesure) : « de 60 g », « 400 g » disent la taille d'une pièce, pas une quantité (tour 8)
-  // (entre parenthèses, « 4 pots farine (200 g) » : l'équivalent du tout, qui suit)
+  // (« environ 400 g », « ou 200 g », « soit 1 kg », entre parenthèses : l'équivalent du tout, qui suit)
   const PIECE=i&&i.q!=null&&i.q!==""&&Number(i.q)>0&&(!i.unite||/^(tablettes?|bo[iî]tes?|sachets?|paquets?|briques?|barquettes?|cans?|packs?)$/i.test(i.unite));
-  if(PIECE){const keep=[];t=String(t).replace(new RegExp("(?:"+NUM_SRC+")\\s*(?:kg|g|mg|ml|cl|dl|l)(?![a-zà-ÿ])","gi"),(x,off,str)=>{if(/\(\s*(?:ou|soit|env\.?|environ|≈)?\s*$/i.test(str.slice(0,off)))return x;keep.push(x);return "\u0001"+String.fromCharCode(96+keep.length)+"\u0002"});
+  if(PIECE){const keep=[];t=String(t).replace(new RegExp("(?:"+NUM_SRC+")\\s*(?:kg|g|mg|ml|cl|dl|l)(?![a-zà-ÿ])","gi"),(x,off,str)=>{if(!/(^\s*|(?<![a-zà-ÿœ])(?:de|d['’]environ|d['’]env\.)\s*)$/i.test(str.slice(0,off)))return x;keep.push(x);return "\u0001"+String.fromCharCode(96+keep.length)+"\u0002"});
     return scaleNote1(t,f).replace(/\u0001([a-z])\u0002/g,(m,k)=>keep[k.charCodeAt(0)-97]??m)}
   return scaleNote1(t,f);
 }
@@ -1718,7 +1718,7 @@ function render(){
   const a=$("#app"); const focusId=document.activeElement?.id; const sel=document.activeElement?.selectionStart;
   const html=v();
   // same page: only what changed is redrawn (no flicker, photos are not reloaded, the field being typed in keeps its keyboard)
-  if(lastView===st.view&&a.firstChild){const t=document.createElement("div");t.innerHTML=html;morph(a,t)}else a.innerHTML=html;
+  if(lastView===st.view&&a.firstChild){const t=document.createElement("div");t.innerHTML=html;try{trNode(t)}catch{}morph(a,t)}else a.innerHTML=html;
   lastView=st.view;
   bind(a);if(typeof maybeTour==="function")maybeTour();
   // résultat d'une lecture : on l'amène sous les yeux (avant : il arrivait sous la barre d'onglets et on croyait que la lecture avait raté)
@@ -2125,7 +2125,7 @@ function healthNotes(r){
   const n=r.nutrition,m=n&&macroShares(n);if(!m)return [];
   const pc=x=>Math.round(x*100)+L(" %","%"),out=[];
   out.push(m.pP>=.20?[1,L(`Protéines : ${pc(m.pP)} des calories, riche en protéines (seuil européen : 20 %)`,`Protein: ${pc(m.pP)} of calories, high in protein (EU threshold: 20%)`)]:m.pP>=.12?[0,L(`Protéines : ${pc(m.pP)} des calories, source de protéines (seuil : 12 %)`,`Protein: ${pc(m.pP)} of calories, a source of protein (threshold: 12%)`)]:[0,L(`Protéines : ${pc(m.pP)} des calories, peu protéiné`,`Protein: ${pc(m.pP)} of calories, low in protein`)]);
-  out.push(m.pL<=.35?[1,L(`Lipides : ${pc(m.pL)} des calories, dans le repère (ANSES : 35 à 40 % sur la journée)`,`Fat: ${pc(m.pL)} of calories, within the benchmark (ANSES: 35 to 40% over the day)`)]:m.pL<=.40?[0,L(`Lipides : ${pc(m.pL)} des calories, en haut du repère ANSES`,`Fat: ${pc(m.pL)} of calories, at the top of the ANSES benchmark`)]:[-1,L(`Lipides : ${pc(m.pL)} des calories, plus gras que le repère ANSES (35 à 40 %)`,`Fat: ${pc(m.pL)} of calories, fattier than the ANSES benchmark (35 to 40%)`)]);
+  out.push(m.pL<=.35?[1,m.pL<.35?L(`Lipides : ${pc(m.pL)} des calories, sous le repère (ANSES : 35 à 40 % sur la journée)`,`Fat: ${pc(m.pL)} of calories, below the benchmark (ANSES: 35 to 40% over the day)`):L(`Lipides : ${pc(m.pL)} des calories, dans le repère (ANSES : 35 à 40 % sur la journée)`,`Fat: ${pc(m.pL)} of calories, within the benchmark (ANSES: 35 to 40% over the day)`)]:m.pL<=.40?[0,L(`Lipides : ${pc(m.pL)} des calories, en haut du repère ANSES`,`Fat: ${pc(m.pL)} of calories, at the top of the ANSES benchmark`)]:[-1,L(`Lipides : ${pc(m.pL)} des calories, plus gras que le repère ANSES (35 à 40 %)`,`Fat: ${pc(m.pL)} of calories, fattier than the ANSES benchmark (35 to 40%)`)]);
   if(m.pS!=null)out.push(m.pS<=.10?[1,L(`Graisses saturées : ${pc(m.pS)}, sous le repère OMS (10 %)`,`Saturated fat: ${pc(m.pS)}, under the WHO benchmark (10%)`)]:[-1,L(`Graisses saturées : ${pc(m.pS)}, au-dessus du repère OMS (10 %)`,`Saturated fat: ${pc(m.pS)}, above the WHO benchmark (10%)`)]);
   if(r.type!=="sucré"&&m.K>800)out.push([-1,L(`${m.K} kcal : plus copieux qu'un repas type (600 à 700 kcal)`,`${m.K} kcal: more filling than a typical meal (600 to 700 kcal)`)]);
   if(m.P>=20&&m.P<=45&&m.pL<=.35)out.push([1,L(`${m.P} g de protéines : la bonne dose après le sport (20 à 40 g par repas)`,`${m.P} g of protein: the right amount after a workout (20 to 40 g per meal)`)]);
@@ -2345,28 +2345,43 @@ const GOALS_ME=[["","Manger équilibré","Eat balanced"],["muscle","Prendre du m
 let gouts=ls.get("gouts",{});
 function setGouts(g){gouts=g;ls.set("gouts",g);if(db)db.collection("reglages").doc("gouts").set(g).catch(()=>{})}
 const RX={
-  viande:/\b(boeuf|veau|porc|jambon|lard|lardons?|bacon|chorizo|saucisses?|saucisson|poulet|volaille|dinde|canard|agneau|mouton|lapin|gesiers?|foie gras|viande|steak|merguez|pancetta|coppa|speck|rillettes|magret|bresaola|pastrami|kebab|boudin|andouille|chevreuil|caille|pintade|cordon|nuggets?|knacks?|saindoux|bouillon de (volaille|boeuf|poulet)|fond de (veau|volaille)|gelatine)\b/,
+  viande:/\b(basse cote|cotes? de (boeuf|veau|porc|agneau)|plat de cotes|entrecotes?|paleron|gite|jarret|bavette|onglet|tournedos|rumsteck|faux-filet|macreuse|joues? de (boeuf|porc|veau)|tripes|abats|rognons?|cervelle|echine|travers de porc|cotelettes?|escalopes?(?! de soja)|filet mignon|gigot|souris d'agneau|osso buco|chair a saucisse|cuisses? de|pilons?|ailes? de poulet|blancs? de (poulet|dinde)|boeuf|veau|porc|jambon|lard|lardons?|bacon|chorizo|saucisses?|saucisson|poulet|volaille|dinde|canard|agneau|mouton|lapin|gesiers?|foie gras|viande|steak|merguez|pancetta|coppa|speck|rillettes|magret|bresaola|pastrami|kebab|boudin|andouille|chevreuil|caille|pintade|cordon|nuggets?|knacks?|saindoux|bouillon de (volaille|boeuf|poulet)|fond de (veau|volaille)|gelatine)\b/,
   poisson:/\b(poissons?|thon|saumon|cabillaud|colin|merlu|sardines?|maquereau|anchois|truite|daurade|dorade|hareng|lieu noir|bar|sole|tarama|surimi|oeufs de (lump|saumon|poisson)|nuoc|sauce poisson|bonite|espadon|flétan|eglefin|haddock)\b/,
   crustaces:/\b(crevettes?|gambas|crabes?|homard|langoustes?|langoustines?|ecrevisses?|moules?|huitres?|coquilles? saint|saint-jacques|calamars?|seiche|poulpe|encornets?|bulots?|palourdes?|coques?)\b/,
   porc:/\b(porc|jambon|lard|lardons?|bacon|chorizo|saucisson|pancetta|coppa|speck|rillettes|andouille|boudin|saindoux|gelatine)\b/,
   laitier:/\b(lait(?! (de coco|d'amande|d amande|de soja|d'avoine|d avoine|vegetal|de riz))|beurre(?! de (cacahuete|cacahuetes|amande|cajou))|creme(?! de (coco|marrons?|cassis|soja))|fromages?|yaourts?|mascarpone|ricotta|mozzarella|parmesan|comte|chevre|feta|camembert|emmental|gruyere|brie|roquefort|valencay|picodon|burrata|cheddar|reblochon|lactose|petit-suisse|fromage blanc|faisselle|skyr|ghee|chantilly)\b/,
   oeuf:/\b(oeufs?|jaunes?|blancs? d'oeufs?|mayonnaise|meringue)\b/,
   miel:/\bmiel\b/,
-  gluten:/\b(farine(?! de (riz|mais|chataigne|sarrasin|pois chiche|coco|amande|noisette|soja|lupin))|farine t\d+|ble|pain|pains|pates?(?! (de tomate|a tartiner|d'amande|de pistache|de curry))|(?<!sucre )semoule|boulgour|orge|seigle|epeautre|biscuits?|chapelure|feuilletee|brisee|sablee|brioche|spaghetti|linguine|lasagnes?|tagliatelles?|penne|fusilli|couscous|petits lu|speculoos|biere|panko|nouilles|gyoza|cracotte|madeleine|genoise|matz[ao]h?s?|azymes?|pitas?|raviolis?|gnocchis?|filo|brick|crackers?|croutons?|boudoirs?|wraps?|tortillas? de ble)\b/,
+  gluten:/\b(farine(?! de (riz|mais|chataigne|sarrasin|pois chiche|coco|amande|noisette|soja|lupin))|farine t\d+|ble|pain|pains|pates?(?! (de tomate|a tartiner|d'amande|de pistache|de curry))|(?<!sucre )semoule|boulgour|orge|seigle|epeautre|biscuits?|chapelure|feuilletee|brisee|sablee|brioche|spaghetti|linguine|lasagnes?|tagliatelles?|penne|fusilli|couscous|petits lu|speculoos|biere|panko|nouilles|gyoza|cracotte|madeleine|genoise|matz[ao]h?s?|azymes?|pitas?|raviolis?|gnocchis?|filo|brick|crackers?(?! de (riz|mais|sarrasin))|croutons?|boudoirs?|wraps?|tortillas? de ble)\b/,
   fruitsacoque:/\b(amandes?|noisettes?|noix(?! de (coco|muscade|saint|beurre|veau|jambon|st))|pistaches?|cajou|pecan|macadamia|pralines?|pralin|frangipane|nougat|gianduja|massepain)\b/,
   arachide:/\b(arachides?|cacahuetes?|beurre de cacahuete)\b/,
   sesame:/\b(sesame|tahin|tahini|gomasio)\b/
 };
+// les mêmes familles en anglais : une recette ajoutée en anglais est triée aussi (tour 10)
+const RX_EN={
+  viande:/\b(beef|veal|pork|ham|bacon|chicken|turkey|duck|lamb|mutton|rabbit|meat|meatballs?|sausages?|pepperoni|salami|prosciutto|venison|gelatin|chicken stock|beef stock|lard)\b/,
+  poisson:/\b(fish|salmon|tuna|cod|haddock|hake|sardines?|anchov(y|ies)|trout|mackerel|herring|sea bass|sole|swordfish|fish sauce)\b/,
+  crustaces:/\b(shrimps?|prawns?|crabs?|lobsters?|crayfish|mussels?|oysters?|squids?|calamari|octopus|scallops?|clams?|cockles?)\b/,
+  porc:/\b(pork|ham|bacon|sausages?|pepperoni|salami|prosciutto|chorizo|lard|gelatin)\b/,
+  laitier:/\b((?<!(coconut|almond|soy|oat|rice|peanut|nut|plant) )(milk|butter|cream)|cheeses?|yogh?urts?|creme fraiche|sour cream|whey|buttermilk|ghee|lactose)\b/,
+  oeuf:/\b(eggs?|egg yolks?|egg whites?|mayonnaise|meringue)\b/,
+  miel:/\bhoney\b/,
+  gluten:/\b((?<!(rice|corn|almond|chickpea|coconut|buckwheat|oat|tapioca|potato|gluten-free) )flour|wheat|bread|breadcrumbs|pasta|noodles|bulgur|barley|rye|spelt|biscuits?|cookies?|crackers?|pastry|puff pastry|beer|tortillas?|pita|couscous)\b/,
+  fruitsacoque:/\b(almonds?|hazelnuts?|walnuts?|pistachios?|cashews?|pecans?|macadamias?|praline|marzipan|nougat)\b/,
+  arachide:/\b(peanuts?|peanut butter)\b/,
+  sesame:/\b(sesame|tahini)\b/
+};
+const rxHit=(k,t)=>!!((RX[k]&&RX[k].test(t))||(RX_EN[k]&&RX_EN[k].test(t)));
 const ingText=r=>norm(arr((r._raw||r).ingredients).flatMap(g=>arr(g.items).map(i=>i.nom)).join(" ; ")+" ; "+(r._raw||r).titre);
 // why a recipe does not suit the user (null = it suits)
 function notForMe(r,g=gouts){
   const t=ingText(r),bad=[];
   const d=g.regime||"";
-  if(d==="vegetarien"&&(RX.viande.test(t)||RX.poisson.test(t)||RX.crustaces.test(t)))bad.push(L("viande ou poisson","meat or fish"));
-  if(d==="vegan"&&(RX.viande.test(t)||RX.poisson.test(t)||RX.crustaces.test(t)||RX.laitier.test(t)||RX.oeuf.test(t)||RX.miel.test(t)))bad.push(L("produits animaux","animal products"));
-  if(d==="pesco"&&RX.viande.test(t))bad.push(L("viande","meat"));
-  if(d==="sansporc"&&RX.porc.test(t))bad.push(L("porc","pork"));
-  for(const a of arr(g.allergies)){const rx=a==="lactose"?RX.laitier:a==="poisson"?RX.poisson:RX[a];if(rx&&rx.test(t))bad.push((ALLERG.find(x=>x[0]===a)||[])[EN()?2:1]||a)}
+  if(d==="vegetarien"&&(rxHit("viande",t)||rxHit("poisson",t)||rxHit("crustaces",t)))bad.push(L("viande ou poisson","meat or fish"));
+  if(d==="vegan"&&["viande","poisson","crustaces","laitier","oeuf","miel"].some(k=>rxHit(k,t)))bad.push(L("produits animaux","animal products"));
+  if(d==="pesco"&&rxHit("viande",t))bad.push(L("viande","meat"));
+  if(d==="sansporc"&&rxHit("porc",t))bad.push(L("porc","pork"));
+  for(const a of arr(g.allergies)){const k=a==="lactose"?"laitier":a;if(rxHit(k,t))bad.push((ALLERG.find(x=>x[0]===a)||[])[EN()?2:1]||a)}
   for(const w of String(g.pasAime||"").split(/[,;]/).map(x=>norm(x).trim()).filter(x=>x.length>2))if(t.includes(w))bad.push(w);
   return bad.length?bad:null;
 }
@@ -2629,7 +2644,7 @@ function cardHTML(g){
   return `<button class="card" data-open="${esc(r.id)}"><span class="ico ${fam(r)}">${r.photo?`<img src="${thumb(r.photo)}" alt="" loading="lazy">`:icoOf(r)}</span><div><div class="t">${esc(r.titre)}${g.length>1?`<span class="ver">${g.length} versions</span>`:""}</div>
   <div class="s">${esc(sub)}</div></div><div class="min">${total(r)?mins(total(r)):""}</div></button>`;
 }
-const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+const norm=s=>String(s||"").toLowerCase().replace(/œ/g,"oe").replace(/æ/g,"ae").normalize("NFD").replace(/[̀-ͯ]/g,""); // « bœuf », « œuf » reconnus (tour 10)
 /* ---------- recherche qui pardonne : fautes de frappe, accents, pluriels, plusieurs mots dans le désordre ---------- */
 const Q_STOP=new Set(["de","du","des","la","le","les","au","aux","a","et","en","avec","l","d","un","une","pour","sans","the","and","with","of"]);
 const fzWords=t=>norm(String(t||"").replace(/œ/gi,"oe").replace(/æ/gi,"ae")).replace(/[^a-z0-9]+/g," ").split(" ").filter(Boolean);
@@ -2672,7 +2687,7 @@ function exclu(r,mots){
     const expres=ings.some(n=>dit(n,m));
     const t=qSans((expres?ings.filter(n=>!dit(n,m)):[r.titre,raw.titre,...ings,...arr(raw.materiel),...arr(raw.miseEnPlace),...arr(raw.etapes).map(e=>e.titre+" "+e.texte)]).join(" ; "));
   const W=fzWords(t).map(fzStem);
-    return W.includes(m)||!!(SANS_RX[m]&&(RX[SANS_RX[m]].test(t)||(SANS_RX[m]==="viande"&&RX.porc.test(t))));
+    return W.includes(m)||!!(SANS_RX[m]&&(rxHit(SANS_RX[m],t)||(SANS_RX[m]==="viande"&&rxHit("porc",t))));
   });
 }
 // recipes matching every word of the query, best first (title matches weigh more)
@@ -2838,7 +2853,7 @@ function textModeHTML(s){
       <span class="muted" style="font-size:.875rem">${L(`Un message, un mail, une note… Appuie longuement sur le message, touche <b>Copier</b>, puis touche le champ ci-dessous et choisis <b>Coller</b>. Même en vrac, Mijonote remet tout en ordre.`,`A message, an email, a note… Long-press the message, tap <b>Copy</b>, then tap the field below and choose <b>Paste</b>. Even if it's messy, Mijonote puts it all in order.`)}</span>
       <textarea id="txtIn" style="min-height:11rem" placeholder="Touche ici pour coller la recette">${esc(s.text)}</textarea>
       <div class="field"><label for="srcIn">De qui vient la recette ? <span class="muted" style="font-weight:400">(facultatif)</span></label>
-        <input id="srcIn" list="srcDl" placeholder="ex. Maman, Mamie Rose, Julien…" value="${esc(s.source)}">
+        <input id="srcIn" list="srcDl" placeholder="${L("ex. Maman, Mamie Rose, Julien…","e.g. Mum, Grandma Rose, Julien…")}" value="${esc(s.source)}">
         <datalist id="srcDl">${[...new Set(recettes.filter(r=>!r.lien&&!r.page).map(r=>r.livre).filter(Boolean))].map(l=>`<option value="${esc(l)}">`).join("")}</datalist></div>
       ${s.busy?`<div class="status"><span class="spin"></span><div>Mijonote lit la recette et la range… <span class="muted">(20 à 60 s)</span></div><button class="iconbtn" data-act="stop" style="margin-left:auto">Arrêter</button></div>`
         :`<button class="btn block" data-act="extractlink" ${!ok||!sample?"disabled":""}>Lire et ranger la recette</button>`}
@@ -2896,7 +2911,7 @@ function viewScan(){
       <div class="row"><span class="tag ${r.type}">${r.type}</span><span class="tag plain">${esc(r.categorie)}</span></div>
       ${r._preview?`<img src="${esc(r._preview)}" alt="Photo de ${esc(r.titre)}" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px">`:""}
       <h2>${esc(r.titre)}</h2>${r.lien?`<span class="muted" style="font-size:.875rem">${esc(host(r.lien))}</span>`:r._src?`<span class="muted" style="font-size:.875rem">${esc(r._src)}</span>`:r.page?`<span class="muted" style="font-size:.875rem">Page ${esc(r.page)}</span>`:""}<p class="muted" style="margin:0">${esc(r.resume)}</p>
-      <ul><li>${(n=>`${n} ingrédient${n>1?"s":""}`)(r.ingredients.reduce((n,g)=>n+g.items.length,0))} · ${r.etapes.length} étape${r.etapes.length>1?"s":""} · ${mins(total(r))}</li>${arr(r.composants).length?`<li>${L("Avec","With")} ${r.composants.map(c=>esc(c.nom)+(c.id?L(" (déjà dans ton carnet)"," (already in your book)"):c.recette?L(" (recette ajoutée)"," (recipe added)"):c.achat?L(" (à acheter)"," (to buy)"):"")).join(", ")}</li>`:""}<li>${esc([...r.themes,...r.envies].join(", "))}</li></ul>
+      <ul><li>${(n=>`${n} ingrédient${n>1?"s":""}`)(r.ingredients.reduce((n,g)=>n+g.items.length,0))} · ${r.etapes.length} étape${r.etapes.length>1?"s":""} · ${mins(total(r))}</li>${arr(r.composants).length?`<li>${L("Avec","With")} ${r.composants.map(c=>esc(c.nom)+(c.id?L(" (déjà dans ton carnet)"," (already in your book)"):c.recette?L(" (recette ajoutée)"," (recipe added)"):c.achat?L(" (à acheter)"," (to buy)"):"")).join(", ")}</li>`:""}<li>${esc([...r.themes,...arr(r.envies).map(tr)].join(", "))}</li></ul>
       <div class="row"><button class="btn" data-save="${i}" ${!db?"disabled":""}>Enregistrer</button><button class="btn ghost" data-peek="${i}">Voir le détail</button><button class="btn danger" data-drop="${i}">Ignorer</button></div>
     </div>`).join(""):""}
   </div>`;
@@ -2973,7 +2988,7 @@ function resultsHTML(res,fridge,t){
     ${picks.map((p,i)=>{const r=byId[p.id];const miss=arr(p.manquants);return `${split&&(i===0||byId[picks[i-1].id].type!==r.type)?`<div class="eyebrow">${r.type==="salé"?L("Salé","Savoury"):L("Sucré","Sweet")}</div>`:""}<button class="pick" data-open="${esc(r.id)}">
       <div class="row"><span class="tag ${esc(r.type)}">${esc(r.type)}</span><span class="muted" style="font-size:.875rem">${[r.livre?esc(byLine({...r,auteur:r.auteur||authorOf(r.livre)})):"",r.page?"p. "+esc(r.page):"",total(r)?mins(total(r)):""].filter(Boolean).join(" · ")}</span></div>
       <span class="t">${esc(r.titre)}</span><span>${esc(p.raison||"")}</span>
-      ${fridge?(miss.length?`<span class="miss">Il te manque : ${esc(miss.join(", "))}</span>`:`<span class="ok">Tu as tout ce qu'il faut</span>`):""}
+      ${fridge?(miss.length?`<span class="miss">${L("Il te manque : ","You're missing: ")}${esc(miss.join(", "))}</span>`:`<span class="ok">${L("Tu as tout ce qu'il faut","You have everything you need")}</span>`):""}
     </button>`}).join("")}
     ${res.idee?`<div class="eyebrow">Une idée hors des livres</div>
       <button class="pick idea" data-idea-open="${fridge?"fridge":"ask"}"><span class="t">${esc(res.idee.titre)}</span><span>${esc(res.idee.resume)}</span><span class="muted" style="font-size:.875rem">${mins(total(res.idee))} · ${res.idee.etapes.length} étapes — touche pour la voir</span>${ideaBad?`<span class="miss">${L("Attention, d'après tes goûts : ","Careful, given your tastes: ")}${esc(ideaBad.join(", "))}</span>`:""}</button>`:""}
@@ -6570,7 +6585,10 @@ function readEditContent(was,raw){
   // un ingrédient supprimé de la liste disparaît aussi du rappel sous les étapes (tour 9), sauf s'il est encore dans la liste
   const still=new Set(groups.flatMap(g=>g.items).map(i=>String(i&&i.nom||"").toLowerCase())),
     gone=all.filter(i=>!kept.has(i)&&!pairs.some(p=>p[0]===i)&&i.nom&&!still.has(String(i.nom).toLowerCase())),
-    hasNom=(t,n)=>{t=String(t);const k=t.toLowerCase().indexOf(String(n).toLowerCase());return k>=0&&!/[a-zà-ÿœ]/i.test(t[k-1]||"")&&!/[a-zà-ÿœ]/i.test(t.slice(k+n.length).split(/[,(]/)[0])};
+    hasNom=(t,i)=>{t=String(t);const n=String(i.nom),k=t.toLowerCase().indexOf(n.toLowerCase());if(k<0||/[a-zà-ÿœ]/i.test(t.slice(k+n.length).split(/[,(]/)[0]))return false;
+      // « pépites de chocolat », « jus de citron » ne sont pas « chocolat », « citron » : avant le nom, rien que la quantité et l'unité
+      const pre=t.slice(0,k).replace(/^[\d\s.,\/½¼¾⅓⅔⅛]+/,"").replace(/\s*(de|d['’]|of)\s*$/i,"").trim().toLowerCase(),u=String(i.unite||"").toLowerCase();
+      return !pre||(!!u&&(pre===u||pre===String(uL(i.unite)||"").toLowerCase()||pre.replace(/s$/,"")===u.replace(/s$/,"")))};
   if(JSON.stringify(ing)!==JSON.stringify(G0.filter(g=>arr(g.items).length).map(g=>({...g,groupe:g.groupe||"",items:arr(g.items)}))))out.ingredients=ing;
   const ren=new Map(groups.filter(g=>G0[g.gi]?.groupe&&g.groupe&&G0[g.gi].groupe!==g.groupe).map(g=>[G0[g.gi].groupe,g.groupe]));
   const E0=arr(was.etapes),E1=arr(raw.etapes),live=E1.length===E0.length&&E0.every((e,i)=>stepKey(e)===stepKey(E1[i]))?E1:E0,non=new Set(arr(raw.imgNon));
@@ -6583,7 +6601,7 @@ function readEditContent(was,raw){
     if(texte!==String(o.texte||"").trim())e.texte=texte;
     if(duree!==(Number(o.duree_min)||null))e.duree_min=duree;
     if(pairs.length&&arr(o.ingredients).length)e.ingredients=fixUse(o.ingredients,pairs);
-    if(gone.length&&arr(e.ingredients).length){const l=arr(e.ingredients).filter(t=>!gone.some(i=>hasNom(t,i.nom)));if(l.length!==arr(e.ingredients).length)e.ingredients=l}
+    if(gone.length&&arr(e.ingredients).length){const l=arr(e.ingredients).filter(t=>!gone.some(i=>hasNom(t,i)));if(l.length!==arr(e.ingredients).length)e.ingredients=l}
     if(o.partie&&ren.has(o.partie))e.partie=ren.get(o.partie);
     if(!e.titre&&!e.texte)return null;
     if(non.has(stepKey(o)))non.add(stepKey(e)); // une image refusée ne revient pas parce qu'on a corrigé un mot
