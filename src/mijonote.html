@@ -1380,7 +1380,7 @@ function scaleText(t,f,note){
     // a per-piece amount (fill each mould with ~90 g, 120 g per ball) stays the same when making more pieces
     const before=str.slice(Math.max(0,at-60),at),after=str.slice(at+m.length,at+m.length+90);
     if(PAR_PIECE.test(after)||DANS_POELE.test(after))return m;
-    if(/(remplis|remplir|garnis|garnir|chaque|chacun|chacune|pièce|moule|boule|part)[^.;]*\(?\s*(environ|env\.|≈)?\s*$/i.test(before)&&/^\s*\)|^\s*(par|chacun|chacune|chaque)\b/i.test(after)||/^\s*(par (moule|pièce|boule|part|portion|cookie|cannelé|biscuit|tartelette|ramequin|verrine|personne)|chacun|chacune)\b/i.test(after)||/\b(boules?|pâtons?|pièces?|portions?|morceaux?|disques?|galettes?)\s+(d'environ|de)\s*$/i.test(before))return m;
+    if(/(remplis|remplir|garnis|garnir|chaque|chacun|chacune|pièce|moule|boule|part)[^.;]*\(?\s*(environ|env\.|≈)?\s*$/i.test(before)&&/^\s*\)|^\s*(par|chacun|chacune|chaque)\b/i.test(after)||/^\s*(par (moule|pièce|boule|part|portion|cookie|cannelé|biscuit|tartelette|ramequin|verrine|personne)|chacun|chacune)\b/i.test(after)||/\b(boules?|pâtons?|pièces?|portions?|morceaux?|disques?|galettes?|bo[iî]tes?|sachets?|pots?|paquets?|briques?|tablettes?|barquettes?|bocaux|bocal|cubes?|escalopes?|filets?|pavés?|steaks?|tranches?|cuisses?|œufs?|oeufs?|poulets?|cans?|jars?|packs?)\s+(d['’]environ|de)\s*$/i.test(before)||/\b(chaque|chacun|chacune)\s+[a-zà-ÿœ]+\s+(avec|de)\s*(environ\s*)?$/i.test(before))return m;
     const mass=/^(kg|g|mg|cl|ml|dl|l|litres?)$/i.test(unit),U=mass?unit.toLowerCase():"";
     const acc=(u,q)=>mass||/^(jus|c\.)/i.test(u)?u:u.split(" ").length>1?u.replace(/^cuill(ères?|\.)/i,x=>acMot(x,q>=2)):acMot(u,q>=2);
     const rg=num.match(/^(\d+(?:[.,]\d+)?)(\s*(?:à|-|–|ou)\s*)(\d+(?:[.,]\d+)?)$/);
@@ -2352,7 +2352,7 @@ const RX={
   laitier:/\b(lait(?! (de coco|d'amande|d amande|de soja|d'avoine|d avoine|vegetal|de riz))|beurre(?! de (cacahuete|cacahuetes|amande|cajou))|creme(?! de (coco|marrons?|cassis|soja))|fromages?|yaourts?|mascarpone|ricotta|mozzarella|parmesan|comte|chevre|feta|camembert|emmental|gruyere|brie|roquefort|valencay|picodon|burrata|cheddar|reblochon|lactose|petit-suisse|fromage blanc|faisselle|skyr|ghee|chantilly)\b/,
   oeuf:/\b(oeufs?|jaunes?|blancs? d'oeufs?|mayonnaise|meringue)\b/,
   miel:/\bmiel\b/,
-  gluten:/\b(farine(?! de (riz|mais|chataigne|sarrasin|pois chiche|coco|amande|noisette|soja|lupin))|farine t\d+|ble|pain|pains|pates?(?! (de tomate|a tartiner|d'amande|de pistache|de curry))|(?<!sucre )semoule|boulgour|orge|seigle|epeautre|biscuits?|chapelure|feuilletee|brisee|sablee|brioche|spaghetti|linguine|lasagnes?|tagliatelles?|penne|fusilli|couscous|petits lu|speculoos|biere|panko|nouilles|gyoza|cracotte|madeleine|genoise)\b/,
+  gluten:/\b(farine(?! de (riz|mais|chataigne|sarrasin|pois chiche|coco|amande|noisette|soja|lupin))|farine t\d+|ble|pain|pains|pates?(?! (de tomate|a tartiner|d'amande|de pistache|de curry))|(?<!sucre )semoule|boulgour|orge|seigle|epeautre|biscuits?|chapelure|feuilletee|brisee|sablee|brioche|spaghetti|linguine|lasagnes?|tagliatelles?|penne|fusilli|couscous|petits lu|speculoos|biere|panko|nouilles|gyoza|cracotte|madeleine|genoise|matz[ao]h?s?|azymes?|pitas?|raviolis?|gnocchis?|filo|brick|crackers?|croutons?|boudoirs?|wraps?|tortillas? de ble)\b/,
   fruitsacoque:/\b(amandes?|noisettes?|noix(?! de (coco|muscade|saint|beurre|veau|jambon|st))|pistaches?|cajou|pecan|macadamia|pralines?|pralin|frangipane|nougat|gianduja|massepain)\b/,
   arachide:/\b(arachides?|cacahuetes?|beurre de cacahuete)\b/,
   sesame:/\b(sesame|tahin|tahini|gomasio)\b/
@@ -6567,6 +6567,10 @@ function readEditContent(was,raw){
     g.items=g.items.map((i,n)=>{if(i)return i;const x=parseLine(g.lines[n],units),same=gone.find(o=>o.nom===x.nom)||(gone.length===fresh?gone[k]:null);k++;if(same)pairs.push([same,x]);return x});
   }
   const ing=groups.filter(g=>g.items.length).map(g=>({...(G0[g.gi]||{}),groupe:g.groupe,items:g.items}));
+  // un ingrédient supprimé de la liste disparaît aussi du rappel sous les étapes (tour 9), sauf s'il est encore dans la liste
+  const still=new Set(groups.flatMap(g=>g.items).map(i=>String(i&&i.nom||"").toLowerCase())),
+    gone=all.filter(i=>!kept.has(i)&&!pairs.some(p=>p[0]===i)&&i.nom&&!still.has(String(i.nom).toLowerCase())),
+    hasNom=(t,n)=>{t=String(t);const k=t.toLowerCase().indexOf(String(n).toLowerCase());return k>=0&&!/[a-zà-ÿœ]/i.test(t[k-1]||"")&&!/[a-zà-ÿœ]/i.test(t.slice(k+n.length).split(/[,(]/)[0])};
   if(JSON.stringify(ing)!==JSON.stringify(G0.filter(g=>arr(g.items).length).map(g=>({...g,groupe:g.groupe||"",items:arr(g.items)}))))out.ingredients=ing;
   const ren=new Map(groups.filter(g=>G0[g.gi]?.groupe&&g.groupe&&G0[g.gi].groupe!==g.groupe).map(g=>[G0[g.gi].groupe,g.groupe]));
   const E0=arr(was.etapes),E1=arr(raw.etapes),live=E1.length===E0.length&&E0.every((e,i)=>stepKey(e)===stepKey(E1[i]))?E1:E0,non=new Set(arr(raw.imgNon));
@@ -6579,6 +6583,7 @@ function readEditContent(was,raw){
     if(texte!==String(o.texte||"").trim())e.texte=texte;
     if(duree!==(Number(o.duree_min)||null))e.duree_min=duree;
     if(pairs.length&&arr(o.ingredients).length)e.ingredients=fixUse(o.ingredients,pairs);
+    if(gone.length&&arr(e.ingredients).length){const l=arr(e.ingredients).filter(t=>!gone.some(i=>hasNom(t,i.nom)));if(l.length!==arr(e.ingredients).length)e.ingredients=l}
     if(o.partie&&ren.has(o.partie))e.partie=ren.get(o.partie);
     if(!e.titre&&!e.texte)return null;
     if(non.has(stepKey(o)))non.add(stepKey(e)); // une image refusée ne revient pas parce qu'on a corrigé un mot
