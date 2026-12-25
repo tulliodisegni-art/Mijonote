@@ -1342,26 +1342,85 @@ function scaleQ(q,u,f){
 }
 const FRAC={"½":.5,"¼":.25,"¾":.75,"⅓":1/3,"⅔":2/3};
 // une quantité : une fourchette (« 4 à 5 », « 10-12 »), « 2 1/2 », « 1/2 », « 1,5 », « 1 ½ » ou « ½ »
-const QTY_RX=/(\d+(?:[.,]\d+)?\s*(?:à|-|–)\s*\d+(?:[.,]\d+)?|\d+\s\d\/\d|\d\/\d|\d+(?:[.,]\d+)?(?:\s?[½¼¾⅓⅔])?|[½¼¾⅓⅔])(\s*(?:de\s+|d['’])?)(kg|g|mg|cl|ml|dl|l|litres?|paquets?|jus|c\.\s?à\s?[sc]\.?|cuill(?:ères?|\.)\s?à\s?(?:soupe|café)|pincées?|gousses?|tranches?|œufs?|oeufs?|jaunes?|blancs?|feuilles?|sachets?|pots?|boîtes?|verres?|tasses?|brins?)(?![a-zà-ÿœ'’])/gi;
-function scaleText(t,f){
+const QTY_RX=/(\d+(?:[.,]\d+)?\s*(?:à|-|–|ou(?=\s))\s*\d+(?:[.,]\d+)?|\d+\s\d\/\d|\d\/\d|\d+(?:[.,]\d+)?(?:\s?[½¼¾⅓⅔])?|[½¼¾⅓⅔])(\s*(?:de\s+|d['’])?)(kg|g|mg|cl|ml|dl|l|litres?|paquets?|jus|c\.\s?à\s?[sc]\.?|cuill(?:ères?|\.)\s?à\s?(?:soupe|café)|pincées?|gousses?|tranches?|œufs?|oeufs?|jaunes?|blancs?|feuilles?|sachets?|pots?|boîtes?|verres?|tasses?|brins?)(?![a-zà-ÿœ'’])/gi;
+// accords après calcul (français) : pluriel à partir de 2, singulier en dessous (« 1½ œuf », « 2½ œufs »)
+const AC_ADJ=/^(gros|grosses?|petit|petite|petits|petites|grands?|grandes?|beaux?|belles?|bons?|bonnes?|entiers?|entières?|séparés?|crus?|durs?|battus?|moyens?|moyennes?|mûres?|mûrs?|rouges?|verts?|vertes?|jaunes?|râpée?s?|coupée?s?|hachée?s?|pressée?s?|émincée?s?)$/i;
+const AC_NOM=/^(œufs?|oeufs?|oignons?|concombres?|citrons?|tomates?|carottes?|pommes?|courgettes?|aubergines?|poivrons?|oranges?|bananes?|échalotes?|blancs?|jaunes?|gousses?|poignées?|pots?|verres?|bols?|pincées?|tranches?|feuilles?|sachets?|boîtes?|tasses?|brins?|bottes?|branches?|cuillères?|cuill\.|paquets?|tablettes?|louches?|poireaux?|navets?|pêches?|poires?|endives?|artichauts?|avocats?|galettes?|escalopes?|cuisses?|entiers?|séparés?)$/i;
+const acMot=(w,plur)=>{
+  if(/^(gros|cuill\.)$/i.test(w))return w;
+  if(plur)return /[sx]$/i.test(w)?w:/(eau)$/i.test(w)?w+"x":w+"s";
+  return /(eau)x$/i.test(w)?w.slice(0,-1):/s$/i.test(w)?w.slice(0,-1):w;
+};
+// « gros oignons » → « gros oignon » : seulement si la tête du groupe est un mot connu, sinon on ne touche à rien
+function accord(p,n){
+  if(EN()||n==null||!p)return p;
+  const W=String(p).split(" "),plur=Number(n)>=2;let k=0;
+  while(k<W.length-1&&AC_ADJ.test(W[k])&&!/^(blancs?|jaunes?)$/i.test(W[k]))k++;
+  if(!AC_NOM.test(W[k]||""))return p;
+  for(let j=0;j<W.length;j++){if(j>k){if(/^(bien|très|ou)$/i.test(W[j])&&AC_ADJ.test(W[j+1]||""))continue;if(!AC_ADJ.test(W[j]))break}W[j]=acMot(W[j],plur)}
+  return W.join(" ");
+}
+const AC_FEM=/^(gousse|tranche|feuille|pincée|boîte|tasse|botte|branche|cuillère|poignée|pomme|tomate|carotte|courgette|aubergine|orange|banane|échalote|galette|escalope|cuisse|poire|pêche|endive|louche|tablette)$/i;
+const NUM_SRC="\\d+\\s\\d\\/\\d|\\d\\/\\d|\\d+(?:[.,]\\d+)?(?:\\s?[½¼¾⅓⅔])?|[½¼¾⅓⅔]";
+function numVal(num){
+  const fr=num.match(/^(?:(\d+)\s)?(\d)\/(\d)$/);
+  if(fr)return (fr[1]?+fr[1]:0)+(+fr[3]?+fr[2]/+fr[3]:0);
+  const mm=num.match(/^(\d+(?:[.,]\d+)?)?\s?([½¼¾⅓⅔])?$/);
+  return mm?(mm[1]?parseFloat(mm[1].replace(",",".")):0)+(mm[2]?FRAC[mm[2]]:0):0;
+}
+// dans les précisions et les noms d'ingrédients, on compte aussi « 3 entiers », « 3 citrons », « 4 ou 5 galettes »
+const QTY_NOTE_RX=new RegExp(QTY_RX.source.replace("|brins?)","|brins?|entiers?|séparés?|citrons?|galettes?|oranges?|bananes?)"),"gi");
+// une dose donnée pour UNE pièce (une alvéole, un blini dans la poêle) ne change pas avec le nombre de convives
+const PAR_PIECE=/^\s*(?:de\s+(?:la\s+)?[a-zà-ÿœ'’]+\s+)?(?:(?:par|dans chaque|pour chaque)\s+(?:alvéole|empreinte|caissette|blini|crêpe|galette|gaufre|pancake|beignet|chou|moule|pièce|boule|cookie|biscuit|ramequin|verrine|tartelette)s?\b)/i;
+const DANS_POELE=/^\s*de\s+(?:la\s+)?pâte\b[^.;]*?(?:\bretourn|\bdans (?:la|une) poêle|\bpar (?:blini|crêpe|galette))/i;
+function scaleText(t,f,note){
   if(!t||f===1)return t;
-  return String(t).replace(QTY_RX,(m,num,sp,unit,at,str)=>{
+  let out=String(t).replace(note?QTY_NOTE_RX:QTY_RX,(m,num,sp,unit,at,str)=>{
     // a per-piece amount (fill each mould with ~90 g, 120 g per ball) stays the same when making more pieces
-    const before=str.slice(Math.max(0,at-60),at),after=str.slice(at+m.length,at+m.length+30);
+    const before=str.slice(Math.max(0,at-60),at),after=str.slice(at+m.length,at+m.length+90);
+    if(PAR_PIECE.test(after)||DANS_POELE.test(after))return m;
     if(/(remplis|remplir|garnis|garnir|chaque|chacun|chacune|pièce|moule|boule|part)[^.;]*\(?\s*(environ|env\.|≈)?\s*$/i.test(before)&&/^\s*\)|^\s*(par|chacun|chacune|chaque)\b/i.test(after)||/^\s*(par (moule|pièce|boule|part|portion|cookie|cannelé|biscuit|tartelette|ramequin|verrine|personne)|chacun|chacune)\b/i.test(after)||/\b(boules?|pâtons?|pièces?|portions?|morceaux?|disques?|galettes?)\s+(d'environ|de)\s*$/i.test(before))return m;
     const mass=/^(kg|g|mg|cl|ml|dl|l|litres?)$/i.test(unit),U=mass?unit.toLowerCase():"";
-    const rg=num.match(/^(\d+(?:[.,]\d+)?)(\s*(?:à|-|–)\s*)(\d+(?:[.,]\d+)?)$/);
+    const acc=(u,q)=>mass||/^(jus|c\.)/i.test(u)?u:u.split(" ").length>1?u.replace(/^cuill(ères?|\.)/i,x=>acMot(x,q>=2)):acMot(u,q>=2);
+    const rg=num.match(/^(\d+(?:[.,]\d+)?)(\s*(?:à|-|–|ou)\s*)(\d+(?:[.,]\d+)?)$/);
     if(rg){const a=parseFloat(rg[1].replace(",",".")),b=parseFloat(rg[3].replace(",","."));if(!a||!b)return m;
-      return fmtQ(scaleQ(a,U,f),U)+(/à/.test(rg[2])?" à ":"-")+fmtQ(scaleQ(b,U,f),U)+sp+unit}
-    let v=0;const fr=num.match(/^(?:(\d+)\s)?(\d)\/(\d)$/);
-    if(fr){v=(fr[1]?+fr[1]:0)+(+fr[3]?+fr[2]/+fr[3]:0)}
-    else{const mm=num.match(/^(\d+(?:[.,]\d+)?)?\s?([½¼¾⅓⅔])?$/);
-    if(mm){v=(mm[1]?parseFloat(mm[1].replace(",",".")):0)+(mm[2]?FRAC[mm[2]]:0)}}
+      const x=scaleQ(a,U,f),y=scaleQ(b,U,f),X=fmtQ(x,U),Y=fmtQ(y,U),sep=/à/.test(rg[2])?" à ":/ou/.test(rg[2])?" ou ":"-";
+      return (X===Y?X:X+sep+Y)+sp+acc(unit,y)}
+    const v=numVal(num);
     if(!v)return m;
     const q=scaleQ(v,U,f);
-    return fmtQ(q,U)+sp+unit;
+    // « ¾ de paquet » devient « 1 paquet », pas « 1 de paquet »
+    const s2=q>=1&&/^\s*(de\s+|d['’])$/i.test(sp)&&!mass?" ":sp;
+    return fmtQ(q,U)+s2+acc(unit,q);
   });
+  // « 1 œuf entiers » → « 1 œuf entier », « les 1 blancs » → « le blanc »
+  out=out.replace(/(^|[^\d½¼¾⅓⅔.,\/])((?:1[½¼¾⅓⅔]?|[½¼¾⅓⅔]) (?:œuf|oeuf|jaune|blanc|oignon) )(entiers|crus|durs|battus)(?![a-zà-ÿ])/g,(m,a,b,c)=>a+b+c.slice(0,-1));
+  out=out.replace(/(?<![a-zà-ÿ])([Ll])es 1 (?![½¼¾⅓⅔\d])(?=([a-zà-ÿœ]+))/g,(m,l,w,at,str)=>{
+    const nom=/^(gros|grosses?|petits?|petites?)$/i.test(w)?(str.slice(at+m.length+w.length).match(/^\s+([a-zà-ÿœ]+)/)||[])[1]||w:w;
+    return /^[aàâeéèêiîoôuûhœ]/i.test(w)?l+"’":l+(AC_FEM.test(nom.replace(/s$/,""))?"a ":"e ");
+  });
+  // « le jus d'une orange », « une demi-cuillère », « jus de citron (1/2) » : les quantités en lettres suivent aussi
+  out=out.replace(/(?<![a-zà-ÿ])jus d['’]une? (demi[- ])?(orange|citron)(?![a-zà-ÿ])/gi,(m,demi,x)=>{
+    const q=scaleQ(demi?.5:1,"",f),o=/orange/i.test(x);
+    if(q===1)return "jus d’"+(o?"une ":"un ")+x;
+    if(q===.5)return "jus d’"+(o?"une demi-":"un demi-")+x;
+    return "jus de "+fmtQ(q,"")+(q<1?" de ":" ")+acMot(x,q>=2)});
+  out=out.replace(/(?<![a-zà-ÿ])une demi[- ](cuillère)/gi,(m,c)=>{const q=scaleQ(.5,"",f);return q===.5?m:fmtQ(q,"")+" "+acMot(c,q>=2)});
+  out=out.replace(/(jus de (?:citron|orange) )\((\d\/\d|[½¼¾]|\d+)\)/gi,(m,a,n)=>a+"("+fmtQ(scaleQ(numVal(n),"",f),"")+")");
+  return out;
 }
+/* précision ou nom d'ingrédient qui porte une quantité (« 300 g », « 3 entiers et 3 séparés », « ou 250 ml », « voire 4 »,
+   « + 4 c. à s. », « 2 ou 3 citrons ») : le même facteur que la quantité principale, sauf « par personne / par tablette » */
+function scaleNote(t,f,i){
+  if(!t||f===1||/(?<![a-zà-ÿ])(par|chacun|chacune|la pièce|l['’]unité)(?![a-zà-ÿ])/i.test(t))return t;
+  // « 1 tablette, 200 g » : la taille du paquet, pas une quantité
+  if(i&&Number(i.q)===1&&/^(tablette|bo[iî]te|sachet|paquet|brique|barquette)$/i.test(i.unite||"")&&/^\s*(de\s+)?\d+([.,]\d+)?\s*(g|kg|ml|cl|l)\s*$/i.test(t))return t;
+  // les nombres sans unité d'abord : « + 1 pour dorer », « voire 4 », « ou 1/2 séché »
+  const nu=new RegExp("(^\\s*\\+\\s*|\\+\\s*|(?<![a-zà-ÿ])(?:ou|voire)\\s+)("+NUM_SRC+")(?=\\s*(?:$|[),;.]|pour(?![a-z])|séchée?s?|secs?(?![a-z])))","gi");
+  return scaleText(String(t).replace(nu,(m,a,n)=>{const v=numVal(n);return v?a+fmtQ(scaleQ(v,"",f),""):m}),f,true);
+}
+// le nom tel qu'on le lit une fois les quantités recalculées
+const ingNom=(i,f)=>f===1?i.nom:scaleNote(i.q!=null&&i.q!==""&&!i.unite?accord(i.nom,scaleQ(i.q,i.unite,f)):i.nom,f,i);
 const UNIT_EN={"c. à s.":"tbsp","c. à c.":"tsp","pincée":"pinch","pincées":"pinches","gousse":"clove","gousses":"cloves","tranche":"slice","tranches":"slices","feuille":"leaf","feuilles":"leaves","sachet":"sachet","pot":"pot","botte":"bunch","branche":"sprig","brin":"sprig","verre":"glass","tasse":"cup","boîte":"can"};
 const uL=u=>EN()&&UNIT_EN[u]||u;
 const mins=m=>{m=Number(m)||0;if(!m)return "–";if(m<60)return m+" min";const h=Math.floor(m/60),r=m%60;return h+" h"+(r?(" "+String(r).padStart(2,"0")):"")};
@@ -1411,7 +1470,7 @@ function stepText(r,e,f,t){
   const out=String(t).replace(/(\d+)\s?(?:à|-|–)\s?(\d+)\s?(min(?:utes?)?)\b|(\d+)\s?(min(?:utes?)?)\b/gi,(m,a,b,u1,c,u2)=>{
     if(a){const x=adj(+a),y=adj(+b);if(x===+a&&y===+b)return m;ch=true;return `≈ ${x} à ${y} ${u1}`}
     const x=adj(+c);if(x===+c)return m;ch=true;return `≈ ${x} ${u2}`});
-  return out;
+  return ch?out.replace(/(?<![a-zà-ÿ])(?:environ|env\.)\s+≈/gi,"≈").replace(/(≈ [^.;,()]*?min(?:utes?)?) environ(?![a-zà-ÿ])/gi,"$1"):out;
 }
 /* ---------- valeurs nutritionnelles : table Ciqual 2025 (Anses), voir web/nutri.js ---------- */
 let nutriP=null,nutriOK=false;
@@ -2444,7 +2503,11 @@ function homeView(){
   }
   const a=st.ask,q=st.q.trim(),words=q?q.split(/\s+/).length:0;
   let local=[];
-  if(q&&words<=4)local=grouped(searchRecipes(st.etype==="tout"?plats:plats.filter(r=>r.type===st.etype),q));
+  if(q){const pool=st.etype==="tout"?plats:plats.filter(r=>r.type===st.etype);
+    // un titre qui contient ce qui est tapé sort toujours, même long (« Gâteau au chocolat et aux amandes »)
+    const plat=t=>" "+norm(t).replace(/œ/g,"oe").replace(/[^a-z0-9]+/g," ").trim(),tape=plat(q);
+    const titres=tape.length>3?pool.filter(r=>[r.titre,(r._raw||r).titre].some(t=>plat(t).includes(tape))):[];
+    local=grouped([...titres,...(words<=4?searchRecipes(pool,q):[]).filter(r=>!titres.includes(r))]);}
   const asked=a.q&&(a.busy||a.res||a.err)&&a.q===st.q&&(a.t||"tout")===st.etype;
   const localSec=list=>{if(st.etype!=="tout"||!list.length)return list.length?`<div class="list" data-cascade>${list.map(cardHTML).join("")}</div>`:`<p class="muted">${L(`Aucune recette ${st.etype==="tout"?"":st.etype==="salé"?"salée ":"sucrée "}ne contient « ${esc(q)} ».`,`No recipe contains “${esc(q)}”.`)}</p>`;
     return ETYPES.slice(1).map(([k,f,e])=>{const g=list.filter(x=>(x[0]||x).type===k);return g.length?`<div class="group"><h3>${L(f,e)} <small>${g.length}</small></h3><div class="list" data-cascade>${g.map(cardHTML).join("")}</div></div>`:""}).join("")};
@@ -2464,7 +2527,7 @@ function homeView(){
       ${a.busy?`<div class="status"><span class="spin"></span>Mijonote feuillette tes livres…<button class="iconbtn" data-act="stop" style="margin-left:auto">Arrêter</button></div>`:""}
       ${a.err?`<div class="err">${esc(a.err)}</div>`:""}${a.res?resultsHTML(a.res,false,a.t||"tout"):""}</section>`
     :""}
-    ${words<=4?`<section class="lux-sec"><div class="lux-h"><h2>Dans ton carnet</h2><span class="lux-n">${local.length}</span></div>
+    ${words<=4||local.length?`<section class="lux-sec"><div class="lux-h"><h2>Dans ton carnet</h2><span class="lux-n">${local.length}</span></div>
       ${localSec(local)}</section>`:""}
     ${!asked&&sample?`<button class="askclaude" data-act="askq" style="margin-top:16px">${emo("✨")}<span><b>Laisser Mijonote trouver</b><small>Elle comprend « ${esc(q)} » comme une envie</small></span></button>`:""}`;
   }
@@ -3799,7 +3862,11 @@ const PW=520,PH=736;
 const tint=(h,k=.13)=>"#"+[1,3,5].map(i=>Math.round(255-(255-parseInt(h.slice(i,i+2),16))*k).toString(16).padStart(2,"0")).join("");
 // « 2 gousse ail » → « 2 gousses ail » : l'unité au pluriel à partir de 2 (en français)
 const U_PLUR=/^(gousse|tranche|feuille|pincée|sachet|pot|boîte|verre|tasse|brin|botte|branche|cuillère|noix|filet|zeste|bâton|tige|poignée|morceau|carré|boule|rouleau|paquet|barquette|bouquet|tête|cube)$/i;
-const uQ=(u,q)=>{const x=uL(u);return !EN()&&q!=null&&Number(q)>=2&&U_PLUR.test(x||"")?(/^morceau$/i.test(x)?x+"x":/x$/i.test(x)?x:x+"s"):x};
+const uQ=(u,q)=>{const x=uL(u);if(EN()||q==null||q==="")return x;
+  const m=String(x||"").match(/^((?:petite?s? |grosse?s? |grande?s? |belles? |bons? |bonnes? )?)(.+?)$/i);if(!m)return x;
+  const one=m[2].replace(/(?<=morceau)x$|(?<!noi)s$/i,"");if(!U_PLUR.test(one)&&!/^(bol|louche)$/i.test(one))return x;
+  const plur=Number(q)>=2,w=plur?(/^morceau$/i.test(one)?one+"x":/x$/i.test(one)?one:one+"s"):one;
+  return (m[1]?acMot(m[1].trim(),plur)+" ":"")+w};
 function ingLine(i){return [fmtQ(i.q,i.unite),uQ(i.unite,i.q),i.nom].filter(Boolean).join(" ")+(i.note?", "+i.note:"")}
 const ALB_FMT=[["a5",["A5 classique","A5 classic"],148,210],["a4",["A4 grand","A4 large"],210,297],["p2025",["Portrait 20×25","Portrait 20×25"],200,250],["carre",["Carré 21 cm","Square 21 cm"],210,210],["c15",["Petit carré 15 cm","Small square 15 cm"],150,150],["c30",["Grand carré 30 cm","Large square 30 cm"],300,300],["a5p",["A5 à l'italienne","A5 landscape"],210,148],["a4p",["A4 à l'italienne","A4 landscape"],297,210]];
 // couvertures (« haut », « plein » et « sans » existaient avant : les livres déjà créés gardent leur couverture)
@@ -4154,7 +4221,7 @@ async function albumPreview1(at){
   ov.innerHTML=`${topBar(`1 / ${total}`)}
     <div class="apvrail${editing?" editing":""}"></div>
     ${editing?`<div class="apvtb"></div>`:""}
-    <p class="apvhint"${editing?" hidden":""}>${editing?L("Touche une photo ou un texte pour le choisir. Touche à côté pour le lâcher et tourner les pages.","Tap a photo or a text to pick it. Tap beside it to let go and turn pages.")+(BL?" "+L("Trait rouge = coupe, pointillés bleus = garde le texte à l'intérieur.","Red line = trim, blue dashes = keep text inside."):""):(dbl?L("Le livre ouvert, page de gauche et page de droite. Tourne ton téléphone pour le voir en grand.","The open book, left and right pages. Turn your phone to see it bigger."):L("Fais glisser pour tourner les pages","Swipe to turn the pages"))}</p><p class="apvwarnmsg"${over.length?"":" hidden"}>${over.length?albOverMsg(over):""}</p>
+    <p class="apvhint"${editing?" hidden":""}>${editing?L("Touche une photo ou un texte pour le choisir. Touche à côté pour le lâcher et tourner les pages.","Tap a photo or a text to pick it. Tap beside it to let go and turn pages.")+(BL?" "+L("Trait rouge = coupe, pointillés bleus = garde le texte à l'intérieur.","Red line = trim, blue dashes = keep text inside."):""):(dbl?L("Le livre ouvert, page de gauche et page de droite.","The open book, left and right pages.")+(innerWidth>innerHeight||innerWidth>=700?"":L(" Tourne ton téléphone pour le voir en grand."," Turn your phone to see it bigger.")):L("Fais glisser pour tourner les pages","Swipe to turn the pages"))}</p><p class="apvwarnmsg"${over.length?"":" hidden"}>${over.length?albOverMsg(over):""}</p>
     <div class="apvbar"${editing?" hidden":""}><button class="btn block" data-pv="ok">${emo("✓")} ${L("Valider et créer le PDF","Approve and make the PDF")}</button></div>`;
   const room=ov.querySelector(".apvrail").clientHeight-8,vh=Math.max(160,Math.min(innerHeight-(editing?300:200),room)),sc=dbl?Math.min((innerWidth-40)/(2*g.W),vh/g.H,1):Math.min((innerWidth-40)/w,vh/h,1);
   const PG=(pg,i,lab="")=>`<div class="apvpg" data-i="${i}" style="width:${w*sc}px;height:${h*sc}px"><div style="transform:scale(${sc});transform-origin:0 0;width:${w}px">${pg}</div>${editing&&BL?`<i class="apvguide" style="inset:${g.b*sc}px"></i><i class="apvguide safe" style="inset:${(g.b+5*g.pxmm)*sc}px"></i>`:""}${lab?`<span class="apvlab">${lab}</span>`:""}</div>`;
@@ -5269,7 +5336,7 @@ Réponds UNIQUEMENT en JSON :
 {"message": "1 à 2 phrases chaleureuses, tutoiement", "recettes":[{"id":"...","raison":"..."}], "idee": null | RECETTE}
 RECETTE suit ce schéma : ${SCHEMA}`;
   try{const out=await sample.json(fitIndex(prompt,a.q,a.t),{signal:ctl.signal,cache:false});a.res=normRes(out)}
-  catch(e){a.err=errText(e)}
+  catch(e){a.err=e?.code==="api_error"?L("La recherche n'a pas marché. Réessaie dans un instant.","The search failed. Try again in a moment."):errText(e)}
   a.busy=false;render();
 }
 async function fridge(){
@@ -5363,7 +5430,7 @@ function showRecipe(r,opt={}){
 
     ${parts.length>=2?`<section class="block partsel"><h2>${L("Faire seulement une partie","Make just one part")}</h2><div class="rail pills">${[[null,L("Toute la recette","The whole recipe")],...parts.map(p=>[p.i,p.n])].map(([i,n])=>`<button class="qf" data-part="${i??""}" aria-pressed="${partSel===i}">${esc(n)}</button>`).join("")}</div>${partSel!=null?`<p class="note" style="margin:.5rem 0 0">${L(`Seulement « ${esc(parts.find(p=>p.i===partSel).n)} » : ingrédients, étapes, courses et mode cuisine.`,`Only “${esc(parts.find(p=>p.i===partSel).n)}”: ingredients, steps, shopping and cooking mode.`)}</p>`:""}</section>`:""}
     <section class="block"><h2>Ingrédients <span class="hand">à cocher</span></h2><div class="ing">
-      ${arr(R.ingredients).map((g,gi)=>!arr(g.items).length?"":`${g.groupe?`<h4>${esc(g.groupe)}</h4>`:""}<ul>${arr(g.items).map((i,ii)=>`<li><label><input type="checkbox" id="ing-${gi}-${ii}" data-have="${gi}-${ii}" ${haveOf(r).has(gi+"-"+ii)?"checked":""}><span class="q">${esc(fmtQ(scaleQ(i.q,i.unite,f),i.unite))} ${esc(uQ(i.unite,scaleQ(i.q,i.unite,f)))}</span><span>${esc(i.nom)}${i.note?` <span class="note">${esc(i.note)}</span>`:""}</span></label></li>`).join("")}</ul>`).join("")}
+      ${arr(R.ingredients).map((g,gi)=>!arr(g.items).length?"":`${g.groupe?`<h4>${esc(g.groupe)}</h4>`:""}<ul>${arr(g.items).map((i,ii)=>`<li><label><input type="checkbox" id="ing-${gi}-${ii}" data-have="${gi}-${ii}" ${haveOf(r).has(gi+"-"+ii)?"checked":""}><span class="q">${esc(fmtQ(scaleQ(i.q,i.unite,f),i.unite))} ${esc(uQ(i.unite,scaleQ(i.q,i.unite,f)))}</span><span>${esc(ingNom(i,f))}${i.note?` <span class="note">${esc(scaleNote(i.note,f,i))}</span>`:""}</span></label></li>`).join("")}</ul>`).join("")}
       ${arr(r.materiel).length?`<p class="note" style="margin-top:.8rem"><strong>Matériel :</strong> ${esc(r.materiel.join(", "))}</p>`:""}
     </div>
     ${arr(r.ingredients).length?`<p class="note" style="margin:.6rem 0 0">Coche ce que tu as déjà : le reste part dans la liste de courses.</p>
@@ -6184,13 +6251,14 @@ function openShop(r,f,discret){
   arr(r.ingredients).forEach((g,gi)=>arr(g.items).forEach((i,ii)=>{
     if(haveOf(r).has(gi+"-"+ii)||!i.nom)return;
     const q=scaleQ(i.q,i.unite,f);
-    const nom=shopNom(i.nom);if(!nom||isStaple(nom))return;
-    const key=shopKey(nom),same=items.find(x=>shopKey(x.nom)===key&&x.unite===(i.unite||""));
+    const brut=shopNom(i.nom);if(!brut||isStaple(brut))return;
+    // la clé reste celle du nom écrit : un article décoché le reste quand on change de portions
+    const nom=f===1?brut:shopNom(scaleNote(i.nom,f,i)),key=shopKey(brut),same=items.find(x=>x.k===key&&x.unite===(i.unite||""));
     if(same){if(same.q!=null&&q!=null){same.q+=q;same.qtxt=`${fmtQ(same.q,same.unite)} ${same.unite?uQ(same.unite,same.q)||"":""}`.trim()}else if(q!=null||same.q!=null){same.q=null;same.qtxt=""}return}
-    items.push({nom,unite:i.unite||"",q,src:arr(arr(r._raw?.ingredients)[gi]?.items)[ii]?.nom||i.nom,qtxt:q==null?"":`${fmtQ(q,i.unite)} ${i.unite?uQ(i.unite,q)||"":""}`.trim(),kw:null,opts:[],pick:0,qty:1,on:true});
+    items.push({nom,k:key,unite:i.unite||"",q,src:arr(arr(r._raw?.ingredients)[gi]?.items)[ii]?.nom||i.nom,qtxt:q==null?"":`${fmtQ(q,i.unite)} ${i.unite?uQ(i.unite,q)||"":""}`.trim(),kw:null,opts:[],pick:0,qty:1,on:true});
   }));
   const last=ls.get("shopcfg",null);
-  const off=new Set(arr(crs()[r.id||r.titre]?.off));for(const x of items)if(off.has(shopKey(x.nom)))x.on=false;
+  const off=new Set(arr(crs()[r.id||r.titre]?.off));for(const x of items)if(off.has(x.k))x.on=false;
   shop={f,r,items,cfg:last,stage:"list",busy:"",err:"",stores:null,done:null,mode:last?.mode||"DRIVE",where:last?.where||favs().find(f=>f.mode==="LAD")?.where||""};
   if(!items.length){if(!discret)toast("Tu as déjà tout ce qu'il faut");shop=null;crsSet(r.id||r.titre,{open:false});return}
   crsSet(r.id||r.titre,{open:true,f});
@@ -6243,7 +6311,7 @@ function renderShop(){
   h+=`<button class="btn ghost block" data-sh="copy" style="margin-top:.5rem">Copier la liste</button>
   <p class="note" style="margin:.8rem 0 .3rem">${mcp?L("Ailleurs qu'à Carrefour : ta liste est copiée, tu la colles dans la recherche du site.","Somewhere other than Carrefour: your list is copied, you paste it into the store's search."):L("Ton magasin :","Your store:")}</p>
   <div class="favs shopext">${shopList().map((R,k)=>`<a class="qf" href="${R[1]}" target="_blank" rel="noopener" data-sh="ext" data-i="${k}">${esc(R[0])}</a>`).join("")}</div>
-  <p class="note" style="margin:.3rem 0 0">Lidl ne fait pas de courses en ligne : la liste te sert en magasin.</p></div>`;
+  <p class="note" style="margin:.3rem 0 0">${L("Lidl ne fait pas de courses en ligne : la liste te sert en magasin.","Lidl has no online grocery shopping: use the list in store.")}</p></div>`;
   z.style.minHeight=z.offsetHeight+"px";
   z.innerHTML=h;
   z.style.minHeight="";
@@ -6252,7 +6320,7 @@ function renderShop(){
   if(sh){sh.scrollTop=to;requestAnimationFrame(()=>{sh.scrollTop=to;setTimeout(()=>{if(Math.abs(sh.scrollTop-to)>40)sh.scrollTop=to},300)})}
   z.querySelectorAll("[data-sh]").forEach(el=>{
     const a=el.dataset.sh,i=+el.dataset.i;
-    if(a==="on")el.onchange=()=>{S.items[i].on=el.checked;crsSet(S.r.id||S.r.titre,{off:S.items.filter(x=>!x.on).map(x=>shopKey(x.nom))});S.done=null;renderShop()};
+    if(a==="on")el.onchange=()=>{S.items[i].on=el.checked;crsSet(S.r.id||S.r.titre,{off:S.items.filter(x=>!x.on).map(x=>x.k)});S.done=null;renderShop()};
     else if(a==="pick")el.onchange=()=>{S.items[i].pick=+el.value;S.done=null;renderShop()};
     else if(a==="pay")el.onclick=e=>{e.preventDefault();if(!openOut(el.href))copyOut(el.href,"Lien du panier copié : colle-le dans Safari ou Chrome")};
     else if(a==="ext")el.onclick=async e=>{e.preventDefault();const R=shopList()[i];try{await navigator.clipboard.writeText(shopListText())}catch{}
