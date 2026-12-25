@@ -5452,7 +5452,7 @@ function showRecipe(r,opt={}){
       <div><b>${mins((Number(r.prepa_min)||0)+CT.min+(Number(r.repos_min)||0))}</b><span>Total</span></div>
     </div>
     ${CT.ajuste?`<p class="note adjnote">${emo("⏱️")} ${L(`Cuisson ajustée pour ${portions} pers. : ≈ ${mins(CT.min)} au lieu de ${mins(CT.avant)}. C'est une estimation, surveille la fin (pointe de couteau, couleur).`,`Cooking time adjusted for ${portions}: ≈ ${mins(CT.min)} instead of ${mins(CT.avant)}. It's an estimate, keep an eye on the end (knife tip, colour).`)}</p>`:""}
-    <div class="serv"><span>Pour <strong>${portions}</strong> personne${portions>1?"s":""}${f!==1?` <span class="muted">(livre : ${esc(r.portions)})</span>`:""}</span>
+    <div class="serv"><span>Pour <strong>${portions}</strong> personne${portions>1?"s":""}${f!==1?` <span class="muted">(livre : ${esc(r.portions||4)})</span>`:""}</span>
       <div class="ctl"><button id="minus" aria-label="Moins de portions">−</button><output>${portions}</output><button id="plus" aria-label="Plus de portions">+</button></div></div>
     ${r.nutrition&&!isBase(r)?`<section class="nutri">${(()=>{const n=r.nutrition,g=(x,m)=>Math.round((+x||0)*m),grid=(m,cl)=>`<div class="macros${cl}"><div class="pro"><b>${g(n.proteines,m)} g</b><span>${L("Protéines","Protein")}</span></div><div><b>${g(n.kcal,m)}</b><span>kcal</span></div><div><b>${g(n.glucides,m)} g</b><span>${L("Glucides","Carbs")}</span></div><div><b>${g(n.lipides,m)} g</b><span>${L("Lipides","Fat")}</span></div></div>`;
         return `<div class="nh"><b>${L(`Tout le plat (${portions} pers.)`,`Whole dish (${portions})`)}</b><span class="muted">${n.src==="ciqual"?L("d'après les ingrédients","from the ingredients"):L("estimation d'après les ingrédients","estimated from the ingredients")}</span></div>${grid(portions,"")}
@@ -5480,7 +5480,7 @@ function showRecipe(r,opt={}){
     <div id="shopZone"></div>`:""}
     </section>
 
-    <section class="block"><h2>Étapes</h2><div id="stepsHead">${headH}</div>${f!==1?`<p class="note" style="margin-top:-.3rem">Quantités recalculées pour ${portions} pers. (le livre est pour ${esc(r.portions)}).${CT.ajuste?L(" Temps de cuisson ajusté (≈), à surveiller."," Cooking time adjusted (≈), keep an eye on it."):cookMode(r)||!r.cuisson_min?"":L(" Même temps de cuisson."," Same cooking time.")}</p>`:""}
+    <section class="block"><h2>Étapes</h2><div id="stepsHead">${headH}</div>${f!==1?`<p class="note" style="margin-top:-.3rem">Quantités recalculées pour ${portions} pers. (le livre est pour ${esc(r.portions||4)}).${CT.ajuste?L(" Temps de cuisson ajusté (≈), à surveiller."," Cooking time adjusted (≈), keep an eye on it."):cookMode(r)||!r.cuisson_min?"":L(" Même temps de cuisson."," Same cooking time.")}</p>`:""}
       <ol class="steps">${arr(R.etapes).map((e,ei)=>`<li data-step="${arr(full.etapes).indexOf(e)}"><div><div><span class="st">${esc(e.titre)}</span>${e.duree_min?`<span class="du">${stepMin(full,e,f)!==Number(e.duree_min)?"≈ ":""}${mins(stepMin(full,e,f))}</span>`:""}</div><div>${esc(stepText(full,e,f,scaleText(e.texte,f)))}</div>${arr(e.ingredients).length?`<div class="use">${esc(e.ingredients.map(x=>scaleText(x,f)).join(" · "))}</div>`:""}${stepPicsHTML(e,arr(full.etapes).indexOf(e))||(!opt.temp&&imgPending(full,arr(full.etapes).indexOf(e))?stepWaitHTML():"")}<div class="stepacts">${!opt.temp&&assets&&db&&stepIds(e).length<MAX_STEP_PICS?`<label class="stepadd">${emo("📷")} <span>${stepIds(e).length?L("Ajouter d'autres photos","Add more photos"):L("Ajouter des photos","Add photos")}</span><input type="file" accept="image/*" multiple data-stepimg="${arr(full.etapes).indexOf(e)}" hidden></label>`:""}${arr(e.astuces).length?`<div class="steptips">${e.astuces.map((t,ti)=>`<p ${!opt.temp&&db?`data-stip="${arr(full.etapes).indexOf(e)}:${ti}"`:""}>${emo("💡")} ${esc(t)}</p>`).join("")}</div>`:""}${!opt.temp&&db?`<button class="stepadd tip" data-stip="${arr(full.etapes).indexOf(e)}:new">${emo("💡")} ${L("Ajouter une astuce","Add a tip")}</button>`:""}</div></div></li>`).join("")}</ol>
     </section>
 
@@ -6522,7 +6522,7 @@ function mjInert(){const sh=$("#sheet"),ckE=$("#cook"),app=$("#app"),tabs=$("#ta
   if(app)app.inert=!!(shOn||cookOn);if(tabs)tabs.inert=!!(shOn||cookOn);if(sh)sh.inert=!!cookOn}
 // après un redessin, le focus revient sur le même bouton (sinon il part sur la page et le lecteur d'écran se perd)
 const mjFocusBack=(root,id)=>{if(!id)return;const el=root.querySelector("#"+CSS.escape(id));if(el)try{el.focus({preventScroll:true})}catch{}};
-document.addEventListener("keydown",ev=>{if(ev.key!=="Escape"||document.querySelector(".recov,.picov,.ac-ov,.gt-ov,#tour,#albPrev"))return;
+document.addEventListener("keydown",ev=>{if(ev.key!=="Escape"||document.querySelector(".recov,.picov,.ac-ov,.gt-ov,#tour,#albPrev,[aria-modal=\"true\"]:not(#sheet):not(#cook)"))return;
   const ckE=$("#cook");if(ckE&&!ckE.hidden){stopCook();return}const sh=$("#sheet");if(sh&&!sh.hidden)closeSheet()});
 function closeSheet(fromHistory){
   // « Modifier » avec des changements pas enregistrés : on demande avant de les jeter (tour 3 du 25/12/2026)
@@ -7642,7 +7642,7 @@ function drawCook(){
       <div class="txt">${esc(stepText(r,e,ck.f,scaleText(e.texte,ck.f)))}</div>
       ${arr(e.ingredients).length?`<div class="use">${e.ingredients.map(x=>`<span>${esc(scaleText(x,ck.f))}</span>`).join("")}</div>`:""}
       ${arr(e.astuces).length?`<div class="steptips">${e.astuces.map(t=>`<p>${emo("💡")} ${esc(t)}</p>`).join("")}</div>`:""}
-      ${ck.left&&ck.ts!==ck.i?`<div class="timer"><b id="tm">${mm+":"+ss}</b><button id="tmBtn">${ck.run?"Pause":"Reprendre"}</button><span class="muted">${ck.run?"":L("En pause · ","Paused · ")}${L("Étape","Step")} ${ck.ts+1}</span></div>`:e.duree_min?`<div class="timer"><b id="tm">${ck.left||ck.run?mm+":"+ss:(stepMin(r,e,ck.f)!==Number(e.duree_min)?"≈ ":"")+mins(stepMin(r,e,ck.f))}</b><button id="tmBtn">${ck.run?"Pause":(ck.left?"Reprendre":"Minuteur")}</button>${!ck.run&&ck.left?`<span class="muted">${L("En pause","Paused")}</span>`:""}</div>`:""}
+      ${ck.left&&ck.ts!==ck.i?`<div class="timer"><b id="tm">${mm+":"+ss}</b><button id="tmBtn">${ck.run?"Pause":"Reprendre"}</button><span class="muted">${ck.run?"":L("En pause · ","Paused · ")}${L("Étape","Step")} ${ck.ts+1}</span>${e.duree_min?`<span class="muted">${L("Cette étape","This step")} : ${mins(stepMin(r,e,ck.f))}</span>`:""}</div>`:e.duree_min?`<div class="timer"><b id="tm">${ck.left||ck.run?mm+":"+ss:(stepMin(r,e,ck.f)!==Number(e.duree_min)?"≈ ":"")+mins(stepMin(r,e,ck.f))}</b><button id="tmBtn">${ck.run?"Pause":(ck.left?"Reprendre":"Minuteur")}</button>${!ck.run&&ck.left?`<span class="muted">${L("En pause","Paused")}</span>`:""}</div>`:""}
     </div>
     <div class="nav"><button class="prev" id="ckP" ${ck.i===0?"disabled":""}>Précédente</button><button id="ckN">${ck.i===n-1?"Terminé":"Suivante"}</button></div>`;
   $("#ckX").onclick=()=>stopCook();

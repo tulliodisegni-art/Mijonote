@@ -163,7 +163,8 @@
   const retour = () => { // vrai si quelque chose a été fermé
     const cook = document.getElementById("cook");
     if (cook && !cook.hidden && typeof window.stopCook === "function") { window.stopCook(); return true; }
-    if (document.querySelector('#tour,[aria-modal="true"]')) { esc(); return true; }
+    // (la fiche et le mode cuisine portent aussi aria-modal depuis le tour 15 : ils sont traités plus bas, pas par Échap)
+    if (document.querySelector('#tour,[aria-modal="true"]:not(#sheet):not(#cook)')) { esc(); return true; }
     // l'aperçu du livre (posé par-dessus le livre) : on le ferme, pas le livre caché derrière
     const apercu = document.querySelector('#albPrev [data-pv="close"]');
     if (apercu) { apercu.click(); return true; }
