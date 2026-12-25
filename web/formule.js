@@ -1,14 +1,18 @@
 /* Mijonote+ (17/12/2026) : 5 lectures IA par mois gratuites, la première semaine illimitée, Mijonote+ illimité.
    Le compteur est tenu par Supabase (fonction mj_lecture, voir supabase/mijonote-plus.sql) : tant que le payant
    n'est pas activé là-bas, tout le monde reste illimité et cet écran n'apparaît jamais.
-   Dans l'appli iPhone / Android : aucune limite tant que l'achat intégré n'existe pas (IAP = false), car Apple et Google
-   refusent qu'on bloque une fonction sans pouvoir l'acheter dans l'appli.
+   Dans l'appli iPhone / Android : achat intégré par RevenueCat. ÉTEINT tant que la clé de la plateforme est vide (RC ci-dessous) :
+   aucune limite et Mijonote+ invisible, car Apple et Google refusent qu'on bloque une fonction sans pouvoir l'acheter dans l'appli.
    En cas de souci réseau, on laisse lire (mieux vaut une lecture offerte qu'une personne bloquée). */
 (function () {
-  const IAP = false;               // passer à true avec la version 1.1 (achats intégrés)
+  const RC = { ios: "", android: "" };  // clés PUBLIQUES RevenueCat (appl_… / goog_…) : les poser allume l'achat intégré
+  const DROIT = "mijonoteplus";         // droit (entitlement) RevenueCat
+  const PRODUITS = { mois: "mijonoteplus_mensuel", an: "mijonoteplus_annuel" };
   const LIEN_PAIEMENT = "";        // lien de paiement Stripe du site, posé quand le compte Stripe est validé
   const PRIX = "2,99 € par mois ou 24,99 € par an";
   const natif = () => { try { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); } catch (e) { return false; } };
+  const cle = () => { try { return natif() ? RC[window.Capacitor.getPlatform()] || "" : ""; } catch (e) { return ""; } };
+  const IAP = !!cle();                  // vrai seulement dans l'appli iPhone / Android dont la clé est posée
   const proprio = () => { try { return JSON.parse(localStorage.getItem("mj_owner") || "false") === true; } catch (e) { return false; } };
   const compte = () => (window.Account && window.Account.user && window.Account.sb) ? window.Account : null;
 
@@ -21,6 +25,120 @@
     } catch (e) { return null; }
   }
 
+  /* ---------- achat intégré (RevenueCat) : rien n'est appelé si IAP est faux ---------- */
+  // Le module Capacitor n'est jamais renvoyé par une fonction async : il serait pris pour une promesse (« then »).
+  let module_ = null;
+  const achats = () => {
+    const C = window.Capacitor;
+    return module_ || (module_ = (C.Plugins && C.Plugins.Purchases) || (C.registerPlugin ? C.registerPlugin("Purchases") : null));
+  };
+  let demarrage = null, uidRC = null;   // uidRC : compte Supabase déjà donné à RevenueCat
+  // Dernier état connu, gardé sur le téléphone (hors ligne) ; il ne vaut que pour le compte qui l'a obtenu.
+  const noter = (info) => {
+    if (!info || !info.entitlements) return false;
+    const actif = !!(info.entitlements.active && info.entitlements.active[DROIT]);
+    try { localStorage.setItem("mj_plus_store", JSON.stringify({ actif, uid: uidRC })); } catch (e) {}
+    return actif;
+  };
+  const connu = () => {
+    try {
+      const v = JSON.parse(localStorage.getItem("mj_plus_store") || "null"), A = compte();
+      return !!(v && v.actif && (!A || !v.uid || v.uid === A.user.id));
+    } catch (e) { return false; }
+  };
+  // Configure RevenueCat une seule fois, puis suit le compte connecté. Lève une erreur si c'est impossible.
+  async function pret() {
+    if (!demarrage) demarrage = (async () => {
+      const A = compte(), uid = A ? A.user.id : null;
+      await achats().configure(uid ? { apiKey: cle(), appUserID: uid } : { apiKey: cle() });
+      uidRC = uid;
+      try { Promise.resolve(achats().addCustomerInfoUpdateListener((info) => noter(info))).catch(() => {}); } catch (e) {}
+    })().catch((e) => { demarrage = null; throw e; });
+    await demarrage;
+    const A = compte();
+    if (A && uidRC !== A.user.id) {
+      const uid = A.user.id, r = await achats().logIn({ appUserID: uid });
+      uidRC = uid;
+      noter(r && r.customerInfo);
+    }
+  }
+  async function rafraichir() {
+    try { await pret(); noter((await achats().getCustomerInfo()).customerInfo); } catch (e) {}
+  }
+  // Droit actif ? Un abonnement déjà connu répond tout de suite (mise à jour en arrière-plan) ; sinon on demande, 4 s au plus.
+  async function abonne() {
+    if (!IAP) return false;
+    if (connu()) { rafraichir(); return true; }
+    await Promise.race([rafraichir(), new Promise((ok) => setTimeout(ok, 4000))]);
+    return connu();
+  }
+  // Les deux formules de l'offre « default ». Sur Google Play l'identifiant est « produit:formule_de_base ».
+  async function offres() {
+    await pret();
+    const o = await achats().getOfferings();
+    const off = (o && o.all && o.all.default) || (o && o.current);
+    const liste = (off && off.availablePackages) || [];
+    const trouve = (id) => liste.find((p) => p && p.product && String(p.product.identifier).split(":")[0] === id) || null;
+    return { mois: trouve(PRODUITS.mois), an: trouve(PRODUITS.an) };
+  }
+
+  function message(texte) {
+    const d = document.createElement("div");
+    d.setAttribute("role", "status");
+    d.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(118px + env(safe-area-inset-bottom,0px));z-index:10000;max-width:460px;margin:0 auto;background:#3b2a22;color:#fff8ef;border-radius:14px;padding:.8rem 1rem;text-align:center;font-family:inherit";
+    d.textContent = texte;
+    document.body.appendChild(d);
+    setTimeout(() => d.remove(), 5000);
+  }
+
+  // Boutons de l'écran #mjplus dans l'appli : acheter (mois / an) et restaurer (exigé par Apple).
+  function brancherAchats(d, fermer) {
+    const boutons = [...d.querySelectorAll("[data-f], .rest")], msg = d.querySelector(".msg");
+    let occupe = false, packs = null;
+    const dire = (t) => { msg.textContent = t; };
+    const occuper = (oui) => { occupe = oui; boutons.forEach((b) => { b.disabled = oui; }); };
+    const reussi = (t) => { fermer(); message(t); };
+    // prix donnés par le store (devise et montant du pays) ; sinon le texte PRIX reste affiché
+    const charger = async () => {
+      packs = await offres();
+      const prix = (f) => packs[f] && packs[f].product.priceString;
+      if (prix("mois")) d.querySelector('[data-f="mois"]').textContent = "Par mois : " + prix("mois");
+      if (prix("an")) d.querySelector('[data-f="an"]').textContent = "Par an : " + prix("an");
+      if (prix("mois") && prix("an")) d.querySelector(".prix").textContent = prix("mois") + " par mois ou " + prix("an") + " par an";
+    };
+    charger().catch(() => {});
+    d.querySelectorAll("[data-f]").forEach((b) => b.onclick = async () => {
+      if (occupe) return;
+      occuper(true); dire("Un instant…");
+      try { window.mesure && window.mesure("plus_ouvert"); } catch (x) {}
+      try {
+        if (!packs || !packs[b.dataset.f]) await charger();
+        else await pret();   // le compte a pu changer depuis l'ouverture de l'écran
+        const aPackage = packs[b.dataset.f];
+        if (!aPackage) throw new Error("offre absente");
+        const r = await achats().purchasePackage({ aPackage });
+        if (noter(r && r.customerInfo)) return reussi("Merci ! Mijonote+ est activé.");
+        dire("Achat enregistré, mais Mijonote+ n'est pas encore activé. Touche « Restaurer mes achats » dans un instant.");
+      } catch (e) {
+        const code = String((e && e.code) || "");
+        if (code === "1" || (e && (e.userCancelled || (e.data && e.data.userCancelled)))) dire("");   // annulé par la personne
+        else if (code === "20") dire("Paiement en attente : Mijonote+ s'activera dès qu'il sera validé.");
+        else dire("L'achat n'a pas pu se faire. Réessaie dans un moment.");
+      }
+      occuper(false);
+    });
+    d.querySelector(".rest").onclick = async () => {
+      if (occupe) return;
+      occuper(true); dire("Un instant…");
+      try {
+        await pret();
+        if (noter((await achats().restorePurchases()).customerInfo)) return reussi("Mijonote+ est de retour.");
+        dire("Aucun abonnement Mijonote+ trouvé sur ce compte du store.");
+      } catch (e) { dire("Impossible de restaurer pour le moment. Réessaie dans un moment."); }
+      occuper(false);
+    };
+  }
+
   function moisSuivant() {
     const d = new Date(); d.setMonth(d.getMonth() + 1, 1);
     return "1er " + d.toLocaleDateString("fr-FR", { month: "long" });
@@ -28,7 +146,9 @@
 
   function ecran(e, quoi) {
     if (document.getElementById("mjplus")) return;
-    const achat = natif() ? IAP : !!LIEN_PAIEMENT;
+    // fenêtre « Partager › Mijonote » de l'iPhone : jamais de lien de paiement du site (refusé par Apple)
+    const achat = natif() ? IAP : (!!LIEN_PAIEMENT && !window.MJ_FENETRE);
+    const store = natif() && IAP;
     const d = document.createElement("div");
     d.id = "mjplus";
     d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-labelledby", "mjplusT");
@@ -42,7 +162,13 @@
 #mjplus .prix{font-weight:600;color:#c4492f}
 #mjplus button{display:block;width:100%;border:0;border-radius:12px;padding:.85rem;font:inherit;font-weight:600;margin-top:.5rem;cursor:pointer}
 #mjplus .go{background:#c4492f;color:#fff}#mjplus .go[disabled]{opacity:.55;cursor:default}
-#mjplus .no{background:transparent;color:#3b2a22}
+#mjplus .no,#mjplus .rest{background:transparent;color:#3b2a22}
+#mjplus .rest{text-decoration:underline}
+#mjplus .msg{margin:.5rem 0 0;font-size:.875rem;text-align:center}
+#mjplus .msg:empty{display:none}
+#mjplus .legal{font-size:.75rem;opacity:.8;text-align:center;margin:.6rem 0 0}
+#mjplus .legal a{color:inherit}
+#mjplus .b{max-height:100%;overflow-y:auto;box-sizing:border-box}
 #mjplus .garde{font-size:.875rem;opacity:.8}
 </style><div class="b">
 ${quoi ? `<h2 id="mjplusT">${quoi === "livre" ? "Le livre fait partie de Mijonote+" : "Les idées font partie de Mijonote+"}</h2>
@@ -51,26 +177,34 @@ ${quoi ? `<h2 id="mjplusT">${quoi === "livre" ? "Le livre fait partie de Mijonot
 <p><b>Mijonote+</b> : <span class="prix">${PRIX}</span></p>
 <ul><li>Lis toutes tes recettes en photo, PDF, lien ou vidéo, sans compter</li><li>Les idées de Mijonote</li><li>Ton livre de famille à offrir, en PDF ou imprimé</li></ul>
 <p class="garde">Si tu arrêtes Mijonote+, tu gardes tout : tes recettes, tes photos et tes livres restent dans ton carnet. Tu reviens seulement à ${e && e.par_mois || 5} lectures par mois.</p>
-<button class="go" ${achat ? "" : "disabled"}>${achat ? "Passer à Mijonote+" : "Mijonote+ arrive très bientôt"}</button>
-<button class="no">Plus tard</button></div>`;
-    const fermer = () => d.remove();
+${store ? `<button class="go" data-f="mois">S'abonner au mois</button>
+<button class="go" data-f="an">S'abonner à l'année</button>
+<p class="msg" role="status"></p>
+<button class="rest">Restaurer mes achats</button>` : `<button class="go" ${achat ? "" : "disabled"}>${achat ? "Passer à Mijonote+" : "Mijonote+ arrive très bientôt"}</button>`}
+<button class="no">Plus tard</button>${store ? `
+<p class="legal">Abonnement renouvelé automatiquement, à arrêter quand tu veux dans les réglages de ton store.<br><a href="conditions.html">Conditions</a> · <a href="confidentialite.html">Confidentialité</a></p>` : ""}</div>`;
+    // Échap, et le « retour » d'Android (native.js envoie Échap) : ferme l'écran
+    const echap = (ev) => { if (ev.key === "Escape") fermer(); };
+    const fermer = () => { document.removeEventListener("keydown", echap); d.remove(); };
+    document.addEventListener("keydown", echap);
     d.querySelector(".no").onclick = fermer;
     d.addEventListener("click", (ev) => { if (ev.target === d) fermer(); });
     const go = d.querySelector(".go");
-    if (achat) go.onclick = () => {
+    if (achat && !store) go.onclick = () => {
       try { window.mesure && window.mesure("plus_ouvert"); } catch (x) {}
-      if (natif()) return; // version 1.1 : achat intégré ici
       const A = compte(), u = new URL(LIEN_PAIEMENT);
       if (A) { u.searchParams.set("client_reference_id", A.user.id); if (A.user.email) u.searchParams.set("prefilled_email", A.user.email); }
       window.open(u.toString(), "_blank", "noopener");
     };
     document.body.appendChild(d);
+    if (store) brancherAchats(d, fermer);
     go.focus();
   }
 
   // À appeler au début de chaque lecture : true = on peut lire (et la lecture est comptée), false = écran Mijonote+.
   async function lecture() {
     if (proprio() || (natif() && !IAP)) return true;
+    if (await abonne()) return true;
     const e = await etat(true);
     if (!e || e.ok !== false) return true;
     try { window.mesure && window.mesure("limite_atteinte"); } catch (x) {}
@@ -81,6 +215,7 @@ ${quoi ? `<h2 id="mjplusT">${quoi === "livre" ? "Le livre fait partie de Mijonot
   // Idées et livre : réservés à Mijonote+ (et à la semaine d'essai). quoi = "idees" | "livre".
   async function plus(quoi) {
     if (proprio() || (natif() && !IAP)) return true;
+    if (await abonne()) return true;
     const e = await etat(false);
     if (!e || ["illimite", "plus", "essai"].includes(e.formule)) return true;
     try { window.mesure && window.mesure("limite_atteinte", { quoi }); } catch (x) {}
@@ -90,7 +225,7 @@ ${quoi ? `<h2 id="mjplusT">${quoi === "livre" ? "Le livre fait partie de Mijonot
 
   // Semaine d'essai : le dire clairement, une fois au début puis un rappel court par jour avec les jours restants.
   // Visible seulement quand la limite existe vraiment (le serveur répond « essai » seulement si le payant est actif,
-  // et rien dans l'appli des stores tant que l'achat intégré n'existe pas). Honnête : pas de compte à rebours ni d'alerte.
+  // et rien dans l'appli des stores tant que l'achat intégré est éteint). Honnête : pas de compte à rebours ni d'alerte.
   function joursRestants(fin) {
     const ms = new Date(fin) - Date.now();
     return ms > 0 ? Math.max(1, Math.ceil(ms / 864e5)) : 0;
@@ -128,6 +263,7 @@ ${quoi ? `<h2 id="mjplusT">${quoi === "livre" ? "Le livre fait partie de Mijonot
   }
   async function essai() {
     if (proprio() || (natif() && !IAP)) return;
+    if (await abonne()) return;   // abonné : pas de rappel d'essai
     bandeau(await etat(false));
   }
   // à l'ouverture (une fois connecté) et au retour dans l'appli
