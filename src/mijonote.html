@@ -1289,7 +1289,7 @@ let foundSeen=null;
         if(n!==null){const t=document.getElementById("maNote");if(t){t.value=n;t.focus()}}}}}
       trQueue();imgSoon();
     },e=>{loaded=true;render()});
-      db.collection("albums").onSnapshot(s=>{st.album.ready=1;st.album.list=s.docs.map(d=>({...hardenAny(d.data()),id:d.id})).sort((a,b)=>(b.maj||0)-(a.maj||0));if(st.view==="album"&&!st.album.cur)render()},()=>{st.album.ready=1;if(st.view==="album"&&!st.album.cur)render()});
+      db.collection("albums").onSnapshot(s=>{st.album.ready=1;st.album.list=s.docs.map(d=>({...hardenAny(d.data()),id:d.id})).sort((a,b)=>(b.maj||0)-(a.maj||0));const rc=albReconcile();if(st.view==="album"&&(!st.album.cur||rc))render()},()=>{st.album.ready=1;if(st.view==="album"&&!st.album.cur)render()});
       db.collection("proches").onSnapshot(s=>{proches=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));if(st.view==="lib"||st.view==="album")render()},()=>{});
       db.collection("liens").onSnapshot(s=>{liens=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.ajoute||0)-(a.ajoute||0));if(st.view==="scan")render()},()=>{});
     }else{thDone();render()}
@@ -2186,8 +2186,9 @@ async function importCarnet(file){
   // Ce qui a changé ici depuis la sauvegarde n'est plus écrasé sans prévenir (jugement du 23/12/2026) : on demande d'abord.
   const COLS=["recettes","albums","liens","proches","reglages"],diff=[];
   for(const col of COLS)for(const x of arr(docs[col])){if(!x?.id||!x.d)continue;try{const g=await db.collection(col).doc(String(x.id)).get();const sj=window.mjStab||JSON.stringify;if(g.exists&&sj(col==="recettes"?harden(g.data()):hardenAny(g.data()))!==sj(x.d))diff.push(col+"/"+x.id)}catch{}}
-  const nRec=diff.filter(k=>k.startsWith("recettes/")).length;
-  const replace=!diff.length||confirm(nRec?L(`${nRec} recette${nRec>1?"s":""} de ton carnet ${nRec>1?"ont":"a"} changé depuis cette sauvegarde.\n\nOK : remettre la version de la sauvegarde.\nAnnuler : garder ta version actuelle (les recettes qui manquent sont quand même ajoutées).`,`${nRec} recipe${nRec>1?"s have":" has"} changed since this backup.\n\nOK: put back the backup version.\nCancel: keep your current version (missing recipes are still added).`)
+  const nRec=diff.filter(k=>k.startsWith("recettes/")).length,nAlb=diff.filter(k=>k.startsWith("albums/")).length;
+  // Un livre modifié depuis la sauvegarde est annoncé comme tel (avant : « Certains réglages », et OK effaçait ses parties).
+  const replace=!diff.length||confirm(!nRec&&nAlb?L(`${nAlb} livre${nAlb>1?"s":""} (titre, couverture, parties, pages) ${nAlb>1?"ont":"a"} changé depuis cette sauvegarde.\n\nOK : remettre la version de la sauvegarde.\nAnnuler : garder ta version actuelle.`,`${nAlb} book${nAlb>1?"s have":" has"} changed since this backup (title, cover, sections, pages).\n\nOK: put back the backup version.\nCancel: keep your current version.`):nRec?L(`${nRec} recette${nRec>1?"s":""} de ton carnet ${nRec>1?"ont":"a"} changé depuis cette sauvegarde${nAlb?` (et ${nAlb} livre${nAlb>1?"s":""})`:""}.\n\nOK : remettre la version de la sauvegarde.\nAnnuler : garder ta version actuelle (les recettes qui manquent sont quand même ajoutées).`,`${nRec} recipe${nRec>1?"s have":" has"} changed since this backup.\n\nOK: put back the backup version.\nCancel: keep your current version (missing recipes are still added).`)
     :L("Certains réglages ont changé depuis cette sauvegarde.\n\nOK : remettre ceux de la sauvegarde.\nAnnuler : garder les tiens.","Some settings changed since this backup.\n\nOK: put back the backup's.\nCancel: keep yours."));
   const skip=new Set(replace?[]:diff);
   let c=0;
@@ -3452,8 +3453,8 @@ function bindAlbum(root){
       rail.onscroll&&rail.onscroll();return}
     if(k==="back"){if(a){await albumSave();A.cur=null;A.link=""}else go("lib");render();window.scrollTo(0,0);return}
     if(k==="new"){A.cur=newAlbum();A.link="";A.q="";A.tab="rec";A.pick=true}
-    else if(k==="open"){const x=A.list.find(x=>x.id===b.dataset.id);if(x){A.cur={...newAlbum(),...JSON.parse(JSON.stringify(x))};A.link="";A.q="";A.tab="rec";A.pick=false;A.open=null}}
-    else if(k==="look"||k==="print"){const x=A.list.find(x=>x.id===b.dataset.id);if(!x)return;A.cur={...newAlbum(),...JSON.parse(JSON.stringify(x))};A.link="";A.q="";A.tab="rec";A.pick=false;A.open=null;
+    else if(k==="open"){const x=A.list.find(x=>x.id===b.dataset.id);if(x){albOpen(x);A.link="";A.q="";A.tab="rec";A.pick=false;A.open=null}}
+    else if(k==="look"||k==="print"){const x=A.list.find(x=>x.id===b.dataset.id);if(!x)return;albOpen(x);A.link="";A.q="";A.tab="rec";A.pick=false;A.open=null;
       if(k==="look"){render();albumPreview();return}
       A.tab="print";render();window.scrollTo(0,0);return}
     else if(k==="mkprint"){a.imprimeur=true;await albumSave();albumPdf();return}
@@ -3590,10 +3591,46 @@ Réponds UNIQUEMENT avec ce JSON : {"svg":"<svg ...>...</svg>"}`;
 }
 let albumT=null;
 function albumDirty(){clearTimeout(albumT);albumT=setTimeout(albumSave,1200);const A=st.album;clearTimeout(A.histT);A.histT=setTimeout(albCommit,700)}
+/* Livre : on n'enregistre que ce qui a vraiment changé depuis l'ouverture (jugement du 25/12/2026).
+   Avant, « Retour » ou un changement d'onglet renvoyait la copie ouverte même sans modification : un appareil resté sur
+   le livre, hors ligne ou pas à jour remettait une vieille version par-dessus le travail fait ailleurs (titre, couverture, parties). */
+const albSig=a=>{try{const {maj,...d}=albumData(a);return JSON.stringify(d)}catch{return ""}};
+function albOpen(x){const A=st.album;A.cur={...newAlbum(),...JSON.parse(JSON.stringify(x))};A.sig=albSig(A.cur);A.base=JSON.parse(A.sig||"{}");A.baseId=A.cur.id;A.baseMaj=+x.maj||0;A.later=0;return A.cur}
+/* Une nouvelle version du livre ouvert est arrivée (autre appareil, synchro) : on la prend si rien n'a changé ici ;
+   supprimé ailleurs et pas touché ici : on le ferme. Une modification ou une retouche en cours n'est jamais perdue
+   (pendant une retouche, on attend la fermeture de l'aperçu). */
+function albReconcile(){
+  const A=st.album,a=A.cur;if(!a||!a.id||albumT)return false;
+  if(albSig(a)!==A.sig)return false;
+  const busy=!!document.getElementById("albPrev");
+  const x=A.list.find(y=>y.id===a.id);
+  if(!x){if(busy){A.later=1;return false}A.cur=null;A.link="";toast(L("Ce livre a été supprimé sur un autre appareil","This book was deleted on another device"));return true}
+  if((+x.maj||0)<=(A.baseMaj||0))return false;
+  if(busy){A.later=1;return false}
+  const keep={tab:A.tab,pick:A.pick,open:A.open,q:A.q,link:A.link};albOpen(x);Object.assign(A,keep);return true;
+}
+function albumData(a){
+  return {titre:a.titre,sous:a.sous,par:a.par,dedicace:a.dedicace,theme:a.theme,imprimeur:!!a.imprimeur,pleine:!!a.pleine,portraits:a.portraits!==false,format:a.format||"a5",tfont:a.tfont||"serif",bfont:a.bfont||"moderne",bulle:a.bulle||"bulle",clay:a.clay||"haut",frame:a.frame||"aucun",pforme:a.pforme||"arrondie",ing:a.ing||"deux",modele:a.modele||"",rlay:a.rlay||"",rl:Object.fromEntries(Object.entries(a.rl||{}).filter(([id,v])=>v&&a.recettes.includes(id))),chap:a.chap||"aucun",folio:a.folio||"centre",thead:!!a.thead,deco:a.deco||"aucun",verso:a.verso||"",notesP:+a.notesP||0,crop:a.crop||{},dosmm:+a.dosmm||0,fit:a.fit!==false,color:a.color||"",bgc:a.bgc||"",cover:a.cover||"",vphoto:a.vphoto||"",vlay:a.vlay||"cadre",parts:arr(a.parts).map(p=>({id:String(p.id),n:String(p.n||""),ids:arr(p.ids).filter(id=>a.recettes.includes(id)),...(p.ph?{ph:String(p.ph)}:{})})),xp:arr(a.xp),mvp:a.mvp||{},hide:a.hide||{},brk:a.brk||{},tight:Object.fromEntries(Object.entries(a.tight||{}).filter(([id,v])=>v&&a.recettes.includes(id))),marg:a.marg||{},align:a.align!==false,phIng:a.phIng!==false,main:Object.fromEntries(Object.entries(a.main||{}).filter(([id,v])=>v&&a.recettes.includes(id))),photos:Object.fromEntries(Object.entries(a.photos||{}).filter(([id,l])=>arr(l).length&&a.recettes.includes(id))),bulles:Object.fromEntries(Object.entries(a.bulles||{}).filter(([id,l])=>arr(l).length&&a.recettes.includes(id))),sty:a.sty||{},edits:a.edits||{},pos:a.pos||{},recettes:a.recettes,notes:Object.fromEntries(Object.entries(a.notes||{}).filter(([id,t])=>t&&a.recettes.includes(id))),maj:Date.now()};
+}
 async function albumSave(){
-  clearTimeout(albumT);albCommit();const a=st.album.cur;if(!a||!db)return;
-  const data={titre:a.titre,sous:a.sous,par:a.par,dedicace:a.dedicace,theme:a.theme,imprimeur:!!a.imprimeur,pleine:!!a.pleine,portraits:a.portraits!==false,format:a.format||"a5",tfont:a.tfont||"serif",bfont:a.bfont||"moderne",bulle:a.bulle||"bulle",clay:a.clay||"haut",frame:a.frame||"aucun",pforme:a.pforme||"arrondie",ing:a.ing||"deux",modele:a.modele||"",rlay:a.rlay||"",rl:Object.fromEntries(Object.entries(a.rl||{}).filter(([id,v])=>v&&a.recettes.includes(id))),chap:a.chap||"aucun",folio:a.folio||"centre",thead:!!a.thead,deco:a.deco||"aucun",verso:a.verso||"",notesP:+a.notesP||0,crop:a.crop||{},dosmm:+a.dosmm||0,fit:a.fit!==false,color:a.color||"",bgc:a.bgc||"",cover:a.cover||"",vphoto:a.vphoto||"",vlay:a.vlay||"cadre",parts:arr(a.parts).map(p=>({id:String(p.id),n:String(p.n||""),ids:arr(p.ids).filter(id=>a.recettes.includes(id)),...(p.ph?{ph:String(p.ph)}:{})})),xp:arr(a.xp),mvp:a.mvp||{},hide:a.hide||{},brk:a.brk||{},tight:Object.fromEntries(Object.entries(a.tight||{}).filter(([id,v])=>v&&a.recettes.includes(id))),marg:a.marg||{},align:a.align!==false,phIng:a.phIng!==false,main:Object.fromEntries(Object.entries(a.main||{}).filter(([id,v])=>v&&a.recettes.includes(id))),photos:Object.fromEntries(Object.entries(a.photos||{}).filter(([id,l])=>arr(l).length&&a.recettes.includes(id))),bulles:Object.fromEntries(Object.entries(a.bulles||{}).filter(([id,l])=>arr(l).length&&a.recettes.includes(id))),sty:a.sty||{},edits:a.edits||{},pos:a.pos||{},recettes:a.recettes,notes:Object.fromEntries(Object.entries(a.notes).filter(([id,t])=>t&&a.recettes.includes(id))),maj:Date.now()};
-  try{if(!a.id&&a.recettes.length)a.id=db.collection("albums").doc().id;if(a.id)await db.collection("albums").doc(a.id).set(data)}catch{}
+  clearTimeout(albumT);albumT=null;albCommit();const A=st.album,a=A.cur;if(!a||!db)return;
+  const data=albumData(a),sig=albSig(a);
+  if(a.id&&sig===A.sig)return; // rien n'a changé ici : on ne renvoie pas une copie peut-être ancienne
+  try{
+    if(!a.id&&a.recettes.length)a.id=db.collection("albums").doc().id;
+    if(a.id){
+      // Les champs que cette version de l'appli ne connaît pas (livre retouché avec une version plus récente) sont gardés.
+      let cur={};try{const g=await db.collection("albums").doc(a.id).get();if(g.exists)cur=g.data()||{}}catch{}
+      // Ouvert depuis une version plus ancienne que celle enregistrée (autre appareil) : on n'envoie que ce qui a changé ICI,
+      // pour ne pas remettre l'ancien titre, l'ancienne couverture ou les anciennes parties de l'autre appareil.
+      let out=data;
+      if(A.base&&A.baseId===a.id&&(+cur.maj||0)>(A.baseMaj||0)){out={maj:data.maj};for(const k of Object.keys(data))if(k!=="maj"&&JSON.stringify(data[k])!==JSON.stringify(A.base[k]))out[k]=data[k]}
+      const next={...cur,...out};await db.collection("albums").doc(a.id).set(next);
+      A.base=JSON.parse(JSON.stringify((({maj,...d})=>d)(next)));A.baseId=a.id;A.baseMaj=data.maj;A.sig=sig;
+      // ce qui vient de l'autre appareil est repris dans le livre ouvert
+      if(out!==data){Object.assign(a,JSON.parse(JSON.stringify(next)));A.sig=albSig(a)}
+    }
+  }catch{}
 }
 let pdfLibs=null;
 function loadScript(src){return new Promise((ok,ko)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=()=>ko(new Error("script"));document.head.appendChild(s)})}
@@ -3912,7 +3949,7 @@ async function albumPreview(at){
   const rail=ov.querySelector(".apvrail"),n=ov.querySelector(".apvn");
   rail.onscroll=()=>{const kids=[...rail.children],mid=rail.scrollLeft+rail.clientWidth/2;let k=0;kids.forEach((el,i)=>{if(el.offsetLeft<=mid)k=i});n.textContent=`${k+1} / ${total}`};
   if(at)rail.scrollLeft=at;rail.onscroll();
-  const close=()=>{if(document.activeElement&&ov.contains(document.activeElement))document.activeElement.blur();ov.remove();document.body.style.overflow="";render()};
+  const close=()=>{if(document.activeElement&&ov.contains(document.activeElement))document.activeElement.blur();ov.remove();document.body.style.overflow="";if(st.album.later)albReconcile();render()};
   ov.querySelector('[data-pv="close"]').onclick=close;
   ov.querySelector('[data-pv="ok"]').onclick=()=>{close();albumPdf()};
   const md=ov.querySelector('[data-pv="mode"]');if(md)md.onclick=()=>{A.pvMode=dbl?"":"dbl";albumPreview()};
