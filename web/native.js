@@ -164,6 +164,9 @@
     const cook = document.getElementById("cook");
     if (cook && !cook.hidden && typeof window.stopCook === "function") { window.stopCook(); return true; }
     if (document.querySelector('#tour,[aria-modal="true"]')) { esc(); return true; }
+    // l'aperçu du livre (posé par-dessus le livre) : on le ferme, pas le livre caché derrière
+    const apercu = document.querySelector('#albPrev [data-pv="close"]');
+    if (apercu) { apercu.click(); return true; }
     // fenêtres posées par-dessus (Partager, Envoyer, Recette reçue, Photos de l'étape) : la dernière ouverte se ferme d'abord
     const ov = [...document.querySelectorAll(".recov,.picov")].pop();
     if (ov) { const x = ov.querySelector("[data-x]"); if (x) x.click(); else ov.remove(); return true; }
