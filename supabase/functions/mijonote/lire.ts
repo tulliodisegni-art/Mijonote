@@ -150,9 +150,12 @@ async function lireIA(prompt: string, fin: number): Promise<any> {
 
 // POST { action: "essai", cle, lien | texte } (cle = secret ESSAI_CLE) : lit la même recette en effort « low » et « medium »
 // en même temps, pour comparer le temps et le résultat (rien n'est rangé). Sert à mesurer avant de changer MJ_EFFORT.
+const ESSAI_EMPREINTE = "f0736f8e0acf829a630ac9b65fa02ff8ecc8967f93a3fb35c342ec9b05c443ca";
 export async function essai(lire: Lecteur, body: any) {
-  const cle = Deno.env.get("ESSAI_CLE") || "";
-  if (cle.length < 24 || String(body?.cle || "") !== cle) return { status: 404, body: { error: "inconnu" } };
+  // la clé de l'outil : le secret ESSAI_CLE, ou celle dont l'empreinte SHA-256 est ci-dessous (la clé elle-même n'est pas dans le dépôt)
+  const cle = Deno.env.get("ESSAI_CLE") || "", donnee = String(body?.cle || "");
+  const empreinte = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(donnee))), (b) => b.toString(16).padStart(2, "0")).join("");
+  if (donnee.length < 24 || !((cle.length >= 24 && donnee === cle) || empreinte === ESSAI_EMPREINTE)) return { status: 404, body: { error: "inconnu" } };
   const { url, rest } = lienDe(String(body?.texte || body?.lien || ""));
   const plat = url ? platformOf(url) : "";
   let cap = "";
