@@ -80,7 +80,7 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSCameraUsageDescription</key>
-	<string>L'appareil photo sert à photographier une recette, une page de livre ou ton frigo pour que Mijonote les lise.</string>
+	<string>L'appareil photo sert à photographier une recette, une page de livre ou ton frigo pour que Mijonote les lise, et à filmer un proche qui cuisine.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Le micro sert à enregistrer la voix d'un proche qui raconte sa recette, ou à dicter une recette.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

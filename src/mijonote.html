@@ -857,7 +857,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .apg .afoot.fc.r{text-align:right;left:auto;right:calc(var(--b) + 46px)}.apg .afoot.fc.l{text-align:left;right:auto;left:calc(var(--b) + 46px)}
 .apg.toc li.ch{font-weight:700;color:var(--c);margin-top:8px;letter-spacing:.02em}.apg.toc.nonum li b,.apg.toc.nonum li i{display:none}
 .apg.notes h2{font-size:28px;margin-bottom:10px}
-.apg .anph{position:absolute;z-index:2;width:44%;aspect-ratio:4/3;right:46px;bottom:64px;border-radius:10px;overflow:hidden;background:var(--bg);box-shadow:0 0 0 12px var(--bg)}.apg .anph img{width:100%;height:100%;object-fit:cover;display:block}.apg .anph.n1{right:auto;left:46px;bottom:auto;top:130px}.apg .anph.n2{right:auto;left:46px;bottom:64px}
+.apg .anph{position:absolute;z-index:2;width:40%;aspect-ratio:4/3;right:46px;bottom:64px;border-radius:10px;overflow:hidden;background:var(--bg);box-shadow:0 0 0 12px var(--bg)}.apg .anph img{width:100%;height:100%;object-fit:cover;display:block}.apg .anph.n1{right:auto;left:46px;bottom:auto;top:130px}.apg .anph.n2{right:auto;left:46px;bottom:64px}
 .albnp .albnpl{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.albnp .th{position:relative;width:64px;height:64px;border-radius:10px;overflow:hidden;display:inline-block}.albnp .th img{width:100%;height:100%;object-fit:cover}.albnp .th .iconbtn{position:absolute;top:2px;right:2px;width:24px;height:24px;min-width:0;padding:0;font-size:12px}.apg.notes.lite h2{font-size:20px;opacity:.8}.apg.notes.lite .alines i{border-bottom-color:rgba(0,0,0,.08)}.apg.ded{flex-direction:column}.apg.cover{border-radius:0}.apg.xdes{display:flex;align-items:center;justify-content:center}.apg .axdes{display:flex;flex-direction:column;gap:26px;align-items:center}.apg .axdes .aorn{margin:0}.apg .axdes .aorn+.aorn{transform:rotate(180deg)}.apg.xtx .axtx{max-width:100%}.apg.xtx h2{font-size:26px;color:var(--c);margin:0 0 14px}.apg.xtx p{font-family:inherit;font-size:15px;line-height:1.6;color:inherit}
 .apg.fit3{font-size:11.5px;line-height:1.38}.apg.fit3 .arph:not(.x){height:112px;width:58%;margin-left:auto;margin-right:auto}.apg.fit3 .arph.ph-ronde:not(.x){width:112px}.apg.fit3 .arph.ph-polaroid{padding:5px 5px 14px}.apg.fit3 h3{font-size:14px;margin:5px 0 2px}.apg.fit3 .astep{margin:0 0 4px}.apg.fit3 .abub{margin:4px 0 9px;font-size:16px;padding:6px 11px 7px}.apg.fit3 .arh{margin-bottom:6px;padding-bottom:6px}.apg.fit3 .arh h2{font-size:23px}.apg.fit3 .aorn{margin-top:5px}.apg.fit3 .acote .arph{height:160px;width:auto}.apg.fit3 .aing li{margin:0;padding:0 0 1px}.apg .alines i{display:block;height:32px;border-bottom:1px solid rgba(0,0,0,.14)}
 .apg.verso{background:var(--c);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:90px}
@@ -2302,7 +2302,7 @@ async function exportCarnet(){
   st.bk=L("Préparation…","Preparing…");st.bkLink="";render();
   try{
     const {docs,blobs,blob}=await packCarnet();
-    const name=`mijonote-sauvegarde-${new Date().toISOString().slice(0,10)}.json`;
+    const name=`mijonote-sauvegarde-${(d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"))(new Date())}.json`;
     let saved=false;
     if(downloads){try{await downloads.save({filename:name,data:blob});saved=true}catch(e){if(e?.code==="declined"){st.bk="";render();return}}}
     if(!saved&&assets){try{const up=await assets.upload(blob,{type:"application/json"});st.bkLink=up.url||pic(up.id);saved=true}catch{}}
@@ -2855,8 +2855,8 @@ function famModeHTML(s){
         :S.frames.length?`<div class="frames">${S.frames.slice(0,12).map(fr=>`<img src="${fr.url}" alt="">`).join("")}</div><div class="row" style="gap:.5rem"><span class="muted" style="font-size:.875rem">${L(`${S.frames.length} images tirées de la vidéo`,`${S.frames.length} pictures from the video`)}</span><button class="iconbtn" data-act="rmvid">${L("Retirer","Remove")}</button></div>`
         :`<div class="row" style="gap:.5rem"><label class="btn" for="fCam">${emo("🎥")} ${L("Filmer maintenant","Film now")}</label><label class="btn soft" for="sVid">${L("Choisir une vidéo","Choose a video")}</label></div>`}
       <input id="fCam" type="file" accept="video/*" capture="environment" hidden><input id="sVid" type="file" accept="video/*" hidden>`)}
-    ${step(3,L("Ce qu'elle explique","What she explains")+` <span class="muted" style="font-weight:400">(${L("facultatif","optional")})</span>`,`<span class="muted" style="font-size:.875rem">${L("Mijonote voit la vidéo mais n'entend pas le son. Touche le <b>micro 🎤 du clavier</b> et répète ses quantités et ses secrets (« un verre de farine, une noix de beurre… ») : ton téléphone l'écrit pour toi.","Mijonote sees the video but can't hear it. Tap the <b>keyboard mic 🎤</b> and repeat her amounts and secrets: your phone types them.")}</span>
-      <textarea id="fSaid" style="min-height:5rem" placeholder="${L("ex. Elle met 3 œufs, un grand verre de sucre, et elle dit de ne jamais ouvrir le four avant 30 minutes.","e.g. She uses 3 eggs, a big glass of sugar, and never opens the oven before 30 minutes.")}">${esc(S.said)}</textarea>`)}
+    ${step(3,L("Ce qui est expliqué","What they explain")+` <span class="muted" style="font-weight:400">(${L("facultatif","optional")})</span>`,`<span class="muted" style="font-size:.875rem">${L("Mijonote voit la vidéo mais n'entend pas le son. Touche le <b>micro 🎤 du clavier</b> et répète ses quantités et ses secrets (« un verre de farine, une noix de beurre… ») : ton téléphone l'écrit pour toi.","Mijonote sees the video but can't hear it. Tap the <b>keyboard mic 🎤</b> and repeat her amounts and secrets: your phone types them.")}</span>
+      <textarea id="fSaid" style="min-height:5rem" placeholder="${L("ex. 3 œufs, un grand verre de sucre, et ne jamais ouvrir le four avant 30 minutes.","e.g. 3 eggs, a big glass of sugar, and never open the oven before 30 minutes.")}">${esc(S.said)}</textarea>`)}
     ${s.busy?`<div class="status"><span class="spin"></span><div>${L("Mijonote regarde la vidéo et écrit la recette…","Mijonote is watching and writing the recipe…")} <span class="muted">(20 à 60 s)</span></div><button class="iconbtn" data-act="stop" style="margin-left:auto">Arrêter</button></div>`
       :`<button class="btn block" data-act="extractsocial" ${!ok||!sample?"disabled":""}>${L("Créer la recette","Create the recipe")}</button>`}
   </div>`;
@@ -2904,7 +2904,7 @@ function viewScan(){
     </div>
     <button class="famvid" data-act="famvid">${emo("🎥")}<span><b>${L("Cuisiner avec eux","Cooking with them")}</b><small>${L("Mamie, ta meilleure amie, papa… Tu filmes, Mijonote écrit la recette.","She cooks, you film: Mijonote watches and writes her recipe.")}</small></span><span class="muted">›</span></button>
     ${s.fam&&ONLINE()?`<button class="famvid" data-act="askproche">${emo("📩")}<span><b>${L("Lui demander par message","Ask them by message")}</b><small>${L("Tu lui envoies un lien : photo, texte ou sa voix, sans rien installer. Ça arrive sur ton accueil.","Send a link: photo, text or voice, nothing to install. It lands on your home screen.")}</small></span><span class="muted">›</span></button>`:""}
-    ${s.fam&&ONLINE()?`<button class="famvid" data-act="famvoice">${emo("🎙️")}<span><b>${L("Elle me la raconte","They tell it to me")}</b><small>${L("Elle raconte sa recette à voix haute : Mijonote l'écrit, et sa voix reste avec la recette.","They tell the recipe out loud: Mijonote writes it, and their voice stays with it.")}</small></span><span class="muted">›</span></button>`:""}
+    ${s.fam&&ONLINE()?`<button class="famvid" data-act="famvoice">${emo("🎙️")}<span><b>${L("Me la faire raconter","They tell it to me")}</b><small>${L("La recette racontée à voix haute : Mijonote l'écrit, et la voix reste avec la recette.","They tell the recipe out loud: Mijonote writes it, and their voice stays with it.")}</small></span><span class="muted">›</span></button>`:""}
     ${isBatch(s)?batchHTML(s):thumbsHTML(s.files,"scan")+(s.burst?"":dishHTML(s,max))}
     ${s.burst&&s.files.length&&!s.busy?burstHTML(s):""}`}
     ${s.fam&&!s.pdf&&mode!=="pdf"?`<div class="field"><label for="famWho">${L("De qui est la recette ?","Whose recipe is it?")}</label><input id="famWho" placeholder="${L("ex. Mamie Rose","e.g. Grandma Rose")}" value="${esc(s.famWho||"")}"></div>`:`<div class="two">
@@ -3006,7 +3006,7 @@ function resultsHTML(res,fridge,t){
       ${fridge?(miss.length?`<span class="miss">${L("Il te manque : ","You're missing: ")}${esc(miss.join(", "))}</span>`:`<span class="ok">${L("Tu as tout ce qu'il faut","You have everything you need")}</span>`):""}
     </button>`}).join("")}
     ${res.idee?`<div class="eyebrow">Une idée hors des livres</div>
-      <button class="pick idea" data-idea-open="${fridge?"fridge":"ask"}"><span class="t">${esc(res.idee.titre)}</span><span>${esc(res.idee.resume)}</span><span class="muted" style="font-size:.875rem">${mins(total(res.idee))} · ${res.idee.etapes.length} étapes — touche pour la voir</span>${ideaBad?`<span class="miss">${L("Attention, d'après tes goûts : ","Careful, given your tastes: ")}${esc(ideaBad.join(", "))}</span>`:""}</button>`:""}
+      <button class="pick idea" data-idea-open="${fridge?"fridge":"ask"}"><span class="t">${esc(res.idee.titre)}</span><span>${esc(res.idee.resume)}</span><span class="muted" style="font-size:.875rem">${[total(res.idee)?mins(total(res.idee)):"",(n=>L(`${n} étape${n>1?"s":""}`,`${n} step${n>1?"s":""}`))(arr(res.idee.etapes).length)].filter(Boolean).join(" · ")} — ${L("touche pour la voir","tap to see it")}</span>${ideaBad?`<span class="miss">${L("Attention, d'après tes goûts : ","Careful, given your tastes: ")}${esc(ideaBad.join(", "))}</span>`:""}</button>`:""}
   </div>`;
 }
 
@@ -3433,8 +3433,8 @@ function albPagesHTML(a,chosen){
       ${A.xpAt===kk?`<div class="albxpadd"><small>${L("Ajouter juste après :","Add right after:")}</small>${ALB_XP.map(([t,e,n])=>`<button class="qf" data-alb="xpadd" data-k="${esc(kk)}" data-t="${t}">${e} ${esc(L(n[0],n[1]))}</button>`).join("")}</div>`:""}
       ${ed?`<div class="albopen">${x.t==="photo"?albPhotoRow(x.p,`data-alxp="${esc(x.id)}"`,"x:"+x.id,"",L("Choisir une photo","Pick a photo")):`<div class="field"><label>${L("Titre","Title")}</label><input data-xpti="${esc(x.id)}" value="${esc(x.ti||"")}"></div><div class="field"><label>${L("Texte","Text")}</label><textarea data-xptx="${esc(x.id)}" rows="4">${esc(x.tx||"")}</textarea><p class="note alfit" data-fit="xp:${esc(String(x.id).replace(/[^\w-]/g,""))}" role="status" hidden></p></div>`}</div>`:""}
       ${npo?`<div class="albopen albnp"><div class="albnpl">${npl.map((id,j)=>`<span class="th"><img src="${thumb(id)}" alt=""><button class="iconbtn" data-alb="nprm" data-k="${esc(kk)}" data-i="${j}" aria-label="${L("Enlever cette photo","Remove this photo")}">✕</button></span>`).join("")}</div>
-        <label class="pb">${emo("📷")} ${L("Ajouter une photo","Add a photo")}<input type="file" accept="image/*" multiple data-alnp="${esc(kk)}"></label>
-        <p class="note">${L("Dans « Retoucher les pages », fais glisser une photo pour la placer et pince pour l'agrandir : les lignes s'arrêtent autour.","In “Touch up pages”, drag a photo to place it and pinch to resize it: the lines stop around it.")}</p></div>`:""}</li>`};
+        ${npl.length<NP_MAX?`<label class="pb">${emo("📷")} ${L("Ajouter une photo","Add a photo")}<input type="file" accept="image/*" multiple data-alnp="${esc(kk)}"></label>`:`<p class="note">${L("3 photos au plus sur une page de notes.","Up to 3 photos on a notes page.")}</p>`}
+        <p class="note">${L("Dans « Retoucher les pages », touche « Déplacer » sur une photo pour la placer ou l'agrandir : les lignes s'arrêtent autour.","In “Touch up pages”, tap “Move” on a photo to place or resize it: the lines stop around it.")}</p></div>`:""}</li>`};
   const pagesSec=`<section class="block albsec"><h2>${L("L'ordre des pages","Page order")}</h2>
     <p class="note" style="margin:-.3rem 0 .6rem">${L("↑ ↓ déplace une page, ✕ l'enlève, ＋ ajoute juste après une page blanche, un dessin, une photo ou un texte.","↑ ↓ moves a page, ✕ removes it, ＋ adds a blank page, a drawing, a photo or a text right after.")}</p>
     <ol class="albpl">${rows.map(row).join("")}</ol>
@@ -3448,7 +3448,7 @@ function albPagesHTML(a,chosen){
     <p class="note" style="margin:-.3rem 0 .6rem">${L("L'espace blanc autour du texte des recettes, du sommaire et des notes.","The white space around recipe text, contents and notes.")}</p>
     ${MS.map(([k,n])=>{const v=albMargMm(a,k);return `<label class="albmg"><span>${n}</span><input type="range" min="2" max="35" step="1" value="${v}" data-marg="${k}"><b data-margv="${k}">${v} mm</b></label>`}).join("")}
     ${Object.keys(a.marg||{}).length?`<button class="linkbtn" data-alb="margreset">${L("Marges d'origine","Default margins")}</button>`:""}
-    <p class="note" style="margin:.5rem 0 0">${L("Pour pousser une photo ou un texte jusqu'au bord : « Retoucher les pages », touche-le puis fais-le glisser.","To push a photo or text to the edge: “Edit the pages”, tap it, then drag it.")}</p></section>`;
+    <p class="note" style="margin:.5rem 0 0">${L("Pour pousser une photo ou un texte jusqu'au bord : « Retoucher les pages », touche-le puis fais-le glisser.","To push a photo or text to the edge: “Touch up pages”, tap it, then drag it.")}</p></section>`;
   return partsSec+pagesSec+margSec;
 }
 // ↑ ↓ dans l'ordre des pages. Deux recettes voisines de la même partie : on échange leur place dans le livre.
@@ -3520,7 +3520,7 @@ function viewAlbum(){
       ${albPhotoRow(a.cover,'id="alCov"',"c","covrm",L("Choisir une photo","Pick a photo"))}
       ${a.cover?"":`<p class="note" style="margin:.3rem 0 0">${L("Sans photo choisie, je prends celle de la première recette.","Without one, I use the first recipe's photo.")}</p>`}
       <div class="field" style="margin-top:.9rem"><label for="alS">${L("Sous-titre","Subtitle")}</label><input id="alS" value="${esc(a.sous)}"></div>
-      <div class="field"><label for="alP">${L("De la part de","From")}</label><input id="alP" value="${esc(a.par)}" placeholder="${L("ex. La famille Disegni","e.g. The Smith family")}"></div>
+      <div class="field"><label for="alP">${L("De la part de","From")}</label><input id="alP" value="${esc(a.par)}" placeholder="${L("ex. La famille Martin","e.g. The Smith family")}"></div>
       <p class="albl">${L("Couleur","Colour")}</p>
       <div class="albsw">${ALBUM_THEMES.map(([k,n,c,bg])=>`<button class="swatch" data-alb="theme" data-k="${k}" aria-pressed="${a.theme===k}" style="--c:${c};--bg:${bg};--cb:${tint(c)}"><span></span>${n}</button>`).join("")}<label class="swatch pick" aria-pressed="${a.theme==="perso"}" style="--c:${esc(a.color||"#c2185b")};--bg:#fff"><span></span>${L("Ma couleur","My colour")}<input type="color" id="alC" value="${esc(a.color||"#c2185b")}"></label></div>
     </section>
@@ -3632,7 +3632,7 @@ function bindAlbum(root){
   root.querySelectorAll("[data-alpart]").forEach(inp=>inp.onchange=async()=>{const p=partsOf()[+inp.dataset.alpart],ids=await albumUpload(inp);if(p&&ids[0]){p.ph=ids[0];albumDirty()}render()});
   const al=root.querySelector("#alAlign");if(al)al.onchange=()=>{a.align=al.checked;albumDirty()};
   const pnc=root.querySelector("#alPNotes");if(pnc)pnc.onchange=()=>{a.pnotes=pnc.checked;albumDirty();render()};
-  root.querySelectorAll("[data-alnp]").forEach(inp=>inp.onchange=async()=>{const k=inp.dataset.alnp,ids=await albumUpload(inp);if(ids.length){a.npg=a.npg||{};a.npg[k]=[...arr(k in a.npg?a.npg[k]:albNpDef(a,k)).filter(Boolean),...ids];albumDirty()}render()});
+  root.querySelectorAll("[data-alnp]").forEach(inp=>inp.onchange=async()=>{const k=inp.dataset.alnp,ids=await albumUpload(inp);if(ids.length){a.npg=a.npg||{};a.npg[k]=[...arr(k in a.npg?a.npg[k]:albNpDef(a,k)).filter(Boolean),...ids].slice(0,NP_MAX);albumDirty()}render()});
   const pi=root.querySelector("#alPhIng");if(pi)pi.onchange=()=>{a.phIng=pi.checked;albumDirty()};
   root.querySelectorAll("[data-marg]").forEach(el=>el.oninput=()=>{a.marg={...(a.marg||{}),[el.dataset.marg]:+el.value};const o=root.querySelector(`[data-margv="${el.dataset.marg}"]`);if(o)o.textContent=el.value+" mm";albumDirty()});
   const xpOf=id=>arr(a.xp).find(x=>x.id===id);
@@ -3785,6 +3785,7 @@ function albPhotoSlot(a,k,id){let m;k=String(k||"");
   if((m=k.match(/^np_(pn|notes|xp)_([\w-]+)_(\d+)$/))){const key=m[1]+":"+m[2];a.npg=a.npg||{};const l=arr(a.npg[key]?a.npg[key]:albNpDef(a,key)).slice();if(id)l[+m[3]]=id;a.npg[key]=l.filter(Boolean);return true}
   return false}
 // photos qu'une page de notes montre par défaut (avant tout choix de la personne)
+const NP_MAX=3;
 function albNpDef(a,key){try{const it=albumPages(a,{}).items.find(x=>x.key===key);return arr(it&&it.np).filter(Boolean)}catch{return []}}
 async function albumUpload(inp){
   const fs=[...(inp.files||[])],lab=inp.closest("label"),ids=[];if(!fs.length||!assets)return ids;
@@ -4014,7 +4015,7 @@ function albumPages(a,opt={}){
   // pages de notes (Tullio 25/12) : lignes + photos qu'on déplace et agrandit au doigt ; les lignes s'arrêtent autour des photos
   const NPG=a.npg||{},allPh=rs.map(x=>albMP(a,x)).filter(Boolean);
   const npSk=k=>String(k).replace(":","_").replace(/[^\w-]/g,"");
-  const npPage=(key,def)=>{const ph=key in NPG?arr(NPG[key]).filter(Boolean):arr(def).filter(Boolean),sk=npSk(key);
+  const npPage=(key,def)=>{const ph=(key in NPG?arr(NPG[key]).filter(Boolean):arr(def).filter(Boolean)).slice(0,NP_MAX),sk=npSk(key);
     return `<div class="apg notes${ph.length?" withnp":""}${fx}" style="${sty}">${tx("nt","Notes","h2","",0,0)}<div class="alines">${"<i></i>".repeat(17)}</div>${ph.map((id,i)=>`<div class="anph n${i%3}" ${mv("np_"+sk+"_"+i)}>${IMG(id)}</div>`).join("")}<div class="afoot"></div></div>`};
   const nN0=+a.notesP||0,PN=a.pnotes!==false&&a.chap&&a.chap!=="aucun",chOrder=[];
   if(PN)rs.forEach(x=>{const g=albChapOf(a,x);if(g&&!chOrder.includes(g))chOrder.push(g)});
@@ -6715,7 +6716,7 @@ function editForm(r){
       h.clear();nh.forEach(x=>h.add(x));crsSet(r.id,{have:[...nh]})}}catch{}}
     $("#e-save").disabled=true;delete z.dataset.open;$("#sheet").classList.remove("editing");
     if(r._raw){const k="tr_"+LANG,o={...(r._raw[k]||{})};o.titre=upd.titre;o.themes=upd.themes;delete upd.titre;delete upd.themes;upd[k]=o}
-    try{await db.collection("recettes").doc(r.id).update(upd);toast("Modifications enregistrées");if(z.isConnected&&openId===r.id&&z.innerHTML)openRecipe(r.id,true)}catch(e){z.dataset.open="1";$("#e-save").disabled=false;toast("Échec de l'enregistrement")}
+    try{await db.collection("recettes").doc(r.id).update(upd);toast("Modifications enregistrées");if(z.isConnected&&openId===r.id&&z.innerHTML)openRecipe(r.id,true)}catch(e){z.dataset.open="1";$("#e-save").disabled=false;toast(e&&e.name==="QuotaExceededError"?L("Plus de place sur le téléphone : libère de l'espace puis réessaie","No space left on the phone: free some space and try again"):L("Échec de l'enregistrement","Saving failed"))}
   };
   $("#e-del").onclick=async()=>{
     const raw=recRaw.find(x=>x.id===r.id);if(!raw)return;const {id,...data}=raw;
@@ -6845,7 +6846,7 @@ function voixHTML(r,combo){
     ${combo?`<button class="btn soft" id="motAdd" aria-haspopup="true" aria-expanded="false">${emo("💬")} <span>${who?L(`Le mot de ${esc(who)}`,`A word from ${esc(who)}`):L("Le mot d'un proche","A word from a loved one")}<span style="font-weight:400"> ${L("(un secret, sa voix)","(a secret, their voice)")}</span></span></button>
     <div class="motmenu" id="motMenu" hidden><button class="btn ghost" id="motSec">${emo("✍️")} ${L("Écrire un secret ou un souvenir","Write a secret or a memory")}</button><button class="btn ghost" id="motVoix">${emo("🎙️")} ${L("Enregistrer sa voix","Record their voice")}</button></div>`:""}
     <button class="btn soft" id="vAdd" ${combo?"hidden":""}>${emo("🎙️")} ${V.length?L("Ajouter un enregistrement","Add a recording"):who?L(`Enregistrer la voix de ${esc(who)}`,`Record ${esc(who)}'s voice`):L("Enregistrer sa voix","Record their voice")}</button>
-    ${V.length?"":`<p class="note" style="margin:0">${L("Qu'elle raconte la recette, un souvenir, sa façon de dire « une noix de beurre »… Dans le livre imprimé, un QR code permet de la réécouter.","Let them tell the recipe, a memory… In the printed book, a QR code plays it back.")}</p>`}
+    ${V.length?"":`<p class="note" style="margin:0">${L("Fais-lui raconter la recette, un souvenir, sa façon de dire « une noix de beurre »… Dans le livre imprimé, un QR code permet de réécouter sa voix.","Let them tell the recipe, a memory… In the printed book, a QR code plays it back.")}</p>`}
   </section>`;
 }
 function bindVoix(r){
@@ -7099,7 +7100,7 @@ function famAccHTML(){
 async function famAct(k){
   const sb=SB();if(!sb)return;
   const nomMoi=()=>{let p=prenomMoi();if(!p){p=(prompt(L("Ton prénom (les autres le verront)","Your first name (others will see it)"))||"").trim();if(p){const pr=profile();pr.prenom=p;ls.set("profil",pr)}}return p};
-  if(k==="creer"){const n=prompt(L("Le nom de votre carnet (ex. Famille Disegni)","Your cookbook's name"),"");if(!n||!n.trim())return;const p=nomMoi();if(!p)return;
+  if(k==="creer"){const n=prompt(L("Le nom de votre carnet (ex. Famille Martin)","Your cookbook's name"),"");if(!n||!n.trim())return;const p=nomMoi();if(!p)return;
     const {error}=await sb.rpc("mj_creer_famille",{p_nom:n.trim().slice(0,60),p_prenom:p.slice(0,40)});if(error){toast(L("Création impossible. Réessaie.","Could not create it."));return}
     await famLoad(true);toast(L("Carnet de famille créé : invite les tiens","Family cookbook created: invite your family"))}
   else if(k==="rejoindre"){const c=prompt(L("Le code qu'on t'a envoyé (6 ou 10 caractères)","The code you got (6 or 10 characters)"),"");if(!c||!c.trim())return;famJoin(c)}
