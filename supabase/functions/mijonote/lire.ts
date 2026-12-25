@@ -136,11 +136,24 @@ function lisible(e: Essai | null): any {
   if (!e || e.fin === "max_tokens" || e.fin === "refusal" || !e.text.trim()) return null;
   try { const o = parseJ(e.text); return arr(o?.recettes).some((r: any) => arr(r?.ingredients).length || arr(r?.etapes).length) ? o : null; } catch { return null; }
 }
-async function lireIA(prompt: string, fin: number): Promise<any> {
+// double (25/12/2026, mesuré : 30 s au lieu de 55 à 65 s, même recette) : la recette sans les pesées, et en même temps une
+// 2e demande qui pèse les ingrédients et calcule la nutrition. La pesée est mise dans la recette si elle est complète ; sinon
+// l'appli la calcule elle-même plus tard, comme pour une recette ajoutée à la main. Si la lecture échoue, on refait la
+// lecture complète (prompt) en rapide, puis par Gemini, comme avant.
+async function lireIA(prompt: string, fin: number, double?: { sans: string; nutri: string }): Promise<any> {
   const reste = () => fin - Date.now();
   const effort = ["low", "medium", "high"].includes(Deno.env.get("MJ_EFFORT") || "") ? Deno.env.get("MJ_EFFORT")! : "medium";
+  const limite = Math.min(60_000, reste() - 45_000);
   // 1re lecture : au plus 60 s (une lecture normale prend 20 à 45 s), pour laisser le temps de la refaire en rapide
-  let o = lisible(await claude(prompt, effort, Math.min(60_000, reste() - 45_000)));
+  const pesee = double ? claude(double.nutri, effort, limite) : null;
+  let o = lisible(await claude(double ? double.sans : prompt, effort, limite));
+  if (o && pesee) {
+    const b = await pesee;
+    let n: any = null;
+    if (b && b.fin !== "max_tokens" && b.fin !== "refusal") try { n = parseJ(b.text); } catch { /* sans pesée */ }
+    // une seule recette : la pesée porte sur elle ; plusieurs : l'appli pèse chacune
+    if (n && arr(o.recettes).length === 1) fusion(o, n);
+  }
   if (o) return o;
   if (effort !== "low") { o = lisible(await claude(prompt, "low", Math.min(50_000, reste() - 15_000))); if (o) return o; }
   const g = await gemini(prompt, fin);
@@ -164,15 +177,24 @@ export async function essai(lire: Lecteur, body: any) {
   const legende_ms = Date.now() - t0;
   const p = consigne(url, plat, [cap, rest].filter(Boolean).join("\n\n"), "", body?.lang === "en");
   const efforts = arr(body?.efforts).filter((x: any) => ["low", "medium", "high"].includes(x)).slice(0, 3);
-  const res = await Promise.all((efforts.length ? efforts : ["low", "medium"]).map(async (ef: string) => {
+  const double = body?.double === true;
+  const pA = consigne(url, plat, [cap, rest].filter(Boolean).join("\n\n"), "", body?.lang === "en", SCHEMA_SANS);
+  const pB = consigneNutri(url, plat, [cap, rest].filter(Boolean).join("\n\n"), body?.lang === "en");
+  const doubles = double ? [(async () => {
+    const t1 = Date.now();
+    const [a, b] = await Promise.all([claude(pA, "medium", 120_000), claude(pB, "medium", 120_000)]);
+    let recettes: any = null; try { recettes = a ? arr(fusion(parseJ(a.text), b ? parseJ(b.text) : null)?.recettes) : null; } catch { /* illisible */ }
+    return { effort: "double", ms: Date.now() - t1, recette: { ms: a?.ms, fin: a?.fin, sortie: a?.sortie }, pesee: { ms: b?.ms, fin: b?.fin, sortie: b?.sortie }, recettes };
+  })()] : [];
+  const res = await Promise.all([...doubles, ...(double && !efforts.length ? [] : efforts.length ? efforts : ["low", "medium"]).map(async (ef: string) => {
     const e = await claude(p, ef, 120_000);
     let recettes: any = null; try { recettes = e ? arr(parseJ(e.text)?.recettes) : null; } catch { /* illisible */ }
     return { effort: ef, ms: e?.ms, fin: e?.fin, sortie: e?.sortie, texte: e?.text.length, recettes };
-  }));
+  })]);
   return { status: 200, body: { legende_ms, legende: cap.length, essais: res } };
 }
 
-function consigne(url: string, plat: string, texte: string, liste: string, en: boolean) {
+function consigne(url: string, plat: string, texte: string, liste: string, en: boolean, schema = SCHEMA) {
   const langue = en ? "Free text in English; fixed-list values stay in French exactly as listed." : "Tout en français.";
   if (plat) {
     let p = `Tu es un chef qui range dans une appli de cuisine des recettes vues sur les réseaux sociaux (ici ${plat}, ${url}).
@@ -192,7 +214,7 @@ Recettes de son carnet (id | titre | catégorie) :
 §LISTE§
 
 Réponds UNIQUEMENT avec ce JSON : {"recettes":[ RECETTE, ... ]} où chaque RECETTE suit ce schéma, plus "createur" et "composants" :
-${SCHEMA}
+${schema}
 ${langue}`;
     let room = 27500 - p.length; const lignes: string[] = [];
     for (const l of liste.split("\n")) { if (!l || room - l.length - 1 < 0) break; room -= l.length + 1; lignes.push(l); }
@@ -208,8 +230,38 @@ Garde seulement la ou les vraies recettes (en général une seule).
 ${RULES}
 
 Réponds UNIQUEMENT avec ce JSON : {"recettes":[ RECETTE, ... ]} où chaque RECETTE suit ce schéma :
-${SCHEMA}
+${schema}
 ${langue}`;
+}
+
+// Lecture « double » (essai du 25/12/2026) : la plus grande part du temps est la réflexion de l'IA, surtout pour peser chaque
+// ingrédient et calculer les valeurs nutritionnelles. On essaie de faire faire ce calcul par une 2e demande, en même temps que
+// la recette : le temps devient celui de la plus longue des deux.
+const NUTRI_RX = /^ "(pesees|nutrition|sport)":/;
+const SCHEMA_SANS = SCHEMA.split("\n").filter((l) => !NUTRI_RX.test(l)).join("\n");
+const SCHEMA_NUTRI = "{\n \"titre\": string,\n \"portions\": nombre,\n" + SCHEMA.split("\n").filter((l) => NUTRI_RX.test(l)).join("\n").replace(/,\s*$/, "") + "\n}";
+function consigneNutri(url: string, plat: string, texte: string, en: boolean) {
+  return `Tu es un diététicien qui calcule les valeurs nutritionnelles d'une recette ${plat ? `vue sur ${plat} (${url})` : url ? `du site ${host(url)}` : "copiée par la personne"}.
+Voici le texte (il peut contenir des hashtags, des emojis, des pubs : garde seulement la recette) :
+"""
+${texte.slice(0, 20000)}
+"""
+Prends la recette PRINCIPALE (pas une base ni un élément à part) avec TOUS ses ingrédients, toutes ses parties comprises.
+Réponds UNIQUEMENT avec ce JSON :
+${SCHEMA_NUTRI}
+${en ? "Food names stay in French (Ciqual)." : "Tout en français."}`;
+}
+// fusionne la pesée dans la 1re recette ; les valeurs par portion suivent le nombre de portions de la recette
+function fusion(o: any, n: any) {
+  const r = arr(o?.recettes)[0];
+  if (!r || !n || typeof n !== "object") return o;
+  if (arr(n.pesees).length) r.pesees = n.pesees;
+  if (n.nutrition && typeof n.nutrition === "object") {
+    const k = (+n.portions || 0) > 0 && (+r.portions || 0) > 0 ? +n.portions / +r.portions : 1;
+    r.nutrition = Object.fromEntries(Object.entries(n.nutrition).map(([c, v]) => [c, typeof v === "number" ? Math.round(v * k * 10) / 10 : v]));
+  }
+  if (Array.isArray(n.sport)) r.sport = n.sport;
+  return o;
 }
 
 const ingLignes = (r: any) => arr(r.ingredients).flatMap((g: any) => arr(g.items)).map((i: any) => [i.q != null ? String(i.q).replace(".", ",") : "", i.unite, i.nom].filter(Boolean).join(" ").trim()).filter(Boolean);
@@ -242,7 +294,8 @@ async function travail(sb: SB, lire: Lecteur, job: { id: string; owner: string; 
     if (ok === false) return await finir(sb, id, null, { erreur: L("Trop de lectures aujourd'hui : réessaie demain depuis Mijonote.", "Too many readings today: try again tomorrow.") });
     const liste = carnet.map((r) => [r.id, r.titre, r.categorie].join(" | ")).join("\n");
     const t_ia = Date.now();
-    const out = await lireIA(consigne(url, plat, txt, liste, en), fin);
+    const double = Deno.env.get("MJ_DOUBLE") !== "non"; // secret MJ_DOUBLE=non pour revenir à une seule demande
+    const out = await lireIA(consigne(url, plat, txt, liste, en), fin, double ? { sans: consigne(url, plat, txt, liste, en, SCHEMA_SANS), nutri: consigneNutri(url, plat, txt, en) } : undefined);
     console.log(JSON.stringify({ lire: "temps", legende_ms: t_ia - debut, ia_ms: Date.now() - t_ia }));
     const ids = new Set(carnet.map((r) => r.id));
     const trouvees = arr(out?.recettes).map((raw: any) => ({ raw, r: clean(raw, ids, en) })).filter(({ r }) => r.ingredients.length || r.etapes.length);
