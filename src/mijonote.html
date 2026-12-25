@@ -692,6 +692,8 @@ section.block>h2 .hand{color:var(--saffron);font-size:1.125rem}
 .albbar{display:flex;flex-direction:column;gap:.5rem;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:5;padding-bottom:12px}
 /* the book pages themselves: fixed colours so the PDF looks the same in dark mode */
 .apghost{position:fixed;left:-9999px;top:0;pointer-events:none}
+/* iPhone : sans ça, Safari grossit tout seul le texte des pages larges (A4) pendant la mesure, et le livre se coupe trop tôt (ingrédients renvoyés page suivante) */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .apg{width:520px;height:736px;box-sizing:border-box;background:var(--bg);color:#2b2420;position:relative;overflow:hidden;font-family:"Figtree",sans-serif;font-size:13px;line-height:1.5;padding:46px 46px 40px}
 .apg h1,.apg h2,.apg h3{font-family:"Young Serif",Georgia,serif;font-weight:400;color:var(--c);margin:0}
 .apg.cover{padding:0;display:flex;flex-direction:column}
@@ -706,7 +708,7 @@ section.block>h2 .hand{color:var(--saffron);font-size:1.125rem}
 .apg .arh{border-bottom:2px solid var(--c);padding-bottom:10px;margin-bottom:14px}.apg .arh h2{font-size:27px;line-height:1.15}.apg .arh p{margin:6px 0 0;color:#7a6e66;font-size:12px}
 .apg .arph{height:200px;border-radius:10px;overflow:hidden;margin-bottom:14px}.apg .arph img{width:100%;height:100%;object-fit:cover;display:block}
 .apg h3{font-size:17px;margin:12px 0 6px}.apg h4{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:#7a6e66;margin:8px 0 4px}
-.apg .aing{margin:0;padding:0 0 0 18px;columns:2;column-gap:22px}.apg .aing li{break-inside:avoid;margin:0 0 3px}
+.apg .aing{margin:0;padding:0 0 0 18px;columns:2;column-gap:22px}.apg .aing li{break-inside:avoid;-webkit-column-break-inside:avoid;margin:0;padding:0 0 3px}
 .apg .astep{display:flex;gap:10px;margin:0 0 8px}.apg .astep span{flex:none;width:22px;height:22px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700;margin-top:1px}.apg .astep p{margin:0}
 .apg .atip{margin:10px 0 0;padding:10px 12px;border-radius:8px;background:rgba(0,0,0,.04);font-size:12px}
 .apg .anote{margin:14px 0 0;font-family:"Caveat",cursive;font-size:22px;line-height:1.25;color:var(--c);padding:10px 14px;border-left:3px solid var(--c)}
@@ -806,7 +808,10 @@ section.block>h2 .hand{color:var(--saffron);font-size:1.125rem}
 .apg.cover.cl-cadre,.apg.cover.cl-bandeau,.apg.cover.cl-fenetre,.apg.cover.cl-mosaique,.apg.cover.cl-typo{display:block}
 .apg.cl-cadre .acfr{position:absolute;left:calc(var(--b) + 46px);right:calc(var(--b) + 46px);top:calc(var(--b) + 46px);height:60%}
 .apg.cl-cadre .acfr>i{position:absolute;inset:-9px;border:1.5px solid var(--c);background:#fff;box-shadow:0 1px 0 rgba(0,0,0,.04)}.apg.cl-cadre .acfr .acimg{position:absolute;inset:0;overflow:hidden}
-.apg.verso.vph{justify-content:flex-start;padding-top:calc(var(--b) + 70px)}.apg.verso .avph{width:62%;aspect-ratio:3/4;max-height:52%;border:8px solid #fff;box-shadow:0 0 0 1.5px rgba(255,255,255,.55),0 6px 18px rgba(0,0,0,.18);overflow:hidden;margin-bottom:28px;flex:none}
+.apg.verso.vph{justify-content:flex-start;padding-top:calc(var(--b) + 70px)}
+.apg.verso.vl-haut.vph{padding:0 0 90px}.apg.verso.vl-haut .avph{width:100%;max-height:none;height:56%;aspect-ratio:auto;border:0;box-shadow:none;margin:0 0 34px}.apg.verso.vl-haut .avs{padding:0 calc(var(--b) + 60px)}
+.apg.verso.vl-plein.vph{padding:0;justify-content:flex-end}.apg.verso.vl-plein .avph{position:absolute;inset:0;width:auto;max-height:none;aspect-ratio:auto;border:0;box-shadow:none;margin:0}.apg.verso.vl-plein .avs{position:relative;margin:0 calc(var(--b) + 34px) calc(var(--b) + 110px);padding:18px 22px;border-radius:14px;background:rgba(0,0,0,.42)}.apg.verso.vl-plein .avs:empty{display:none}.apg.verso.vl-plein .avsf{text-shadow:0 1px 6px rgba(0,0,0,.5)}
+.apg.verso.vl-clair{background:var(--bg);color:var(--c)}.apg.verso.vl-clair .avph{border:1.5px solid var(--c);padding:8px;background:#fff;box-shadow:none}.apg.verso.vl-clair .avsf .aorn path,.apg.verso.vl-clair .avsf .aorn circle{stroke:var(--c);fill:var(--c)}.apg.verso .avph{width:62%;aspect-ratio:3/4;max-height:52%;border:8px solid #fff;box-shadow:0 0 0 1.5px rgba(255,255,255,.55),0 6px 18px rgba(0,0,0,.18);overflow:hidden;margin-bottom:28px;flex:none}
 .apg.verso .avph img{width:100%;height:100%;object-fit:cover;display:block}
 .apg.cover.cl-cadre .actx,.apg.cover.cl-mosaique .actx{position:absolute;left:0;right:0;bottom:calc(var(--b) + 22px);height:28%;border-top:0;padding:0 calc(var(--b) + 48px)}
 .apg.cl-cadre .actx .aorn{margin:0 auto 12px}
@@ -844,7 +849,7 @@ section.block>h2 .hand{color:var(--saffron);font-size:1.125rem}
 .apg .afoot.fc.r{text-align:right;left:auto;right:calc(var(--b) + 46px)}.apg .afoot.fc.l{text-align:left;right:auto;left:calc(var(--b) + 46px)}
 .apg.toc li.ch{font-weight:700;color:var(--c);margin-top:8px;letter-spacing:.02em}.apg.toc.nonum li b,.apg.toc.nonum li i{display:none}
 .apg.notes h2{font-size:28px;margin-bottom:10px}.apg.notes.lite h2{font-size:20px;opacity:.8}.apg.notes.lite .alines i{border-bottom-color:rgba(0,0,0,.08)}.apg.ded{flex-direction:column}.apg.cover{border-radius:0}.apg.xdes{display:flex;align-items:center;justify-content:center}.apg .axdes{display:flex;flex-direction:column;gap:26px;align-items:center}.apg .axdes .aorn{margin:0}.apg .axdes .aorn+.aorn{transform:rotate(180deg)}.apg.xtx .axtx{max-width:100%}.apg.xtx h2{font-size:26px;color:var(--c);margin:0 0 14px}.apg.xtx p{font-family:inherit;font-size:15px;line-height:1.6;color:inherit}
-.apg.fit3{font-size:11.5px;line-height:1.38}.apg.fit3 .arph:not(.x){height:112px;width:58%;margin-left:auto;margin-right:auto}.apg.fit3 .arph.ph-ronde:not(.x){width:112px}.apg.fit3 .arph.ph-polaroid{padding:5px 5px 14px}.apg.fit3 h3{font-size:14px;margin:5px 0 2px}.apg.fit3 .astep{margin:0 0 4px}.apg.fit3 .abub{margin:4px 0 9px;font-size:16px;padding:6px 11px 7px}.apg.fit3 .arh{margin-bottom:6px;padding-bottom:6px}.apg.fit3 .arh h2{font-size:23px}.apg.fit3 .aorn{margin-top:5px}.apg.fit3 .acote .arph{height:160px;width:auto}.apg.fit3 .aing li{margin:0 0 1px}.apg .alines i{display:block;height:32px;border-bottom:1px solid rgba(0,0,0,.14)}
+.apg.fit3{font-size:11.5px;line-height:1.38}.apg.fit3 .arph:not(.x){height:112px;width:58%;margin-left:auto;margin-right:auto}.apg.fit3 .arph.ph-ronde:not(.x){width:112px}.apg.fit3 .arph.ph-polaroid{padding:5px 5px 14px}.apg.fit3 h3{font-size:14px;margin:5px 0 2px}.apg.fit3 .astep{margin:0 0 4px}.apg.fit3 .abub{margin:4px 0 9px;font-size:16px;padding:6px 11px 7px}.apg.fit3 .arh{margin-bottom:6px;padding-bottom:6px}.apg.fit3 .arh h2{font-size:23px}.apg.fit3 .aorn{margin-top:5px}.apg.fit3 .acote .arph{height:160px;width:auto}.apg.fit3 .aing li{margin:0;padding:0 0 1px}.apg .alines i{display:block;height:32px;border-bottom:1px solid rgba(0,0,0,.14)}
 .apg.verso{background:var(--c);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:90px}
 .apg.verso .avs p{font-family:"Caveat",cursive;font-size:25px;line-height:1.35;margin:0}.apg.verso .avsf{position:absolute;left:0;right:0;bottom:calc(var(--b) + 46px);text-align:center}.apg.verso .avsf .aorn{margin:0 auto 8px}.apg.verso .avsf b{font-size:10px;letter-spacing:.22em;text-transform:uppercase;font-weight:600;opacity:.85}
 .acsp{position:relative;overflow:hidden;background:var(--c)}.acsp>div{position:absolute;top:0;height:100%;overflow:hidden}.acss{background:var(--c);box-shadow:inset 1px 0 0 rgba(255,255,255,.18),inset -1px 0 0 rgba(255,255,255,.18)}
@@ -3128,7 +3133,7 @@ async function albIaAdd(b){const X=st.album.ia;if(!X||X.refs.length>=ALB_IA_MAX)
   X.refs.push({url:URL.createObjectURL(j),blob:j})}
 function albIaHTML(){
   const A=st.album,a=A.cur,X=A.ia,r=X.rid&&recettes.find(x=>x.id===X.rid),pp=r&&r.livre?procheOf(r.livre):null,who=r&&r.livre?albName(r.livre):"";
-  const where={c:L("le devant du livre","the front cover"),v:L("le dos du livre","the back cover")}[X.t]||(X.t.startsWith("x:")?L("une page photo du livre","a photo page of the book"):"")||(X.t[0]==="m"?L(`les photos de « ${r?.titre||""} »`,`the photos of “${r?.titre||""}”`):L(`la photo de « ${r?.titre||""} »`,`the photo of “${r?.titre||""}”`));
+  const where={c:L("le devant du livre","the front cover"),v:L("le dos du livre","the back cover")}[X.t]||(X.t.startsWith("x:")?L("une page photo du livre","a photo page of the book"):X.t.startsWith("p:")?L("la page de la partie","the section page"):"")||(X.t[0]==="m"?L(`les photos de « ${r?.titre||""} »`,`the photos of “${r?.titre||""}”`):L(`la photo de « ${r?.titre||""} »`,`the photo of “${r?.titre||""}”`));
   const quick=[];
   if(r&&albMP(a,r))quick.push(["dish",L("La photo du plat","The dish photo")]);
   if(pp&&pp.photo)quick.push(["who",L(`La photo de ${who}`,`${who}'s photo`)]);
@@ -3174,6 +3179,7 @@ async function albIaKeep(){
   const A=st.album,a=A.cur,X=A.ia;if(!X||!X.out||!assets)return;
   let id;try{id=(await assets.upload(X.out.blob,{type:X.out.blob.type||"image/png"})).id}catch{toast(L("L'image n'a pas pu être enregistrée","The image could not be saved"));return}
   if(X.t==="c")a.cover=id;else if(X.t==="v")a.vphoto=id;
+  else if(X.t.startsWith("p:")){if(!arr(a.parts).length)a.parts=JSON.parse(JSON.stringify(ALB_PART0));const p=a.parts.find(p=>p.id===X.t.slice(2));if(p)p.ph=id}
   else if(X.t.startsWith("x:")){const x=arr(a.xp).find(x=>x.id===X.t.slice(2));if(x)x.p=id}
   else if(X.t[0]==="r"){a.main=a.main||{};a.main[X.rid]=id}
   else{a.photos=a.photos||{};a.photos[X.rid]=[...arr(a.photos[X.rid]),id]}
@@ -3205,6 +3211,8 @@ function albPagesHTML(a,chosen){
     <p class="note" style="margin:-.3rem 0 .6rem">${L("Crée tes parties (ex. « Les plats de fête ») et choisis les recettes de chacune. Chaque partie a sa page de titre et sa ligne dans le sommaire.","Make your own sections (e.g. “Holiday dishes”) and pick the recipes for each. Each gets a title page and a line in the contents.")}</p>
     ${parts?`<ol class="albparts">${ps.map((p,i)=>`<li${pp===p?' class="open"':""}><div class="albpartr"><input data-pn="${i}" value="${esc(p.n||"")}" placeholder="${esc(albPartLab(a,p.id))}" aria-label="${L("Nom de la partie","Section name")}"><small>${cnt(p.id)}</small>
         <span class="albmv"><button class="iconbtn" data-alb="pup" data-i="${i}" ${i?"":"disabled"} aria-label="${L("Monter","Up")}">↑</button><button class="iconbtn" data-alb="pdown" data-i="${i}" ${i<ps.length-1?"":"disabled"} aria-label="${L("Descendre","Down")}">↓</button><button class="iconbtn" data-alb="prm" data-i="${i}" aria-label="${L("Supprimer la partie","Delete section")}">✕</button></span></div>
+        ${albPhotoRow(p.ph,`data-alpart="${i}"`,"p:"+p.id,p.ph?`pphrm" data-i="${i}`:"",L("Image de la partie","Section picture"))}
+        ${p.ph?"":`<p class="note" style="margin:.2rem 0 0">${L("Sans image choisie, je prends une photo de ses recettes.","Without one, I use a photo from its recipes.")}</p>`}
         <button class="linkbtn" data-alb="ppick" data-k="${esc(p.id)}">${pp===p?"✓ "+L("Terminé","Done"):"☑︎ "+L("Choisir ses recettes","Pick its recipes")}</button>
         ${pp===p?`<div class="albpick">${chosen.map(r=>{const g=albPartOf(a,r),mine=g===p.id,auto=mine&&!arr(p.ids).includes(r.id);return `<label class="albitem"><input type="checkbox" data-pp="${esc(r.id)}" ${mine?"checked":""} ${auto?"disabled":""}><span><b>${esc(r.titre)}</b><small>${mine?(auto?L("rangée ici d'office (salé / sucré)","placed here by default (savoury / sweet)"):""):esc(albPartLab(a,g))}</small></span></label>`}).join("")}</div>`:""}</li>`).join("")}</ol>
       ${cnt("autres")?`<p class="note">${L(`${cnt("autres")} recette(s) dans aucune partie : elles vont à la fin, dans « Autres recettes ».`,`${cnt("autres")} recipe(s) in no section: they go at the end, under “Other recipes”.`)}</p>`:""}`
@@ -3307,6 +3315,7 @@ function viewAlbum(){
     </section>
     <section class="block albsec"><h2>${L("Le dos du livre","The back cover")}</h2>
       <p class="albl" style="margin-top:0">${L("Photo du dos","Back photo")}</p>
+      <div class="rail pills" style="margin-bottom:.6rem">${ALB_VLAY.map(([v,n])=>`<button class="qf" data-alb="set" data-f="vlay" data-v="${v}" aria-pressed="${(ALB_VLAY.some(x=>x[0]===a.vlay)?a.vlay:"cadre")===v}">${esc(L(n[0],n[1]))}</button>`).join("")}</div>
       ${albPhotoRow(a.vphoto,'id="alVph"',"v","vphrm",L("Ajouter une photo","Add a photo"))}
       <div class="field" style="margin-top:.8rem"><label for="alV">${L("Texte au dos","Back text")}</label><textarea id="alV" rows="3" style="min-height:4.5rem" placeholder="${L("ex. Les recettes de Maman, réunies pour toute la famille.","e.g. Mum's recipes, gathered for the whole family.")}">${esc(a.verso||"")}</textarea></div>
     </section>
@@ -3402,6 +3411,7 @@ function bindAlbum(root){
   root.querySelectorAll("[data-pn]").forEach(el=>el.oninput=()=>{const p=partsOf()[+el.dataset.pn];if(!p)return;p.n=el.value;if(a.edits)delete a.edits["ch_"+procheKey(p.id)];albumDirty()});
   root.querySelectorAll("[data-pp]").forEach(c=>c.onchange=()=>{const id=c.dataset.pp,ps=partsOf(),p=ps.find(p=>p.id===A.ppick);if(!p)return;ps.forEach(q=>{q.ids=arr(q.ids).filter(x=>x!==id)});if(c.checked)p.ids.push(id);albumDirty();render()});
   root.querySelectorAll("[data-part]").forEach(sl=>sl.onchange=()=>{const id=sl.dataset.part,ps=partsOf();ps.forEach(q=>{q.ids=arr(q.ids).filter(x=>x!==id)});const p=ps.find(p=>p.id===sl.value);if(p)p.ids.push(id);albumDirty()});
+  root.querySelectorAll("[data-alpart]").forEach(inp=>inp.onchange=async()=>{const p=partsOf()[+inp.dataset.alpart],ids=await albumUpload(inp);if(p&&ids[0]){p.ph=ids[0];albumDirty()}render()});
   const al=root.querySelector("#alAlign");if(al)al.onchange=()=>{a.align=al.checked;albumDirty()};
   const pi=root.querySelector("#alPhIng");if(pi)pi.onchange=()=>{a.phIng=pi.checked;albumDirty()};
   root.querySelectorAll("[data-marg]").forEach(el=>el.oninput=()=>{a.marg={...(a.marg||{}),[el.dataset.marg]:+el.value};const o=root.querySelector(`[data-margv="${el.dataset.marg}"]`);if(o)o.textContent=el.value+" mm";albumDirty()});
@@ -3448,6 +3458,7 @@ function bindAlbum(root){
     else if(k==="toprint"){A.tab="print";render();window.scrollTo(0,0);return}
     else if(k==="idea"){A.tab="rec";A.pick=false;A.open=null;const ids=recettes.filter(r=>!isBase(r)&&isPerso(r)&&r.livre===b.dataset.l).map(r=>r.id);if(!ids.length)return;A.cur={...newAlbum(),titre:b.dataset.l,recettes:ids};A.link="";A.q="";await albumSave()}
     else if(k==="padd"){if(a.chap!=="parties")a.chap="parties";const ps=partsOf(),id="p"+Date.now().toString(36);ps.push({id,n:"",ids:[]});A.ppick=id;albumDirty();render();const ins=document.querySelectorAll("[data-pn]");const el=ins[ins.length-1];if(el){el.focus();el.scrollIntoView({block:"center"})}return}
+    else if(k==="pphrm"){const p=partsOf()[i];if(p){p.ph="";albumDirty()}}
     else if(k==="poff"){a.chap="type";A.ppick=null;albumDirty()}
     else if(k==="pup"||k==="pdown"){const ps=partsOf(),j=k==="pup"?i-1:i+1;if(ps[i]&&ps[j])[ps[i],ps[j]]=[ps[j],ps[i]];albumDirty()}
     else if(k==="prm"){const ps=partsOf(),p=ps[i];if(!p)return;ps.splice(i,1);if(!ps.length)ps.push({id:"autres0",n:"",ids:[]});if(A.ppick===p.id)A.ppick=null;albumDirty();toast(L("Partie supprimée : ses recettes restent dans le livre","Section deleted: its recipes stay in the book"))}
@@ -3541,6 +3552,14 @@ async function albumPhoto(id,inp){
   try{const b=await shrinkPhoto(f,2400)||f;const pid=(await assets.upload(b,{type:b.type||"image/jpeg"})).id;await albumSetPhoto(id,pid);toast(L("Photo ajoutée","Photo added"))}
   catch{lab.classList.remove("busy");toast(L("La photo n'a pas pu être envoyée","The photo could not be uploaded"));render()}
 }
+// la photo d'un emplacement de page (clé data-mv) : sans id, dit seulement si on sait la changer ; avec id, la remplace
+function albPhotoSlot(a,k,id){let m;k=String(k||"");
+  if(k==="cph"){if(id)a.cover=id;return true}
+  if(k==="vph"){if(id)a.vphoto=id;return true}
+  if((m=k.match(/^r_(.+)_(p|fp|hero|sp)$/))){if(id){a.main=a.main||{};a.main[m[1]]=id}return true}
+  if((m=k.match(/^xp_(.+)_p$/))){const x=arr(a.xp).find(x=>x.id===m[1]);if(x&&id)x.p=id;return !!x}
+  if((m=k.match(/^ch_(.+)_p$/))&&(a.chap==="parties"||a.chap==="type")){if(!arr(a.parts).length)a.parts=JSON.parse(JSON.stringify(ALB_PART0));const p=a.parts.find(p=>procheKey(p.id)===m[1]);if(p&&id)p.ph=id;return !!p}
+  return false}
 async function albumUpload(inp){
   const fs=[...(inp.files||[])],lab=inp.closest("label"),ids=[];if(!fs.length||!assets)return ids;
   if(lab){lab.classList.add("busy");lab.childNodes[lab.childNodes.length-2].textContent=" "+L("Envoi…","Uploading…")}
@@ -3571,7 +3590,7 @@ let albumT=null;
 function albumDirty(){clearTimeout(albumT);albumT=setTimeout(albumSave,1200);const A=st.album;clearTimeout(A.histT);A.histT=setTimeout(albCommit,700)}
 async function albumSave(){
   clearTimeout(albumT);albCommit();const a=st.album.cur;if(!a||!db)return;
-  const data={titre:a.titre,sous:a.sous,par:a.par,dedicace:a.dedicace,theme:a.theme,imprimeur:!!a.imprimeur,pleine:!!a.pleine,portraits:a.portraits!==false,format:a.format||"a5",tfont:a.tfont||"serif",bfont:a.bfont||"moderne",bulle:a.bulle||"bulle",clay:a.clay||"haut",frame:a.frame||"aucun",pforme:a.pforme||"arrondie",ing:a.ing||"deux",modele:a.modele||"",rlay:a.rlay||"",rl:Object.fromEntries(Object.entries(a.rl||{}).filter(([id,v])=>v&&a.recettes.includes(id))),chap:a.chap||"aucun",folio:a.folio||"centre",thead:!!a.thead,deco:a.deco||"aucun",verso:a.verso||"",notesP:+a.notesP||0,crop:a.crop||{},dosmm:+a.dosmm||0,fit:a.fit!==false,color:a.color||"",bgc:a.bgc||"",cover:a.cover||"",vphoto:a.vphoto||"",parts:arr(a.parts).map(p=>({id:String(p.id),n:String(p.n||""),ids:arr(p.ids).filter(id=>a.recettes.includes(id))})),xp:arr(a.xp),mvp:a.mvp||{},hide:a.hide||{},brk:a.brk||{},marg:a.marg||{},align:a.align!==false,phIng:a.phIng!==false,main:Object.fromEntries(Object.entries(a.main||{}).filter(([id,v])=>v&&a.recettes.includes(id))),photos:Object.fromEntries(Object.entries(a.photos||{}).filter(([id,l])=>arr(l).length&&a.recettes.includes(id))),bulles:Object.fromEntries(Object.entries(a.bulles||{}).filter(([id,l])=>arr(l).length&&a.recettes.includes(id))),sty:a.sty||{},edits:a.edits||{},pos:a.pos||{},recettes:a.recettes,notes:Object.fromEntries(Object.entries(a.notes).filter(([id,t])=>t&&a.recettes.includes(id))),maj:Date.now()};
+  const data={titre:a.titre,sous:a.sous,par:a.par,dedicace:a.dedicace,theme:a.theme,imprimeur:!!a.imprimeur,pleine:!!a.pleine,portraits:a.portraits!==false,format:a.format||"a5",tfont:a.tfont||"serif",bfont:a.bfont||"moderne",bulle:a.bulle||"bulle",clay:a.clay||"haut",frame:a.frame||"aucun",pforme:a.pforme||"arrondie",ing:a.ing||"deux",modele:a.modele||"",rlay:a.rlay||"",rl:Object.fromEntries(Object.entries(a.rl||{}).filter(([id,v])=>v&&a.recettes.includes(id))),chap:a.chap||"aucun",folio:a.folio||"centre",thead:!!a.thead,deco:a.deco||"aucun",verso:a.verso||"",notesP:+a.notesP||0,crop:a.crop||{},dosmm:+a.dosmm||0,fit:a.fit!==false,color:a.color||"",bgc:a.bgc||"",cover:a.cover||"",vphoto:a.vphoto||"",vlay:a.vlay||"cadre",parts:arr(a.parts).map(p=>({id:String(p.id),n:String(p.n||""),ids:arr(p.ids).filter(id=>a.recettes.includes(id)),...(p.ph?{ph:String(p.ph)}:{})})),xp:arr(a.xp),mvp:a.mvp||{},hide:a.hide||{},brk:a.brk||{},tight:Object.fromEntries(Object.entries(a.tight||{}).filter(([id,v])=>v&&a.recettes.includes(id))),marg:a.marg||{},align:a.align!==false,phIng:a.phIng!==false,main:Object.fromEntries(Object.entries(a.main||{}).filter(([id,v])=>v&&a.recettes.includes(id))),photos:Object.fromEntries(Object.entries(a.photos||{}).filter(([id,l])=>arr(l).length&&a.recettes.includes(id))),bulles:Object.fromEntries(Object.entries(a.bulles||{}).filter(([id,l])=>arr(l).length&&a.recettes.includes(id))),sty:a.sty||{},edits:a.edits||{},pos:a.pos||{},recettes:a.recettes,notes:Object.fromEntries(Object.entries(a.notes).filter(([id,t])=>t&&a.recettes.includes(id))),maj:Date.now()};
   try{if(!a.id&&a.recettes.length)a.id=db.collection("albums").doc().id;if(a.id)await db.collection("albums").doc(a.id).set(data)}catch{}
 }
 let pdfLibs=null;
@@ -3685,7 +3704,7 @@ function albumPages(a,opt={}){
     if(g&&g!==lastChap){lastChap=g;chapN++;
       const nb=rs.filter(x=>albChapOf(a,x)===g).length,ck="ch_"+procheKey(g),lab=a.chap==="parties"?albPartLab(a,g):a.chap==="type"?(g==="sucre"?L("Desserts et douceurs","Desserts and sweets"):L("Entrées et plats","Starters and mains")):L(`Les recettes de ${albName(g)}`,`${albName(g)}'s recipes`);
       const usePortrait=a.chap==="proche"&&pp&&(pp.photo||pp.mot);
-      if(!usePortrait){const gp=rs.filter(x=>albChapOf(a,x)===g).map(x=>albMP(a,x)).filter(Boolean),chp=gp[1]||gp[0];
+      if(!usePortrait){const gp=rs.filter(x=>albChapOf(a,x)===g).map(x=>albMP(a,x)).filter(Boolean),chp=(a.chap==="parties"||a.chap==="type"?(arr(a.parts).find(p=>p.id===g)||{}).ph:"")||gp[1]||gp[0];
         toc.push({t:E(ck,lab),chap:1,key:"chap:"+g});
         items.push({k:"page",side:"r",soft:1,key:"chap:"+g,lab:E(ck,lab),chap:1,h:`<div class="apg chap${chp?" withph":""}${fx}" style="${sty}">${chp?`<div class="achph" ${mv(ck+"_p")}>${IMG(chp)}</div>`:""}<div class="achtx" ${mv(ck+"_b")}><span class="achn">${L("Chapitre","Chapter")} ${chapN}</span>${tx(ck,lab,"h2")}${orn||(deco==="filet"?`<i class="achrule"></i>`:"")}<p class="apn">${L(`${nb} recette${nb>1?"s":""}`,`${nb} recipe${nb>1?"s":""}`)}</p></div></div>`})}
       else toc.push({t:E("pn_"+procheKey(r.livre),albName(r.livre)),chap:1,key:"por:"+procheKey(r.livre)});
@@ -3769,11 +3788,12 @@ function albCover(a,o){
   if(lay==="sans")return W(" nophoto",`<div class="acorn">${albOrn("#ffffff"," w big")}</div>${T()}`);
   return W("",`<div class="acph" ${mv("cph")}>${IMG(cp)}</div>${T()}`);
 }
-// le dos du livre (4e de couverture)
+// le dos du livre (4e de couverture) : sa disposition (Tullio 25/12 : « je peux pas changer la disposition de la quatrième de couverture »)
+const ALB_VLAY=[["cadre",["Photo encadrée","Framed photo"]],["haut",["Photo en haut","Photo on top"]],["plein",["Photo pleine page","Full-page photo"]],["clair",["Fond clair","Light background"]],["texte",["Texte seul","Text only"]]];
 function albVerso(a,o,bleed){
   const t=String((a.edits||{}).vs??a.verso??"").trim();
-  const vp=a.vphoto||"";
-  return `<div class="apg ${bleed?"bleed ":""}verso${vp?" vph":""}" style="${o.sty}">${vp?`<div class="avph" ${o.mv("vph")}>${o.IMG(vp)}</div>`:""}<div class="avs" ${o.mv("vsb")}>${t?o.tx("vs",a.verso||"","p","",1):""}</div><div class="avsf">${albOrn("#ffffff"," w")}<b>${esc(a.titre||"")}</b></div></div>`;
+  const vl=ALB_VLAY.some(x=>x[0]===a.vlay)?a.vlay:"cadre",vp=vl==="texte"?"":(a.vphoto||"");
+  return `<div class="apg ${bleed?"bleed ":""}verso vl-${vl}${vp?" vph":""}" style="${o.sty}">${vp?`<div class="avph" ${o.mv("vph")}>${o.IMG(vp)}</div>`:""}<div class="avs" ${o.mv("vsb")}>${t?o.tx("vs",a.verso||"","p","",1):""}</div><div class="avsf">${albOrn("#ffffff"," w")}<b>${esc(a.titre||"")}</b></div></div>`;
 }
 // lay the whole book out into fixed pages (shared by the preview and the PDF)
 // imprimeur : l'intérieur seul (une page de titre à la place de la couverture), la couverture part dans un fichier à part avec le dos
@@ -3815,18 +3835,32 @@ async function albumLayout(a,host){
     const bk=b=>[...b.matchAll(/data-mv="([^"]+)"/g)].some(m=>BRK[m[1]]);
     // toute la recette sur une seule page si on peut, quitte à resserrer un peu (photo un peu plus petite, texte un peu plus serré)
     if(a.fit!==false&&!p.blocks.some(bk))for(const [fc,hk] of [["",HK],[" fit1",HK-.06],[" fit2",HK-.12],[" fit3",HK-.16]])if(fits(wrap(p.blocks,false,!!HERO,fc,hk))){push(wrap(p.blocks,false,!!HERO,fc,hk));return}
-    let cur=[],cont=false,first=true;
-    const W2=(bl)=>wrap(bl,cont,first&&!!HERO);
-    // un intertitre (« Ingrédients », « Préparation ») ne reste jamais seul en bas de page
-    const isHead=h=>/^<h[34][ >]/.test(h);
-    for(const b of p.blocks){
-      // « page suivante » choisie dans les retouches : ce bloc commence une nouvelle page
-      if(cur.length&&bk(b)){const carry=[];while(cur.length>1&&isHead(cur[cur.length-1]))carry.unshift(cur.pop());push(W2(cur));cont=true;first=false;cur=[...carry,b];continue}
-      if(fits(W2([...cur,b]))){cur.push(b);continue}
-      const carry=[];while(cur.length>1&&isHead(cur[cur.length-1]))carry.unshift(cur.pop());
-      if(cur.length){push(W2(cur));cont=true;first=false;cur=[...carry,b]}else{push(W2([b]));cont=true;first=false;cur=[]}
-    }
-    if(cur.length)push(W2(cur));
+    // une liste d'ingrédients trop longue pour le bas de la page est coupée entre deux lignes au lieu de partir entière à la page suivante
+    const ulSplit=b=>{const m=/^((?:<h4[\s\S]*?<\/h4>)?<ul class="aing"[^>]*>)([\s\S]*)<\/ul>$/.exec(b);if(!m)return null;const li=m[2].match(/<li[\s\S]*?<\/li>/g)||[];return li.length>1?{o:m[1],li}:null};
+    const paginate=(fc,hk)=>{const out=[];let cur=[],cont=false,first=true,n=[];
+      const W2=bl=>wrap(bl,cont,first&&!!HERO,fc,first?hk:HK);
+      const flush=c=>{out.push(W2(c));n.push(c.length);cont=true;first=false};
+      // un intertitre (« Ingrédients », « Préparation ») ne reste jamais seul en bas de page
+      const isHead=h=>/^<h[34][ >]/.test(h)&&!h.includes("<ul");
+      const q=[...p.blocks];
+      while(q.length){const b=q.shift();
+        // « page suivante » choisie dans les retouches : ce bloc commence une nouvelle page
+        if(cur.length&&bk(b)){const carry=[];while(cur.length>1&&isHead(cur[cur.length-1]))carry.unshift(cur.pop());flush(cur);cur=[...carry,b];continue}
+        if(fits(W2([...cur,b]))){cur.push(b);continue}
+        const u=ulSplit(b);
+        if(u){let k=u.li.length-1;while(k>0&&!fits(W2([...cur,u.o+u.li.slice(0,k).join("")+"</ul>"])))k--;
+          if(k>0){cur.push(u.o+u.li.slice(0,k).join("")+"</ul>");flush(cur);cur=[];q.unshift('<ul class="aing">'+u.li.slice(k).join("")+"</ul>");continue}}
+        const carry=[];while(cur.length>1&&isHead(cur[cur.length-1]))carry.unshift(cur.pop());
+        if(cur.length){flush(cur);cur=[...carry,b]}else{flush([b]);cur=[]}
+      }
+      if(cur.length)flush(cur);
+      return {out,last:n[n.length-1]||0}};
+    let best=paginate("",HK);
+    // il ne reste qu'une ligne ou deux sur la dernière page : on resserre un peu les pages d'avant pour les y faire tenir
+    // « ↥ Page d'avant » choisi dans les retouches (a.tight) : on resserre jusqu'à gagner une page, même s'il reste plus de deux lignes
+    const TI=(a.tight||{})[p.rid];
+    if(TI||(a.fit!==false&&best.out.length>1&&best.last<=2))for(const [fc,hk] of [[" fit1",HK-.06],[" fit2",HK-.12],...(TI?[[" fit3",HK-.16]]:[])]){const t=paginate(fc,hk);if(t.out.length<best.out.length){best=t;break}}
+    best.out.forEach(push);
   });
   if(BL)while(flat.length%2)filler();
   if(!BL&&(String((a.edits||{}).vs??a.verso??"").trim()||a.vphoto)){flat.push(albVerso(a,R,false));kinds.push("verso");rts.push("")}
@@ -3920,9 +3954,9 @@ async function albumPreview(at){
     const BR=`<span style="flex-basis:100%;height:0"></span>`,q=sel?(a.pos[sel.dataset.mv]||{}):{};
     const hint=writing?L("Écris, puis touche ailleurs pour finir.","Type, then tap elsewhere to finish."):img?(mode==="crop"?L("Glisse le doigt sur la photo pour la recadrer, pince pour zoomer.","Drag on the photo to reframe it, pinch to zoom."):L("Glisse la photo pour la déplacer, pince pour l'agrandir.","Drag the photo to move it, pinch to resize.")):sel?L("Glisse pour déplacer, pince pour agrandir, touche encore pour écrire.","Drag to move, pinch to resize, tap again to type."):"";
     const slider=(f,v,min,max,step,lab)=>`<label class="tbsl"><span>${lab}</span><input type="range" data-sl="${f}" min="${min}" max="${max}" step="${step}" value="${v}"></label>`;
-    const R1=img?`${B("mcrop","🖼️ "+L("Recadrer","Reframe"),L("Recadrer la photo","Reframe the photo"),'class="txtb"'+(mode==="crop"?on:""))}${B("mmove","✥ "+L("Déplacer","Move"),L("Déplacer ou agrandir la photo","Move or resize the photo"),'class="txtb"'+(mode==="move"?on:""))}${mode==="crop"?slider("z",cropOf(sel.dataset.mv).z,1,4,.05,L("Zoom","Zoom")):slider("s",q.s||1,.3,3,.05,L("Taille","Size"))}`
+    const R1=img?`${albPhotoSlot(a,sel.dataset.mv)?B("chg","📷 "+L("Changer","Change"),L("Mettre une autre photo","Use another photo"),'class="txtb"'):""}${B("mcrop","🖼️ "+L("Recadrer","Reframe"),L("Recadrer la photo","Reframe the photo"),'class="txtb"'+(mode==="crop"?on:""))}${B("mmove","✥ "+L("Déplacer","Move"),L("Déplacer ou agrandir la photo","Move or resize the photo"),'class="txtb"'+(mode==="move"?on:""))}${mode==="crop"?slider("z",cropOf(sel.dataset.mv).z,1,4,.05,L("Zoom","Zoom")):slider("s",q.s||1,.3,3,.05,L("Taille","Size"))}`
       :`${(sel&&!writing&&el.querySelector?.("[data-ek]"))||(!sel&&ek&&!writing)?B("write","✏️ "+L("Écrire","Type"),L("Écrire","Type"),'class="txtb"'):""}${sel&&!writing?slider("s",q.s||1,.3,3,.05,L("Taille","Size")):""}`;
-    const R2=`${img?"":B("fs-","A−",L("Texte plus petit","Smaller text"))+B("fs+","A+",L("Texte plus grand","Bigger text"))+B("b","<b>G</b>",L("Gras","Bold"),o.b?on:"")+B("i","<i>I</i>",L("Italique","Italic"),o.i?on:"")+B("al",{left:"⇤",center:"↔",right:"⇥"}[o.al||"left"],L("Alignement","Alignment"))+B("f","Aa",L("Changer de police","Change font"))}${sel&&!writing?B("r-","↺",L("Tourner à gauche","Rotate left"))+B("r+","↻",L("Tourner à droite","Rotate right"))+B("hide","🗑",L("Cacher","Hide")):""}${sel&&!writing&&rr&&sel.closest(".apg.rec")?B("brk",(a.brk||{})[sel.dataset.mv]?"↥ "+L("Remonter","Pull back"):"↧ "+L("Page suivante","Next page"),(a.brk||{})[sel.dataset.mv]?L("Remettre ce bloc sur la page d'avant","Put this block back on the previous page"):L("Passer ce bloc et la suite sur la page suivante","Move this block and what follows to the next page"),'class="txtb"'):""}${B("clr","⟲ "+L("Comme avant","As before"),L("Remettre cet élément comme avant","Put this element back as before"),'class="txtb"')}`;
+    const R2=`${img?"":B("fs-","A−",L("Texte plus petit","Smaller text"))+B("fs+","A+",L("Texte plus grand","Bigger text"))+B("b","<b>G</b>",L("Gras","Bold"),o.b?on:"")+B("i","<i>I</i>",L("Italique","Italic"),o.i?on:"")+B("al",{left:"⇤",center:"↔",right:"⇥"}[o.al||"left"],L("Alignement","Alignment"))+B("f","Aa",L("Changer de police","Change font"))}${sel&&!writing?B("r-","↺",L("Tourner à gauche","Rotate left"))+B("r+","↻",L("Tourner à droite","Rotate right"))+B("hide","🗑",L("Cacher","Hide")):""}${sel&&!writing&&rr&&sel.closest(".apg.rec")?(sel.closest(".apg.rec")?.querySelector(".acont")&&!(a.brk||{})[sel.dataset.mv]&&!(a.tight||{})[sel.closest(".apg.rec").dataset.rid]?B("pull","↥ "+L("Page d'avant","Previous page"),L("Resserrer un peu la recette pour faire tenir ce texte sur la page d'avant","Tighten the recipe a little so this text fits on the previous page")):"")+B("brk",(a.brk||{})[sel.dataset.mv]?"↥ "+L("Remonter","Pull back"):"↧ "+L("Page suivante","Next page"),(a.brk||{})[sel.dataset.mv]?L("Remettre ce bloc sur la page d'avant","Put this block back on the previous page"):L("Passer ce bloc et la suite sur la page suivante","Move this block and what follows to the next page"),'class="txtb"'):""}${B("clr","⟲ "+L("Comme avant","As before"),L("Remettre cet élément comme avant","Put this element back as before"),'class="txtb"')}`;
     const R3=`${img?"":ALB_TXCOL.map((c,n)=>B("co",``,c,`class="sw" data-v="${n}" style="background:${c==="var(--c)"?albumTheme(a)[2]:c}"`)).join("")}${isBox(sel)&&!ek&&!writing?`<span class="lab">${L("Fond","Fill")}</span>${["#ffffff","#fff3b0",tint(albumTheme(a)[2]),"#f6d5cc","#dfe9d8","#dde4f0","transparent"].map(c=>B("bg",c==="transparent"?"∅":"",c,`class="sw" data-c="${c}" style="background:${c==="transparent"?"none":c}"`)).join("")}`:""}${rr&&!writing?`<span class="lab">${L("Page","Page")}</span>${ALB_RLAY.map(([v,n])=>B("rl",esc(L(n[0],n[1])),L(n[0],n[1]),`data-v="${v}" class="txtb"${albRlay(a,rr)===v?on:""}`)).join("")}`:""}`;
     tb.innerHTML=`<p class="tbhint">${hint}</p>${R1?`<div class="tbrow">${R1}</div>`:""}<div class="tbrow">${R2}</div>${R3?`<div class="tbrow">${R3}</div>`:""}`;
     tb.querySelectorAll("[data-sl]").forEach(inp=>{inp.oninput=()=>{const v=+inp.value;if(!sel)return;const k=sel.dataset.mv;
@@ -3930,6 +3964,8 @@ async function albumPreview(at){
       inp.onchange=()=>{const v=+inp.value;if(inp.dataset.sl==="z")setCrop(o=>{o.z=v});else setPos(q=>{q.s=Math.round(v*100)/100})}});
     tb.querySelectorAll("[data-tb]").forEach(b=>{b.onpointerdown=e=>e.preventDefault();b.onclick=()=>{const t=b.dataset.tb;
       if(t==="write"){write(ek||sel.querySelector("[data-ek]"));return}
+      if(t==="chg"){const k=sel.dataset.mv,inp=document.createElement("input");inp.type="file";inp.accept="image/*";inp.style.display="none";document.body.appendChild(inp);inp.addEventListener("cancel",()=>inp.remove());
+        inp.onchange=async()=>{const ids=await albumUpload(inp);inp.remove();if(ids[0]&&albPhotoSlot(a,k,ids[0])){delete a.crop[k];albumDirty();toast(L("Photo changée","Photo changed"));albumPreview(rail.scrollLeft)}};inp.click();return}
       if(t==="mcrop"||t==="mmove"){mode=t==="mcrop"?"crop":"move";drawTb();return}
       if(t==="fs-"||t==="fs+")setSty((o,el)=>{const cur=o.fs||parseFloat(getComputedStyle(el.matches("[data-ek]")?el:(el.querySelector("[data-ek]")||el)).fontSize)||13;o.fs=Math.max(7,Math.min(90,Math.round(cur+(t==="fs+"?2:-2))))});
       else if(t==="b")setSty(o=>{o.b=!o.b});else if(t==="i")setSty(o=>{o.i=!o.i});
@@ -3938,6 +3974,7 @@ async function albumPreview(at){
       else if(t==="co")setSty(o=>{o.co=ALB_TXCOL[+b.dataset.v]});
       else if(t==="bg")setSty(o=>{o.bg=b.dataset.c});
       else if(t==="rl"){a.rl[rid]=b.dataset.v;albumDirty();albumPreview(rail.scrollLeft)}
+      else if(t==="pull"){const rid=sel.closest(".apg.rec")?.dataset.rid;if(rid){a.tight=a.tight||{};a.tight[rid]=1;albumDirty();toast(L("Recette resserrée : le texte remonte s'il y a la place","Recipe tightened: the text moves up if there's room"));albumPreview(rail.scrollLeft)}}
       else if(t==="brk"){const k=sel.dataset.mv;a.brk=a.brk||{};if(a.brk[k])delete a.brk[k];else a.brk[k]=1;albumDirty();toast(a.brk[k]?L("Ce bloc commence maintenant une nouvelle page","This block now starts a new page"):L("Ce bloc revient à sa place","This block is back in place"));albumPreview(rail.scrollLeft)}
       else if(t==="clr"){const [k]=target();delete a.sty[k];if(sel){delete a.crop[sel.dataset.mv];const pk=sel.dataset.mv,h=(a.pos[pk]||{}).h;delete a.pos[pk];sel.style.transform=tr(sel,{});if(h)a.pos[pk]={h}}dyn();albumDirty();drawTb()}
       else if(t==="r-"||t==="r+")setPos(q=>{q.r=(q.r!=null?q.r:(+sel.dataset.rot||0))+(t==="r+"?4:-4)});
