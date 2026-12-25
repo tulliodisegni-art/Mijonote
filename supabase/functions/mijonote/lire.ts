@@ -38,6 +38,20 @@ export function lienDe(texte: string) {
   return { url, rest };
 }
 
+// Un ingrédient rendu en objet par l'IA ({q, unite, nom, note} ou {nom, quantite}) devient une phrase : jamais « [object Object] »
+// (même fonction txtItem() dans l'appli).
+function txtItem(x: any): string {
+  if (x == null) return "";
+  if (typeof x !== "object") return String(x).replace(/\[object Object\]/g, "").trim();
+  if (Array.isArray(x)) return x.map(txtItem).filter(Boolean).join(" ");
+  const nom = x.nom ?? x.name ?? x.ingredient ?? x.texte ?? x.text ?? "";
+  const q = x.q ?? x.quantite ?? x["quantité"] ?? x.quantity ?? "";
+  const out = [typeof q === "number" ? String(q).replace(".", ",") : txtItem(q), txtItem(x.unite ?? x.unit), txtItem(nom)].filter(Boolean).join(" ");
+  const note = txtItem(x.note);
+  return out && note ? `${out} (${note})` : out || note;
+}
+const txts = (v: any) => arr(v).map(txtItem).filter(Boolean);
+
 // Recopie de clean() de l'appli (src/mijonote.html) : une réponse de l'IA devient une recette propre.
 function clean(r: any, ids: Set<string>, en: boolean): any {
   const t = r?.type === "sucré" ? "sucré" : "salé";
@@ -50,9 +64,9 @@ function clean(r: any, ids: Set<string>, en: boolean): any {
     prepa_min: n(r?.prepa_min), cuisson_min: n(r?.cuisson_min), repos_min: n(r?.repos_min),
     difficulte: typeof r?.difficulte === "string" && r.difficulte ? r.difficulte : "facile", resume: String(r?.resume || ""),
     ingredients: arr(r?.ingredients).map((g: any) => ({ groupe: String(g?.groupe || ""), items: arr(g?.items).map((i: any) => ({ q: n(i?.q), unite: String(i?.unite || ""), nom: String(i?.nom || ""), note: String(i?.note || "") })) })),
-    materiel: arr(r?.materiel).map(String), miseEnPlace: arr(r?.miseEnPlace).map(String),
-    etapes: arr(r?.etapes).map((e: any) => ({ titre: String(e?.titre || ""), texte: String(e?.texte || ""), duree_min: n(e?.duree_min), ingredients: arr(e?.ingredients).map(String), ...(e?.partie ? { partie: String(e.partie) } : {}), ...(arr(e?.astuces).length ? { astuces: arr(e.astuces).map(String).filter(Boolean) } : {}) })),
-    astuces: arr(r?.astuces).map(String),
+    materiel: txts(r?.materiel), miseEnPlace: txts(r?.miseEnPlace),
+    etapes: arr(r?.etapes).map((e: any) => ({ titre: String(e?.titre || ""), texte: String(e?.texte || ""), duree_min: n(e?.duree_min), ingredients: txts(e?.ingredients), ...(e?.partie ? { partie: String(e.partie) } : {}), ...(arr(e?.astuces).length ? { astuces: txts(e.astuces) } : {}) })),
+    astuces: txts(r?.astuces),
     ...(r?.manuscrit === true ? { manuscrit: true } : {}),
     ...(arr(r?.secrets).length ? { secrets: arr(r.secrets).map(String).filter(Boolean).slice(0, 6) } : {}),
     ...(r?.histoire && String(r.histoire).trim() ? { histoire: String(r.histoire).trim().slice(0, 600) } : {}),
@@ -145,14 +159,17 @@ async function lireIA(prompt: string, fin: number, double?: { sans: string; nutr
   const effort = ["low", "medium", "high"].includes(Deno.env.get("MJ_EFFORT") || "") ? Deno.env.get("MJ_EFFORT")! : "medium";
   const limite = Math.min(60_000, reste() - 45_000);
   // 1re lecture : au plus 60 s (une lecture normale prend 20 à 45 s), pour laisser le temps de la refaire en rapide
-  const pesee = double ? claude(double.nutri, effort, limite) : null;
+  const pesee: Promise<Essai | null> | null = double ? claude(double.nutri, effort, limite).catch(() => null) : null;
   let o = lisible(await claude(double ? double.sans : prompt, effort, limite));
   if (o && pesee) {
-    const b = await pesee;
+    // la recette est prête : on n'attend plus la pesée que quelques secondes (sinon l'appli la calculera elle-même)
+    let minuterie: ReturnType<typeof setTimeout> | undefined;
+    const b = await Promise.race([pesee, new Promise<null>((ok) => { minuterie = setTimeout(() => ok(null), ATTENTE_PESEE_MS); })]);
+    clearTimeout(minuterie);
     let n: any = null;
     if (b && b.fin !== "max_tokens" && b.fin !== "refusal") try { n = parseJ(b.text); } catch { /* sans pesée */ }
-    // une seule recette : la pesée porte sur elle ; plusieurs : l'appli pèse chacune
-    if (n && arr(o.recettes).length === 1) fusion(o, n);
+    // la pesée porte sur la recette principale (les bases et éléments portent leurs propres valeurs, voir SCHEMA_SANS)
+    if (n) fusion(o, n);
   }
   if (o) return o;
   if (effort !== "low") { o = lisible(await claude(prompt, "low", Math.min(50_000, reste() - 15_000))); if (o) return o; }
@@ -238,7 +255,12 @@ ${langue}`;
 // ingrédient et calculer les valeurs nutritionnelles. On essaie de faire faire ce calcul par une 2e demande, en même temps que
 // la recette : le temps devient celui de la plus longue des deux.
 const NUTRI_RX = /^ "(pesees|nutrition|sport)":/;
-const SCHEMA_SANS = SCHEMA.split("\n").filter((l) => !NUTRI_RX.test(l)).join("\n");
+// La 1re demande ne pèse pas la recette principale, mais garde pesées, nutrition et étiquettes pour les AUTRES recettes
+// (bases, sauces, éléments d'un assemblage), que la 2e demande ne regarde pas.
+const SCHEMA_SANS = SCHEMA.split("\n").filter((l) => !NUTRI_RX.test(l)).join("\n")
+  + "\nPour la recette PRINCIPALE, ne donne pas les champs suivants. Pour toute AUTRE recette (base, sauce, élément de \"composants\"), ajoute-les :\n"
+  + SCHEMA.split("\n").filter((l) => NUTRI_RX.test(l)).join("\n").replace(/,\s*$/, "");
+const ATTENTE_PESEE_MS = 10_000;
 const SCHEMA_NUTRI = "{\n \"titre\": string,\n \"portions\": nombre,\n" + SCHEMA.split("\n").filter((l) => NUTRI_RX.test(l)).join("\n").replace(/,\s*$/, "") + "\n}";
 function consigneNutri(url: string, plat: string, texte: string, en: boolean) {
   return `Tu es un diététicien qui calcule les valeurs nutritionnelles d'une recette ${plat ? `vue sur ${plat} (${url})` : url ? `du site ${host(url)}` : "copiée par la personne"}.
@@ -251,9 +273,9 @@ Réponds UNIQUEMENT avec ce JSON :
 ${SCHEMA_NUTRI}
 ${en ? "Food names stay in French (Ciqual)." : "Tout en français."}`;
 }
-// fusionne la pesée dans la 1re recette ; les valeurs par portion suivent le nombre de portions de la recette
+// fusionne la pesée dans la 1re recette qui n'est pas une base ; les valeurs par portion suivent son nombre de portions
 function fusion(o: any, n: any) {
-  const r = arr(o?.recettes)[0];
+  const r = arr(o?.recettes).find((x: any) => x && !x.base && x.categorie !== "Sauce") || arr(o?.recettes)[0];
   if (!r || !n || typeof n !== "object") return o;
   if (arr(n.pesees).length) r.pesees = n.pesees;
   if (n.nutrition && typeof n.nutrition === "object") {
@@ -290,11 +312,17 @@ async function travail(sb: SB, lire: Lecteur, job: { id: string; owner: string; 
       return await finir(sb, id, null, { erreur: L(`${plat} ne laisse pas lire cette publication. Ouvre Mijonote : le lien t'attend dans Ajouter, avec une capture de la légende ce sera bon.`, `${plat} won't let this post be read. Open Mijonote: the link is waiting in Add.`) });
     }
     if (!txt.trim()) return await finir(sb, id, null, { erreur: L("Je n'ai pas pu ouvrir cette page. Ouvre Mijonote : le lien t'attend dans Ajouter.", "Couldn't open this page. Open Mijonote: the link is waiting in Add.") });
-    const { data: ok } = await sb.rpc("fn_quota_hit", { p_ip: `u:${owner}`, p_fn: "ia", p_max: Number(Deno.env.get("IA_PLAFOND_JOUR")) || 300 });
-    if (ok === false) return await finir(sb, id, null, { erreur: L("Trop de lectures aujourd'hui : réessaie demain depuis Mijonote.", "Too many readings today: try again tomorrow.") });
+    const double = Deno.env.get("MJ_DOUBLE") !== "non"; // secret MJ_DOUBLE=non pour revenir à une seule demande
+    // comme la fonction « ia » : chaque demande à Claude compte, pour le compte ET dans le plafond de tout le monde (« *tout* »)
+    let ok = true;
+    for (let i = 0; i < (double ? 2 : 1) && ok; i++) {
+      const moi = await sb.rpc("fn_quota_hit", { p_ip: `u:${owner}`, p_fn: "ia", p_max: Number(Deno.env.get("IA_PLAFOND_JOUR")) || 300 });
+      if (moi.data === false) ok = false;
+      else if ((await sb.rpc("fn_quota_hit", { p_ip: "*tout*", p_fn: "ia", p_max: Number(Deno.env.get("IA_PLAFOND_TOTAL")) || 3000 })).data === false) ok = false;
+    }
+    if (!ok) return await finir(sb, id, null, { erreur: L("Trop de lectures aujourd'hui : réessaie demain depuis Mijonote.", "Too many readings today: try again tomorrow.") });
     const liste = carnet.map((r) => [r.id, r.titre, r.categorie].join(" | ")).join("\n");
     const t_ia = Date.now();
-    const double = Deno.env.get("MJ_DOUBLE") !== "non"; // secret MJ_DOUBLE=non pour revenir à une seule demande
     const out = await lireIA(consigne(url, plat, txt, liste, en), fin, double ? { sans: consigne(url, plat, txt, liste, en, SCHEMA_SANS), nutri: consigneNutri(url, plat, txt, en) } : undefined);
     console.log(JSON.stringify({ lire: "temps", legende_ms: t_ia - debut, ia_ms: Date.now() - t_ia }));
     const ids = new Set(carnet.map((r) => r.id));
@@ -366,6 +394,14 @@ async function travail(sb: SB, lire: Lecteur, job: { id: string; owner: string; 
       if (choix === "ignore") { console.log(JSON.stringify({ lire: "ignorée" })); return await finir(sb, id, "fait", { ignore: true, recettes: vues }, vues[0].titre); }
       // « garder », ou fenêtre fermée sans choisir : on range quand même (Tullio : « qu'il continue d'enregistrer »)
       if (choix && choix !== "garder") return;
+      // fiches ignorées une à une dans la fenêtre (action « decider », choix « retirer ») : elles ne sont pas rangées
+      const { data: apres } = await sb.from("mj_envois").select("resultat").eq("id", id).maybeSingle();
+      const sans = new Set(arr(apres?.resultat?.sans).map(String));
+      if (sans.size) {
+        for (let i = plan.length - 1; i >= 0; i--) if (sans.has(plan[i].k)) plan.splice(i, 1);
+        for (let i = ids_rangees.length - 1; i >= 0; i--) if (sans.has(ids_rangees[i])) { ids_rangees.splice(i, 1); vues.splice(i, 1); }
+        if (!ids_rangees.length) return await finir(sb, id, "fait", { ignore: true, recettes: [] });
+      }
     }
     await ranger();
     console.log(JSON.stringify({ lire: "rangée", n: vues.length, plat, photo: !!photo, attente }));
@@ -412,11 +448,19 @@ export async function suivre(sb: SB, body: any) {
   return { status: 200, body: { etat: e.etat || "", resultat, ...(photo ? { photo } : {}) } };
 }
 
+// choix « retirer » + recette : une seule fiche parmi plusieurs est ignorée, la lecture reste en attente.
 // POST { action: "decider", token, id, choix: "garder" | "ignore" } : réponse de la fenêtre à une lecture « attente » (etat « lu »).
 // -> { ok: true } si le choix est pris, sinon { etat } (déjà rangée toute seule à la fin du délai, ou plus là).
 export async function decider(sb: SB, body: any) {
   const token = String(body?.token || ""), id = String(body?.id || "").toLowerCase(), choix = String(body?.choix || "");
-  if (!/^[a-f0-9]{32}$/.test(token) || !UUID.test(id) || !["garder", "ignore"].includes(choix)) return { status: 400, body: { error: "requête invalide" } };
+  if (!/^[a-f0-9]{32}$/.test(token) || !UUID.test(id) || !["garder", "ignore", "retirer"].includes(choix)) return { status: 400, body: { error: "requête invalide" } };
+  if (choix === "retirer") {
+    const { data: l } = await sb.from("mj_envois").select("etat,resultat").eq("id", id).eq("token", token).maybeSingle();
+    if (!l || l.etat !== "lu") return { status: 200, body: { etat: l ? l.etat || "" : "parti" } };
+    const sans = [...new Set([...arr(l.resultat?.sans), String(body?.recette || "").slice(0, 64)])].slice(0, 20);
+    await sb.from("mj_envois").update({ resultat: { ...l.resultat, sans } }).eq("id", id).eq("token", token).eq("etat", "lu");
+    return { status: 200, body: { ok: true } };
+  }
   const { data } = await sb.from("mj_envois").update({ etat: choix }).eq("id", id).eq("token", token).eq("etat", "lu").select("id");
   if (data && data.length) return { status: 200, body: { ok: true } };
   const { data: e } = await sb.from("mj_envois").select("etat").eq("id", id).eq("token", token).maybeSingle();
