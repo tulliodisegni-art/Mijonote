@@ -398,6 +398,10 @@ async function travail(sb: SB, lire: Lecteur, job: { id: string; owner: string; 
       const { data: apres } = await sb.from("mj_envois").select("resultat").eq("id", id).maybeSingle();
       const sans = new Set(arr(apres?.resultat?.sans).map(String));
       if (sans.size) {
+        // les sauces et bases créées pour une fiche ignorée partent avec elle, sauf si une fiche gardée s'en sert aussi
+        const lies = (ignoree: boolean) => plan.filter((p) => sans.has(p.k) === ignoree && ids_rangees.includes(p.k)).flatMap((p) => arr(p.data.composants).map((c: any) => String(c.id || "")));
+        const gardes = new Set(lies(false));
+        for (const id2 of lies(true)) if (id2 && !gardes.has(id2) && !ids_rangees.includes(id2)) sans.add(id2);
         for (let i = plan.length - 1; i >= 0; i--) if (sans.has(plan[i].k)) plan.splice(i, 1);
         for (let i = ids_rangees.length - 1; i >= 0; i--) if (sans.has(ids_rangees[i])) { ids_rangees.splice(i, 1); vues.splice(i, 1); }
         if (!ids_rangees.length) return await finir(sb, id, "fait", { ignore: true, recettes: [] });

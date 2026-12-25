@@ -455,6 +455,8 @@ section.block>h2 .hand{color:var(--saffron);font-size:1.125rem}
 .tips{margin:0;padding-left:1.1rem}
 .cookbar{position:sticky;bottom:0;padding:12px 0 calc(env(safe-area-inset-bottom,0px) + 12px);background:linear-gradient(to top,var(--bg) 70%,transparent)}
 .cookbar .btn{padding:1rem 1.2rem;font-size:1rem}
+/* « Créer une image » : la barre reste au-dessus des onglets, pas cachée dessous */
+.cookbar.albiabar{bottom:calc(env(safe-area-inset-bottom,0px) + 100px);z-index:5;padding-bottom:12px}
 
 /* cook mode */
 .cook{position:fixed;inset:0;background:linear-gradient(175deg,var(--hero),var(--bg) 45%);color:var(--hero-ink);z-index:40;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 12px) 20px calc(env(safe-area-inset-bottom,0px) + 16px)}
@@ -2122,7 +2124,7 @@ function viewAccount(){
     <button class="btn ghost block" data-acc="tuto">${emo("🧭")} ${L("Revoir le tutoriel","Replay the tutorial")}</button>
   </section>
   ${window.MJ&&window.MJ.ia?`<section class="acc"><h2>${L("Intelligence artificielle","Artificial intelligence")}</h2>
-    <p class="note" style="margin:0 0 .4rem">${L("Pour lire tes recettes, te proposer des idées et illustrer les étapes, Mijonote envoie tes photos et tes textes à Anthropic Claude, tes messages vocaux et ses recherches sur le web à Google Gemini (aussi en secours si Claude ne répond pas), et le texte des étapes à Cloudflare pour les images. Ton e-mail et ton nom ne sont jamais envoyés.","To read your recipes, suggest ideas and illustrate the steps, Mijonote sends your photos and texts to Anthropic Claude, your voice messages and its web searches to Google Gemini (also as a backup if Claude doesn't answer), and the step text to Cloudflare for the pictures. Your email and name are never sent.")}</p>
+    <p class="note" style="margin:0 0 .4rem">${L("Pour lire tes recettes, te proposer des idées et illustrer les étapes, Mijonote envoie tes photos et tes textes à Anthropic Claude, tes messages vocaux et ses recherches sur le web à Google Gemini (aussi en secours si Claude ne répond pas), et le texte des étapes à Cloudflare pour les images. Pour « Créer une image », les photos que tu choisis et ta phrase sont envoyées à Google Gemini. Ton e-mail et ton nom ne sont jamais envoyés.","To read your recipes, suggest ideas and illustrate the steps, Mijonote sends your photos and texts to Anthropic Claude, your voice messages and its web searches to Google Gemini (also as a backup if Claude doesn't answer), and the step text to Cloudflare for the pictures. For “Create an image”, the photos you pick and your sentence are sent to Google Gemini. Your email and name are never sent.")}</p>
     <label class="row" style="gap:.5rem;cursor:pointer;flex-wrap:nowrap"><input type="checkbox" id="iaOk" ${window.MJ.ia.ok()?"checked":""} style="width:18px;height:18px;flex:none;accent-color:var(--basil)">${L("J'accepte que Mijonote utilise l'IA","I agree that Mijonote uses AI")}</label>
   </section>`:""}
   ${imgAccHTML()}
@@ -2586,22 +2588,35 @@ const Q_SANS=/\b(?:sans|without)\s+(?:(?:de|du|des|d|le|la|les|l|any)\b[\s'’]*
 const SANS_RX={gluten:"gluten",lactose:"laitier",lait:"laitier",oeuf:"oeuf",egg:"oeuf",viande:"viande",meat:"viande",poisson:"poisson",fish:"poisson",porc:"porc",pork:"porc",arachide:"arachide",sesame:"sesame"};
 const qSans=q=>norm(String(q||"").replace(/œ/gi,"oe")).replace(Q_SANS," ");
 const qExclus=q=>[...norm(String(q||"").replace(/œ/gi,"oe")).matchAll(Q_SANS)].map(m=>fzStem(m[1]));
+/* Une recette faite exprès n'est pas écartée : « sans gluten » dans son titre ou ses thèmes la garde ; dans un ingrédient
+   (« farine sans gluten »), on juge sur les autres ingrédients seulement (les étapes qui disent juste « la farine » ne comptent pas). */
 function exclu(r,mots){
   const raw=r._raw||r;
-  const t=qSans([r.titre,raw.titre,...arr(r.ingredients).flatMap(g=>arr(g.items).map(i=>i.nom)),...arr(raw.ingredients).flatMap(g=>arr(g.items).map(i=>i.nom)),...arr(raw.materiel),...arr(raw.miseEnPlace),...arr(raw.etapes).map(e=>e.titre+" "+e.texte)].join(" ; "));
+  const dit=(t,m)=>qExclus(t).includes(m);
+  const titres=[r.titre,raw.titre,...arr(r.themes),...arr(r.envies)].join(" ; ");
+  const ings=[...arr(r.ingredients),...arr(raw.ingredients)].flatMap(g=>arr(g.items).map(i=>i.nom));
+  return mots.some(m=>{
+    if(dit(titres,m))return false;
+    const expres=ings.some(n=>dit(n,m));
+    const t=qSans((expres?ings.filter(n=>!dit(n,m)):[r.titre,raw.titre,...ings,...arr(raw.materiel),...arr(raw.miseEnPlace),...arr(raw.etapes).map(e=>e.titre+" "+e.texte)]).join(" ; "));
   const W=fzWords(t).map(fzStem);
-  return mots.some(m=>W.includes(m)||(SANS_RX[m]&&(RX[SANS_RX[m]].test(t)||(SANS_RX[m]==="viande"&&RX.porc.test(t)))));
+    return W.includes(m)||!!(SANS_RX[m]&&(RX[SANS_RX[m]].test(t)||(SANS_RX[m]==="viande"&&RX.porc.test(t))));
+  });
 }
 // recipes matching every word of the query, best first (title matches weigh more)
 function searchRecipes(list,q){
   const X=qExclus(q),qw=fzWords(qSans(q)).filter(w=>!Q_STOP.has(w));if(!qw.length&&!X.length)return [];
-  const out=[];let juste=false;
-  for(const r of list){if(X.length&&exclu(r,X))continue;const W=recWords(r);let sc=0,ok=true;
+  // un titre qui contient la phrase tapée avec « sans » (« Sans Souci ») sort en premier
+  const phrase=X.length?" "+fzWords(q).join(" "):"",titres=phrase?list.filter(r=>[r.titre,(r._raw||r).titre].some(t=>(" "+fzWords(t).join(" ")).includes(phrase))):[];
+  const out=[];let juste=false,ecartees=0;
+  for(const r of list){if(titres.includes(r))continue;if(X.length&&exclu(r,X)){ecartees++;continue}const W=recWords(r);let sc=0,ok=true;
     let exact=true;
     for(const w of qw){const t=fzHit(w,W.t),o=t===3?0:fzHit(w,W.o);if(!t&&!o){ok=false;break}if(Math.max(t,o)<2)exact=false;sc+=t*3+o}
     if(ok){out.push([sc,r,exact]);if(exact)juste=true}}
   // s'il y a des mots justes, les approchés sont écartés (« brioche » ne propose plus des brochettes)
-  return out.filter(x=>!juste||x[2]).sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
+  const reste=out.filter(x=>!juste||x[2]).sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
+  // « sans » n'a rien écarté et ne nomme pas un aliment connu : c'était un titre, on ne montre que lui
+  return titres.length&&!ecartees&&!X.some(m=>SANS_RX[m])?titres:[...titres,...reste];
 }
 
 const isBatch=s=>s.files.length>batchSize();
@@ -3233,7 +3248,7 @@ function albIaHTML(){
   return `<button class="backlink" data-alb="iaback">‹ ${L("Retour au livre","Back to the book")}</button>
   <div class="albiahead"><h1>✨ ${L("Créer une image","Create an image")}</h1><p class="muted">${L(`Pour ${where}.`,`For ${where}.`)}</p></div>
   ${X.out?`<section class="block albsec albia"><img class="albiaout" src="${X.out.url}" alt="${L("Image créée","Created image")}">
-      <p class="note" style="margin:.5rem 0 .8rem">${L("Image créée par l'IA à partir de tes photos et de ta description.","Image created by AI from your photos and description.")}</p>
+      <p class="note" style="margin:.5rem 0 .8rem">${L("Image créée par l'IA à partir de tes photos et de ta description.","Image created by AI from your photos and description.")} ${signalerIA(L("Image créée par l'IA","AI picture"),a.title)}</p>
       <button class="btn block" data-alb="iakeep">✓ ${L("Mettre cette image dans le livre","Put this image in the book")}</button>
       <button class="btn soft block" data-alb="iago" style="margin-top:.5rem">↻ ${L("En créer une autre","Make another one")}</button>
       <button class="linkbtn" data-alb="iaedit" style="display:block;margin:.6rem auto 0">${L("Changer les photos ou la description","Change the photos or the description")}</button></section>`
@@ -3249,7 +3264,7 @@ function albIaHTML(){
       <p class="albl">${L("Forme","Shape")}</p><div class="rail pills">${FM.map(([v,n])=>`<button class="qf" data-alb="iafmt" data-v="${v}" aria-pressed="${X.fmt===v}">${n}</button>`).join("")}</div>
     </section>
     ${X.err?`<p class="note" style="color:var(--tomato-ink)">${esc(X.err)}</p>`:""}
-    <div class="cookbar">${X.busy?`<div class="status"><span class="spin"></span>${L("L'IA crée ton image… (20 à 40 secondes)","The AI is creating your image… (20 to 40 seconds)")}</div>`:`<button class="btn block" data-alb="iago">✨ ${L("Créer l'image","Create the image")}</button>`}</div>`}`;
+    <div class="cookbar albiabar">${X.busy?`<div class="status"><span class="spin"></span>${L("L'IA crée ton image… (20 à 40 secondes)","The AI is creating your image… (20 to 40 seconds)")}</div>`:`<button class="btn block" data-alb="iago">✨ ${L("Créer l'image","Create the image")}</button>`}</div>`}`;
 }
 async function albIaGo(){
   const A=st.album,X=A.ia;if(!X||X.busy)return;const q=String(X.q||"").trim();
@@ -7394,7 +7409,8 @@ function ckReprendre(r){
   if(left>0){ck.left=left;if(v.run)toggleTimer(0)}
 }
 async function startCook(r){
-  if(ck.r&&ck.r.id!==r.id&&ck.run){
+  // autre recette, ou autre partie de la même recette : on demande avant d'arrêter le minuteur
+  if(ck.r&&ck.run&&(ck.r.id!==r.id||ckPart(ck.r)!==ckPart(r))){
     if(!confirm(L(`Un minuteur tourne pour « ${ck.r.titre} ». L'arrêter ?`,`A timer is running for “${ck.r.titre}”. Stop it?`)))return;
     resetTimer();ckSave();
   }
