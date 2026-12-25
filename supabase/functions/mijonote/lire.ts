@@ -136,11 +136,24 @@ function lisible(e: Essai | null): any {
   if (!e || e.fin === "max_tokens" || e.fin === "refusal" || !e.text.trim()) return null;
   try { const o = parseJ(e.text); return arr(o?.recettes).some((r: any) => arr(r?.ingredients).length || arr(r?.etapes).length) ? o : null; } catch { return null; }
 }
-async function lireIA(prompt: string, fin: number): Promise<any> {
+// double (25/12/2026, mesuré : 30 s au lieu de 55 à 65 s, même recette) : la recette sans les pesées, et en même temps une
+// 2e demande qui pèse les ingrédients et calcule la nutrition. La pesée est mise dans la recette si elle est complète ; sinon
+// l'appli la calcule elle-même plus tard, comme pour une recette ajoutée à la main. Si la lecture échoue, on refait la
+// lecture complète (prompt) en rapide, puis par Gemini, comme avant.
+async function lireIA(prompt: string, fin: number, double?: { sans: string; nutri: string }): Promise<any> {
   const reste = () => fin - Date.now();
   const effort = ["low", "medium", "high"].includes(Deno.env.get("MJ_EFFORT") || "") ? Deno.env.get("MJ_EFFORT")! : "medium";
+  const limite = Math.min(60_000, reste() - 45_000);
   // 1re lecture : au plus 60 s (une lecture normale prend 20 à 45 s), pour laisser le temps de la refaire en rapide
-  let o = lisible(await claude(prompt, effort, Math.min(60_000, reste() - 45_000)));
+  const pesee = double ? claude(double.nutri, effort, limite) : null;
+  let o = lisible(await claude(double ? double.sans : prompt, effort, limite));
+  if (o && pesee) {
+    const b = await pesee;
+    let n: any = null;
+    if (b && b.fin !== "max_tokens" && b.fin !== "refusal") try { n = parseJ(b.text); } catch { /* sans pesée */ }
+    // une seule recette : la pesée porte sur elle ; plusieurs : l'appli pèse chacune
+    if (n && arr(o.recettes).length === 1) fusion(o, n);
+  }
   if (o) return o;
   if (effort !== "low") { o = lisible(await claude(prompt, "low", Math.min(50_000, reste() - 15_000))); if (o) return o; }
   const g = await gemini(prompt, fin);
@@ -281,7 +294,8 @@ async function travail(sb: SB, lire: Lecteur, job: { id: string; owner: string; 
     if (ok === false) return await finir(sb, id, null, { erreur: L("Trop de lectures aujourd'hui : réessaie demain depuis Mijonote.", "Too many readings today: try again tomorrow.") });
     const liste = carnet.map((r) => [r.id, r.titre, r.categorie].join(" | ")).join("\n");
     const t_ia = Date.now();
-    const out = await lireIA(consigne(url, plat, txt, liste, en), fin);
+    const double = Deno.env.get("MJ_DOUBLE") !== "non"; // secret MJ_DOUBLE=non pour revenir à une seule demande
+    const out = await lireIA(consigne(url, plat, txt, liste, en), fin, double ? { sans: consigne(url, plat, txt, liste, en, SCHEMA_SANS), nutri: consigneNutri(url, plat, txt, en) } : undefined);
     console.log(JSON.stringify({ lire: "temps", legende_ms: t_ia - debut, ia_ms: Date.now() - t_ia }));
     const ids = new Set(carnet.map((r) => r.id));
     const trouvees = arr(out?.recettes).map((raw: any) => ({ raw, r: clean(raw, ids, en) })).filter(({ r }) => r.ingredients.length || r.etapes.length);
