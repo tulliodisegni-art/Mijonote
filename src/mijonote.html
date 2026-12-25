@@ -882,6 +882,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .albub:disabled{opacity:.35;cursor:default}.albundo.pv .albub{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.25);min-height:34px;padding:0 .6rem}.albundo.pv .albub span{display:none}
 .albtabs{position:sticky;top:calc(env(safe-area-inset-top,0px) + 4px);z-index:6;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px;padding:4px;margin:0 0 1rem;border-radius:22px;background:var(--surface);box-shadow:var(--shadow)}
 .albtabs button{border:0;background:none;color:var(--muted);font:inherit;font-size:.8rem;font-weight:700;padding:.6rem .55rem;border-radius:999px;cursor:pointer;white-space:nowrap;flex:1 1 auto}
+@media (max-width:380px){.albtabs button{padding:.55rem .35rem;font-size:.76rem}}
 .albtabs button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
 .albh{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.7rem}.albh h2{margin:0}
 .btn.sm{padding:.5rem .9rem;font-size:.875rem;width:auto}
@@ -1396,6 +1397,7 @@ function scaleText(t,f,note){
   // « 1 œuf entiers » → « 1 œuf entier », « les 1 blancs » → « le blanc »
   out=out.replace(/(^|[^\d½¼¾⅓⅔.,\/])((?:1[½¼¾⅓⅔]?|[½¼¾⅓⅔]) (?:œuf|oeuf|jaune|blanc|oignon) )(entiers|crus|durs|battus)(?![a-zà-ÿ])/g,(m,a,b,c)=>a+b+c.slice(0,-1));
   out=out.replace(/(?<![a-zà-ÿ])([Ll])es 1 (?![½¼¾⅓⅔\d])(?=([a-zà-ÿœ]+))/g,(m,l,w,at,str)=>{
+    if(/^(à|ou|et)$/i.test(w))return m;
     const nom=/^(gros|grosses?|petits?|petites?)$/i.test(w)?(str.slice(at+m.length+w.length).match(/^\s+([a-zà-ÿœ]+)/)||[])[1]||w:w;
     return /^[aàâeéèêiîoôuûhœ]/i.test(w)?l+"’":l+(AC_FEM.test(nom.replace(/s$/,""))?"a ":"e ");
   });
@@ -1404,7 +1406,7 @@ function scaleText(t,f,note){
     const q=scaleQ(demi?.5:1,"",f),o=/orange/i.test(x);
     if(q===1)return "jus d’"+(o?"une ":"un ")+x;
     if(q===.5)return "jus d’"+(o?"une demi-":"un demi-")+x;
-    return "jus de "+fmtQ(q,"")+(q<1?" de ":" ")+acMot(x,q>=2)});
+    return "jus de "+fmtQ(q,"")+(q<1?(o?" d’":" de "):" ")+acMot(x,q>=2)});
   out=out.replace(/(?<![a-zà-ÿ])une demi[- ](cuillère)/gi,(m,c)=>{const q=scaleQ(.5,"",f);return q===.5?m:fmtQ(q,"")+" "+acMot(c,q>=2)});
   out=out.replace(/(jus de (?:citron|orange) )\((\d\/\d|[½¼¾]|\d+)\)/gi,(m,a,n)=>a+"("+fmtQ(scaleQ(numVal(n),"",f),"")+")");
   return out;
@@ -1412,11 +1414,17 @@ function scaleText(t,f,note){
 /* précision ou nom d'ingrédient qui porte une quantité (« 300 g », « 3 entiers et 3 séparés », « ou 250 ml », « voire 4 »,
    « + 4 c. à s. », « 2 ou 3 citrons ») : le même facteur que la quantité principale, sauf « par personne / par tablette » */
 function scaleNote(t,f,i){
-  if(!t||f===1||/(?<![a-zà-ÿ])(par|chacun|chacune|la pièce|l['’]unité)(?![a-zà-ÿ])/i.test(t))return t;
-  // « 1 tablette, 200 g » : la taille du paquet, pas une quantité
-  if(i&&Number(i.q)===1&&/^(tablette|bo[iî]te|sachet|paquet|brique|barquette)$/i.test(i.unite||"")&&/^\s*(de\s+)?\d+([.,]\d+)?\s*(g|kg|ml|cl|l)\s*$/i.test(t))return t;
+  if(!t||f===1||/(?<![a-zà-ÿ])(par|chacun|chacune|la pièce|l['’]unité|each|apiece|per)(?![a-zà-ÿ])/i.test(t))return t;
+  // ingrédient qui se compte (3 œufs, 2 boîtes, 4 escalopes ; pas les pots de yaourt, qui servent de mesure) : « de 60 g », « 400 g » disent la taille d'une pièce, pas une quantité (tour 8)
+  // (entre parenthèses, « 4 pots farine (200 g) » : l'équivalent du tout, qui suit)
+  const PIECE=i&&i.q!=null&&i.q!==""&&Number(i.q)>0&&(!i.unite||/^(tablettes?|bo[iî]tes?|sachets?|paquets?|briques?|barquettes?|cans?|packs?)$/i.test(i.unite));
+  if(PIECE){const keep=[];t=String(t).replace(new RegExp("(?:"+NUM_SRC+")\\s*(?:kg|g|mg|ml|cl|dl|l)(?![a-zà-ÿ])","gi"),(x,off,str)=>{if(/\(\s*(?:ou|soit|env\.?|environ|≈)?\s*$/i.test(str.slice(0,off)))return x;keep.push(x);return "\u0001"+String.fromCharCode(96+keep.length)+"\u0002"});
+    return scaleNote1(t,f).replace(/\u0001([a-z])\u0002/g,(m,k)=>keep[k.charCodeAt(0)-97]??m)}
+  return scaleNote1(t,f);
+}
+function scaleNote1(t,f){
   // les nombres sans unité d'abord : « + 1 pour dorer », « voire 4 », « ou 1/2 séché »
-  const nu=new RegExp("(^\\s*\\+\\s*|\\+\\s*|(?<![a-zà-ÿ])(?:ou|voire)\\s+)("+NUM_SRC+")(?=\\s*(?:$|[),;.]|pour(?![a-z])|séchée?s?|secs?(?![a-z])))","gi");
+  const nu=new RegExp("(^\\s*\\+\\s*|\\+\\s*|(?<![a-zà-ÿ])(?<!\\d\\s*)(?:ou|voire)\\s+)("+NUM_SRC+")(?=\\s*(?:$|[),;.]|pour(?![a-z])|séchée?s?|secs?(?![a-z])))","gi");
   return scaleText(String(t).replace(nu,(m,a,n)=>{const v=numVal(n);return v?a+fmtQ(scaleQ(v,"",f),""):m}),f,true);
 }
 // le nom tel qu'on le lit une fois les quantités recalculées
@@ -3828,7 +3836,7 @@ const albPend={},albPendObj={};
 function albumSave(){clearTimeout(albumT);albumT=null;albCommit();const A=st.album,a=A.cur;if(!a||!db)return Promise.resolve();
   // Rouvert avant la fin de l'enregistrement (tour 6) : la liste montre déjà ce qu'on vient de faire.
   if(a.id){const i=A.list.findIndex(x=>x.id===a.id);if(i>=0){const S=albBS(a.id);if(!S||albSig(a)!==S.sig)A.list[i]={...A.list[i],...JSON.parse(JSON.stringify(albumData(a))),id:a.id}}albPend[a.id]=(albPend[a.id]||0)+1;albPendObj[a.id]=a}
-  const id0=a.id,run=()=>albumSave1(a).finally(()=>{const k=id0||a.id;if(k&&albPend[k]&&!--albPend[k]&&albPendObj[k]===a)delete albPendObj[k]});
+  const id0=a.id,run=()=>albumSave1(a).finally(()=>{const k=id0;if(k&&albPend[k]&&!--albPend[k]&&albPendObj[k]===a)delete albPendObj[k]});
   const p=albQ.then(run,run);albQ=p.catch(()=>{});return p}
 async function albumSave1(a){
   const A=st.album;
@@ -6643,7 +6651,9 @@ async function markMade(r,on){
 }
 // page quittée avant la fin du délai : la note est enregistrée tout de suite
 let noteAvant=null;const noteVite=()=>{if(noteAvant&&document.getElementById("maNote"))noteAvant()};
-addEventListener("pagehide",noteVite);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")noteVite()});
+addEventListener("pagehide",noteVite);
+// Livre : un changement fait juste avant de quitter l'appli part tout de suite (tour 8)
+const albVite=()=>{try{if(albumT)albumSave()}catch{}};addEventListener("pagehide",albVite);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")albVite()});document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")noteVite()});
 function bindJournal(r){
   const t=$("#maNote");if(t){let h;const save=()=>{clearTimeout(h);const v=t.value.trim(),raw=recRaw.find(x=>x.id===r.id);if(!raw||(raw.maNote||"")===v)return;raw.maNote=v;db.collection("recettes").doc(r.id).update({maNote:v}).then(()=>toast(L("Note gardée","Note saved"))).catch(()=>toast(L("Impossible d'enregistrer","Could not save")))};
     t.oninput=()=>{clearTimeout(h);h=setTimeout(save,1500)};t.onblur=save;noteAvant=save}
