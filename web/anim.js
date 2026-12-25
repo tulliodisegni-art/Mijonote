@@ -6,12 +6,12 @@
 
   var calme = matchMedia("(prefers-reduced-motion: reduce)");
   var doigt = matchMedia("(pointer: coarse)");
-  var SUPPR = '#e-del,[data-acc="delyes"],[data-alb="del"]';
+  var SUPPR = '#e-del,[data-alb="del"]';
   var TENIR = 800;
 
   var css = document.createElement("style");
   css.textContent =
-    "#e-del,[data-acc=delyes],[data-alb=del]{position:relative;overflow:hidden;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}" +
+    "#e-del,[data-alb=del]{position:relative;overflow:hidden;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}" +
     "[data-alb=del]{padding:.45rem .8rem;border-radius:999px}" +
     ".mj-jauge{position:absolute;inset:0;background:currentColor;opacity:0;transform:scaleX(0);transform-origin:left;pointer-events:none}" +
     ".mj-aide{display:block;margin-top:.35rem;font-size:.8125rem;color:var(--muted);text-align:center}" +
@@ -30,8 +30,9 @@
   document.head.appendChild(css);
 
   /* ---------- 1. Maintenir pour supprimer ----------
-     Au clavier et avec un lecteur d'écran (clic sans geste du pointeur), le clic passe tel quel, comme avant. */
-  var tenu = null, avale = false;
+     Un raccourci au doigt, qui ne bloque rien : un toucher bref, la souris, le clavier et le lecteur d'écran
+     font exactement comme avant. Seuls sont avalés le clic qui suit un appui long ou un doigt qui a glissé. */
+  var tenu = null, avaleJusqu = 0, clicVu = null;
 
   function lacher() {
     if (!tenu) return;
@@ -41,69 +42,79 @@
     t.anim.cancel();
     j.animate([depuis, calme.matches ? { transform: depuis.transform, opacity: 0 } : { transform: "scaleX(0)", opacity: depuis.opacity }], { duration: 180, easing: "ease-out" });
   }
-  function relache() {
-    lacher();
-    if (avale) setTimeout(function () { avale = false; }, 400);
+  function dehors(el, g, e) {
+    var r = el.getBoundingClientRect();
+    return Math.abs(e.clientX - g.x) > 24 || Math.abs(e.clientY - g.y) > 24 ||
+      e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
   }
-  // le clic suit tout de suite le relâchement : on oublie ensuite le geste, pour ne pas bloquer un clic de VoiceOver plus tard
-  function oublie(el, delai) { setTimeout(function () { if (!tenu || tenu.el !== el) el.__mjGeste = false; }, delai); }
 
   document.addEventListener("pointerdown", function (e) {
+    avaleJusqu = 0; // un nouveau geste : on oublie le précédent
     var el = e.target.closest && e.target.closest(SUPPR);
-    if (!el || el.disabled || e.button !== 0 || e.isPrimary === false) return;
-    // sur un écran tactile, un « clic de souris » vient d'une aide technique, pas d'un doigt
-    if (!/^(touch|pen|mouse)$/.test(e.pointerType) || (doigt.matches && e.pointerType === "mouse")) return;
+    if (!el || el.disabled || e.isPrimary === false || !/^(touch|pen)$/.test(e.pointerType)) return;
     lacher();
-    el.__mjGeste = true;
+    el.__mjBloque = 0;
     var j = el.querySelector(".mj-jauge");
     if (!j) { j = document.createElement("span"); j.className = "mj-jauge"; j.setAttribute("aria-hidden", "true"); el.appendChild(j); }
     var vers = calme.matches
       ? [{ transform: "scaleX(1)", opacity: 0 }, { transform: "scaleX(1)", opacity: .25 }]
       : [{ transform: "scaleX(0)", opacity: .25 }, { transform: "scaleX(1)", opacity: .25 }];
-    tenu = { el: el, jauge: j, x: e.clientX, y: e.clientY, anim: j.animate(vers, { duration: TENIR, fill: "forwards" }) };
-    tenu.minuteur = setTimeout(function () {
-      var t = tenu; tenu = null;
-      if (!t || !t.el.isConnected || t.el.disabled) return;
-      avale = true; // le relâchement qui suit ne doit rien toucher dessous
-      t.el.__mjGeste = false;
-      t.el.click(); // detail 0 : passe par l'action d'origine
-      t.anim.cancel();
+    var g = tenu = { el: el, jauge: j, x: e.clientX, y: e.clientY, glisse: false, fait: false,
+      anim: j.animate(vers, { duration: TENIR, fill: "forwards" }) };
+    g.minuteur = setTimeout(function () {
+      if (tenu !== g) return;
+      tenu = null;
+      if (!el.isConnected || el.disabled) return;
+      g.fait = true;
+      el.click(); // detail 0 : passe par l'action d'origine
+      g.anim.cancel();
     }, TENIR);
+    var bouge = function (ev) { if (!g.glisse && !g.fait && dehors(el, g, ev)) { g.glisse = true; if (tenu === g) lacher(); } };
     // écouteurs sur le bouton lui-même : ils reçoivent le relâchement même s'il a quitté la page
     var fin = function (ev) {
-      ["pointerup", "pointercancel"].forEach(function (n) { el.removeEventListener(n, fin); });
-      relache();
-      oublie(el, ev.type === "pointercancel" ? 0 : 700);
+      el.removeEventListener("pointermove", bouge);
+      el.removeEventListener("pointerup", fin);
+      el.removeEventListener("pointercancel", fin);
+      if (tenu === g) lacher();
+      if (ev.type === "pointercancel") return; // la page défile : rien
+      if (g.fait || g.glisse || dehors(el, g, ev)) {
+        // le relâchement ne doit rien déclencher, ni ici ni dessous
+        el.__mjBloque = avaleJusqu = Date.now() + 400;
+        return;
+      }
+      // toucher bref : le clic normal suit. Après un appui un peu long, certains téléphones ne l'envoient pas : on le fait alors.
+      clicVu = null;
+      setTimeout(function () {
+        if (clicVu === el || !el.isConnected || el.disabled) return;
+        el.click();
+        el.__mjBloque = Date.now() + 400; // un clic natif en retard ne doit pas compter deux fois
+      }, 350);
     };
-    ["pointerup", "pointercancel"].forEach(function (n) { el.addEventListener(n, fin); });
+    el.addEventListener("pointermove", bouge, { passive: true });
+    el.addEventListener("pointerup", fin);
+    el.addEventListener("pointercancel", fin);
   }, true);
-  document.addEventListener("pointermove", function (e) {
-    if (!tenu) return;
-    var r = tenu.el.getBoundingClientRect();
-    if (Math.abs(e.clientX - tenu.x) > 24 || Math.abs(e.clientY - tenu.y) > 24 ||
-        e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) lacher();
-  }, { capture: true, passive: true });
-  ["pointerup", "pointercancel"].forEach(function (n) { window.addEventListener(n, relache, true); });
   window.addEventListener("blur", lacher);
   document.addEventListener("contextmenu", function (e) { if (e.target.closest && e.target.closest(SUPPR)) e.preventDefault(); }, true);
   window.addEventListener("click", function (e) {
-    if (e.detail === 0) return;
     var el = e.target.closest && e.target.closest(SUPPR);
-    if ((avale && !(e.target.closest && e.target.closest("#toast"))) || (el && el.__mjGeste)) {
-      if (el) el.__mjGeste = false;
+    if (el) clicVu = el;
+    if (e.detail === 0) return; // clavier, lecteur d'écran, clic renvoyé
+    var t = Date.now();
+    if ((el && el.__mjBloque > t) || (avaleJusqu > t && !(e.target.closest && e.target.closest("#toast")))) {
       e.preventDefault(); e.stopImmediatePropagation();
     }
   }, true);
 
   function aides() {
+    if (!doigt.matches) return; // à la souris, rien ne change
     document.querySelectorAll(SUPPR).forEach(function (el) {
-      var apres = el.getAttribute("data-acc") ? el.parentElement : el;
-      if (apres.nextElementSibling && apres.nextElementSibling.className === "mj-aide") return;
+      if (el.nextElementSibling && el.nextElementSibling.className === "mj-aide") return;
       var a = document.createElement("small");
       a.className = "mj-aide";
       a.setAttribute("aria-hidden", "true"); // VoiceOver garde le double-toucher habituel
-      a.textContent = typeof L === "function" ? L("Maintenir pour supprimer", "Hold to delete") : "Maintenir pour supprimer";
-      apres.insertAdjacentElement("afterend", a);
+      a.textContent = typeof L === "function" ? L("ou maintiens pour supprimer", "or hold to delete") : "ou maintiens pour supprimer";
+      el.insertAdjacentElement("afterend", a);
     });
   }
 
