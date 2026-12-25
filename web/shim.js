@@ -252,7 +252,7 @@ function iaAsk(){
     const done=v=>{w.remove();if(v)iaSet(true);else iaNoUntil=Date.now()+1500;res(v)};
     w.querySelector("[data-c]").onclick=()=>done(false);
     yes.onclick=()=>done(true);
-    w.addEventListener("keydown",e=>{if(e.key==="Escape")done(false)});
+    w.addEventListener("keydown",e=>{if(e.key==="Escape"){e.stopPropagation();done(false)}});
   }).finally(()=>{iaAsking=null});
   return iaAsking;
 }

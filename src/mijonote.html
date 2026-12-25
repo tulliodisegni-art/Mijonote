@@ -2130,7 +2130,7 @@ function healthNotes(r){
   out.push(m.pL<=.35?[1,m.pL<.35?L(`Lipides : ${pc(m.pL)} des calories, sous le repère (ANSES : 35 à 40 % sur la journée)`,`Fat: ${pc(m.pL)} of calories, below the benchmark (ANSES: 35 to 40% over the day)`):L(`Lipides : ${pc(m.pL)} des calories, dans le repère (ANSES : 35 à 40 % sur la journée)`,`Fat: ${pc(m.pL)} of calories, within the benchmark (ANSES: 35 to 40% over the day)`)]:m.pL<=.40?[0,L(`Lipides : ${pc(m.pL)} des calories, en haut du repère ANSES`,`Fat: ${pc(m.pL)} of calories, at the top of the ANSES benchmark`)]:[-1,L(`Lipides : ${pc(m.pL)} des calories, plus gras que le repère ANSES (35 à 40 %)`,`Fat: ${pc(m.pL)} of calories, fattier than the ANSES benchmark (35 to 40%)`)]);
   if(m.pS!=null)out.push(m.pS<=.10?[1,L(`Graisses saturées : ${pc(m.pS)}, sous le repère OMS (10 %)`,`Saturated fat: ${pc(m.pS)}, under the WHO benchmark (10%)`)]:[-1,L(`Graisses saturées : ${pc(m.pS)}, au-dessus du repère OMS (10 %)`,`Saturated fat: ${pc(m.pS)}, above the WHO benchmark (10%)`)]);
   if(r.type!=="sucré"&&m.K>800)out.push([-1,L(`${m.K} kcal : plus copieux qu'un repas type (600 à 700 kcal)`,`${m.K} kcal: more filling than a typical meal (600 to 700 kcal)`)]);
-  if(m.P>=20&&m.P<=45&&m.pL<=.35)out.push([1,L(`${m.P} g de protéines : la bonne dose après le sport (20 à 40 g par repas)`,`${m.P} g of protein: the right amount after a workout (20 to 40 g per meal)`)]);
+  if(m.P>=20&&m.P<=40&&m.pL<=.35)out.push([1,L(`${m.P} g de protéines : la bonne dose après le sport (20 à 40 g par repas)`,`${m.P} g of protein: the right amount after a workout (20 to 40 g per meal)`)]);
   return out;
 }
 const quickOk=r=>total(r)&&total(r)<=30&&!(r.repos_min>30);
@@ -4768,6 +4768,7 @@ function askBook(){
     w.querySelector("[data-skip]").onclick=()=>done("");
     inp.addEventListener("keydown",e=>{if(e.key==="Enter")done(inp.value.trim())});
     w.addEventListener("click",e=>{if(e.target===w){w.remove();res(false)}});
+    w.addEventListener("keydown",e=>{if(e.key==="Escape"){e.stopPropagation();w.remove();res(false)}});
   });
 }
 // Un double appui sur « Lire » lançait 2 lectures IA : « busy » n'était posé qu'après la vérification de la formule (2e jugement du 23/12/2026).
@@ -5503,6 +5504,8 @@ function showRecipe(r,opt={}){
   sh.querySelectorAll("[data-part]").forEach(b=>b.onclick=()=>{partSel=b.dataset.part===""?null:+b.dataset.part;showRecipe(full,{...opt,refresh:true})});
   {const sv=!opt.temp&&r.id&&crs()[r.id];
     if(sv&&sv.open&&(!shop||shop.r.id!==r.id||shop.f!==f))openShop(R,f,true);
+    // recette modifiée (« Modifier ») : la liste ouverte est refaite avec les nouvelles quantités (tour 17)
+    else if(shop&&shop.r.id===r.id&&JSON.stringify(arr(shop.r.ingredients))!==JSON.stringify(arr(R.ingredients)))openShop(R,f,true);
     else if(shop&&shop.r.id===r.id&&shop.r.titre===r.titre)renderShop();}
   const here={r,opt:{...opt,refresh:false}};
   $("#closeSh").onclick=opt.back?()=>showRecipe(opt.back.r,opt.back.opt):()=>closeSheet();
