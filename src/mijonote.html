@@ -1716,6 +1716,7 @@ function render(){
   const tab=TAB_OF[st.view]||st.view;
   document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-current",b.dataset.v===tab?"page":"false"));
   const v={lib:viewLib,sauces:viewSauces,scan:viewScan,ask:viewAsk,fridge:viewFridge,compte:viewAccount,album:viewAlbum}[st.view];
+  try{mjInert()}catch{} // filet : l'appli n'est jamais laissée inerte sans fiche ouverte
   const a=$("#app"); const focusId=document.activeElement?.id; const sel=document.activeElement?.selectionStart;
   const html=v();
   // same page: only what changed is redrawn (no flicker, photos are not reloaded, the field being typed in keeps its keyboard)
