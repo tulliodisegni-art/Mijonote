@@ -8,8 +8,8 @@
 //   ouverture, comme avant (lien gardé « en attente » dans Ajouter si la lecture rate encore).
 // - Mêmes consignes que l'appli (consignes.ts, recopiées de src/mijonote.html par scripts/consignes_serveur.mjs).
 import { CATS, GOALS, RULES, SCHEMA } from "./consignes.ts";
-// Plafond du jour des comptes Jobello, lu comme dans la fonction « ia » (0 permis, défaut 1200)
-const totalJobello = () => { const t = (Deno.env.get("IA_TOTAL_JOBELLO") || "").trim(); const v = Number(t); return t && Number.isFinite(v) && v >= 0 ? v : 1200; };
+// Plafond du jour des comptes Jobello, lu comme dans la fonction « ia » (0 permis, défaut 300)
+const totalJobello = () => { const t = (Deno.env.get("IA_TOTAL_JOBELLO") || "").trim(); const v = Number(t); return t && Number.isFinite(v) && v >= 0 ? v : 300; };
 
 type SB = any;
 type Lecteur = (lien: string) => Promise<{ texte: string; image: string }>;
