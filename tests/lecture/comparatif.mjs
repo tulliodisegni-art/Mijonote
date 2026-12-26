@@ -10,14 +10,17 @@
 //                lien : "texte" = la légende ou le texte de la page (rien n'est téléchargé)
 //                photo : JPEG de 1568 px au plus (comme les envoie l'appli), déjà dans le bon sens, 4 au plus, 5 Mo au total ;
 //                        "texte" facultatif = transcription de la page, pour mieux repérer les inventions
-//   attendu.json { "titre", "type", "portions", "etapes": nombre, "prepa_min"?, "cuisson_min"?, "aucune"?: true,
-//                  "ingredients": [{ "q", "unite", "nom", "principal"?: true, "autres"?: ["autre nom accepté"] }] }
+//   attendu.json { "titre", "type", "portions", "etapes": nombre ou { "nombre", "mots_cles": [[...]] }, "prepa_min"?, "cuisson_min"?,
+//                  "ingredients": [{ "q", "unite", "nom", "principal"?: true, "autres"?: ["autre nom accepté"] }],
+//                  "recettes_supplementaires"?: [{ "titre", "type", "ingredients", "etapes" }] }
+//                "etapes_acceptees": [min, max] ; les autres "..._acceptees" (champ ou ingrédient) : liste de valeurs tolérées.
+//                Aucune recette à trouver : "aucune": true, ou "ingredients": [] avec 0 étape
 import { readFileSync, readdirSync, writeFileSync, mkdirSync, existsSync, statSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join, resolve, dirname, sep } from "node:path";
 import { createHash } from "node:crypto";
 import { chargeServeur, chargeLectureAppli } from "./moteur.mjs";
-import { evalue } from "./note.mjs";
+import { evalue, aucuneRecette, nombreEtapes } from "./note.mjs";
 
 // Prix en dollars par million de jetons — À VÉRIFIER avant de se fier aux coûts (https://www.anthropic.com/pricing)
 const PRIX = {
@@ -75,7 +78,8 @@ async function prepare(nom) {
   const d = join(dossier, nom);
   const source = JSON.parse(readFileSync(join(d, "source.json"), "utf8"));
   const attendu = JSON.parse(readFileSync(join(d, "attendu.json"), "utf8"));
-  if (!attendu.aucune && !(attendu.ingredients?.length && Number.isInteger(attendu.etapes))) throw new Error("attendu.json : ingredients et etapes (un nombre) obligatoires");
+  if (!aucuneRecette(attendu)) for (const r of [attendu, ...(attendu.recettes_supplementaires || [])])
+    if (!(r.ingredients?.length && Number.isInteger(nombreEtapes(r)))) throw new Error('attendu.json : ingredients et etapes (un nombre, ou { "nombre", "mots_cles" }) obligatoires');
   const { genre, langue = "fr" } = source, en = langue === "en", texte = String(source.texte || "").trim();
   const c = { nom, genre, en, attendu, source: texte, demandes: {}, images: [] };
   if (genre === "lien") {
@@ -175,7 +179,12 @@ async function recettesDe(c, e) {
     if (o.erreur && !o.recettes.length && !/^(Aucune recette|No recipe)/.test(o.erreur)) throw new Error("réponse illisible (" + o.erreur + ")");
     return o.recettes;
   }
-  const o = serveur.parseJ(r.texte);
+  let o;
+  try { o = serveur.parseJ(r.texte); } catch (err) {
+    // page sans recette : une réponse en clair qui le dit est une bonne réponse
+    if (aucuneRecette(c.attendu) && /(aucune|pas de) recette|no recipe/i.test(r.texte)) return [];
+    throw err;
+  }
   if (utilisable(e.appels.pesee)) try { serveur.fusion(o, serveur.parseJ(e.appels.pesee.texte)); } catch { /* sans pesée, comme le serveur */ }
   return (o?.recettes || []).map((x) => serveur.clean(x, new Set(), c.en));
 }
@@ -204,13 +213,13 @@ const bilan = modeles.map((m) => {
   const parCas = cas.map((c) => l.filter((x) => x.cas === c.nom).map((x) => x.note)).filter((n) => n.length > 1);
   const temps = l.flatMap((x) => Object.values(x.temps || {}));
   const durees = l.map((x) => x.ms).filter((x) => x != null);
-  const etapes = l.filter((x) => x.etapesAttendues != null && x.etapes != null);
+  const etapes = l.filter((x) => x.etapesOk != null);
   return {
     modele: m, lectures: l.length, note: un(moy(l.map((x) => x.note))),
     ecart_passages: parCas.length ? un(moy(parCas.map((n) => Math.max(...n) - Math.min(...n)))) : null,
     cas_instables: parCas.filter((n) => Math.max(...n) !== Math.min(...n)).length,
     ingredients: pct(l, "trouves"), quantites: pct(l, "qtes"), unites: pct(l, "unites"),
-    etapes_exactes: etapes.length ? `${etapes.filter((x) => x.etapes === x.etapesAttendues).length}/${etapes.length}` : "—",
+    etapes_exactes: etapes.length ? `${etapes.filter((x) => x.etapesOk).length}/${etapes.length}` : "—",
     temps_exacts: temps.length ? `${temps.filter(Boolean).length}/${temps.length}` : "—",
     temps_median_s: un(mediane(durees) / 1000), temps_max_s: un(Math.max(0, ...durees) / 1000),
     cout_total: +l.reduce((s, x) => s + x.cout, 0).toFixed(5), cout_par_recette: +moy(l.map((x) => x.cout)).toFixed(5),
@@ -218,7 +227,7 @@ const bilan = modeles.map((m) => {
   };
 }).filter(Boolean);
 
-const TITRES = { lectures: "Lectures", note: "Note moyenne /100", ecart_passages: "Écart entre passages (points)", cas_instables: "Cas qui changent de note", ingredients: "Ingrédients trouvés", quantites: "Quantités exactes", unites: "Unités exactes", etapes_exactes: "Nombre d'étapes exact", temps_exacts: "Temps prépa/cuisson exacts", temps_median_s: "Temps médian (s)", temps_max_s: "Temps max (s)", cout_total: "Coût total ($, À VÉRIFIER)", cout_par_recette: "Coût par recette ($)", inventions: "Inventions", erreurs_graves: "Erreurs graves" };
+const TITRES = { lectures: "Lectures", note: "Note moyenne /100", ecart_passages: "Écart entre passages (points)", cas_instables: "Cas qui changent de note", ingredients: "Ingrédients trouvés", quantites: "Quantités exactes", unites: "Unités exactes", etapes_exactes: "Nombre d'étapes accepté", temps_exacts: "Temps prépa/cuisson acceptés", temps_median_s: "Temps médian (s)", temps_max_s: "Temps max (s)", cout_total: "Coût total ($, À VÉRIFIER)", cout_par_recette: "Coût par recette ($)", inventions: "Inventions", erreurs_graves: "Erreurs graves" };
 console.log("\n" + "".padEnd(32) + bilan.map((b) => b.modele.padEnd(20)).join(""));
 for (const [k, t] of Object.entries(TITRES)) console.log(t.padEnd(32) + bilan.map((b) => String(b[k] ?? "—").padEnd(20)).join(""));
 const alertes = lignes.filter((x) => x.graves.length || x.inventions.length);

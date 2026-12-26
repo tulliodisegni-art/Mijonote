@@ -278,7 +278,7 @@ Deno.serve(async (req) => {
       return json(r.body, r.status);
     }
     if (body?.action === "essai") {
-      if (!(await quota(req, "mj_essai", 60))) return json({ error: "trop de demandes aujourd'hui" }, 429);
+      if (!(await quota(req, "mj_essai", 250))) return json({ error: "trop de demandes aujourd'hui" }, 429);
       const r = await essai(lireLien, body);
       return json(r.body, r.status);
     }
