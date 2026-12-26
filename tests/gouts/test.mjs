@@ -98,4 +98,5 @@ vr("astuce d'étape", { etapes: [{ texte: "Servir.", astuces: ["Ajouter des caca
 vr("groupe Pâte", { ingredients: [{ groupe: "Pâte", items: [{ nom: "sucre" }] }] }, G, false);
 vr("noisette pour la poêle", { ingredients: [{ items: [{ nom: "beurre", note: "une noisette pour la poêle" }] }] }, A("fruitsacoque"), false);
 vr("note sans oeufs", { ingredients: [{ items: [{ nom: "sucre", note: "recette sans oeufs" }] }] }, A("oeuf"), false);
+vu("une noisette de beurre", A("fruitsacoque"), false); vu("beurre blanc", A("oeuf"), false); vu("noisettes", A("fruitsacoque"), true); vu("2 blancs d'oeufs", A("oeuf"), true); vu("blancs en neige", A("oeuf"), true);
 console.log(`${n - ko}/${n} cas justes`); process.exit(ko ? 1 : 0);
