@@ -8300,7 +8300,7 @@ function drawCook(){
       ${cookWatch(r,ck.f)&&isCookStep(r,e)&&!PRECHAUF.test(e.texte||"")?`<p class="note">${emo("⏱️")} ${L("Cuisson à surveiller (plus grand plat ou plusieurs fournées).","Keep an eye on the cooking (bigger dish or several batches).")}</p>`:""}
       ${arr(e.ingredients).length?`<div class="use">${e.ingredients.map(x=>`<span>${esc(scaleText(x,ck.f))}</span>`).join("")}</div>`:""}
       ${arr(e.astuces).length?`<div class="steptips">${e.astuces.map(t=>`<p>${emo("💡")} ${esc(t)}</p>`).join("")}</div>`:""}
-      ${ck.left&&ck.ts!==ck.i?`<div class="timer"><b id="tm">${mm+":"+ss}</b><button id="tmBtn">${ck.run?"Pause":"Reprendre"}</button><span class="muted">${ck.run?"":L("En pause · ","Paused · ")}${L("Étape","Step")} ${ck.ts+1}</span>${e.duree_min?`<span class="muted">${L("Cette étape","This step")} : ${mins(stepMin(r,e,ck.f))}</span>`:""}</div>`:e.duree_min?`<div class="timer"><b id="tm">${ck.left||ck.run?mm+":"+ss:(stepMin(r,e,ck.f)!==Number(e.duree_min)?"≈ ":"")+mins(stepMin(r,e,ck.f))}</b><button id="tmBtn">${ck.run?"Pause":(ck.left?"Reprendre":"Minuteur")}</button>${!ck.run&&ck.left?`<span class="muted">${L("En pause","Paused")}</span>`:""}</div>`:""}
+      ${ck.left&&ck.ts!==ck.i?`<div class="timer"><b id="tm">${mm+":"+ss}</b><button id="tmBtn">${ck.run?"Pause":"Reprendre"}</button><button id="tmStop">${L("Arrêter","Stop")}</button><span class="muted">${ck.run?"":L("En pause · ","Paused · ")}${L("Étape","Step")} ${ck.ts+1}</span>${e.duree_min?`<span class="muted">${L("Cette étape","This step")} : ${mins(stepMin(r,e,ck.f))}</span>`:""}</div>`:e.duree_min?`<div class="timer"><b id="tm">${ck.left||ck.run?mm+":"+ss:(stepMin(r,e,ck.f)!==Number(e.duree_min)?"≈ ":"")+mins(stepMin(r,e,ck.f))}</b><button id="tmBtn">${ck.run?"Pause":(ck.left?"Reprendre":"Minuteur")}</button>${!ck.run&&ck.left?`<span class="muted">${L("En pause","Paused")}</span>`:""}</div>`:""}
     </div>
     <div class="nav"><button class="prev" id="ckP" ${ck.i===0?"disabled":""}>Précédente</button><button id="ckN">${ck.i===n-1?"Terminé":"Suivante"}</button></div>`;
   c.append(...garde);
@@ -8311,6 +8311,8 @@ function drawCook(){
   $("#ckP").onclick=()=>{if(ck.i>0&&ckUnSeul()){ck.i--;drawCook();ckSave()}};
   $("#ckN").onclick=async()=>{if(!ckUnSeul())return;if(ck.i<n-1){ck.i++;drawCook();ckSave()}else{avaler();stopCook(true);const ok=await markMade(r,true);toast(ok?L("Bon appétit, c'est noté dans ton carnet","Enjoy! Noted in your cookbook"):"Bon appétit");if(ok&&cur&&cur.r.id===r.id)showRecipe(recettes.find(y=>y.id===r.id)||cur.r,{...cur.opt,refresh:true})}};
   const tb=$("#tmBtn");if(tb)tb.onclick=()=>{if(ckUnSeul()){toggleTimer(stepMin(r,e,ck.f));ckSave();mjSay(ck.run?L("Minuteur lancé","Timer started"):L("Minuteur en pause","Timer paused"))}};
+  // un seul minuteur : arrêter celui d'une autre étape (et sa notification) libère le bouton de l'étape affichée
+  const ts=$("#tmStop");if(ts)ts.onclick=()=>{if(ckUnSeul()){resetTimer();ckSave();drawCook();mjSay(L("Minuteur arrêté","Timer stopped"))}};
   const vv=$("#ckV"),seg=vSeg(r,ck.i);
   if(vv&&seg){
     vv.muted=true;
