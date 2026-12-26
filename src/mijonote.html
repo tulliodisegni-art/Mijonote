@@ -2094,8 +2094,23 @@ function sauceCard(g){
     <span class="sbody"><span class="t">${esc(r.titre)}${warnMk(r)}${g.length>1?` <span class="ver">${g.length} versions</span>`:""}</span>${sub?`<span class="s">${esc(sub)}</span>`:""}</span>
     ${total(r)?`<span class="min">${mins(total(r))}</span>`:""}</button>`;
 }
+/* ---------- Sauces de Mijonote : 54 classiques écrits par nous (web/sauces.json, FR + EN), là dès la 1re ouverture ----------
+   Lecture seule : « Ajouter au carnet » en fait une vraie recette, modifiable. Une sauce du même nom dans le carnet cache la nôtre. */
+let MJS=null,mjsCache={},mjsFail=0;
+// échec (pas de réseau à la 1re ouverture) : nouvel essai à une prochaine ouverture de l'onglet, au plus toutes les 30 s
+function mjSaucesLoad(){if(MJS&&!(mjsFail&&Date.now()-mjsFail>30000))return;MJS="…";mjsFail=0;mjsCache={};fetch("sauces.json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(a=>{MJS=Array.isArray(a)?a:[]}).catch(()=>{MJS=[];mjsFail=Date.now()}).then(()=>{if(st.view==="sauces")render()})}
+function mjSauces(){
+  if(!Array.isArray(MJS))return [];
+  if(mjsCache[LANG])return mjsCache[LANG];
+  return mjsCache[LANG]=MJS.map(s=>{const t=s[LANG]||s.fr,f=s.fr;try{
+    const r=clean({...s,...t,ingredients:arr(f.ingredients).map((g,gi)=>({...g,groupe:t.ingredients?.[gi]?.groupe??g.groupe,items:arr(g.items).map((i,ii)=>({...i,nom:t.ingredients?.[gi]?.items?.[ii]?.nom||i.nom,note:t.ingredients?.[gi]?.items?.[ii]?.note??i.note}))})),base:true});
+    // thèmes écrits en français seulement : cachés en anglais, mais gardés (avec le titre français) pour ranger la sauce au même endroit
+    return {...r,...(LANG==="fr"?{}:{themes:[],_raw:{titre:f.titre,themes:arr(s.themes)}}),id:s.id,lang:LANG,livre:L("Sauces de Mijonote","Mijonote sauces"),provenance:"mijonote",_cat:true}}catch{return null}}).filter(Boolean);
+}
+const mjSauceOf=id=>mjSauces().find(x=>x.id===id);
 function viewSauces(){
-  const pool=recettes.filter(isBase);
+  mjSaucesLoad();
+  const mine=recettes.filter(isBase),have=new Set(mine.map(r=>norm((r._raw||r).titre||""))),pool=[...mine,...mjSauces().filter(c=>{const s=MJS.find(x=>x.id===c.id)||{};return ![c.titre,s.fr?.titre,s.en?.titre].some(t=>t&&have.has(norm(t)))})];
   const type=st.stype||"tout";
   const inType=pool.filter(r=>type==="tout"||(r.type==="sucré"?"sucré":"salé")===type);
   const uses=[...SAUCE_USES,SAUCE_OTHER["salé"],SAUCE_OTHER["sucré"]].filter(u=>type==="tout"||u.type===type);
@@ -2114,9 +2129,9 @@ function viewSauces(){
   const filtering=!!(q||st.scat||st.senv);
   const nS=pool.filter(r=>r.type!=="sucré").length,nD=pool.length-nS;
   const head=`<div class="sauce-head"><h1 class="lux-title">${L("Sauces","Sauces")}</h1>
-    <p class="lux-sub">${L("Toutes celles de tes livres, même cachées dans un plat.","Every one in your books, even those hidden inside a dish.")}</p>
+    <p class="lux-sub">${L("Les grands classiques, et toutes celles de tes livres, même cachées dans un plat.","The great classics, plus every one in your books, even those hidden inside a dish.")}</p>
     <label class="ssearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="sq" type="search" autocomplete="off" placeholder="${L("Mayonnaise, pesto, caramel…","Mayonnaise, pesto, caramel…")}" value="${esc(st.sq||"")}" aria-label="${L("Chercher une sauce","Search for a sauce")}"></label></div>`;
-  if(!loaded&&db)return head+skelHTML();
+  if((!loaded&&db||MJS==="…")&&!pool.length)return head+skelHTML();
   if(!pool.length)return head+noDbNote()+`<div class="sempty">${emo("🥣")}<h2>${L("Pas encore de sauce","No sauces yet")}</h2><p>${L("Quand tu ajoutes une recette, ses sauces, crèmes et pâtes arrivent ici toutes seules, prêtes à faire à part.","When you add a recipe, its sauces, creams and doughs land here on their own, ready to make separately.")}</p><button class="btn" data-go="scan">${L("Ajouter une recette","Add a recipe")}</button></div>`;
   return `${head}${noDbNote()}
   <div class="sseg" role="group" aria-label="Type">${[["tout",L("Tout","All"),pool.length],["salé",L("Salées","Savoury"),nS],["sucré",L("Sucrées","Sweet"),nD]].map(([k,l,n])=>`<button data-act="stype" data-t="${k}" aria-pressed="${type===k}">${l}<span>${n}</span></button>`).join("")}</div>
@@ -5830,7 +5845,7 @@ function normRes(o){
 let openId=null, cur=null, factor=1, wake=null;
 function openRecipe(id,refresh){
   const r=recettes.find(x=>x.id===id);
-  if(!r){if(refresh){closeSheet()}return}
+  if(!r){const c=mjSauceOf(id);if(c){showRecipe(c,{temp:true,cat:true,refresh});return}if(refresh){closeSheet()}return}
   showRecipe(r,{refresh});
 }
 // un toucher en dehors du menu « ⋯ » de la fiche le ferme
@@ -5854,7 +5869,7 @@ function showRecipe(r,opt={}){
   sh.innerHTML=`
   <div class="cover ${fam(r)}"><div class="inner">
     <div class="bar"><button class="iconbtn" id="closeSh">‹ Retour</button>
-      ${opt.temp?((opt.idea||opt.fam||opt.lien)&&db?`<button class="btn" id="saveIdea" style="padding:.5rem 1rem">Ajouter au carnet</button>`:"<span></span>"):`<span class="row" style="gap:.4rem"><button class="iconbtn" id="shareR">${L("Partager","Share")}</button><button class="iconbtn" id="moreR" aria-haspopup="true" aria-expanded="false" aria-label="${L("Plus","More")}">⋯</button></span>
+      ${opt.temp?((opt.idea||opt.fam||opt.lien||opt.cat)&&db?`<button class="btn" id="saveIdea" style="padding:.5rem 1rem">${L("Ajouter au carnet","Add to cookbook")}</button>`:"<span></span>"):`<span class="row" style="gap:.4rem"><button class="iconbtn" id="shareR">${L("Partager","Share")}</button><button class="iconbtn" id="moreR" aria-haspopup="true" aria-expanded="false" aria-label="${L("Plus","More")}">⋯</button></span>
       <div class="moremenu" id="moreMenu" role="menu" hidden><button id="editR">${emo("✏️")} ${L("Modifier (photos et astuces des étapes)","Edit (step photos and tips)")}</button>${db&&assets?`<label class="stepadd">${emo("📷")} ${r.photo?L("Changer la photo","Change photo"):L("Ajouter une photo","Add a photo")}<input type="file" accept="image/*" id="coverIn" hidden></label>${!r.photo&&sample&&!imgAvail()?`<button class="stepadd tip" id="coverIllu">${emo("🎨")} ${L("Illustration créée par IA","AI illustration")}</button>`:""}`:""}${!isBase(r)?albAddBtn(r):""}</div>`}</div>
     ${r.photo||r._preview?`<div class="coverphoto"><img src="${esc(r.photo?pic(r.photo):r._preview)}" alt="${esc(r.titre)}"></div>`:`<div class="bigart">${icoOf(r)}</div>`}
     <div class="hero">
@@ -5915,6 +5930,7 @@ function showRecipe(r,opt={}){
     ${arr(r.astuces).some(a=>!CHK_RX.test(a))||(!opt.temp&&db)?`<section class="block"><h2>Astuces</h2>${arr(r.astuces).some(a=>!CHK_RX.test(a))?`<ul class="tips">${r.astuces.map((a,ti)=>CHK_RX.test(a)?"":`<li ${!opt.temp&&db?`data-tip="${ti}"`:""}>${esc(a)}</li>`).join("")}</ul>`:`<p class="note" style="margin:0">${L("Un geste du chef, le truc de mamie, ce que tu changerais la prochaine fois…","A chef's trick, grandma's secret, what you'd change next time…")}</p>`}${!opt.temp&&db?`<button class="btn soft tipadd" data-tip="new">${emo("💡")} ${L("Ajouter une astuce","Add a tip")}</button>`:""}</section>`:""}
 
     ${!opt.temp&&db?journalHTML(r):""}
+    ${opt.cat?`<p class="note" style="text-align:center">${L("Une recette classique proposée par Mijonote. Ajoute-la à ton carnet pour la modifier à ton goût.","A classic recipe from Mijonote. Add it to your cookbook to adjust it to your taste.")}</p>`:""}
     ${opt.idea?`<p class="note" style="text-align:center">${L("Idée imaginée par l'IA, sans être testée.","Idea made up by AI, not tested.")} ${signalerIA(L("Idée de Mijonote","Mijonote idea"),r.titre)}</p>`:""}
     <div id="editZone"></div>
     <div class="cookbar"><button class="btn block" id="cookGo" ${!arr(r.etapes).length?"disabled":""}>${r.videoAsset?L("▶ La recette en vidéo, étape par étape","▶ Step-by-step video recipe"):"Lancer le mode cuisine"}</button></div>
@@ -5998,7 +6014,7 @@ function showRecipe(r,opt={}){
   const si=$("#saveIdea");if(si)si.onclick=async()=>{si.disabled=true;si.textContent="Ajout…";
     if(opt.lien){try{const L0=opt.lien;await addShared(arr(L0.d.recettes)[0],L0.d.de);closeSheet();toast(L("Ajoutée à ton carnet","Added to your cookbook"));if(L0.recu)recuDrop(L0.tok,true)}catch{si.disabled=false;si.textContent=L("Réessayer","Retry")}return}
     if(opt.fam){try{await saveFamRecipe(r,opt.fam);closeSheet();toast(L("Ajoutée à ton carnet","Added to your cookbook"))}catch{si.disabled=false;si.textContent=L("Réessayer","Retry")}return}
-    try{const ref=await db.collection("recettes").add({lang:LANG,...clean(r),...(r.photo?{photo:r.photo}:{}),livre:r.livre||L("Idée de Mijonote","Mijonote's idea"),page:"",...(r.livre?{}:{provenance:"claude"}),ajoute:Date.now()});closeSheet();toast("Ajoutée au carnet")}
+    try{const ref=await db.collection("recettes").add({lang:LANG,...clean(r),...(r._cat&&r._raw?{themes:arr(r._raw.themes)}:{}),...(r.photo?{photo:r.photo}:{}),livre:r.livre||L("Idée de Mijonote","Mijonote's idea"),page:"",...(r.livre?{}:{provenance:"claude"}),ajoute:Date.now()});closeSheet();toast(L("Ajoutée au carnet","Added to your cookbook"))}
     catch(e){si.disabled=false;si.textContent="Réessayer"}};
 }
 async function stepPhoto(r,i,inp){
