@@ -2252,7 +2252,7 @@ function libView(sauces){
   </div>
   ${!loaded&&db||!recettes.length&&window.MJ?.arrivee?skelHTML():""}
   ${loaded&&!recettes.length?arriveeKoHTML():""}
-  ${loaded&&!recettes.length&&!window.MJ?.arrivee?`<div class="empty"><h2>Ton carnet est vide</h2>
+  ${loaded&&!recettes.length&&!window.MJ?.arrivee&&!window.MJ?.arriveeKo?`<div class="empty"><h2>Ton carnet est vide</h2>
     <ol><li>Ouvre un livre à une recette qui te tente.</li><li>Prends la page en photo, ou choisis un PDF.</li><li>Mijonote la lit, la classe et la réécrit en étapes claires.</li></ol>
     <button class="btn" data-go="scan">Ajouter une première recette</button></div>${exemplesHTML()}`:""}
   ${loaded&&recettes.length&&!groups.length?`<p class="muted" style="margin-top:1rem">Rien ne correspond. <button class="btn ghost" data-act="reset">Tout afficher</button></p>`:""}
@@ -4894,7 +4894,7 @@ function bind(root){
   if(st.view==="lib"||st.view==="compte"){bindFam(root);bindShare(root)}
   if(st.view==="album")bindAlbum(root);
   root.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>act(b.dataset.act,b));
-  // « Réessayer » relance le bouton de lecture de l'écran : sans bouton actif (et sans enregistrement gardé), on ne le montre pas
+  // « Réessayer » relance la lecture qui a échoué : sans bouton actif (et sans enregistrement gardé), on ne le montre pas
   {const rb=root.querySelector('[data-act="retry"]');if(rb&&!st.scan.retry?.voix&&![...root.querySelectorAll('[data-act^="extract"],[data-act="keeplink"]')].some(b=>!b.disabled))rb.remove()}
   root.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>openRecipe(b.dataset.open));
   root.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
@@ -5142,9 +5142,9 @@ async function act(a,b){
   else if(a==="mode"){const m=b.dataset.m;st.scan.social.fam=false;if(st.scan.pdf&&m!=="pdf"){try{st.scan.pdf.doc?.destroy()}catch{};st.scan.pdf=null}st.scan.mode=m;ls.set("scanmode",m);st.scan.err="";st.scan.report="";render()}
   else if(a==="pasteurl"){try{const t=await navigator.clipboard.readText();if(t){const u=normUrl(t);if(u)st.scan.url=u;else if(t.trim().length>30)st.scan.text=t;else st.scan.url=t.trim();render()}}catch{toast("Appuie longuement dans le champ, puis « Coller »")}}
   else if(a==="extractlink")extractLink();
-  else if(a==="retry"){const v=st.scan.retry?.voix;if(v)extractVoice(v);else document.querySelector('#app [data-act^="extract"]:not([disabled]),#app [data-act="keeplink"]:not([disabled])')?.click()}
+  else if(a==="retry")st.scan.retry?.run?.();
   else if(a==="askretry")ask();
-  else if(a==="resync"){b.disabled=true;b.textContent=L("On réessaie…","Trying again…");window.MJ.arriveeKo=false;Promise.resolve(window.MJ._sync&&window.MJ._sync()).finally(()=>render())}
+  else if(a==="resync"){b.disabled=true;b.textContent=L("On réessaie…","Trying again…");Promise.resolve(window.MJ._sync&&window.MJ._sync()).finally(()=>render())}
   else if(a==="extractsocial")extractSocial();
   else if(a==="sharesetup")shareSetup(b);
   else if(a==="sharecopy"){navigator.clipboard?.writeText(st.shareUrl||"").then(()=>toast(L("Lien copié ✓ Colle-le dans le raccourci","Link copied ✓")),()=>toast(L("Sélectionne le lien et copie-le","Select the link and copy it")))}
@@ -5258,7 +5258,7 @@ ${L("Tout en français.","Free text in English; fixed-list values stay in French
     if(!list.length){const n=s.files.length;if(n===1)removeShots(new Set([0]));
       s.err=n>1?L("Aucune recette trouvée sur ces photos (floues ou mal cadrées ?). Elles sont gardées : retire (×) les ratées, reprends-les, puis relance la lecture.","No recipe found in these photos (blurry or badly framed?). They are kept: remove (×) the bad ones, retake them, then read again."):L("Aucune recette trouvée sur cette photo (floue ou mal cadrée ?). Je l'ai retirée : reprends-la bien nette.","No recipe found in this photo (blurry or badly framed?). I removed it: take it again, nice and sharp.")}
     else if(fresh.length)s.found=ajouteLues(fresh,s.found);
-  }catch(e){s.err=errText(e);if(reessayable(e))s.retry={err:s.err}}
+  }catch(e){s.err=errText(e);if(reessayable(e))s.retry={err:s.err,run:()=>isBatch(s)?extractPdf("photos"):extract()}}
   s.busy=false;render();
 }
 
@@ -5674,7 +5674,10 @@ ${L("Tout en français.","Free text in English; fixed-list values stay in French
       if(url&&/^(Instagram|TikTok|Facebook)$/.test(platformOf(url))){s.err=msgSansRecette();s.sansRecette=url}
       else s.err="Aucune recette trouvée. Vérifie que tu as bien copié les ingrédients et les étapes."}
     else{s.found=ajouteLues(list,s.found);s.text=""}
-  }catch(e){s.err=errLecture(e);s.failed=true;if(reessayable(e))s.retry={err:s.err}}
+  }catch(e){s.err=errLecture(e);s.failed=true;
+    // « Réessayer » relance la même lecture ; l'import d'un lien vide le texte (et parfois le lien) après un échec : on les remet
+    const texte=s.text,lien=s.url;
+    if(reessayable(e))s.retry={err:s.err,run:()=>{if(!s.text&&(!s.url||s.url===lien)){s.text=texte;s.url=lien}return extractLink(web)}}}
   s.busy=false;render();
 }
 const MAX_FRAMES=36,MAX_VIDEO=19*1024*1024;
@@ -5815,7 +5818,7 @@ ${L("Tout en français.","Free text in English; fixed-list values stay in French
     }
     if(!list.length)s.err=L("Aucune recette trouvée. Colle bien toute la légende, ou ajoute la vidéo.","No recipe found. Paste the whole caption, or add the video.");
     else s.found=ajouteLues(list,s.found);
-  }catch(e){s.err=errLecture(e);s.failed=true;if(reessayable(e))s.retry={err:s.err}}
+  }catch(e){s.err=errLecture(e);s.failed=true;if(reessayable(e))s.retry={err:s.err,run:extractSocial}}
   s.busy=false;render();
 }
 async function saveFound(i,btn){
@@ -7552,7 +7555,7 @@ ${L("Tout en français.","Free text in English; fixed-list values stay in French
     const out=await readAudio(got.blob,prompt,ctl.signal),list=[];
     for(const raw of arr(out?.recettes)){const r={...clean(raw),page:""};if(!r.ingredients.length&&!r.etapes.length)continue;hide(r,"_voice",got);list.push(r)}
     if(!list.length)s.err=L("Je n'ai pas trouvé de recette dans cet enregistrement. Réessaie en parlant près du téléphone.","No recipe found in this recording. Try again closer to the phone.");else s.found=ajouteLues(list,s.found);
-  }catch(e){s.err=errText(e);if(reessayable(e))s.retry={err:s.err,voix:got}} // l'enregistrement est gardé pour le nouvel essai
+  }catch(e){s.err=errText(e);if(reessayable(e))s.retry={err:s.err,voix:got,run:()=>extractVoice(got)}} // l'enregistrement est gardé pour le nouvel essai
   s.busy=false;render();
 }
 /* QR codes in the printed book: the voice is put online (public link) only when the book asks for it */
@@ -7665,8 +7668,8 @@ async function openEnvoi(id,btn){
   if(btn){btn.disabled=true;btn.textContent=L("Ouverture…","Opening…")}
   const files=[];
   let rate=null;
-  for(const f of arr(e.fichiers)){const {data,error}=await sb.storage.from("mj-envois").download(f.path);if(data)files.push(new File([data],f.path.split("/").pop(),{type:f.type||data.type}));else rate=error||{}}
-  // un fichier pas arrivé : on garde l'envoi (avant : sans réseau, il passait pour vide et était supprimé)
+  for(const f of arr(e.fichiers)){const {data,error}=await sb.storage.from("mj-envois").download(f.path);if(data)files.push(new File([data],f.path.split("/").pop(),{type:f.type||data.type}));else if(pasReseau(error))rate=error}
+  // réseau coupé : on garde l'envoi (avant : il passait pour vide et était supprimé) ; un fichier introuvable est ignoré
   if(rate){if(btn){btn.disabled=false;btn.textContent=L("Réessayer","Try again")}toast(errReseau(rate,L("L'envoi n'a pas pu s'ouvrir. Il est gardé : réessaie.","Could not open it. It is kept: try again.")));return}
   const s=st.scan;dropDraft();s.files.forEach(f=>URL.revokeObjectURL(f.url));s.files=[];setDish(null);s.err="";s.report="";s.saved=null;s.pdf=null;s.burst=false;
   const avant=new Set(arr(s.found)),neuves=()=>arr(s.found).filter(r=>!avant.has(r));

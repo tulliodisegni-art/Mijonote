@@ -108,11 +108,14 @@ function syncAccount(){
   const Acc=window.Account;if(!Acc||syncing)return syncing;
   syncing=(async()=>{await Acc.ready;
     // plus connecté (session expirée, réseau coupé) : on ne touche à rien sur le téléphone
-    try{const r=await Acc.sb.auth.getSession();if(!r||!r.data||!r.data.session)return}catch{return}
+    let session=null;try{session=(await Acc.sb.auth.getSession()).data.session}catch{}
+    // jamais synchronisé et carnet vide ici : sans session on n'a pas eu de réponse, on le dit (au lieu de « carnet vide »)
+    if(!session){if(Acc.user&&Acc.isFirstSync()&&![...(await loadAll()).keys()].some(k=>k.startsWith("recettes/"))){arrivee(true);arrivee(false,true)}return}
     const m=await loadAll();dirty.clear();
-    if(Acc.isFirstSync()&&![...m.keys()].some(k=>k.startsWith("recettes/"))){arrivee(true);setTimeout(()=>arrivee(false),20000)}
+    if(Acc.isFirstSync()&&![...m.keys()].some(k=>k.startsWith("recettes/"))){arrivee(true);setTimeout(()=>arrivee(false,true),20000)}
     await Acc.flush();const remote=await Acc.pullAll();const rmap=new Map(remote.map(r=>[r.key,r.data]));const pend=new Set(Acc.pending());const changed=[];let lsChanged=false;
     const first=Acc.isFirstSync();
+    if(window.MJ.arriveeKo){window.MJ.arriveeKo=false;document.dispatchEvent(new Event("mj-arrivee"))} // vraie réponse du compte
     // une ancienne copie en ligne des goûts (avant décembre 2026) : effacée, et jamais recopiée ici
     for(const k of LOCAL_DOCS)if(rmap.has(k)){Acc.push(k,undefined);rmap.delete(k)}
     if(first){for(const [k,v] of m)if(!rmap.has(k)&&!isLocalDoc(k))Acc.push(k,v);
