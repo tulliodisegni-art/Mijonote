@@ -22,11 +22,11 @@ import { createHash } from "node:crypto";
 import { chargeServeur, chargeLectureAppli } from "./moteur.mjs";
 import { evalue, aucuneRecette, nombreEtapes } from "./note.mjs";
 
-// Prix en dollars par million de jetons — À VÉRIFIER avant de se fier aux coûts (https://www.anthropic.com/pricing)
+// Prix en dollars par million de jetons — tarifs Anthropic vérifiés le 26/12/2026 (https://www.anthropic.com/pricing)
 const PRIX = {
-  "claude-haiku-5-5": { entree: 0.10, sortie: 0.50, ecriture_cache: 0.125, lecture_cache: 0.01 }, // À VÉRIFIER (prompts ≤ 100 000 jetons)
-  "claude-sonnet-5-6": { entree: 2, sortie: 10, ecriture_cache: 2.5, lecture_cache: 0.10 }, // À VÉRIFIER
-  "claude-opus-5-6": { entree: 4, sortie: 20, ecriture_cache: 5, lecture_cache: 0.20 }, // À VÉRIFIER
+  "claude-haiku-5-5": { entree: 0.10, sortie: 0.50, ecriture_cache: 0.125, lecture_cache: 0.01 }, // vérifié 26/12 (prompts ≤ 100 000 jetons)
+  "claude-sonnet-5-6": { entree: 2, sortie: 10, ecriture_cache: 2.5, lecture_cache: 0.10 }, // vérifié 26/12
+  "claude-opus-5-6": { entree: 4, sortie: 20, ecriture_cache: 5, lecture_cache: 0.20 }, // vérifié 26/12
 };
 const URL_FN = "https://vvxkkqcmjrwytagbxdfg.supabase.co/functions/v1/mijonote";
 const APIKEY = "sb_publishable_A-kJQIoJXxdXmjHF8iM40g_RP6myhMo"; // clé publique, la même que dans l'appli
@@ -227,7 +227,7 @@ const bilan = modeles.map((m) => {
   };
 }).filter(Boolean);
 
-const TITRES = { lectures: "Lectures", note: "Note moyenne /100", ecart_passages: "Écart entre passages (points)", cas_instables: "Cas qui changent de note", ingredients: "Ingrédients trouvés", quantites: "Quantités exactes", unites: "Unités exactes", etapes_exactes: "Nombre d'étapes accepté", temps_exacts: "Temps prépa/cuisson acceptés", temps_median_s: "Temps médian (s)", temps_max_s: "Temps max (s)", cout_total: "Coût total ($, À VÉRIFIER)", cout_par_recette: "Coût par recette ($)", inventions: "Inventions", erreurs_graves: "Erreurs graves" };
+const TITRES = { lectures: "Lectures", note: "Note moyenne /100", ecart_passages: "Écart entre passages (points)", cas_instables: "Cas qui changent de note", ingredients: "Ingrédients trouvés", quantites: "Quantités exactes", unites: "Unités exactes", etapes_exactes: "Nombre d'étapes accepté", temps_exacts: "Temps prépa/cuisson acceptés", temps_median_s: "Temps médian (s)", temps_max_s: "Temps max (s)", cout_total: "Coût total ($)", cout_par_recette: "Coût par recette ($)", inventions: "Inventions", erreurs_graves: "Erreurs graves" };
 console.log("\n" + "".padEnd(32) + bilan.map((b) => b.modele.padEnd(20)).join(""));
 for (const [k, t] of Object.entries(TITRES)) console.log(t.padEnd(32) + bilan.map((b) => String(b[k] ?? "—").padEnd(20)).join(""));
 const alertes = lignes.filter((x) => x.graves.length || x.inventions.length);
