@@ -49,6 +49,16 @@ vr("moules à muffins en étape", { etapes: [{ texte: "Remplir les moules." }] }
 vr("noisette de beurre", { etapes: [{ texte: "Ajouter une noisette de beurre." }] }, { allergies: ["fruitsacoque"] }, false);
 vr("composant Béchamel (carnet)", { composants: [{ nom: "Sauce blanche", id: "bec" }] }, G, true);
 vr("composant proposé", { composants: [{ nom: "Sauce blanche", recette: { ingredients: [{ items: [{ nom: "lait" }] }] } }] }, LT, true);
+// fausses alertes des étapes (tour 12), et ce qui doit toujours alerter
+const et = (texte, k, attendu) => vr(texte, { etapes: [{ texte }] }, { allergies: [k] }, attendu);
+et("Ajouter le sucre semoule en pluie.", "gluten", false); et("Ajouter la semoule.", "gluten", true); vu("sucre semoule", G, false);
+et("Former des spaghetti de courgette.", "gluten", false); et("Cuire les spaghetti.", "gluten", true);
+et("Ne pas utiliser de chapelure.", "gluten", false); et("Rouler dans la chapelure.", "gluten", true);
+et("Une version sans œuf.", "oeuf", false); et("Sans œuf entier, avec les jaunes d'œufs.", "oeuf", true); et("Ajouter les œufs.", "oeuf", true);
+et("Mélanger jusqu'à obtenir une crème.", "lactose", false); et("Jusqu'à obtenir une crème lisse.", "lait", false); et("Préparer une crème anglaise.", "lait", true); et("Ajouter la crème.", "lactose", true);
+et("Ajouter la crème de tartre.", "lait", false); vu("crème de tartre", { allergies: ["lactose"] }, false);
+et("Ajouter une noix de crème.", "fruitsacoque", false); et("Ajouter une noix de crème.", "lactose", true); et("Verser une noix d'huile.", "fruitsacoque", false);
+et("Une boule de la taille d'une noix.", "fruitsacoque", false); et("Ajouter les noix.", "fruitsacoque", true); et("Ajouter les noix de cajou.", "fruitsacoque", true);
 const u = (a, q, att, nom) => { n++; const r = m.unitEN(a, q, nom); if (r !== att) { ko++; console.log("KO unité", a, q, r, "attendu", att); } };
 u("gousse", 2, "cloves"); u("clove", 2, "cloves"); u("poignée", 1, "handful"); u("grosse pincée", 1, "large pinch"); u("verres à thé", 2, "tea glasses");
 u("cuillère à soupe", 2, "tbsp"); u("c. à s.", 1, "tbsp"); u("c. à c.", 3, "tsp"); u("boîte", 1, "can"); u("tablette", 1, "bar"); u("paquet", 2, "packets");
