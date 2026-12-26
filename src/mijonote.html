@@ -419,7 +419,7 @@ body.mjmin-on,body.mjmin-on .sheet .wrap{padding-bottom:calc(env(safe-area-inset
 .books .book img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.45}
 .books .cov{position:relative;padding:14px 12px 0 16px;display:flex;flex-direction:column;gap:.25rem}.books .cov b{font-family:var(--display);font-size:1rem;line-height:1.15;text-shadow:0 1px 3px rgba(0,0,0,.35)}.books .cov small{font-size:.75rem;opacity:.9}.books .bk .emo{font-size:1.1rem}
 .books .cnt{position:relative;margin:0 12px 12px 16px;font-size:.75rem;font-weight:600;background:rgba(0,0,0,.3);border-radius:999px;padding:.2rem .55rem;align-self:flex-start}
-.books .book.add{background:var(--surface);color:var(--ink);box-shadow:none;border:2px dashed var(--line);border-radius:12px;align-items:center;justify-content:center;gap:.5rem;padding:12px;text-align:center;font-size:.8125rem;font-weight:600}.books .add .plus{font-size:2rem;line-height:1;color:var(--basil)}
+.books .book.add{background:var(--surface);color:var(--ink);box-shadow:none;border:2px dashed var(--line);border-radius:12px;align-items:center;justify-content:center;gap:.5rem;padding:12px;text-align:center;font-size:.8125rem;font-weight:600}.books .add .plus{font-size:2rem;line-height:1;color:var(--basil)}.books .book.add.slim{width:96px}
 .bookhero{text-align:left}.books{scroll-padding-inline:16px}.bookhero>.emo{font-size:3rem;display:block;position:static;margin:0 0 .3rem}
 .srcfrom{display:inline-flex;align-items:center;gap:.4rem;align-self:flex-start;font-size:.875rem;color:var(--ink);background:var(--surface);border-radius:999px;padding:.3rem .8rem;box-shadow:var(--shadow)}.srcfrom .emo{font-size:1rem;filter:none}.srclbl{opacity:.85;margin-right:.15rem}.hero .src{font-size:.875rem;color:var(--ink);opacity:.75}
 .versions{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.3rem}
@@ -2797,8 +2797,6 @@ function homeView(){
   return `${top}${noDbNote()}${envie}
   ${typeof demandesHTML==="function"?demandesHTML():""}
   ${typeof recusHTML==="function"?recusHTML():""}
-  ${shelfHTML(plats)}
-  ${typeof famShelfHTML==="function"?famShelfHTML():""}
   <section class="lux-sec"><div class="lux-h"><h2>${L("L'idée du jour","Today's idea")}</h2><span class="lux-n">${esc(WD[new Date().getDay()])}</span></div>
     ${main?featureHTML(main.r,main.why,slotLabel(main)):sample?`<button class="mcard ask" data-mood="${esc(slotAsk(menu[0],ds.tags))}"><span class="mart">${emo("✨")}</span><span class="mbody"><span class="kicker">${esc(slotLabel(menu[0]))}</span><b>${L("Rien qui colle dans ton carnet","Nothing fits in your book")}</b><small>${L("Demande une idée à Mijonote","Ask Mijonote for an idea")}</small></span></button>`:""}
     <div class="ideabar"><button class="linkbtn reroll" data-act="reroll">${emo("🔄")} ${L("Une autre idée","Another idea")}</button>
@@ -2815,7 +2813,10 @@ function homeView(){
     ${goals.length?`<section class="lux-sec"><div class="lux-h"><h2>${goals.some(g=>g[0]!=="quick")?"Selon ta séance":L("Vite fait","Quick")}</h2></div>
       <div class="rail pills">${goals.map(([k,e,l])=>`<button class="qf" ${k==="quick"?'data-act="quick"':`data-goal="${esc(k)}"`}>${dishPic(e)}${esc(l)}</button>`).join("")}</div></section>`:""}
   </div>`:""}
-  <button class="alllink" data-act="all">Tout le carnet <span>${plats.length} recette${plats.length>1?"s":""} →</span></button>`;
+  ${shelfHTML(plats)}
+  ${typeof famShelfHTML==="function"?famShelfHTML():""}
+  <button class="alllink" data-act="all">Tout le carnet <span>${plats.length} recette${plats.length>1?"s":""} →</span></button>
+  ${typeof famNudgeHTML==="function"?famNudgeHTML():""}`;
 }
 const pic=id=>"/_blob/"+encodeURIComponent(id);
 // vignette (listes, étagères) : une petite copie de la photo, faite et gardée par le service worker / l'appli, au lieu de décoder la photo entière (1600 px) pour 52 px
@@ -2846,16 +2847,11 @@ function shelfHTML(plats){
   const card=(b,ico)=>{const a=authorOf(b.n);return `<button class="book${b.face?" face":""}" data-book="${esc(b.n)}" style="--h:${hue(b.n)}">${b.photo?`<img src="${thumb(b.photo)}" alt="" loading="lazy">`:""}<span class="cov"><span class="bk">${emo(ico)}</span><b>${esc(b.n)}</b>${a&&!b.n.includes(a)?`<small>${esc(a)}</small>`:""}</span><span class="cnt">${b.c} ${b.c>1?L("recettes","recipes"):L("recette","recipe")}</span></button>`};
   const famR=plats.filter(r=>isPerso(r)&&provOf(r)!=="claude"),fams=group(famR).map(b=>{const p=procheOf(b.n);return p&&p.photo?{...b,photo:p.photo,face:true}:b});
   const books=group(plats.filter(r=>["livre","pdf"].includes(provOf(r))&&!isPerso(r)));
-  return `<section class="lux-sec famsec"><div class="lux-h"><h2>${L("Recettes de cœur","Heart recipes")}</h2><span class="lux-n">${famR.length}</span></div>
-    <p class="note" style="margin:-.3rem 0 .7rem">${L("Famille, amis, toi : les recettes de ceux que tu aimes. Celles-là, tu peux en faire un livre.","Your family's recipes and your own: these can become a real book.")}</p>
+  // accueil simplifié (26/12/2026, Tullio) : une seule étagère « Mes livres ». Un livre de maman est un livre entier, pas « une recette de cœur ».
+  return `<section class="lux-sec"><div class="lux-h"><h2>${L("Mes livres","My books")}</h2><span class="lux-n">${fams.length+books.length}</span></div>
     <div class="shelf books">
-      <button class="book add" data-act="addfam"><span class="plus">+</span><span>${L("Photographier ou filmer une recette de cœur","Photograph or film a family recipe")}</span></button>
+      <button class="book add slim" data-go="scan"><span class="plus">+</span><span>${L("Ajouter un livre ou une recette","Add a book or a recipe")}</span></button>
       ${fams.map(b=>card(b,b.vid?"🎥":"✍️")).join("")}
-    </div>
-    ${famR.length?`<button class="giftcard" data-go="album"><span class="gbk">${emo("🎁")}</span><span><span class="hand">${L("Le but de ton carnet","What your notebook is for")}</span><b>${L("Fais-en un livre à offrir","Turn it into a book to give")}</b></span><span class="ggo" aria-hidden="true">›</span></button>`:""}</section>
-  <section class="lux-sec"><div class="lux-h"><h2>${L("Mes livres de cuisine","My cookbooks")}</h2><span class="lux-n">${books.length}</span></div>
-    <div class="shelf books">
-      <button class="book add" data-act="addbook"><span class="plus">+</span><span>${L("Photographier un livre de cuisine","Photograph a cookbook")}</span></button>
       ${books.map(b=>card(b,"📖")).join("")}
     </div></section>`;
 }
@@ -7894,10 +7890,13 @@ async function loadRecus(){
   const {data,error}=await sb.from("mj_liens").select("token,de,titre,recettes,cree").eq("pour",uid).gt("expire",new Date().toISOString()).order("cree",{ascending:false});if(error)return;
   const k=JSON.stringify((data||[]).map(x=>x.token));if(k!==JSON.stringify(recus.map(x=>x.token))){recus=data||[];if(st.view==="lib")render()}
 }
-function recusHTML(){
-  const nudge=ONLINE()&&!famille&&recRaw.length&&!ls.get("famnudge",false)?`<section class="envois"><div class="envoi" style="border-left-color:var(--basil)"><span class="ee">${emo("👪")}</span><span class="et"><b>${L("Partage tes recettes avec tes proches","Share recipes with your loved ones")}</b><small>${L("Crée ton carnet de famille et invite ton frère, ta sœur, tes amis : vous voyez les recettes des uns et des autres, et vous vous en envoyez d'un bouton.","Create your family cookbook and invite your loved ones: you see each other's recipes and send them with one tap.")}</small>
+// en bas de l'accueil, plus en haut (26/12/2026)
+function famNudgeHTML(){
+  return ONLINE()&&!famille&&recRaw.length&&!ls.get("famnudge",false)?`<section class="envois"><div class="envoi" style="border-left-color:var(--basil)"><span class="ee">${emo("👪")}</span><span class="et"><b>${L("Partage tes recettes avec tes proches","Share recipes with your loved ones")}</b><small>${L("Crée ton carnet de famille et invite ton frère, ta sœur, tes amis : vous voyez les recettes des uns et des autres, et vous vous en envoyez d'un bouton.","Create your family cookbook and invite your loved ones: you see each other's recipes and send them with one tap.")}</small>
     <span class="row" style="gap:.4rem;margin-top:.45rem"><button class="btn" data-go="compte" data-gofam>${L("Commencer","Start")}</button><button class="linkbtn" data-famnudge>${L("Plus tard","Later")}</button></span></span></div></section>`:"";
-  if(!recus.length)return nudge;
+}
+function recusHTML(){
+  if(!recus.length)return "";
   return `<section class="envois">${recus.map(e=>{const n=arr(e.recettes).length;return `<div class="envoi"><span class="ee">${emo("📥")}</span><span class="et"><b>${esc(e.de||L("Un proche","A loved one"))} ${n>1?L(`t'envoie ${n} recettes`,`sent you ${n} recipes`):L("t'envoie une recette","sent you a recipe")}</b><small>${esc(n===1?arr(e.recettes)[0]?.titre||"":arr(e.recettes).slice(0,3).map(r=>r.titre).join(" · ")+(n>3?"…":""))}</small>
     <span class="row" style="gap:.4rem;margin-top:.45rem"><button class="btn" data-recu="${esc(e.token)}">${L("Voir","See")}</button><button class="linkbtn" data-recux="${esc(e.token)}">${L("Supprimer","Delete")}</button></span></span></div>`}).join("")}</section>`;
 }
