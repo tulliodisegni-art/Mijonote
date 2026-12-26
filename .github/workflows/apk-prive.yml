@@ -1,0 +1,49 @@
+name: APK privé (temporaire)
+on:
+  push:
+    branches: [claude/apk-prive-tmp]
+permissions:
+  contents: write
+jobs:
+  apk:
+    if: "!contains(github.event.head_commit.message, '[apk-chiffre]')"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || 'officina-envoi' }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || 'envoi' }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD || 'officina-envoi' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: npm ci
+      - run: python scripts/build.py && node scripts/build_www.mjs && npx cap sync android
+      - name: APK signé
+        working-directory: android
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/envoi.jks"
+          chmod +x gradlew
+          ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/envoi.jks" ./gradlew assembleRelease --no-daemon -PversionCode=$(( GITHUB_RUN_NUMBER + 100000 )) -PversionName=1.0
+          rm -f "$RUNNER_TEMP/envoi.jks"
+      - name: Chiffrer et déposer
+        run: |
+          APK=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
+          echo "LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUlJQm9qQU5CZ2txaGtpRzl3MEJBUUVGQUFPQ0FZOEFNSUlCaWdLQ0FZRUFsM1V0SmJhZTI4NmtubVNtL0gvKwpTUmdkVHdJRGc2K3VkZE1Jc0EyVDducEl6cEMrT016OWZZVXk5VWRJYWYxUkJVRFVwMER2c09QSmxoUlJWUXB6CmRQZDhkMjhYbzR0RkhNZnIrYmh5YmdZbFlKaWVLSUhjMlNldkp0QVZmdHIvY1hCbnFTTmNUVjdlbnIvbXJ2UGUKblA1M1Z6ZCtPMW1HVmZPVlNHUUEvS0ludUtvTUx1MDZ1TkZHZXYxS0h4VkxicmtZYzhwWWVnQ1YvQy9uWmcwTApxZ25WR3F0S3BIQmVyQ081aHI1d1dKN05EQVFoSW80RHBaTUo5SXJQT3JhR3BrZW1GODBtdFZCOGUzb25idzhMCjBSUEk5RWpSUVdPaFUvTG9ZYzkvYzQ2UzZqL01Ed2ZvZkdoWGJ6cjhaSlBST3JpOTlwbld3SmJxbUZqQTNjUm8KbWVYSUlzSThpMU9UdXYrcGYvWGpJUkJUZkErWDVBYkx5MXFhbUExY29kcUNGRUJQb0RvMERBOXBzenZYY2tBbgpWaSs0VTRpNmFJL080b1cybHQ5U1dqNG5UakMvb0oxdW9MbncrQnJ1ZnJFWG00ZTQ2L0ZzS2NaRHBwRnRaemViCkdTRFNtbjlBdjhzRWh0WDU5NzlTaVVsbHY3ekJkVFF6Y2Y5UGlHTFA2aHQxQWdNQkFBRT0KLS0tLS1FTkQgUFVCTElDIEtFWS0tLS0tCg==" | base64 -d > pub.pem
+          openssl rand -out k.bin 32
+          mkdir -p apk-chiffre
+          openssl enc -aes-256-cbc -pbkdf2 -pass file:k.bin -in "$APK" -out apk-chiffre/Mijonote.apk.enc
+          openssl pkeyutl -encrypt -pubin -inkey pub.pem -pkeyopt rsa_padding_mode:oaep -in k.bin -out apk-chiffre/Mijonote.key.enc
+          rm -f k.bin pub.pem
+          git config user.name "github-actions" && git config user.email "actions@github.com"
+          git add apk-chiffre && git commit -m "[apk-chiffre] Mijonote" && git push
