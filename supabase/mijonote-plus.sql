@@ -1,3 +1,4 @@
+-- ORDRE : passer d'abord supabase/essai-par-appareil.sql (mj_lecture appelle mj_fin_essai).
 -- Mijonote+ (17/12/2026) : 5 lectures IA par mois gratuites, la première semaine illimitée, Mijonote+ illimité.
 -- Projet Supabase partagé vvxkkqcmjrwytagbxdfg : SQL Editor, puis « Run ». Sans risque : rien ne change pour
 -- personne tant que mj_payant_actif() renvoie false (le compteur dit « illimité »).
@@ -47,9 +48,10 @@ begin
   if fin_plus is not null and fin_plus > now() then
     return jsonb_build_object('ok', true, 'formule', 'plus', 'jusqu_au', fin_plus);
   end if;
-  select created_at into cree from auth.users where id = uid;
-  if cree > now() - interval '7 days' then
-    return jsonb_build_object('ok', true, 'formule', 'essai', 'fin_essai', cree + interval '7 days');
+  -- semaine d'essai : une fois par téléphone, pas par compte (supabase/essai-par-appareil.sql, à passer avant)
+  cree := public.mj_fin_essai(uid);
+  if cree is not null and cree > now() then
+    return jsonb_build_object('ok', true, 'formule', 'essai', 'fin_essai', cree);
   end if;
   select n into deja from public.mj_lectures where user_id = uid and mois = m;
   deja := coalesce(deja, 0);

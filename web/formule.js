@@ -16,10 +16,22 @@
   const proprio = () => { try { return JSON.parse(localStorage.getItem("mj_owner") || "false") === true; } catch (e) { return false; } };
   const compte = () => (window.Account && window.Account.user && window.Account.sb) ? window.Account : null;
 
+  // Un essai par téléphone (appareil.js + supabase/essai-par-appareil.sql) : le serveur ne donne la semaine
+  // d'essai qu'à un compte relié à un téléphone, et la compte depuis la première fois que ce téléphone a servi.
+  let appareilLie = null;               // compte déjà relié pendant cette ouverture
+  async function lierAppareil(A) {
+    if (appareilLie === A.user.id || !window.Appareil) return;
+    const e = await window.Appareil.empreinte();
+    if (!e) return;
+    const { error } = await A.sb.rpc("mj_appareil", { p_empreinte: e });
+    if (!error) appareilLie = A.user.id;
+  }
+
   async function etat(compter) {
     const A = compte();
     if (!A) return null;
     try {
+      await lierAppareil(A);
       const { data, error } = await A.sb.rpc("mj_lecture", { p_compter: !!compter });
       return error ? null : data;
     } catch (e) { return null; }
