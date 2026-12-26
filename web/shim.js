@@ -146,7 +146,8 @@ function syncAccount(){
   return syncing;
 }
 // une photo affichée avant d'être arrivée reste cassée (2e appareil) : on la redemande dès qu'on en reçoit une
-function revoirPhotos(){document.querySelectorAll('img[src*="_blob/"]').forEach(i=>{if(i.complete&&!i.naturalWidth){i.parentNode.classList.remove("miss");const s=i.getAttribute("src");i.removeAttribute("src");i.setAttribute("src",s)}})} // l'enlever d'abord : WebKit ignore une adresse inchangée
+let revoirT=0;function revoirPhotos(){clearTimeout(revoirT);revoirT=setTimeout(revoirPhotosNow,500)} // une fois par demi-seconde au plus, pas après chacune des photos
+function revoirPhotosNow(){document.querySelectorAll('img[src*="_blob/"]').forEach(i=>{if(i.complete&&!i.naturalWidth){i.parentNode&&i.parentNode.classList.remove("miss");const s=i.getAttribute("src");i.removeAttribute("src");i.setAttribute("src",s)}})} // l'enlever d'abord : WebKit ignore une adresse inchangée
 /* ---------- ménage des photos : une photo qui n'est plus citée par aucune recette, aucun livre, aucun brouillon
    pendant 7 jours de suite est effacée du téléphone et du compte (avant : une recette supprimée gardait ses photos pour toujours).
    Une fois par jour au plus, après la synchro ; les 7 jours laissent le temps à « Annuler » et aux autres appareils. ---------- */
