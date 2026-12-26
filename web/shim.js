@@ -203,7 +203,7 @@ window.MJ.signOut=async prevenu=>{const A=window.Account;if(!A)return;
   // les photos ajoutées hors ligne ne sont pas dans la file : on envoie celles qui manquent en ligne (3e jugement, tour 3)
   let photos=0;try{const local=await tx("blobs","readonly",s=>s.getAllKeys());if(local.length){const online=new Set(await A.listBlobs());
     for(const id of local)if(!online.has(id)){const b=await tx("blobs","readonly",s=>s.get(id));if(b)try{await A.putBlob(id,b)}catch{photos++}}}}catch{photos++}
-  if((A.pending().length||photos)&&!confirm("Certains changements ne sont pas encore enregistrés en ligne (pas de réseau ?). Si tu te déconnectes maintenant, ils seront perdus. Te déconnecter quand même ?"))return;
+  if((A.pending().length||photos)&&!confirm(iaL("Certains changements ne sont pas encore enregistrés en ligne (pas de réseau ?). Si tu te déconnectes maintenant, ils seront perdus. Te déconnecter quand même ?","Some changes aren't saved online yet (no network?). If you sign out now, they will be lost. Sign out anyway?")))return;
   return A.signOut(()=>mjVider(false))};
 window.MJ.deleteAccount=()=>window.Account&&window.Account.deleteAccount(()=>mjVider(false));
 
@@ -227,7 +227,7 @@ const err=(code,text)=>{const e=new Error(text||code);e.code=code;if(text)e.mjTe
 // 18/12/2026 : clé « mj_ia_ok2 » = l'accord est redemandé une fois. Depuis le 16/12, la lecture des recettes passe par
 // Claude (Anthropic) et plus par Gemini par défaut : l'ancien accord parlait de Gemini seulement.
 const IA_OK="mj_ia_ok2";
-const iaEN=()=>{try{return JSON.parse(localStorage.getItem("lang")||'"fr"')==="en"}catch{return false}};
+const iaEN=()=>{try{const v=localStorage.getItem("lang");return v==null?/^en/i.test(navigator.language||""):JSON.parse(v)==="en"}catch{return false}};
 const iaL=(fr,en)=>iaEN()?en:fr;
 const iaYes=()=>{try{return !!localStorage.getItem(IA_OK)}catch{return false}};
 const iaSet=v=>{try{v?localStorage.setItem(IA_OK,JSON.stringify(new Date().toISOString())):localStorage.removeItem(IA_OK)}catch{}document.dispatchEvent(new Event("mj-ia"))};
