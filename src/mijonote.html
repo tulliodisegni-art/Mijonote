@@ -2943,7 +2943,7 @@ function textModeHTML(s){
         <input id="srcIn" list="srcDl" placeholder="${L("ex. Maman, Mamie Rose, Julien…","e.g. Mum, Grandma Rose, Julien…")}" value="${esc(s.source)}">
         <datalist id="srcDl">${[...new Set(recettes.filter(r=>!r.lien&&!r.page).map(r=>r.livre).filter(Boolean))].map(l=>`<option value="${esc(l)}">`).join("")}</datalist></div>
       ${s.busy?`<div class="status"><span class="spin"></span><div>Mijonote lit la recette et la range… <span class="muted">(20 à 60 s)</span></div><button class="iconbtn" data-act="stop" style="margin-left:auto">Arrêter</button></div>`
-        :`<button class="btn block" data-act="extractlink" ${!ok||!sample?"disabled":""}>Lire et ranger la recette</button>${ok?"":`<p class="note" style="margin:0;text-align:center">${L("Le bouton s'allume quand la recette est là : plus de 30 caractères.","The button lights up once the recipe is there: more than 30 characters.")}</p>`}`}
+        :`<button class="btn block" data-act="extractlink" ${!ok||!sample?"disabled":""}>Lire et ranger la recette</button>${ok||s.found?"":`<p class="note" style="margin:0;text-align:center">${L("Le bouton s'allume quand la recette est là : plus de 30 caractères.","The button lights up once the recipe is there: more than 30 characters.")}</p>`}`}
     </div>`;
 }
 function viewScan(){
@@ -6811,7 +6811,7 @@ function editForm(r,verif){
   fill();$("#e-type").onchange=fill;bindEditContent();
   z.dataset.open="1";
   // le 1er point parle d'une étape ou d'une cuisson : les étapes ; sinon les ingrédients
-  const champ=pts.length&&$(/étape|cuisson|cuire|cuit|\bfour\b|minute|\bmin\b|thermostat|°|température|step|cook|bake|oven/i.test(pts[0].a.replace(CHK_RX,""))?"#e-steps":"#e-ing")?.closest(".field");
+  const champ=pts.length&&$(/étape|cuisson|cuire|\bcuit|\bfour\b|minute|\bmin\b|thermostat|°|température|step|cook|bake|oven/i.test(pts[0].a.replace(CHK_RX,""))?"#e-steps":"#e-ing")?.closest(".field");
   if(champ)champ.style.scrollMarginTop=($("#e-chk").offsetHeight+14)+"px";
   (champ||z).scrollIntoView({behavior:"smooth",block:"start"});
   const ts=$("#e-toSteps");if(ts)ts.onclick=()=>{const st0=document.querySelector("#sheet .step, #sheet .steps, #sheet [data-step]");(st0||$("#sheet")).scrollIntoView({behavior:"smooth",block:"start"})};
@@ -7158,6 +7158,7 @@ async function famSync(){
       seen.add(r.id);
       const {id,photo,voix,videoAsset,videoCut,videoDur,faite,maNote,composants,imgIA,imgNon,imgGen,...rec}=r;
       rec.etapes=arr(rec.etapes).map(({image,images,...e})=>e);
+      {const out=chkRangs(rec);if(out.size)Object.assign(rec,sansAstuces(rec,out))} // nos points à vérifier restent chez nous
       const h=hstr(JSON.stringify(rec)+"|"+(photo||"")+"|"+prenomMoi());if(cache[id]===h)continue;
       let ph=null;
       // photo pas encore téléchargée sur cet appareil (réponse vide) : on n'envoie rien et on réessaie plus tard (5e tour)

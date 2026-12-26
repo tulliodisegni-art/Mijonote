@@ -113,12 +113,20 @@
   // de ce qui a changé (avant, chaque recette modifiée hors ligne était recopiée dans le petit stockage du navigateur, ~5 Mo,
   // et tout ce qui dépassait était perdu sans prévenir).
   let reader = null;
-  function push(key, val) {
+  // fields : champs du haut changés (une modification) ; absent = valeur entière. À l'envoi, une modification est appliquée
+  // sur la version EN LIGNE, champ par champ : un 2e téléphone pas encore à jour n'efface plus la note ou « Je l'ai faite »
+  // posées ailleurs, et ne fait plus revenir une recette supprimée ailleurs.
+  function push(key, val, fields) {
     // n : numéro de la modification. Une valeur changée PENDANT un envoi garde son entrée et repart (avant, elle était effacée sans partir).
     // Aucun compte connu sur l'appareil (tout premier lancement, après une déconnexion) : on attend la connexion, comme avant.
     if (!user && !LS.get(lastKey, "")) { ready.then((u) => u && push(key, val)); return; }
     const n = Date.now().toString(36) + "." + (++push.seq);
-    const ob = LS.get(okey(), {}); ob[key] = val === undefined ? { del: 1, n } : reader ? { s: 1, n } : { v: val, n }; LS.set(okey(), ob);
+    const ob = LS.get(okey(), {}), prev = ob[key];
+    // champs à envoyer : ceux d'avant + ceux-ci ; une valeur entière en attente le reste
+    const f = val !== undefined && Array.isArray(fields) && (!prev || (Array.isArray(prev.f) && !prev.del)) ? [...new Set([...(prev ? prev.f : []), ...fields])] : null;
+    ob[key] = val === undefined ? { del: 1, n } : reader ? { s: 1, n } : { v: val, n };
+    if (f) { if (!f.length && !prev) return; ob[key].f = f; }
+    LS.set(okey(), ob);
     // Session expirée : la file est celle du dernier compte (A). Si un autre compte (B) se connecte ensuite, ces modifications
     // restent dans la file de A et partent quand A se reconnecte : rien ne passe d'un compte à l'autre.
     if (!user) { if (!push.w) { push.w = 1; ready.then((u) => { push.w = 0; if (u) flush(); }); } return; }
@@ -138,6 +146,15 @@
         // relue absente du téléphone (vidé au changement de compte…) : ce n'est PAS une suppression, on n'efface rien en ligne
         if (!op.del && val === undefined) { const cur = LS.get(okey(), {}); if (JSON.stringify(cur[key]) === JSON.stringify(op)) { delete cur[key]; LS.set(okey(), cur); } continue; }
         const del = !!op.del;
+        if (!del && Array.isArray(op.f)) {
+          // modification : on repart de la version en ligne et on n'y change que nos champs
+          const g = await sb.from("docs").select("data").eq("path", path).maybeSingle();
+          if (g.error) { flush.again = false; return; }
+          if (!g.data) { const cur = LS.get(okey(), {}); if (JSON.stringify(cur[key]) === JSON.stringify(op)) { delete cur[key]; LS.set(okey(), cur); } continue; } // supprimée ailleurs : on ne la recrée pas
+          const base = g.data.data && typeof g.data.data === "object" ? { ...g.data.data } : {};
+          for (const k of op.f) { if (val[k] === undefined) delete base[k]; else base[k] = val[k]; }
+          val = base;
+        }
         const r = del ? await sb.from("docs").delete().eq("path", path) : await sb.from("docs").upsert({ owner: user.id, path, col, data: val, updated_at: new Date().toISOString() });
         if (r.error) { flush.again = false; return; }
         const cur = LS.get(okey(), {}); if (JSON.stringify(cur[key]) === JSON.stringify(op)) { delete cur[key]; LS.set(okey(), cur); } else if (cur[key]) encore = true;
