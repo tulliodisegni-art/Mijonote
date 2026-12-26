@@ -2548,7 +2548,7 @@ const rxHit=(k,t)=>{t=qualSur(t);if(/^(viande|porc|poisson|crustaces)$/.test(k))
 RX.lait=RX.laitier;RX_EN.lait=RX_EN.laitier;QUAL_V.lait=QUAL_V.laitier;
 RX_FREE.lait=new RegExp(RX_FREE.laitier.source.replace("|sans lactose|lactose[- ]free)",")").replace("|\\b[^ ;]+ (sans lactose|lactose[- ]free)","").replace("(lactose|dairy)","(dairy)")+"|sans lactose|lactose[- ]free","g");
 RX.soja=/\b(soja|tofu|tempeh|miso|edamame|tamari|shoyu)\b/;RX_EN.soja=/\b(soy|soya|soybeans?|tofu|tempeh|miso|edamame|tamari|shoyu)\b/;
-RX.moutarde=/(?<!verres? a )\bmoutarde\b/;RX_EN.moutarde=/\bmustard\b/;
+RX.moutarde=/(?<!verres? a )\bmoutarde\b|\bmayonnaises?\b|\bremoulade\b|\bvinaigrette\b|\bsauce gribiche\b/;RX_EN.moutarde=/\bmustard\b|\bmayonnaise\b|\bremoulade\b|\bhoney mustard\b/; // la mayonnaise et la vinaigrette en contiennent souvent
 RX.celeri=/\bceleri\b/;RX_EN.celeri=/\b(celery|celeriac)\b/;
 RX.sulfites=/\b(sulfites?|vins?|vinaigre|cidre|champagne|porto|marsala|abricots? secs?)\b/;RX_EN.sulfites=/\b(sul(f|ph)ites?|wine|vinegar|cider|dried apricots?)\b/;
 RX.lupin=/\blupins?\b/;
