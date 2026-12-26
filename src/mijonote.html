@@ -1477,6 +1477,10 @@ function mepText(t,r,f){
     if(!L2.length&&!unit&&/^\s*des\s/i.test(de)&&c.length===1&&!c[0].unite&&v<Number(c[0].q))L2=c;
     if(!v||!L2.length||new Set(L2.map(i=>scaleQ(v,i.unite,f))).size>1)return m;
     const q=scaleQ(v,L2[0].unite,f);
+    // « 3 des œufs » : une part de l'ingrédient, le nom reste au pluriel ; si la part ne se compte plus, on reste neutre
+    if(!unit&&/^\s*des\s/i.test(de)){const tout=scaleQ(Number(L2[0].q),L2[0].unite,f);
+      if(Number.isInteger(q)&&q>0&&q<tout&&tout>=2)return fmtQ(q,"")+sp+de+adj+nom;
+      return (/(^|[.!?]\s*)$/.test(str.slice(0,at))?"Une partie":"une partie")+(sp||" ")+de+adj+nom}
     if(!unit&&/^(oeuf|jaune|blanc|egg|yolk)$/.test(h)&&!Number.isInteger(q)){coupe=true;return m}
     const U=unit&&/^(kg|g|mg|cl|ml|dl|l|litres?)$/i.test(unit)?unit.toLowerCase():"",[qc,uc]=qU(q,U);
     const u2=!unit?"":U?(uc===U?unit:uc):/^(c\.|cuill|tbsp|tsp)/i.test(unit)?unit:acMot(unit,q>=2);
