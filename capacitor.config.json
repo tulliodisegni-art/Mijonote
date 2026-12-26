@@ -3,6 +3,7 @@
   "appName": "Mijonote",
   "webDir": "www",
   "backgroundColor": "#fff8ef",
+  "zoomEnabled": true,
   "ios": {
     "contentInset": "never",
     "limitsNavigationsToAppBoundDomains": false
