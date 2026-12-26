@@ -366,7 +366,7 @@
         if (p.display !== "granted") return;
         await Notif.cancel({ notifications: [{ id: NID }] }).catch(() => {});
         if (moi !== gen || fin - Date.now() < 2000) return;
-        await Notif.schedule({ notifications: [{ id: NID, title: "Mijonote", body: texte, schedule: { at: new Date(fin), allowWhileIdle: true }, isExactNotification: false }] });
+        await Notif.schedule({ notifications: [{ id: NID, title: "Mijonote", body: texte, schedule: { at: new Date(fin), allowWhileIdle: true }, isExactNotification: false, ...(platform === "ios" ? { sound: "default" } : {}) }] });
       } catch (e) {}
     },
     annuler() { gen++; if (Notif) Notif.cancel({ notifications: [{ id: NID }] }).catch(() => {}); },
