@@ -174,6 +174,9 @@ async function gcBlobs(){
   }catch{}
 }
 // au retour dans l'appli, une synchro au plus toutes les 2 minutes (avant : tout le carnet était relu à chaque retour)
+// une recette bien partie en ligne est « connue » : si un autre téléphone la supprime avant notre prochaine synchro,
+// elle sera effacée ici aussi au lieu d'être renvoyée (avant : créée ici, supprimée là-bas, elle revenait)
+document.addEventListener("acct-envoye",e=>{const k=e.detail;if(!k||k.startsWith("ls/"))return;const l=lsGet(LSK()+".keys",null);if(l&&!l.includes(k)){l.push(k);lsSet(LSK()+".keys",l)}});
 window.MJ._sync=syncAccount;window.MJ._gc=gcBlobs; // pour les essais automatiques
 setTimeout(()=>{(window.Account?(syncAccount()||Promise.resolve()):Promise.resolve()).then(gcBlobs)},20000);
 if(window.Account){syncAccount();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&Date.now()-lastSync>30000)syncAccount()});

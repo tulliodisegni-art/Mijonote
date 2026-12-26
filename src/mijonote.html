@@ -6830,6 +6830,9 @@ function editForm(r,verif){
       const nh=new Set(),used=new Set();arr(was.ingredients).forEach((g,gi)=>arr(g.items).forEach((it,ii)=>{if(!h.has(gi+"-"+ii))return;let nk=pos.get(it);if(!nk&&it&&it.nom){const c=byNom.get(gN(g)+"\u0001"+it.nom)||byNom.get(it.nom);if(c&&!used.has(c))nk=c}if(nk){nh.add(nk);used.add(nk)}}));
       h.clear();nh.forEach(x=>h.add(x));crsSet(r.id,{have:[...nh]})}}catch{}}
     if($("#e-chkok")?.checked){const now=recRaw.find(x=>x.id===r.id)||was,out=chkRangs(now,loc(now));if(out.size)Object.assign(upd,sansAstuces(now,out))}
+    // seuls les champs vraiment changés depuis l'ouverture partent : ce qu'un autre téléphone a changé entre-temps reste
+    {const vide=v=>v==null||v===""||(Array.isArray(v)&&!v.length),S=window.mjStab||JSON.stringify;
+      for(const k of Object.keys(upd))if(!k.startsWith("tr_")&&!(r._raw&&(k==="titre"||k==="themes"))&&(S(upd[k])===S(was[k])||vide(upd[k])&&vide(was[k])))delete upd[k]}
     $("#e-save").disabled=true;delete z.dataset.open;$("#sheet").classList.remove("editing");
     if(r._raw){const k="tr_"+LANG,o={...(upd[k]||r._raw[k]||{})};o.titre=upd.titre;o.themes=upd.themes;delete upd.titre;delete upd.themes;upd[k]=o}
     try{await db.collection("recettes").doc(r.id).update(upd);toast("Modifications enregistrées");if(z.isConnected&&openId===r.id&&z.innerHTML)openRecipe(r.id,true)}catch(e){z.dataset.open="1";$("#e-save").disabled=false;toast(e&&e.name==="QuotaExceededError"?L("Plus de place sur le téléphone : libère de l'espace puis réessaie","No space left on the phone: free some space and try again"):L("Échec de l'enregistrement","Saving failed"))}

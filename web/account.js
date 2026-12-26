@@ -138,6 +138,9 @@
     if (flushing) { flush.again = true; return flushing; }
     let encore = false;
     flushing = (async () => {
+      // session retirée (déconnexion depuis l'autre téléphone, mot de passe changé) : la base répondrait « rien » et
+      // une modification passerait pour une recette supprimée ailleurs. On garde la file intacte et on attend.
+      try { const { data: s } = await sb.auth.getSession(); if (!s || !s.session || !s.session.user || s.session.user.id !== user.id) return; } catch (e) { return; }
       const ob = LS.get(okey(), {});
       for (const [key, op] of Object.entries(ob)) {
         const path = A + key, col = A + key.slice(0, Math.max(0, key.lastIndexOf("/")));
@@ -157,6 +160,7 @@
         }
         const r = del ? await sb.from("docs").delete().eq("path", path) : await sb.from("docs").upsert({ owner: user.id, path, col, data: val, updated_at: new Date().toISOString() });
         if (r.error) { flush.again = false; return; }
+        if (!del) try { document.dispatchEvent(new CustomEvent("acct-envoye", { detail: key })); } catch (e) {}
         const cur = LS.get(okey(), {}); if (JSON.stringify(cur[key]) === JSON.stringify(op)) { delete cur[key]; LS.set(okey(), cur); } else if (cur[key]) encore = true;
       }
       // ajouté ou changé pendant l'envoi : on repart pour ces entrées-là
@@ -388,7 +392,7 @@ html[data-theme=dark] .ac-ov{background:var(--bg,#171411)}`;
       // quand il se reconnectera) ; si c'est trop gros pour le stockage, elles sont abandonnées plutôt que mal envoyées
       try {
         const pk = "acct." + C.app + "." + prev + ".outbox", pob = LS.get(pk, {});
-        for (const [k, op] of Object.entries(pob)) if (op && op.s) { let v; try { v = reader ? await reader(k) : undefined; } catch (e) {} if (v === undefined) delete pob[k]; else pob[k] = { v, n: op.n }; }
+        for (const [k, op] of Object.entries(pob)) if (op && op.s) { let v; try { v = reader ? await reader(k) : undefined; } catch (e) {} if (v === undefined) delete pob[k]; else pob[k] = { v, n: op.n, ...(Array.isArray(op.f) ? { f: op.f } : {}) }; }
         try { localStorage.setItem(pk, JSON.stringify(pob)); } catch (e) { for (const k of Object.keys(pob)) if (pob[k].v !== undefined) delete pob[k]; LS.set(pk, pob); }
       } catch (e) {}
       let ok = false; try { await window.AcctAutreCompte(); ok = true; } catch (e) {}
