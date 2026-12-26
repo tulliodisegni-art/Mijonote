@@ -5,9 +5,9 @@ const bloc = (a, b) => s.slice(s.indexOf(a), s.indexOf(b));
 const notForMeSrc = s.slice(s.indexOf("function notForMe("), s.indexOf("\n}", s.indexOf("function notForMe(")) + 2);
 const norm = s.match(/^const norm=.*$/m)[0], normIng = s.match(/^const normIng=.*$/m)[0];
 const units = bloc("const UNIT_EN=", "const mins=m=>");
-const m = new Function(`const arr=a=>Array.isArray(a)?a:[],L=(f,e)=>e,EN=()=>true,gouts={},ALLERG=[];
+const m = new Function(`const arr=a=>Array.isArray(a)?a:[],L=(f,e)=>e,EN=()=>true,gouts={},ALLERG=[],recettes=[{id:"bec",titre:"Béchamel",ingredients:[{items:[{nom:"lait"},{nom:"farine"}]}]}];
   ${norm}\n${normIng}\n${bloc("const RX={", "const ingText=")}
-  const ingText=r=>normIng(arr(r.ingredients).flatMap(g=>arr(g.items).map(i=>i.nom)).join(" ; ")+" ; "+r.titre);
+  ${s.match(/^const ingText=.*$/m)[0]}\n${s.match(/^const compText=.*$/m)[0]}
   ${notForMeSrc}\n${units}\nreturn {notForMe,unitEN};`)();
 let ko = 0, n = 0;
 const vu = (nom, g, attendu, titre = "Recipe") => {
@@ -31,6 +31,24 @@ vu("dairy-free milk chocolate", { allergies: ["lactose"] }, false); vu("egg-free
 vu("rice flour", G, false, "Cake à la farine de riz"); vu("rice flour", G, false, "Rice flour cake"); vu("wheat flour", G, true, "Cake à la farine de riz");
 for (const x of ["chocolate bar", "candy bar", "granola bar", "cereal bar"]) { vu(x, V, false); vu(x, { allergies: ["poisson"] }, false); }
 vu("bar", V, true); vu("filet de bar", { allergies: ["poisson"] }, true);
+// lait (protéines) et lactose sont deux choix ; les nouveaux allergènes
+const LT = { allergies: ["lait"] }, LC = { allergies: ["lactose"] };
+for (const x of ["lait sans lactose", "crème sans lactose", "lactose-free milk", "beurre", "parmesan"]) vu(x, LT, true);
+for (const x of ["lait de coco", "lait de soja", "vegan butter", "dairy-free milk chocolate", "margarine sans lactose"]) vu(x, LT, false);
+vu("lait sans lactose", LC, false);
+for (const [k, oui, non] of [["soja", "sauce soja", "sauce tomate"], ["moutarde", "moutarde à l'ancienne", "1 verre à moutarde de riz"], ["celeri", "céleri branche", "persil"], ["sulfites", "vin blanc", "raisin frais"], ["lupin", "farine de lupin", "farine"], ["mollusques", "moules", "moules à muffins"], ["sesame", "tahini", "noix"]]) {
+  vu(oui, { allergies: [k] }, true); vu(non, { allergies: [k] }, false);
+}
+// étapes, « Avant de commencer » et recettes de base utilisées
+const vr = (nom, r, g, attendu) => { n++; const x = !!m.notForMe({ titre: "Plat", ingredients: [{ items: [{ nom: "sucre" }] }], ...r }, g); if (x !== attendu) { ko++; console.log("KO", nom, "attendu", attendu); } };
+vr("lait en étape", { etapes: [{ texte: "Tiédir le lait." }] }, LC, true);
+vr("beurre en mise en place", { miseEnPlace: ["Sortir 100 g de beurre"] }, LC, true);
+vr("lait de coco puis « le lait »", { ingredients: [{ items: [{ nom: "lait de coco" }] }], etapes: [{ texte: "Verser le lait." }] }, LT, false);
+vr("farine de riz puis « la farine »", { ingredients: [{ items: [{ nom: "farine de riz" }] }], etapes: [{ texte: "Ajouter la farine." }] }, G, false);
+vr("moules à muffins en étape", { etapes: [{ texte: "Remplir les moules." }] }, { allergies: ["crustaces", "mollusques"] }, false);
+vr("noisette de beurre", { etapes: [{ texte: "Ajouter une noisette de beurre." }] }, { allergies: ["fruitsacoque"] }, false);
+vr("composant Béchamel (carnet)", { composants: [{ nom: "Sauce blanche", id: "bec" }] }, G, true);
+vr("composant proposé", { composants: [{ nom: "Sauce blanche", recette: { ingredients: [{ items: [{ nom: "lait" }] }] } }] }, LT, true);
 const u = (a, q, att, nom) => { n++; const r = m.unitEN(a, q, nom); if (r !== att) { ko++; console.log("KO unité", a, q, r, "attendu", att); } };
 u("gousse", 2, "cloves"); u("clove", 2, "cloves"); u("poignée", 1, "handful"); u("grosse pincée", 1, "large pinch"); u("verres à thé", 2, "tea glasses");
 u("cuillère à soupe", 2, "tbsp"); u("c. à s.", 1, "tbsp"); u("c. à c.", 3, "tsp"); u("boîte", 1, "can"); u("tablette", 1, "bar"); u("paquet", 2, "packets");
