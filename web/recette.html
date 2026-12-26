@@ -38,46 +38,72 @@ a.btn,button.btn{display:block;width:100%;border:0;font:inherit;cursor:pointer;t
 .center{text-align:center;margin-top:4rem}.big{font-size:3rem}
 </style>
 </head>
-<body><main id="app"><p class="muted center">Chargement de la recette…</p></main>
+<body><main id="app"><p class="muted center">…</p></main>
 <script>
 const SB="https://vvxkkqcmjrwytagbxdfg.supabase.co",KEY="sb_publishable_A-kJQIoJXxdXmjHF8iM40g_RP6myhMo",APP="https://tulliodisegni-art.github.io/Mijonote/";
 const token=location.hash.slice(1).replace(/[^0-9a-f]/g,"");
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
 const arr=x=>Array.isArray(x)?x:[];
 const pub=p=>SB+"/storage/v1/object/public/mj-public/"+String(p).split("/").map(encodeURIComponent).join("/");
+// Anglais si la recette partagée est en anglais, ou si le téléphone est en anglais.
+let EN=/^en/i.test(navigator.language||"");
+const T=(fr,en)=>EN?en:fr;
+const UEN={"c. à s.":["tbsp"],"c. à soupe":["tbsp"],"cuillère à soupe":["tbsp"],"cuillères à soupe":["tbsp"],"c. à c.":["tsp"],"c. à café":["tsp"],"cuillère à café":["tsp"],"cuillères à café":["tsp"],
+  pincée:["pinch","pinches"],gousse:["clove","cloves"],tranche:["slice","slices"],feuille:["leaf","leaves"],sachet:["sachet","sachets"],paquet:["packet","packets"],"boîte":["can","cans"],botte:["bunch","bunches"],bouquet:["bunch","bunches"],
+  branche:["sprig","sprigs"],brin:["sprig","sprigs"],verre:["glass","glasses"],tasse:["cup","cups"],"poignée":["handful","handfuls"],pot:["pot","pots"],morceau:["piece","pieces"],noix:["knob","knobs"],bol:["bowl","bowls"],tablette:["bar","bars"]};
+const PLUR=/^(pincée|gousse|tranche|feuille|sachet|paquet|boîte|botte|bouquet|branche|brin|verre|tasse|poignée|pot|bol)$/i;
+const unit=(u,q)=>{if(!EN||!u)return u&&Number(q)>=2&&PLUR.test(u)?u+"s":u;const k=String(u).toLowerCase(),m=UEN[k]||UEN[k.replace(/x$|s$/,"")];return m?m[Number(q)>1&&m[1]?1:0]:u};
+const DIFF={facile:"easy",moyen:"medium",difficile:"hard"};
+const src=l=>EN&&/^(recette perso|personal recipe)$/i.test(l||"")?"":l;
+function english(){EN=true;document.documentElement.lang="en";}
+if(EN)english();
 const mins=m=>!m?"":m>=60?Math.floor(m/60)+" h"+(m%60?" "+String(m%60).padStart(2,"0"):""):m+" min";
 const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 const ico=r=>r.type==="sucré"?"🍰":"🍲";
-const qty=i=>[i.q!=null?String(i.q).replace(".",","):"",i.unite,i.nom].filter(Boolean).join(" ")+(i.note?" ("+i.note+")":"");
+// mêmes fractions que dans l'appli (fmtQ) : « ½ verre », pas « 0,5 verre »
+function fmtQ(q,u){
+  if(q==null||q===""||isNaN(q))return String(q??"");
+  q=Number(q);
+  if(/^(g|kg|ml|cl|l)$/.test(u||"")&&q<20)return String(Math.max(q>0?.1:0,Math.round(q*10)/10)).replace(".",EN?".":",");
+  if(q>=20)return String(Math.round(q/(q>=200?5:1))*(q>=200?5:1));
+  if(q>=5)return String(Math.round(q*2)/2).replace(".5","½");
+  const w=Math.floor(q),f=q-w,fr=[[0,""],[.25,"¼"],[1/3,"⅓"],[.5,"½"],[2/3,"⅔"],[.75,"¾"],[1,""]];
+  let best=fr[0];for(const p of fr)if(Math.abs(f-p[0])<Math.abs(f-best[0]))best=p;
+  const whole=best[0]===1?w+1:w;
+  return (whole?String(whole):"")+best[1]||(q>0?"⅛":"0");
+}
+const qty=i=>[i.q!=null?fmtQ(i.q,i.unite):"",unit(i.unite,i.q),i.nom].filter(Boolean).join(" ")+(i.note?" ("+i.note+")":"");
 function body(r){
   const t=(r.prepa_min||0)+(r.cuisson_min||0)+(r.repos_min||0);
-  return `<div class="meta">${[r.portions?`Pour ${r.portions}`:"",t?mins(t):"",r.difficulte||"",r.livre?"De "+r.livre:""].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join("")}</div>
+  return `<div class="meta">${[r.portions?T("Pour ","Serves ")+r.portions:"",t?mins(t):"",(EN&&DIFF[r.difficulte])||r.difficulte||"",src(r.livre)?T("De ","From ")+r.livre:""].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join("")}</div>
   ${r.resume?`<p>${esc(r.resume)}</p>`:""}
   ${r.histoire?`<p class="secret">« ${esc(r.histoire)} »</p>`:""}
-  <h3>Ingrédients</h3>${arr(r.ingredients).map(g=>`${g.groupe?`<b>${esc(g.groupe)}</b>`:""}<ul class="ing">${arr(g.items).map(i=>`<li>${esc(qty(i))}</li>`).join("")}</ul>`).join("")}
-  <h3>Étapes</h3><ol class="st">${arr(r.etapes).map(e=>`<li>${e.titre?`<b>${esc(e.titre)}</b>`:""}${esc(e.texte)}</li>`).join("")}</ol>
-  ${arr(r.secrets).length?`<h3>Ses secrets</h3>${r.secrets.map(s=>`<p class="secret">${esc(s)}</p>`).join("")}`:""}
-  ${arr(r.astuces).length?`<h3>Astuces</h3><ul class="ing">${r.astuces.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>`:""}`;
+  <h3>${T("Ingrédients","Ingredients")}</h3>${arr(r.ingredients).map(g=>`${g.groupe?`<b>${esc(g.groupe)}</b>`:""}<ul class="ing">${arr(g.items).map(i=>`<li>${esc(qty(i))}</li>`).join("")}</ul>`).join("")}
+  <h3>${T("Étapes","Steps")}</h3><ol class="st">${arr(r.etapes).map(e=>`<li>${e.titre?`<b>${esc(e.titre)}</b>`:""}${esc(e.texte)}</li>`).join("")}</ol>
+  ${arr(r.secrets).length?`<h3>${T("Ses secrets","Secrets")}</h3>${r.secrets.map(s=>`<p class="secret">${esc(s)}</p>`).join("")}`:""}
+  ${arr(r.astuces).length?`<h3>${T("Astuces","Tips")}</h3><ul class="ing">${r.astuces.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>`:""}`;
 }
 async function main(){
   const a=$("#app");
-  if(!/^[0-9a-f]{32}$/.test(token)){a.innerHTML=`<div class="center"><div class="big">🔗</div><h1>Lien incomplet</h1><p class="muted">Demande à la personne de te renvoyer son lien.</p></div>`;return}
+  if(!/^[0-9a-f]{32}$/.test(token)){a.innerHTML=`<div class="center"><div class="big">🔗</div><h1>${T("Lien incomplet","Incomplete link")}</h1><p class="muted">${T("Demande à la personne de te renvoyer son lien.","Ask the person to send you the link again.")}</p></div>`;return}
   let d=null;
   try{const r=await fetch(SB+"/rest/v1/rpc/mj_lien",{method:"POST",headers:{"content-type":"application/json",apikey:KEY},body:JSON.stringify({p_token:token})});if(!r.ok)throw 0;d=await r.json()}
-  catch{a.innerHTML=`<div class="center"><div class="big">📶</div><h1>Pas de connexion</h1><p class="muted">Vérifie internet et recharge la page.</p></div>`;return}
+  catch{a.innerHTML=`<div class="center"><div class="big">📶</div><h1>${T("Pas de connexion","No connection")}</h1><p class="muted">${T("Vérifie internet et recharge la page.","Check your internet and reload the page.")}</p></div>`;return}
   const R=arr(d&&d.recettes);
-  if(!R.length){a.innerHTML=`<div class="center"><div class="big">⌛</div><h1>Ce lien a expiré</h1><p class="muted">Les liens de partage durent 3 mois. Demande à la personne de te le renvoyer.</p></div>`;return}
+  if(!R.length){a.innerHTML=`<div class="center"><div class="big">⌛</div><h1>${T("Ce lien a expiré","This link has expired")}</h1><p class="muted">${T("Les liens de partage durent 3 mois. Demande à la personne de te le renvoyer.","Share links last 3 months. Ask the person to send it again.")}</p></div>`;return}
   const de=d.de||"";
-  document.title=(R.length===1?R[0].titre:R.length+" recettes")+" · Mijonote";
+  if(R.every(r=>r.lang==="en"))english();
+  const qui=de?esc(de):T("la personne","them");
+  document.title=(R.length===1?R[0].titre:R.length+T(" recettes"," recipes"))+" · Mijonote";
   a.innerHTML=`<span class="brand">Mijonote</span>
-    <span class="hand">${de?esc(de)+" t'envoie":"On t'envoie"} ${R.length===1?"sa recette":R.length+" recettes"}</span>
+    <span class="hand">${EN?(de?esc(de)+" sends you":"You've received")+" "+(R.length===1?"a recipe":R.length+" recipes"):(de?esc(de)+" t'envoie":"On t'envoie")+" "+(R.length===1?"sa recette":R.length+" recettes")}</span>
     ${R.length===1?`<h1>${esc(R[0].titre)}</h1>${R[0]._photo?`<img class="photo" src="${esc(pub(R[0]._photo))}" alt="">`:""}<div class="card">${body(R[0])}</div>`
-    :`<h1>Pour ton carnet</h1><p class="muted">Touche une recette pour l'ouvrir.</p>
+    :`<h1>${T("Pour ton carnet","For your cookbook")}</h1><p class="muted">${T("Touche une recette pour l'ouvrir.","Tap a recipe to open it.")}</p>
       ${R.map(r=>`<details><summary>${r._photo?`<img src="${esc(pub(r._photo))}" alt="" loading="lazy">`:`<span class="ph">${ico(r)}</span>`}<span><b>${esc(r.titre)}</b><small>${esc(r.livre||"")}</small></span></summary><div class="card">${body(r)}</div></details>`).join("")}`}
-    <div class="bar"><div>${ios?`<button class="btn" id="cp">Ajouter à mon carnet Mijonote</button><small id="cpt">Tu n'as pas encore Mijonote ? Demande à ${de?esc(de):"la personne"} de t'inviter.</small>`
-      :`<a class="btn" href="${APP}?recette=${token}">Ajouter à mon carnet Mijonote</a><small>Tu n'as pas encore Mijonote ? Demande à ${de?esc(de):"la personne"} de t'inviter.</small>`}<small><a href="mailto:contact@officinadisegni.fr?subject=${encodeURIComponent("Signaler un partage Mijonote")}&body=${encodeURIComponent("Lien : "+location.href+"\n\nPourquoi ce contenu pose problème :\n")}" style="color:inherit">Signaler ce contenu</a> · <a href="confidentialite.html" style="color:inherit">Confidentialité</a></small></div></div>`;
+    <div class="bar"><div>${ios?`<button class="btn" id="cp">${T("Ajouter à mon carnet Mijonote","Add to my Mijonote cookbook")}</button><small id="cpt">${T("Tu n'as pas encore Mijonote ? Demande à","Don't have Mijonote yet? Ask")} ${qui} ${T("de t'inviter.","to invite you.")}</small>`
+      :`<a class="btn" href="${APP}?recette=${token}">${T("Ajouter à mon carnet Mijonote","Add to my Mijonote cookbook")}</a><small>${T("Tu n'as pas encore Mijonote ? Demande à","Don't have Mijonote yet? Ask")} ${qui} ${T("de t'inviter.","to invite you.")}</small>`}<small><a href="mailto:contact@officinadisegni.fr?subject=${encodeURIComponent("Signaler un partage Mijonote")}&body=${encodeURIComponent("Lien : "+location.href+"\n\nPourquoi ce contenu pose problème :\n")}" style="color:inherit">${T("Signaler ce contenu","Report this content")}</a> · <a href="confidentialite.html" style="color:inherit">${T("Confidentialité","Privacy")}</a></small></div></div>`;
   const cp=$("#cp");if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(location.href)}catch{}
-    cp.textContent="Lien copié ✓";$("#cpt").innerHTML="Ouvre maintenant <b>Mijonote</b> depuis ton écran d'accueil : touche <b>Ajouter</b> › <b>Lien</b> et colle-le. Les recettes arrivent dans ton carnet.";};
+    cp.textContent=T("Lien copié ✓","Link copied ✓");$("#cpt").innerHTML=T("Ouvre maintenant <b>Mijonote</b> depuis ton écran d'accueil : touche <b>Ajouter</b> › <b>Lien</b> et colle-le. Les recettes arrivent dans ton carnet.","Now open <b>Mijonote</b> from your home screen: tap <b>Add</b> › <b>Link</b> and paste it. The recipes land in your cookbook.");};
 }
 main();
 </script>

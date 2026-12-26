@@ -44,15 +44,18 @@ label.ok{display:flex;gap:.6rem;align-items:flex-start;font-size:.875rem;line-he
 </style>
 </head>
 <body>
-<main id="app"><p class="muted">Chargement…</p></main>
+<main id="app"><p class="muted">…</p></main>
 <script>
 const FN="https://vvxkkqcmjrwytagbxdfg.supabase.co/functions/v1/mijonote",KEY="sb_publishable_A-kJQIoJXxdXmjHF8iM40g_RP6myhMo";
 const token=location.hash.slice(1).replace(/[^a-z0-9]/gi,"");
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
+// Page en anglais sur un téléphone en anglais.
+const EN=/^en/i.test(navigator.language||""),T=(fr,en)=>EN?en:fr;
+if(EN){document.documentElement.lang="en";document.title="Your recipe · Mijonote"}
 const st={qui:"",de:"",photos:[],audio:null,dur:0,busy:false,err:"",done:false,rec:null,ok:false};
 async function call(body){
   const r=await fetch(FN,{method:"POST",headers:{"content-type":"application/json",apikey:KEY},body:JSON.stringify(body)});
-  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||("Erreur "+r.status));return j;
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||("Error "+r.status));return j;
 }
 const b64=b=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]);r.onerror=ko;r.readAsDataURL(b)});
 async function shrink(f,max=1600){
@@ -62,32 +65,32 @@ async function shrink(f,max=1600){
 const mmss=s=>Math.floor(s/60)+":"+String(Math.round(s)%60).padStart(2,"0");
 function draw(){
   const a=$("#app");
-  if(!token){a.innerHTML=`<div class="done"><div class="big">🔗</div><h1>Lien incomplet</h1><p class="muted">Demande à la personne de te renvoyer son lien.</p></div>`;return}
-  if(st.done){a.innerHTML=`<div class="done"><div class="big">💌</div><span class="hand">Merci ${esc(st.qui)} !</span><h1>Ta recette est bien arrivée</h1><p class="muted">${st.de?esc(st.de)+" la retrouve":"Elle arrive"} dans son carnet Mijonote. Tu peux fermer cette page.</p><button class="btn ghost" id="again" style="max-width:280px;margin:1rem auto 0">Envoyer une autre recette</button></div>`;$("#again").onclick=()=>{Object.assign(st,{photos:[],audio:null,dur:0,done:false});draw()};return}
+  if(!token){a.innerHTML=`<div class="done"><div class="big">🔗</div><h1>${T("Lien incomplet","Incomplete link")}</h1><p class="muted">${T("Demande à la personne de te renvoyer son lien.","Ask the person to send you the link again.")}</p></div>`;return}
+  if(st.done){a.innerHTML=`<div class="done"><div class="big">💌</div><span class="hand">${T("Merci","Thank you")} ${esc(st.qui)}${T(" !","!")}</span><h1>${T("Ta recette est bien arrivée","Your recipe has arrived")}</h1><p class="muted">${EN?(st.de?esc(st.de)+" will find it in their Mijonote cookbook.":"It is on its way to their Mijonote cookbook.")+" You can close this page.":(st.de?esc(st.de)+" la retrouve":"Elle arrive")+" dans son carnet Mijonote. Tu peux fermer cette page."}</p><button class="btn ghost" id="again" style="max-width:280px;margin:1rem auto 0">${T("Envoyer une autre recette","Send another recipe")}</button></div>`;$("#again").onclick=()=>{Object.assign(st,{photos:[],audio:null,dur:0,done:false});draw()};return}
   if(!st.qui&&!st.err){return}
   const r=st.rec;
   a.innerHTML=`<span class="brand">Mijonote</span>
   ${st.err&&!st.qui?`<div class="err" style="margin-top:1rem">${esc(st.err)}</div>`:`
-  <span class="hand" style="display:block;margin-top:1.2rem">Bonjour ${esc(st.qui)} !</span>
-  <h1>${st.de?esc(st.de)+" aimerait":"On aimerait"} garder ta recette</h1>
-  <p class="muted">Choisis ce qui est le plus simple pour toi : une photo de ta fiche, quelques lignes, ou ta voix. Rien à installer.</p>
+  <span class="hand" style="display:block;margin-top:1.2rem">${T("Bonjour","Hello")} ${esc(st.qui)}${T(" !","!")}</span>
+  <h1>${EN?(st.de?esc(st.de)+" would":"We'd")+" love to keep your recipe":(st.de?esc(st.de)+" aimerait":"On aimerait")+" garder ta recette"}</h1>
+  <p class="muted">${T("Choisis ce qui est le plus simple pour toi : une photo de ta fiche, quelques lignes, ou ta voix. Rien à installer.","Pick whatever is easiest: a photo of your recipe card, a few lines, or your voice. Nothing to install.")}</p>
   ${st.err?`<div class="err">${esc(st.err)}</div>`:""}
-  <div class="card"><h2>📷 En photo</h2><p class="sub">Ta fiche, ton cahier, une page… même tachée, ça se lit.</p>
-    <label class="btn ghost">Prendre ou choisir des photos<input id="ph" type="file" accept="image/*" multiple hidden></label>
-    <div class="thumbs">${st.photos.map((p,i)=>`<div><img src="${p.url}" alt=""><button data-rm="${i}" aria-label="Retirer">✕</button></div>`).join("")}</div></div>
-  <div class="card"><h2>🎙️ À voix haute</h2><p class="sub">Raconte-la comme tu la ferais : les ingrédients, les gestes, un souvenir. Jusqu'à 10 minutes.</p>
-    <div class="rec">${st.audio?`<div class="got"><span>✓ Enregistré · ${mmss(st.dur)}</span><button class="link" id="play">Écouter</button><button class="link" id="redo">Recommencer</button></div>`
-      :`<button class="recbtn${r?" on":""}" id="recb" aria-label="${r?"Arrêter":"Enregistrer"}"><span></span></button><span class="${r?"time":"muted"}" id="t">${r?"0:00":"Touche pour parler"}</span>${r?"":`<label class="link">ou choisir un fichier audio<input id="au" type="file" accept="audio/*" hidden></label>`}`}</div></div>
-  <div class="card"><h2>✍️ Par écrit</h2><p class="sub">Le nom du plat, puis la recette, avec tes mots.</p>
-    <input id="ti" type="text" placeholder="Le nom de ta recette (ex. Le gâteau du dimanche)" maxlength="120" style="margin-bottom:.6rem">
-    <textarea id="tx" placeholder="Les ingrédients, comment tu fais, tes petits secrets…" maxlength="8000"></textarea></div>
-  <label class="ok"><input type="checkbox" id="ok" ${st.ok?"checked":""}><span>J'accepte que ${st.de?esc(st.de):"cette personne"} garde ma recette${st.audio?", ma voix":""}${st.photos.length?" et mes photos":""} dans son carnet Mijonote, et puisse les mettre dans un livre ou les partager avec sa famille. Je peux lui demander de les retirer à tout moment.</span></label>
-  <button class="btn big" id="send" ${st.busy?"disabled":""}>${st.busy?"Envoi en cours…":"💌 Envoyer ma recette"}</button>
-  <p class="foot">Ta recette va seulement à ${st.de?esc(st.de):"la personne qui t'a envoyé ce lien"}. Les photos et la voix sont lues par une intelligence artificielle pour écrire la recette. <a href="confidentialite.html" target="_blank" rel="noopener" style="color:inherit">Confidentialité</a></p>`}`;
+  <div class="card"><h2>📷 ${T("En photo","As a photo")}</h2><p class="sub">${T("Ta fiche, ton cahier, une page… même tachée, ça se lit.","Your card, your notebook, a page… stains are fine.")}</p>
+    <label class="btn ghost">${T("Prendre ou choisir des photos","Take or choose photos")}<input id="ph" type="file" accept="image/*" multiple hidden></label>
+    <div class="thumbs">${st.photos.map((p,i)=>`<div><img src="${p.url}" alt=""><button data-rm="${i}" aria-label="${T("Retirer","Remove")}">✕</button></div>`).join("")}</div></div>
+  <div class="card"><h2>🎙️ ${T("À voix haute","Out loud")}</h2><p class="sub">${T("Raconte-la comme tu la ferais : les ingrédients, les gestes, un souvenir. Jusqu'à 10 minutes.","Tell it the way you'd cook it: ingredients, gestures, a memory. Up to 10 minutes.")}</p>
+    <div class="rec">${st.audio?`<div class="got"><span>✓ ${T("Enregistré","Recorded")} · ${mmss(st.dur)}</span><button class="link" id="play">${T("Écouter","Listen")}</button><button class="link" id="redo">${T("Recommencer","Start again")}</button></div>`
+      :`<button class="recbtn${r?" on":""}" id="recb" aria-label="${r?T("Arrêter","Stop"):T("Enregistrer","Record")}"><span></span></button><span class="${r?"time":"muted"}" id="t">${r?"0:00":T("Touche pour parler","Tap to speak")}</span>${r?"":`<label class="link">${T("ou choisir un fichier audio","or choose an audio file")}<input id="au" type="file" accept="audio/*" hidden></label>`}`}</div></div>
+  <div class="card"><h2>✍️ ${T("Par écrit","In writing")}</h2><p class="sub">${T("Le nom du plat, puis la recette, avec tes mots.","The name of the dish, then the recipe, in your own words.")}</p>
+    <input id="ti" type="text" placeholder="${T("Le nom de ta recette (ex. Le gâteau du dimanche)","Name of your recipe (e.g. Sunday cake)")}" maxlength="120" style="margin-bottom:.6rem">
+    <textarea id="tx" placeholder="${T("Les ingrédients, comment tu fais, tes petits secrets…","The ingredients, how you do it, your little secrets…")}" maxlength="8000"></textarea></div>
+  <label class="ok"><input type="checkbox" id="ok" ${st.ok?"checked":""}><span>${EN?`I agree that ${st.de?esc(st.de):"this person"} may keep my recipe${st.audio?", my voice":""}${st.photos.length?" and my photos":""} in their Mijonote cookbook, and put them in a book or share them with family. I can ask for them to be removed at any time.`:`J'accepte que ${st.de?esc(st.de):"cette personne"} garde ma recette${st.audio?", ma voix":""}${st.photos.length?" et mes photos":""} dans son carnet Mijonote, et puisse les mettre dans un livre ou les partager avec sa famille. Je peux lui demander de les retirer à tout moment.`}</span></label>
+  <button class="btn big" id="send" ${st.busy?"disabled":""}>${st.busy?T("Envoi en cours…","Sending…"):T("💌 Envoyer ma recette","💌 Send my recipe")}</button>
+  <p class="foot">${EN?`Your recipe goes only to ${st.de?esc(st.de):"the person who sent you this link"}. Photos and voice are read by an AI to write up the recipe.`:`Ta recette va seulement à ${st.de?esc(st.de):"la personne qui t'a envoyé ce lien"}. Les photos et la voix sont lues par une intelligence artificielle pour écrire la recette.`} <a href="confidentialite.html" target="_blank" rel="noopener" style="color:inherit">${T("Confidentialité","Privacy")}</a></p>`}`;
   const keep=["ti","tx"].map(id=>[id,sessionStorage.getItem("pr_"+id)||""]);keep.forEach(([id,v])=>{const el=$("#"+id);if(el){el.value=v;el.oninput=()=>sessionStorage.setItem("pr_"+id,el.value)}});
-  const ph=$("#ph");if(ph)ph.onchange=async()=>{for(const f of ph.files){if(st.photos.length>=8){st.err="8 photos maximum.";break}const b=await shrink(f);st.photos.push({blob:b,url:URL.createObjectURL(b)})}draw()};
+  const ph=$("#ph");if(ph)ph.onchange=async()=>{for(const f of ph.files){if(st.photos.length>=8){st.err=T("8 photos maximum.","8 photos maximum.");break}const b=await shrink(f);st.photos.push({blob:b,url:URL.createObjectURL(b)})}draw()};
   document.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{st.photos.splice(+b.dataset.rm,1);draw()});
-  const au=$("#au");if(au)au.onchange=()=>{const f=au.files[0];if(!f)return;if(f.size>15e6){st.err="Ce fichier est trop long (15 Mo max).";draw();return}st.audio=f;const x=new Audio(URL.createObjectURL(f));x.onloadedmetadata=()=>{st.dur=isFinite(x.duration)?x.duration:0;draw()};draw()};
+  const au=$("#au");if(au)au.onchange=()=>{const f=au.files[0];if(!f)return;if(f.size>15e6){st.err=T("Ce fichier est trop long (15 Mo max).","This file is too big (15 MB max).");draw();return}st.audio=f;const x=new Audio(URL.createObjectURL(f));x.onloadedmetadata=()=>{st.dur=isFinite(x.duration)?x.duration:0;draw()};draw()};
   const pl=$("#play");if(pl)pl.onclick=()=>new Audio(URL.createObjectURL(st.audio)).play();
   const rd=$("#redo");if(rd)rd.onclick=()=>{st.audio=null;st.dur=0;draw()};
   const rb=$("#recb");if(rb)rb.onclick=toggleRec;
@@ -96,7 +99,7 @@ function draw(){
 }
 async function toggleRec(){
   if(st.rec){st.rec.stop();return}
-  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch{st.err="Le micro n'est pas autorisé. Tu peux enregistrer avec l'appli Dictaphone puis choisir le fichier.";draw();return}
+  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch{st.err=T("Le micro n'est pas autorisé. Tu peux enregistrer avec l'appli Dictaphone puis choisir le fichier.","The microphone isn't allowed. You can record with your voice memo app, then choose the file.");draw();return}
   const type=["audio/mp4","audio/webm;codecs=opus","audio/webm"].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||"";
   const rec=new MediaRecorder(stream,{...(type?{mimeType:type}:{}),audioBitsPerSecond:48000}),parts=[],t0=Date.now();
   rec.ondataavailable=e=>e.data.size&&parts.push(e.data);
@@ -106,21 +109,21 @@ async function toggleRec(){
 }
 async function send(){
   const titre=($("#ti").value||"").trim(),texte=($("#tx").value||"").trim();
-  if(!st.photos.length&&!st.audio&&!texte){st.err="Ajoute une photo, ta voix ou quelques lignes avant d'envoyer.";draw();return}
-  if(!st.ok){st.err="Coche la case « J'accepte… » juste au-dessus du bouton pour envoyer.";draw();return}
+  if(!st.photos.length&&!st.audio&&!texte){st.err=T("Ajoute une photo, ta voix ou quelques lignes avant d'envoyer.","Add a photo, your voice or a few lines before sending.");draw();return}
+  if(!st.ok){st.err=T("Coche la case « J'accepte… » juste au-dessus du bouton pour envoyer.","Tick the “I agree…” box just above the button to send.");draw();return}
   st.busy=true;st.err="";draw();
   try{
     const fichiers=[];for(const p of st.photos)fichiers.push({type:"image/jpeg",data:await b64(p.blob)});
     if(st.audio)fichiers.push({type:(st.audio.type||"audio/mp4").split(";")[0],data:await b64(st.audio)});
     await call({action:"envoi",token,titre,texte,fichiers});
     sessionStorage.removeItem("pr_ti");sessionStorage.removeItem("pr_tx");st.done=true;
-  }catch(e){const m=String(e.message||"");st.err=/trop lourd/.test(m)?"C'est un peu trop lourd : envoie moins de photos, ou un enregistrement plus court.":/trop d'envois|expiré/.test(m)?"Ce lien a déjà beaucoup servi. Demande-en un nouveau à "+(st.de||"la personne")+".":/inconnu/.test(m)?"Ce lien ne marche plus. Demande-en un nouveau à "+(st.de||"la personne")+".":"L'envoi n'a pas marché. Vérifie ta connexion et réessaie."}
+  }catch(e){const m=String(e.message||"");st.err=/trop lourd/.test(m)?T("C'est un peu trop lourd : envoie moins de photos, ou un enregistrement plus court.","That's a bit too big: send fewer photos, or a shorter recording."):/trop d'envois|expiré/.test(m)?T("Ce lien a déjà beaucoup servi. Demande-en un nouveau à ","This link has been used a lot. Ask for a new one from ")+(st.de||T("la personne","the sender"))+".":/inconnu/.test(m)?T("Ce lien ne marche plus. Demande-en un nouveau à ","This link no longer works. Ask for a new one from ")+(st.de||T("la personne","the sender"))+".":T("L'envoi n'a pas marché. Vérifie ta connexion et réessaie.","Sending failed. Check your connection and try again.")}
   st.busy=false;draw();
 }
 (async()=>{
   if(!token){draw();return}
   try{const d=await call({action:"demande",token});st.qui=d.qui||"";st.de=d.de||"";if(!st.qui)st.qui=" "}
-  catch(e){st.err="Ce lien ne marche plus. Demande à la personne de t'en renvoyer un."}
+  catch(e){st.err=T("Ce lien ne marche plus. Demande à la personne de t'en renvoyer un.","This link no longer works. Ask the person to send you a new one.")}
   draw();
 })();
 </script>

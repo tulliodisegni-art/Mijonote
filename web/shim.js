@@ -40,24 +40,27 @@ const isLocalDoc=k=>LOCAL_DOCS.has(k);
 // clés modifiées sur ce téléphone depuis le début de la synchro en cours : la copie en ligne, lue avant, est plus ancienne
 // et ne doit pas les écraser (avant : une note tapée pendant une synchro disparaissait, puis était perdue en ligne aussi)
 const dirty=new Set();
-async function write(key,val){
+// fields : les champs du haut réellement changés (update) ; absent = la recette entière (création, remplacement)
+async function write(key,val,fields){
   dirty.add(key);
   const m=await loadAll();
   if(val===undefined){m.delete(key);await tx("docs","readwrite",s=>s.delete(key))}
   else{val=clone(val);m.set(key,val);await tx("docs","readwrite",s=>s.put(val,key))}
   notify(key);
-  if(window.Account&&!isLocalDoc(key))window.Account.push(key,val);
+  if(window.Account&&!isLocalDoc(key))window.Account.push(key,val,fields);
 }
+// champs du haut qui diffèrent : seuls eux partent en ligne, pour ne pas écraser ce qu'un autre appareil a changé entre-temps
+const champs=(a,b)=>[...new Set([...Object.keys(a||{}),...Object.keys(b||{})])].filter(k=>stab(a&&a[k])!==stab(b&&b[k]));
 function deepMerge(a,b){const o=isObj(a)?{...a}:{};for(const k in b)o[k]=isObj(b[k])&&isObj(o[k])?deepMerge(o[k],b[k]):b[k];return o}
 function sub(key,fn,init){let set=subs.get(key);if(!set)subs.set(key,set=new Set());set.add(fn);loadAll().then(m=>{if(set.has(fn))fn(init(m))});return ()=>set.delete(fn)}
 function docRef(coll,id){
   id=id||rid(20);const key=coll+"/"+id;
   return {id,path:key,
     get:async()=>snapDoc(await loadAll(),key),
-    set:async(d,o)=>{const m=await loadAll();await write(key,o&&o.merge?deepMerge(m.get(key),d):d)},
+    set:async(d,o)=>{const m=await loadAll(),cur=m.get(key);await write(key,o&&o.merge?deepMerge(cur,d):d,o&&o.merge&&cur!==undefined?champs(cur,deepMerge(cur,d)):undefined)},
     update:async d=>{const m=await loadAll();const cur=m.get(key);if(cur===undefined){const e=new Error("Document introuvable");e.code="not_found";throw e}
       const v=clone(cur);for(const [p,x] of Object.entries(d)){const parts=p.split(".");let o=v;for(let i=0;i<parts.length-1;i++){if(!isObj(o[parts[i]]))o[parts[i]]={};o=o[parts[i]]}if(x===undefined)delete o[parts.at(-1)];else o[parts.at(-1)]=x}
-      await write(key,v)},
+      await write(key,v,champs(cur,v))},
     delete:async()=>write(key,undefined),
     onSnapshot:(fn,err)=>sub(key,fn,m=>snapDoc(m,key)),
     collection:n=>collRef(key+"/"+n)};
@@ -86,7 +89,8 @@ const assets=Object.freeze({
 /* ---------- compte : sauvegarde en ligne (recettes, photos, préférences) et récupération sur un autre appareil ---------- */
 /* Réglages recopiés sur le compte. Le profil (prénom, téléphone), les adresses, les magasins, les habitudes et les goûts
    (régime, allergies, objectif : des données de santé) restent sur le téléphone : ils ne partent plus en ligne (RGPD, 2026-12). */
-const LSYNC=["famwho","livre","auteur","auteurLivre","lang","source","type"];
+// la langue reste propre à chaque téléphone (un couple sur un même compte : l'un en anglais, l'autre en français)
+const LSYNC=["famwho","livre","auteur","auteurLivre","source","type"];
 const LOCAL_ONLY=["profil","gouts","habits","shopcfg","shopfavs"];
 window.MJ_LSYNC=LSYNC;
 let syncing=null;
@@ -141,10 +145,13 @@ function syncAccount(){
     const local=await tx("blobs","readonly",s=>s.getAllKeys());const online=new Set(await Acc.listBlobs());
     for(const id of local)if(!online.has(id)){const b=await tx("blobs","readonly",s=>s.get(id));if(b)await Acc.putBlob(id,b).catch(()=>{})}
     // fenêtre « Partager » de l'iPhone : pas tout le carnet en photos (mémoire de l'extension), native.js prend celles qu'on montre
-    const have=new Set(local);if(!window.MJ_FENETRE)for(const id of online)if(!have.has(id)){const b=await Acc.getBlob(id);if(b)await tx("blobs","readwrite",s=>s.put(b,id))}
+    const have=new Set(local);if(!window.MJ_FENETRE)for(const id of online)if(!have.has(id)){const b=await Acc.getBlob(id);if(b){await tx("blobs","readwrite",s=>s.put(b,id));revoirPhotos()}}
   })().catch(()=>{}).finally(()=>{syncing=null});
   return syncing;
 }
+// une photo affichée avant d'être arrivée reste cassée (2e appareil) : on la redemande dès qu'on en reçoit une
+let revoirT=0;function revoirPhotos(){if(!revoirT)revoirT=setTimeout(()=>{revoirT=0;revoirPhotosNow()},500)} // une fois par demi-seconde au plus, pas après chacune des photos
+function revoirPhotosNow(){document.querySelectorAll('img[src*="_blob/"]').forEach(i=>{if(i.complete&&!i.naturalWidth){i.parentNode&&i.parentNode.classList.remove("miss");const s=i.getAttribute("src");i.removeAttribute("src");i.setAttribute("src",s)}})} // l'enlever d'abord : WebKit ignore une adresse inchangée
 /* ---------- ménage des photos : une photo qui n'est plus citée par aucune recette, aucun livre, aucun brouillon
    pendant 7 jours de suite est effacée du téléphone et du compte (avant : une recette supprimée gardait ses photos pour toujours).
    Une fois par jour au plus, après la synchro ; les 7 jours laissent le temps à « Annuler » et aux autres appareils. ---------- */
@@ -167,12 +174,15 @@ async function gcBlobs(){
   }catch{}
 }
 // au retour dans l'appli, une synchro au plus toutes les 2 minutes (avant : tout le carnet était relu à chaque retour)
+// une recette bien partie en ligne est « connue » : si un autre téléphone la supprime avant notre prochaine synchro,
+// elle sera effacée ici aussi au lieu d'être renvoyée (avant : créée ici, supprimée là-bas, elle revenait)
+document.addEventListener("acct-envoye",e=>{const k=e.detail;if(!k||k.startsWith("ls/"))return;const l=lsGet(LSK()+".keys",null);if(l&&!l.includes(k)){l.push(k);lsSet(LSK()+".keys",l)}});
 window.MJ._sync=syncAccount;window.MJ._gc=gcBlobs; // pour les essais automatiques
 setTimeout(()=>{(window.Account?(syncAccount()||Promise.resolve()):Promise.resolve()).then(gcBlobs)},20000);
-if(window.Account){syncAccount();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&Date.now()-lastSync>120000)syncAccount()});
+if(window.Account){syncAccount();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&Date.now()-lastSync>30000)syncAccount()});
   // appli laissée ouverte à l'écran (tablette dans la cuisine) : on reprend aussi ce qui a changé ailleurs, toutes les 5 minutes,
   // pour ne pas renvoyer plus tard une vieille version d'une recette corrigée sur l'autre appareil (2e jugement, point 17)
-  setInterval(()=>{if(document.visibilityState==="visible"&&navigator.onLine!==false&&Date.now()-lastSync>3e5)syncAccount()},6e4)}
+  setInterval(()=>{if(document.visibilityState==="visible"&&navigator.onLine!==false&&Date.now()-lastSync>12e4)syncAccount()},6e4)}
 if(window.Account&&window.Account.setReader)window.Account.setReader(async k=>{
   if(k.startsWith("ls/")){const v=localStorage.getItem(k.slice(3));return v==null?undefined:JSON.parse(v)}
   return clone((await loadAll()).get(k))});
@@ -193,7 +203,7 @@ window.MJ.signOut=async prevenu=>{const A=window.Account;if(!A)return;
   // les photos ajoutées hors ligne ne sont pas dans la file : on envoie celles qui manquent en ligne (3e jugement, tour 3)
   let photos=0;try{const local=await tx("blobs","readonly",s=>s.getAllKeys());if(local.length){const online=new Set(await A.listBlobs());
     for(const id of local)if(!online.has(id)){const b=await tx("blobs","readonly",s=>s.get(id));if(b)try{await A.putBlob(id,b)}catch{photos++}}}}catch{photos++}
-  if((A.pending().length||photos)&&!confirm("Certains changements ne sont pas encore enregistrés en ligne (pas de réseau ?). Si tu te déconnectes maintenant, ils seront perdus. Te déconnecter quand même ?"))return;
+  if((A.pending().length||photos)&&!confirm(iaL("Certains changements ne sont pas encore enregistrés en ligne (pas de réseau ?). Si tu te déconnectes maintenant, ils seront perdus. Te déconnecter quand même ?","Some changes aren't saved online yet (no network?). If you sign out now, they will be lost. Sign out anyway?")))return;
   return A.signOut(()=>mjVider(false))};
 window.MJ.deleteAccount=()=>window.Account&&window.Account.deleteAccount(()=>mjVider(false));
 
@@ -217,7 +227,7 @@ const err=(code,text)=>{const e=new Error(text||code);e.code=code;if(text)e.mjTe
 // 18/12/2026 : clé « mj_ia_ok2 » = l'accord est redemandé une fois. Depuis le 16/12, la lecture des recettes passe par
 // Claude (Anthropic) et plus par Gemini par défaut : l'ancien accord parlait de Gemini seulement.
 const IA_OK="mj_ia_ok2";
-const iaEN=()=>{try{return JSON.parse(localStorage.getItem("lang")||'"fr"')==="en"}catch{return false}};
+const iaEN=()=>{try{const v=localStorage.getItem("lang");return v==null?/^en/i.test(navigator.language||""):JSON.parse(v)==="en"}catch{return false}};
 const iaL=(fr,en)=>iaEN()?en:fr;
 const iaYes=()=>{try{return !!localStorage.getItem(IA_OK)}catch{return false}};
 const iaSet=v=>{try{v?localStorage.setItem(IA_OK,JSON.stringify(new Date().toISOString())):localStorage.removeItem(IA_OK)}catch{}document.dispatchEvent(new Event("mj-ia"))};
