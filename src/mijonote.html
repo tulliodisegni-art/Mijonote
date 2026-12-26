@@ -7872,8 +7872,9 @@ async function openLien(tok,recu){
   const R=arr(d.recettes),sel=new Set(R.map((r,i)=>i).filter(i=>!already(R[i])));
   const {o,close}=overlay(`<span class="hand">${d.de?L(`De la part de ${esc(d.de)}`,`From ${esc(d.de)}`):L("On t'envoie","You got")}</span>
     <h2>${R.length===1?"« "+esc(R[0].titre)+" »":L(`${R.length} recettes pour toi`,`${R.length} recipes for you`)}</h2>
-    ${R.length>1?`<div class="shlist">${R.map((r,i)=>`<label class="shrow"><input type="checkbox" data-i="${i}" ${sel.has(i)?"checked":""}><span><b>${esc(r.titre)}</b><small>${esc([r.livre,already(r)?L("déjà dans ton carnet","already in your cookbook"):""].filter(Boolean).join(" · "))}</small></span></label>`).join("")}</div>`
+    ${R.length>1?`<div class="shlist">${R.map((r,i)=>`<label class="shrow"><input type="checkbox" data-i="${i}" ${sel.has(i)?"checked":""}><span><b>${esc(r.titre)}</b><small>${esc([r.livre,already(r)?L("déjà dans ton carnet","already in your cookbook"):""].filter(Boolean).join(" · "))}</small>${gwarnHTML(clean(r))}</span></label>`).join("")}</div>`
       :`${R[0]._photo?`<img class="shph" src="${esc(pubUrl(R[0]._photo))}" alt="">`:""}<p class="muted">${esc(R[0].resume||R[0].livre||"")}</p>${already(R[0])?`<p class="note" style="margin:0">${L("Tu l'as déjà dans ton carnet.","Already in your cookbook.")}</p>`:""}`}
+    ${R.length===1?gwarnHTML(clean(R[0])):""}
     ${R.length===1?`<button class="btn ghost block" data-see>${L("Voir la recette","See the recipe")}</button>`:""}
     <button class="btn block" data-add ${!db?"disabled":""}>${L("Ajouter à mon carnet","Add to my cookbook")}</button>
     ${recu?`<button class="linkbtn" data-del>${L("Supprimer cet envoi","Delete")}</button>`:""}`);
@@ -8297,6 +8298,8 @@ function ckRestore(){
 }
 // un double appui ne met plus le minuteur en pause et ne saute plus une étape
 let ckTape=0;const ckUnSeul=()=>{const n=Date.now();if(n-ckTape<400)return false;ckTape=n;return true};
+// rappel à l'étape 1 : seules les allergies, pas le régime ni ce qu'on n'aime pas
+function ckAllergie(r){const b=notForMe(r,{allergies:gouts.allergies});return b?`<p class="gwarn" role="alert">⚠️ ${L("Allergie, d'après Mes goûts","Allergy, based on My tastes")}${L(" : ",": ")}${esc(b.join(", "))}</p>`:""}
 function drawCook(){
   const r=ck.r,steps=arr(r.etapes),e=steps[ck.i],n=steps.length;
   const c=$("#cook"),fid=document.activeElement&&c.contains(document.activeElement)?document.activeElement.id:"",stepWas=c.dataset.step;
@@ -8307,6 +8310,7 @@ function drawCook(){
     <div class="body">
       <div class="n">Étape ${ck.i+1} sur ${n}</div>
       <h2>${esc(e.titre)}</h2>
+      ${ck.i===0?ckAllergie(r):""}
       ${vSeg(r,ck.i)?`<div class="vstep"><video id="ckV" src="${pic(r.videoAsset)}" playsinline muted autoplay preload="auto"></video><button id="ckRe">${L("↺ Revoir","↺ Replay")}</button></div>`
         :""}
       ${ckPicsHTML()}
