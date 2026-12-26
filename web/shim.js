@@ -94,6 +94,8 @@ const LSYNC=["famwho","livre","auteur","auteurLivre","source","type"];
 const LOCAL_ONLY=["profil","gouts","habits","shopcfg","shopfavs"];
 window.MJ_LSYNC=LSYNC;
 let syncing=null;
+// nouvel appareil (aucune recette ici, jamais synchronisé) : l'appli montre des blocs gris au lieu de « carnet vide »
+function arrivee(on,ko){if(!on&&!window.MJ.arrivee)return;window.MJ.arrivee=on;window.MJ.arriveeKo=!!ko;document.dispatchEvent(new Event("mj-arrivee"))}
 const LSK=()=>"acct.mijonote."+(window.Account&&window.Account.user?window.Account.user.id:"x");
 const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
@@ -106,10 +108,14 @@ function syncAccount(){
   const Acc=window.Account;if(!Acc||syncing)return syncing;
   syncing=(async()=>{await Acc.ready;
     // plus connecté (session expirée, réseau coupé) : on ne touche à rien sur le téléphone
-    try{const r=await Acc.sb.auth.getSession();if(!r||!r.data||!r.data.session)return}catch{return}
+    let session=null;try{session=(await Acc.sb.auth.getSession()).data.session}catch{}
+    // jamais synchronisé et carnet vide ici : sans session on n'a pas eu de réponse, on le dit (au lieu de « carnet vide »)
+    if(!session){if(Acc.user&&Acc.isFirstSync()&&![...(await loadAll()).keys()].some(k=>k.startsWith("recettes/"))){arrivee(true);arrivee(false,true)}return}
     const m=await loadAll();dirty.clear();
+    if(Acc.isFirstSync()&&![...m.keys()].some(k=>k.startsWith("recettes/"))){arrivee(true);setTimeout(()=>arrivee(false,true),20000)}
     await Acc.flush();const remote=await Acc.pullAll();const rmap=new Map(remote.map(r=>[r.key,r.data]));const pend=new Set(Acc.pending());const changed=[];let lsChanged=false;
     const first=Acc.isFirstSync();
+    if(window.MJ.arriveeKo){window.MJ.arriveeKo=false;document.dispatchEvent(new Event("mj-arrivee"))} // vraie réponse du compte
     // une ancienne copie en ligne des goûts (avant décembre 2026) : effacée, et jamais recopiée ici
     for(const k of LOCAL_DOCS)if(rmap.has(k)){Acc.push(k,undefined);rmap.delete(k)}
     if(first){for(const [k,v] of m)if(!rmap.has(k)&&!isLocalDoc(k))Acc.push(k,v);
@@ -141,12 +147,14 @@ function syncAccount(){
       if(k.startsWith("ls/")){const n=k.slice(3);if(!LSYNC.includes(n))continue;const cur=localStorage.getItem(n),nv=JSON.stringify(v);if(cur!==nv){try{localStorage.setItem(n,nv)}catch{}lsChanged=true}continue}
       if(stab(m.get(k))!==stab(v)){m.set(k,v);await tx("docs","readwrite",s=>s.put(v,k));changed.push(k)}}
     Acc.markSynced();window.MJ.syncedAt=Date.now();{const pn=new Set(Acc.pending());lsSet(LSK()+".keys",[...new Set([...rmap.keys(),...m.keys()])].filter(k=>!k.startsWith("ls/")&&!isLocalDoc(k)&&(rmap.has(k)||!pn.has(k))))}lastSync=Date.now();changed.forEach(notify);if(lsChanged||changed.length)document.dispatchEvent(new Event("mj-sync"));
+    setTimeout(()=>arrivee(false),150);
     // photos : on envoie celles qui manquent en ligne, on récupère celles qui manquent ici
     const local=await tx("blobs","readonly",s=>s.getAllKeys());const online=new Set(await Acc.listBlobs());
     for(const id of local)if(!online.has(id)){const b=await tx("blobs","readonly",s=>s.get(id));if(b)await Acc.putBlob(id,b).catch(()=>{})}
     // fenêtre « Partager » de l'iPhone : pas tout le carnet en photos (mémoire de l'extension), native.js prend celles qu'on montre
     const have=new Set(local);if(!window.MJ_FENETRE)for(const id of online)if(!have.has(id)){const b=await Acc.getBlob(id);if(b){await tx("blobs","readwrite",s=>s.put(b,id));revoirPhotos()}}
-  })().catch(()=>{}).finally(()=>{syncing=null});
+  // arrêté avant la fin (réseau coupé) alors qu'on attendait le carnet : on le dit, avec « Réessayer »
+  })().then(()=>true,()=>false).then(fini=>{if(!fini)arrivee(false,true);syncing=null});
   return syncing;
 }
 // une photo affichée avant d'être arrivée reste cassée (2e appareil) : on la redemande dès qu'on en reçoit une
@@ -231,6 +239,7 @@ const iaEN=()=>{try{const v=localStorage.getItem("lang");return v==null?/^en/i.t
 const iaL=(fr,en)=>iaEN()?en:fr;
 const iaYes=()=>{try{return !!localStorage.getItem(IA_OK)}catch{return false}};
 const iaSet=v=>{try{v?localStorage.setItem(IA_OK,JSON.stringify(new Date().toISOString())):localStorage.removeItem(IA_OK)}catch{}document.dispatchEvent(new Event("mj-ia"))};
+const HORS_LIGNE=()=>iaL("Pas de connexion. Vérifie ton Wi-Fi ou tes données, puis réessaie.","No connection. Check your Wi-Fi or mobile data, then try again.");
 const IA_NO=()=>iaL("Sans ton accord, Mijonote n'utilise pas l'IA. Tu peux l'activer dans Mon compte › Intelligence artificielle.","Without your consent, Mijonote doesn't use AI. You can turn it on in My account › Artificial intelligence.");
 let iaAsking=null,iaNoUntil=0;
 function iaAsk(){
@@ -327,14 +336,17 @@ async function callServer(input,o){
   const prompt=typeof input==="string"?input:input.map(m=>(m.role==="assistant"?"Ta réponse précédente : ":"")+m.content).join("\n\n");
   if(prompt.length>30000)throw err("prompt_too_large");
   const send=async(max,q)=>{const images=[];for(const b of (o.images||[]).slice(0,6))images.push(await jpeg64(b,max,q));
-    return fetch(IA.url,{method:"POST",signal:o.signal,headers:{"content-type":"application/json",apikey:IA.key,...await authHdr()},body:JSON.stringify({prompt,images,web:o.web===true,...(o.rapide?{rapide:true}:{}),...(o.photo&&images.length?{photo:true}:{})})})};
+    const auth=await authHdr();o.onStep&&o.onStep("envoye");
+    return fetch(IA.url,{method:"POST",signal:o.signal,headers:{"content-type":"application/json",apikey:IA.key,...auth},body:JSON.stringify({prompt,images,web:o.web===true,...(o.rapide?{rapide:true}:{}),...(o.photo&&images.length?{photo:true}:{})})})};
   let r;
+  // o.onStep : dit à l'appli où on en est (préparation des images, puis attente de la réponse)
+  if(o.onStep&&(o.images||[]).length)o.onStep("prep");
   try{r=await send(1568,.82)}
   catch(e){if(o.signal&&o.signal.aborted)throw err("cancelled");
     // une photo illisible le restera : on le dit tel quel, sans parler du serveur
     if(e&&e.code==="image_rejected")throw e;
     // deuxième essai avec des images plus légères
-    try{r=await send(1024,.75)}catch(e2){if(o.signal&&o.signal.aborted)throw err("cancelled");if(e2&&e2.code==="image_rejected")throw e2;throw err("network",navigator.onLine===false?"Pas de connexion. Vérifie internet et réessaie.":"Le serveur de lecture n'a pas répondu. Réessaie avec moins d'images, ou dans un instant.")}}
+    try{r=await send(1024,.75)}catch(e2){if(o.signal&&o.signal.aborted)throw err("cancelled");if(e2&&e2.code==="image_rejected")throw e2;throw err("network",navigator.onLine===false||!(o.images||[]).length?HORS_LIGNE():iaL("Le serveur de lecture n'a pas répondu. Réessaie avec moins d'images, ou dans un instant.","The reading server did not answer. Try with fewer images, or in a moment."))}}
   const out=await r.json().catch(()=>({}));
   if(!r.ok){const st=out.status||r.status;if(st===429)throw err("rate_limited");if(r.status===400)throw err("prompt_too_large");throw err("api_error","La lecture n'a pas marché. Réessaie dans un instant.")}
   const text=String(out.text||"");o.onText&&o.onText({text,delta:text});
@@ -348,14 +360,15 @@ async function call(input,o={}){
   if(!getKey()||o.serveur||o.web===true)return callServer(input,o);
   const msgs=typeof input==="string"?[{role:"user",content:input}]:input.map(m=>({role:m.role,content:m.content}));
   const imgs=o.images||[];
-  if(imgs.length){const last=msgs[msgs.length-1];const parts=[];for(const b of imgs)parts.push(await imgPart(b));last.content=[...parts,{type:"text",text:String(last.content)}]}
+  if(imgs.length){o.onStep&&o.onStep("prep");const last=msgs[msgs.length-1];const parts=[];for(const b of imgs)parts.push(await imgPart(b));last.content=[...parts,{type:"text",text:String(last.content)}]}
   const model=o.model||MODELS[o.modelTier]||MODELS.default;
   let r;
+  o.onStep&&o.onStep("envoye");
   try{
     r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",signal:o.signal,
       headers:{"content-type":"application/json","x-api-key":getKey(),"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
       body:JSON.stringify({model,max_tokens:16000,stream:true,messages:msgs})});
-  }catch(e){if(o.signal&&o.signal.aborted)throw err("cancelled");throw err("network","Pas de connexion à Claude. Vérifie internet et réessaie.")}
+  }catch(e){if(o.signal&&o.signal.aborted)throw err("cancelled");throw err("network",HORS_LIGNE())}
   if(!r.ok){
     let msg="";try{msg=(await r.json())?.error?.message||""}catch{}
     if(r.status===401){window.MJ.setKey("");throw err("not_granted","Ta clé Claude n'est pas valide. Remets-en une dans Mon compte.")}
