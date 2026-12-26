@@ -54,6 +54,58 @@ function txtItem(x: any): string {
 }
 const txts = (v: any) => arr(v).map(txtItem).filter(Boolean);
 
+// Une quantité écrite en texte (« 1/2 », « ½ », « 0,5 », « 1 1/2 ») devient un nombre ; sinon null.
+const FRACTIONS: Record<string, number> = { "½": 1 / 2, "⅓": 1 / 3, "⅔": 2 / 3, "¼": 1 / 4, "¾": 3 / 4, "⅛": 1 / 8 };
+const NOMBRE = String.raw`(?:\d+\s+\d+\s*\/\s*\d+|\d+\s*\/\s*\d+|\d*\s*[½⅓⅔¼¾⅛]|\d+(?:[.,]\d+)?)`;
+function nq(v: any): number | null {
+  if (v == null || v === "") return null;
+  if (typeof v !== "string") return isNaN(+v) ? null : +v;
+  const t = v.trim();
+  let m = t.match(/^(\d*)\s*([½⅓⅔¼¾⅛])$/);
+  if (m) return (+m[1] || 0) + FRACTIONS[m[2]];
+  m = t.match(/^(?:(\d+)\s+)?(\d+)\s*\/\s*(\d+)$/);
+  if (m) return +m[3] ? (+m[1] || 0) + +m[2] / +m[3] : null;
+  const x = t.replace(",", ".");
+  return !x || isNaN(+x) ? null : +x;
+}
+
+// Un ingrédient rendu en phrase (« 200 g de semoule ») est découpé en quantité, unité et nom. Au moindre doute
+// (« 2 à 3 pommes », « un peu de sel »), la phrase entière reste le nom.
+const UNITES: [string, string?][] = [
+  [String.raw`kg`], [String.raw`mg`], [String.raw`g|gr|grammes?`, "g"], [String.raw`ml`], [String.raw`cl`], [String.raw`dl`], [String.raw`l|litres?`, "l"],
+  [String.raw`c\.\s?à\s?s\.?|c\.?à\.?s\.?|cas|cuill(?:è|e)res?\s+à\s+soupe`, "c. à s."],
+  [String.raw`c\.\s?à\s?c\.?|c\.?à\.?c\.?|cac|cuill(?:è|e)res?\s+à\s+café`, "c. à c."],
+  [String.raw`pincées?`], [String.raw`verres?`], [String.raw`sachets?`], [String.raw`tranches?`], [String.raw`gousses?`], [String.raw`bottes?`], [String.raw`boîtes?`], [String.raw`brins?`], [String.raw`feuilles?`], [String.raw`pots?`], [String.raw`tasses?`],
+];
+function phrase(t: string) {
+  const s = t.replace(/^\s*[-•*·]\s*/, "").trim();
+  const entier = { q: null as number | null, unite: "", nom: s, note: "" };
+  // « le jus d'1 citron » : 1, « jus de citron »
+  const jus = s.match(new RegExp(String.raw`^(?:le |la |les )?(jus|zestes?)\s+(?:de\s+|d['’]\s*)(${NOMBRE}|une?(?=\s))\s*(.+)$`, "i"));
+  if (jus) return { q: /^une?$/i.test(jus[2]) ? 1 : nq(jus[2]), unite: "", nom: `${jus[1]} de ${jus[3]}`, note: "" };
+  const m = s.match(new RegExp(String.raw`^(${NOMBRE}|une?(?=\s))\s*(.*)$`, "i"));
+  if (!m || !m[2] || /^(?:[-–%.,/\d]|(?:à|a|ou)\s+\d|(?:petit\s+)?peu\s)/i.test(m[2])) return entier;
+  const q = /^une?$/i.test(m[1]) ? 1 : nq(m[1]);
+  const reste = m[2].replace(/^(?:de\s+|d['’]\s*)/i, "");
+  for (const [rx, ecrit] of UNITES) {
+    const u = reste.match(new RegExp(String.raw`^(${rx})(?=\.?\s|\.?$)\.?\s*(?:de\s+|d['’]\s*)?(.+)$`, "i"));
+    if (u) return { q, unite: ecrit || u[1].toLowerCase(), nom: u[2].trim(), note: "" };
+  }
+  return { q, unite: "", nom: m[2], note: "" };
+}
+
+// Une ligne d'ingrédient : phrase, ou objet avec les clés attendues ou leurs variantes (quantite, unit, name…).
+function ligne(i: any) {
+  if (typeof i === "string") return phrase(txtItem(i));
+  const mot = (v: any) => typeof v === "string" ? v : txtItem(v);
+  const nom = mot(i?.nom ?? i?.name ?? i?.ingredient);
+  if (!nom && (i?.texte || i?.text)) return phrase(txtItem(i.texte || i.text));
+  return { q: nq(i?.q ?? i?.quantite ?? i?.["quantité"] ?? i?.quantity), unite: mot(i?.unite ?? i?.unit), nom, note: String(i?.note || "") };
+}
+
+// « 6 personnes » → 6
+const nbPortions = (v: any) => typeof v === "string" ? nq(v.match(/\d+(?:[.,]\d+)?/)?.[0]) || 0 : Number(v) || 0;
+
 // Recopie de clean() de l'appli (src/mijonote.html) : une réponse de l'IA devient une recette propre.
 function clean(r: any, ids: Set<string>, en: boolean): any {
   const t = r?.type === "sucré" ? "sucré" : "salé";
@@ -62,12 +114,16 @@ function clean(r: any, ids: Set<string>, en: boolean): any {
     titre: String(r?.titre || (en ? "Untitled recipe" : "Recette sans titre")).slice(0, 140), type: t,
     categorie: CATS[t].includes(r?.categorie) ? r.categorie : (t === "sucré" ? "Gâteau" : "Plat"),
     themes: arr(r?.themes).map(String).slice(0, 6), envies: arr(r?.envies).map(String).slice(0, 6),
-    saison: typeof r?.saison === "string" && r.saison ? r.saison : "toute l'année", portions: Math.max(1, Math.min(50, Math.round(Number(r?.portions) || 4))),
+    saison: typeof r?.saison === "string" && r.saison ? r.saison : "toute l'année", portions: Math.max(1, Math.min(50, Math.round(nbPortions(r?.portions) || 4))),
     prepa_min: n(r?.prepa_min), cuisson_min: n(r?.cuisson_min), repos_min: n(r?.repos_min),
     difficulte: typeof r?.difficulte === "string" && r.difficulte ? r.difficulte : "facile", resume: String(r?.resume || ""),
-    ingredients: arr(r?.ingredients).map((g: any) => ({ groupe: String(g?.groupe || ""), items: arr(g?.items).map((i: any) => ({ q: n(i?.q), unite: String(i?.unite || ""), nom: String(i?.nom || ""), note: String(i?.note || "") })) })),
+    // liste sans groupes (des phrases ou des ingrédients directement) : un seul groupe. Jamais de ligne ni de groupe vide.
+    ingredients: (arr(r?.ingredients).some((g: any) => g && !g.items) ? [{ items: arr(r.ingredients).flatMap((g: any) => g?.items ? arr(g.items) : [g]) }] : arr(r?.ingredients))
+      .map((g: any) => ({ groupe: String(g?.groupe || ""), items: arr(g?.items).map(ligne).filter((i) => i.nom.trim() || i.note.trim()) }))
+      .filter((g) => g.items.length || g.groupe),
     materiel: txts(r?.materiel), miseEnPlace: txts(r?.miseEnPlace),
-    etapes: arr(r?.etapes).map((e: any) => ({ titre: String(e?.titre || ""), texte: String(e?.texte || ""), duree_min: n(e?.duree_min), ingredients: txts(e?.ingredients), ...(e?.partie ? { partie: String(e.partie) } : {}), ...(arr(e?.astuces).length ? { astuces: txts(e.astuces) } : {}) })),
+    etapes: arr(r?.etapes).map((e: any) => typeof e === "string" ? { texte: txtItem(e) } : e).map((e: any) => ({ titre: String(e?.titre || ""), texte: String(e?.texte || ""), duree_min: n(e?.duree_min), ingredients: txts(e?.ingredients), ...(e?.partie ? { partie: String(e.partie) } : {}), ...(arr(e?.astuces).length ? { astuces: txts(e.astuces) } : {}) }))
+      .filter((e) => e.titre.trim() || e.texte.trim() || e.ingredients.length),
     astuces: txts(r?.astuces),
     ...(r?.manuscrit === true ? { manuscrit: true } : {}),
     ...(arr(r?.secrets).length ? { secrets: arr(r.secrets).map(String).filter(Boolean).slice(0, 6) } : {}),
@@ -147,10 +203,11 @@ async function gemini(prompt: string, fin: number): Promise<string> {
   }
   return "";
 }
-// Une réponse est bonne si elle est complète et donne au moins une recette avec des ingrédients ou des étapes.
+// Une réponse est bonne si elle est complète et donne au moins une recette avec des ingrédients ou des étapes,
+// ou si elle dit clairement qu'il n'y a pas de recette ({"recettes":[]}) : inutile alors de redemander.
 function lisible(e: Essai | null): any {
   if (!e || e.fin === "max_tokens" || e.fin === "refusal" || !e.text.trim()) return null;
-  try { const o = parseJ(e.text); return arr(o?.recettes).some((r: any) => arr(r?.ingredients).length || arr(r?.etapes).length) ? o : null; } catch { return null; }
+  try { const o = parseJ(e.text); if (Array.isArray(o?.recettes) && !o.recettes.length) return o; return arr(o?.recettes).some((r: any) => arr(r?.ingredients).length || arr(r?.etapes).length) ? o : null; } catch { return null; }
 }
 // double (25/12/2026, mesuré : 30 s au lieu de 55 à 65 s, même recette) : la recette sans les pesées, et en même temps une
 // 2e demande qui pèse les ingrédients et calcule la nutrition. La pesée est mise dans la recette si elle est complète ; sinon
@@ -163,7 +220,7 @@ async function lireIA(prompt: string, fin: number, double?: { sans: string; nutr
   // 1re lecture : au plus 60 s (une lecture normale prend 20 à 45 s), pour laisser le temps de la refaire en rapide
   const pesee: Promise<Essai | null> | null = double ? claude(double.nutri, effort, limite).catch(() => null) : null;
   let o = lisible(await claude(double ? double.sans : prompt, effort, limite));
-  if (o && pesee) {
+  if (o && pesee && o.recettes.length) {
     // la recette est prête : on n'attend plus la pesée que quelques secondes (sinon l'appli la calculera elle-même)
     let minuterie: ReturnType<typeof setTimeout> | undefined;
     const b = await Promise.race([pesee, new Promise<null>((ok) => { minuterie = setTimeout(() => ok(null), ATTENTE_PESEE_MS); })]);
@@ -281,7 +338,7 @@ function fusion(o: any, n: any) {
   if (!r || !n || typeof n !== "object") return o;
   if (arr(n.pesees).length) r.pesees = n.pesees;
   if (n.nutrition && typeof n.nutrition === "object") {
-    const k = (+n.portions || 0) > 0 && (+r.portions || 0) > 0 ? +n.portions / +r.portions : 1;
+    const k = nbPortions(n.portions) > 0 && nbPortions(r.portions) > 0 ? nbPortions(n.portions) / nbPortions(r.portions) : 1;
     r.nutrition = Object.fromEntries(Object.entries(n.nutrition).map(([c, v]) => [c, typeof v === "number" ? Math.round(v * k * 10) / 10 : v]));
   }
   if (Array.isArray(n.sport)) r.sport = n.sport;

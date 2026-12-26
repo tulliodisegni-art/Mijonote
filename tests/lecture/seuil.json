@@ -1,5 +1,5 @@
 {
- "global": 91.2,
+ "global": 97.5,
  "cas": {
   "01-reel-long-cookies": {
    "note": 100,
@@ -10,7 +10,7 @@
    "appels": 2
   },
   "03-reel-tiramisu-demi": {
-   "note": 96,
+   "note": 100,
    "appels": 2
   },
   "04-reel-burger-compose": {
@@ -30,7 +30,7 @@
    "appels": 2
   },
   "08-manuscrit-crepes-virgule": {
-   "note": 94,
+   "note": 100,
    "appels": 2
   },
   "09-anglais-traduit": {
@@ -50,12 +50,12 @@
    "appels": 2
   },
   "13-base-bechamel-portions": {
-   "note": 93,
+   "note": 100,
    "appels": 2
   },
   "14-pas-une-recette": {
    "note": 100,
-   "appels": 4
+   "appels": 2
   },
   "15-pas-une-recette-reel": {
    "note": 50,
@@ -74,11 +74,11 @@
    "appels": 2
   },
   "19-objets-autres-cles": {
-   "note": 70,
+   "note": 100,
    "appels": 2
   },
   "20-ingredients-et-etapes-en-phrases": {
-   "note": 20,
+   "note": 100,
    "appels": 2
   }
  }

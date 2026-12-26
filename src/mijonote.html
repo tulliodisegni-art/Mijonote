@@ -1579,6 +1579,59 @@ function txtItem(x){
   return out&&note?`${out} (${note})`:out||note;
 }
 const txts=v=>arr(v).map(txtItem).filter(Boolean);
+// Les fonctions qui suivent sont les mêmes que dans lire.ts (serveur) : à changer des deux côtés.
+// Une quantité écrite en texte (« 1/2 », « ½ », « 0,5 », « 1 1/2 ») devient un nombre ; sinon null.
+const FRACTIONS = { "½": 1 / 2, "⅓": 1 / 3, "⅔": 2 / 3, "¼": 1 / 4, "¾": 3 / 4, "⅛": 1 / 8 };
+const NOMBRE = String.raw`(?:\d+\s+\d+\s*\/\s*\d+|\d+\s*\/\s*\d+|\d*\s*[½⅓⅔¼¾⅛]|\d+(?:[.,]\d+)?)`;
+function nq(v) {
+  if (v == null || v === "") return null;
+  if (typeof v !== "string") return isNaN(+v) ? null : +v;
+  const t = v.trim();
+  let m = t.match(/^(\d*)\s*([½⅓⅔¼¾⅛])$/);
+  if (m) return (+m[1] || 0) + FRACTIONS[m[2]];
+  m = t.match(/^(?:(\d+)\s+)?(\d+)\s*\/\s*(\d+)$/);
+  if (m) return +m[3] ? (+m[1] || 0) + +m[2] / +m[3] : null;
+  const x = t.replace(",", ".");
+  return !x || isNaN(+x) ? null : +x;
+}
+
+// Un ingrédient rendu en phrase (« 200 g de semoule ») est découpé en quantité, unité et nom. Au moindre doute
+// (« 2 à 3 pommes », « un peu de sel »), la phrase entière reste le nom.
+const UNITES = [
+  [String.raw`kg`], [String.raw`mg`], [String.raw`g|gr|grammes?`, "g"], [String.raw`ml`], [String.raw`cl`], [String.raw`dl`], [String.raw`l|litres?`, "l"],
+  [String.raw`c\.\s?à\s?s\.?|c\.?à\.?s\.?|cas|cuill(?:è|e)res?\s+à\s+soupe`, "c. à s."],
+  [String.raw`c\.\s?à\s?c\.?|c\.?à\.?c\.?|cac|cuill(?:è|e)res?\s+à\s+café`, "c. à c."],
+  [String.raw`pincées?`], [String.raw`verres?`], [String.raw`sachets?`], [String.raw`tranches?`], [String.raw`gousses?`], [String.raw`bottes?`], [String.raw`boîtes?`], [String.raw`brins?`], [String.raw`feuilles?`], [String.raw`pots?`], [String.raw`tasses?`],
+];
+function phrase(t) {
+  const s = t.replace(/^\s*[-•*·]\s*/, "").trim();
+  const entier = { q: null, unite: "", nom: s, note: "" };
+  // « le jus d'1 citron » : 1, « jus de citron »
+  const jus = s.match(new RegExp(String.raw`^(?:le |la |les )?(jus|zestes?)\s+(?:de\s+|d['’]\s*)(${NOMBRE}|une?(?=\s))\s*(.+)$`, "i"));
+  if (jus) return { q: /^une?$/i.test(jus[2]) ? 1 : nq(jus[2]), unite: "", nom: `${jus[1]} de ${jus[3]}`, note: "" };
+  const m = s.match(new RegExp(String.raw`^(${NOMBRE}|une?(?=\s))\s*(.*)$`, "i"));
+  if (!m || !m[2] || /^(?:[-–%.,/\d]|(?:à|a|ou)\s+\d|(?:petit\s+)?peu\s)/i.test(m[2])) return entier;
+  const q = /^une?$/i.test(m[1]) ? 1 : nq(m[1]);
+  const reste = m[2].replace(/^(?:de\s+|d['’]\s*)/i, "");
+  for (const [rx, ecrit] of UNITES) {
+    const u = reste.match(new RegExp(String.raw`^(${rx})(?=\.?\s|\.?$)\.?\s*(?:de\s+|d['’]\s*)?(.+)$`, "i"));
+    if (u) return { q, unite: ecrit || u[1].toLowerCase(), nom: u[2].trim(), note: "" };
+  }
+  return { q, unite: "", nom: m[2], note: "" };
+}
+
+// Une ligne d'ingrédient : phrase, ou objet avec les clés attendues ou leurs variantes (quantite, unit, name…).
+function ligne(i) {
+  if (typeof i === "string") return phrase(txtItem(i));
+  const mot = (v) => typeof v === "string" ? v : txtItem(v);
+  const nom = mot(i?.nom ?? i?.name ?? i?.ingredient);
+  if (!nom && (i?.texte || i?.text)) return phrase(txtItem(i.texte || i.text));
+  return { q: nq(i?.q ?? i?.quantite ?? i?.["quantité"] ?? i?.quantity), unite: mot(i?.unite ?? i?.unit), nom, note: String(i?.note || "") };
+}
+
+// « 6 personnes » → 6
+const nbPortions = (v) => typeof v === "string" ? nq(v.match(/\d+(?:[.,]\d+)?/)?.[0]) || 0 : Number(v) || 0;
+
 // recette déjà enregistrée : les « [object Object] » ne s'affichent plus, les ingrédients d'étape en objet redeviennent du texte
 function sansObj(v,d=0){
   if(typeof v==="string")return v.includes("[object Object]")?v.replace(/(\s*[·,;]\s*)?\[object Object\]/g,"").trim():v;
@@ -1595,12 +1648,14 @@ function cleanBase(r){
   return {titre:String(r.titre||L("Recette sans titre","Untitled recipe")).slice(0,140),type:t,
     categorie:CATS[t].includes(r.categorie)?r.categorie:(t==="sucré"?"Gâteau":"Plat"),
     themes:arr(r.themes).map(String).slice(0,6),envies:arr(r.envies).map(String).slice(0,6),
-    saison:r.saison||"toute l'année",portions:Number(r.portions)||4,
+    saison:r.saison||"toute l'année",portions:Math.max(1,Math.min(50,Math.round(nbPortions(r.portions)||4))),
     prepa_min:r.prepa_min??null,cuisson_min:r.cuisson_min??null,repos_min:r.repos_min??null,
     difficulte:r.difficulte||"facile",resume:String(r.resume||""),
-    ingredients:arr(r.ingredients).map(g=>({groupe:String(g.groupe||""),items:arr(g.items).map(i=>({q:i.q==null||isNaN(i.q)?null:Number(i.q),unite:String(i.unite||""),nom:String(i.nom||""),note:String(i.note||"")}))})),
+    // liste sans groupes (des phrases ou des ingrédients directement) : un seul groupe. Jamais de ligne ni de groupe vide.
+    ingredients:(arr(r.ingredients).some(g=>g&&!g.items)?[{items:arr(r.ingredients).flatMap(g=>g?.items?arr(g.items):[g])}]:arr(r.ingredients))
+      .map(g=>({groupe:String(g?.groupe||""),items:arr(g?.items).map(ligne).filter(i=>i.nom.trim()||i.note.trim())})).filter(g=>g.items.length||g.groupe),
     materiel:txts(r.materiel),miseEnPlace:txts(r.miseEnPlace),
-    etapes:arr(r.etapes).map(e=>({titre:String(e.titre||""),texte:String(e.texte||""),duree_min:e.duree_min??null,ingredients:txts(e.ingredients),...(e.partie?{partie:String(e.partie)}:{}),...(typeof e.image==="string"&&e.image?{image:e.image}:{}),...(arr(e.images).filter(x=>typeof x==="string"&&x).length?{images:arr(e.images).filter(x=>typeof x==="string"&&x)}:{}),...(arr(e.astuces).length?{astuces:txts(e.astuces)}:{})})),
+    etapes:arr(r.etapes).map(e=>typeof e==="string"?{texte:txtItem(e)}:e||{}).map(e=>({titre:String(e.titre||""),texte:String(e.texte||""),duree_min:e.duree_min??null,ingredients:txts(e.ingredients),...(e.partie?{partie:String(e.partie)}:{}),...(typeof e.image==="string"&&e.image?{image:e.image}:{}),...(arr(e.images).filter(x=>typeof x==="string"&&x).length?{images:arr(e.images).filter(x=>typeof x==="string"&&x)}:{}),...(arr(e.astuces).length?{astuces:txts(e.astuces)}:{})})).filter(e=>e.titre.trim()||e.texte.trim()||e.ingredients.length||e.image||e.images),
     astuces:txts(r.astuces),
     ...(r.manuscrit===true?{manuscrit:true}:{}),
     ...(arr(r.secrets).length?{secrets:arr(r.secrets).map(String).filter(Boolean).slice(0,6)}:{}),
@@ -2278,12 +2333,13 @@ async function packCarnet(gift){
   else{docs={recettes:pack(recRaw.map(sansIA)),albums:pack(st.album.list),liens:pack(liens),proches:pack(Object.entries(proches).map(([id,d])=>({id,...d}))),reglages:[]};
     for(const k of ["gouts","tuto"]){try{const g=await db.collection("reglages").doc(k).get();if(g.exists)docs.reglages.push({id:k,d:g.data()})}catch{}}}
   const ids=new Set();JSON.stringify(docs,(k,v)=>{if(typeof v==="string"&&ASSET_RX.test(v))ids.add(v);return v});
-  const blobs={};let n=0;
+  const blobs={},manquants=[];let n=0;
   for(const id of ids){
     try{const r=await fetch(pic(id));if(r.ok){const b=await r.blob();blobs[id]={type:b.type||"image/jpeg",data:await blobB64(b)}}}catch{}
+    if(!blobs[id])manquants.push(id);
     n++;if(n%5===0||n===ids.size){st.bk=L(`Photos : ${n} sur ${ids.size}…`,`Photos: ${n} of ${ids.size}…`);render()}
   }
-  return {docs,blobs,blob:new Blob([JSON.stringify({app:"mijonote",v:1,date:Date.now(),...(gift?{cadeau:gift}:{}),docs,blobs})],{type:"application/json"})};
+  return {docs,blobs,manquants,blob:new Blob([JSON.stringify({app:"mijonote",v:1,date:Date.now(),...(gift?{cadeau:gift}:{}),docs,blobs})],{type:"application/json"})};
 }
 async function shareWithRecipes(coeur){
   if(!db){toast(L("Le carnet n'est pas encore chargé","Your cookbook isn't loaded yet"));return}
@@ -2304,12 +2360,16 @@ async function exportCarnet(){
   if(!db){toast(L("Le carnet n'est pas encore chargé","Your cookbook isn't loaded yet"));return}
   st.bk=L("Préparation…","Preparing…");st.bkLink="";render();
   try{
-    const {docs,blobs,blob}=await packCarnet();
+    const {docs,blobs,manquants,blob}=await packCarnet();
     const name=`mijonote-sauvegarde-${(d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"))(new Date())}.json`;
     let saved=false;
     if(downloads){try{await downloads.save({filename:name,data:blob});saved=true}catch(e){if(e?.code==="declined"){st.bk="";render();return}}}
     if(!saved&&assets){try{const up=await assets.upload(blob,{type:"application/json"});st.bkLink=up.url||pic(up.id);saved=true}catch{}}
-    toast(saved?((nr,np)=>L(`Sauvegarde prête : ${nr} recette${nr>1?"s":""}, ${np} photo${np>1?"s":""}`,`Backup ready: ${nr} recipe${nr>1?"s":""}, ${np} photo${np>1?"s":""}`))(docs.recettes.length,Object.keys(blobs).length):L("La sauvegarde n'a pas pu être enregistrée","The backup could not be saved"));
+    // une photo (ou une note vocale) illisible manque dans le fichier : on le dit, sans bloquer la sauvegarde
+    const voix=new Set(docs.recettes.flatMap(x=>arr(x.d.voix).map(v=>v&&v.id))),vM=manquants.filter(id=>voix.has(id)).length,pM=manquants.length-vM;
+    const oubli=(k,fr,frs,en,ens)=>k?L(` ${k} ${k>1?frs+" n'ont pas pu être ajoutées":fr+" n'a pas pu être ajoutée"}`,` ${k} ${k>1?ens:en} could not be added`)+".":"";
+    const manque=manquants.length?"."+oubli(pM,"photo","photos","photo","photos")+oubli(vM,"note vocale","notes vocales","voice note","voice notes")+L(" Ouvre le carnet avec le réseau puis recommence."," Open your cookbook while online, then try again."):"";
+    toast(saved?((nr,np)=>L(`Sauvegarde prête : ${nr} recette${nr>1?"s":""}, ${np} photo${np>1?"s":""}`,`Backup ready: ${nr} recipe${nr>1?"s":""}, ${np} photo${np>1?"s":""}`)+manque)(docs.recettes.length,Object.keys(blobs).length):L("La sauvegarde n'a pas pu être enregistrée","The backup could not be saved"),manque?{ms:12000}:undefined);
   }catch(e){toast(L("La sauvegarde a échoué, réessaie","Backup failed, try again"))}
   st.bk="";render();
 }
@@ -2343,6 +2403,10 @@ async function importCarnet(file){
   const skip=new Set(replace?[]:diff);
   let c=0,rate=0,plein=false;
   for(const col of COLS)for(const x of arr(docs[col])){if(!x?.id||!x.d||skip.has(col+"/"+x.id))continue;if(pareil.has(col+"/"+x.id)){c++;continue}try{await db.collection(col).doc(String(x.id)).set(x.d);if(col==="recettes")c++}catch(e){if(col==="recettes")rate++;if(e&&e.name==="QuotaExceededError")plein=true}}
+  // les réglages lus au démarrage (goûts, visites guidées, thème) sont relus avant de redessiner : sinon Mon compte
+  // ne coche rien, et le premier toucher efface les allergies restaurées
+  try{const g=await db.collection("reglages").doc("gouts").get();if(g.exists){gouts=g.data()||{};ls.set("gouts",gouts)}}catch{}
+  try{const t=await db.collection("reglages").doc("tuto").get();if(t.exists){tutoDb=t.data()||{};if(tutoDb.theme&&tutoDb.theme!==curTheme()){ls.set("theme",tutoDb.theme);document.documentElement.dataset.theme=tutoDb.theme}}}catch{}
   st.bk="";render();
   const nPh=B.length-Object.keys(map).length;
   toast((c===1?L("1 recette importée","1 recipe imported"):L(`${c} recettes importées`,`${c} recipes imported`))+(rate?L(` · ${rate} n'ont pas pu être enregistrée${rate>1?"s":""}`,` · ${rate} could not be saved`):"")+(nPh>0?L(` · ${nPh} photo${nPh>1?"s":""} manquante${nPh>1?"s":""}`,` · ${nPh} photo${nPh>1?"s":""} missing`):"")+(plein||rate&&nPh?L(" : plus de place sur le téléphone ?"," : phone storage full?"):""),rate||nPh?{ms:9000}:undefined);
