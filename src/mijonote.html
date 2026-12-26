@@ -237,7 +237,7 @@ body.mjmin-on,body.mjmin-on .sheet{padding-bottom:64px}#mjMin span{max-width:30v
 #tour .tour-bub{max-height:calc(100% - 24px);overflow-y:auto;overscroll-behavior:contain}
 .sheet h1,.sheet h2,.preview h2,.card .t{overflow-wrap:anywhere}
 /* un mot très long sans espace (ingrédient, partie, astuce…) ne fait plus défiler la fiche de côté */
-.sheet .hero p,.sheet .tag,.sheet .srcfrom,.sheet .ing h4,.sheet .ing li label span,.sheet .steps li,.sheet .mep li,.sheet .tips li,.sheet .health li,.sheet .chk li,.sheet .partsel button,.sheet .note,.cook .body{overflow-wrap:anywhere}
+.sheet .hero p,.sheet .tag,.sheet .srcfrom,.sheet .ing h4,.sheet .ing li label span,.sheet .steps li,.sheet .mep li,.sheet .tips li,.sheet .health li,.sheet .chk li,.sheet .partsel button,.sheet .note,.cook .body,.shopchk{overflow-wrap:anywhere}
 .reshead{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;margin:22px 0 10px}
 .reshead h2{font-size:1.375rem;min-width:0;overflow-wrap:anywhere}
 .reshead h2 small{font-family:var(--body);font-size:.875rem;color:var(--muted)}
@@ -4921,11 +4921,12 @@ window.addEventListener("click",ev=>{
   // clavier et clics lancés par le code : rien à protéger
   if(ev.defaultPrevented||!ev.isTrusted||!ev.detail||!ev.target.closest||ev.target.closest("#toast"))return;
   const t=ev.target.closest("button,a,label,input,select,textarea,summary,[role=button],[data-open]")||ev.target,d=avant;
-  if(d&&ev.timeStamp-d.ts<400&&Math.hypot(ev.clientX-d.x,ev.clientY-d.y)<40){
+  // seulement si le 2e appui retombe sur le même bouton (sa place d'avant) : deux cases voisines cochées vite comptent toutes les deux
+  if(d&&ev.timeStamp-d.ts<400&&Math.hypot(ev.clientX-d.x,ev.clientY-d.y)<40&&ev.clientX>=d.r.left-4&&ev.clientX<=d.r.right+4&&ev.clientY>=d.r.top-4&&ev.clientY<=d.r.bottom+4){
     const la=document.elementFromPoint(d.x,d.y),intact=la&&d.el.contains(la)&&sigDe(d.el)===d.sig;
     if(!intact&&!(sigDe(t)===d.sig||t.matches(REPETABLE)&&idDe(t)===d.id)){ev.stopImmediatePropagation();ev.preventDefault();return}
   }
-  avant={el:t,x:ev.clientX,y:ev.clientY,ts:ev.timeStamp,id:idDe(t),sig:sigDe(t)};
+  avant={el:t,x:ev.clientX,y:ev.clientY,ts:ev.timeStamp,id:idDe(t),sig:sigDe(t),r:(t.closest("label")||t).getBoundingClientRect()};
 },true)}
 // bouton retour d'Android (native.js) : depuis un autre onglet, il ramène au Carnet au lieu de fermer l'appli
 window.mjBackHome=()=>{if(st.view!=="lib"){go("lib");return true}return false};
