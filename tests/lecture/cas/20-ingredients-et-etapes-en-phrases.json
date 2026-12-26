@@ -1,0 +1,47 @@
+{
+ "description": "Ingrédients et étapes rendus en simples phrases au lieu d'objets",
+ "entree": {
+  "texte": "Taboulé pour 4 : 200 g de semoule, 20 cl d'eau bouillante, 1 concombre, 2 tomates, le jus d'1 citron. Gonfler la semoule 10 min, couper les légumes, mélanger."
+ },
+ "reponses": {
+  "claude": [
+   {
+    "texte": "{\n \"recettes\": [\n  {\n   \"titre\": \"Taboulé\",\n   \"type\": \"salé\",\n   \"categorie\": \"Salade\",\n   \"portions\": 4,\n   \"ingredients\": [\n    {\n     \"groupe\": \"\",\n     \"items\": [\n      \"200 g de semoule\",\n      \"20 cl d'eau bouillante\",\n      \"1 concombre\",\n      \"2 tomates\",\n      \"le jus d'1 citron\"\n     ]\n    }\n   ],\n   \"etapes\": [\n    \"Gonfler la semoule 10 min dans l'eau.\",\n    \"Couper les légumes.\",\n    \"Mélanger avec le citron.\"\n   ]\n  }\n ]\n}",
+    "stop": "end_turn"
+   }
+  ]
+ },
+ "attendu": {
+  "titre": "Taboulé",
+  "type": "salé",
+  "portions": 4,
+  "etapes": 3,
+  "ingredients": [
+   {
+    "q": 200,
+    "unite": "g",
+    "nom": "semoule"
+   },
+   {
+    "q": 20,
+    "unite": "cl",
+    "nom": "eau bouillante"
+   },
+   {
+    "q": 1,
+    "unite": "",
+    "nom": "concombre"
+   },
+   {
+    "q": 2,
+    "unite": "",
+    "nom": "tomates"
+   },
+   {
+    "q": 1,
+    "unite": "",
+    "nom": "jus de citron"
+   }
+  ]
+ }
+}

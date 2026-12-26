@@ -1,0 +1,22 @@
+{
+ "description": "Reel publicitaire, l'IA répond en phrase ; secours Gemini absent (panne)",
+ "entree": {
+  "lien": "https://www.instagram.com/reel/BANCESSAI15/",
+  "texte": "✨ Concours ! Gagne un robot cuiseur : like, abonne-toi et tague 2 amis. Tirage au sort vendredi. #concours #cuisine"
+ },
+ "reponses": {
+  "claude": [
+   {
+    "texte": "Je ne trouve pas de recette dans ce texte : il s'agit d'un jeu-concours.",
+    "stop": "end_turn"
+   },
+   {
+    "texte": "Je ne trouve pas de recette dans ce texte : il s'agit d'un jeu-concours.",
+    "stop": "end_turn"
+   }
+  ]
+ },
+ "attendu": {
+  "aucune": true
+ }
+}

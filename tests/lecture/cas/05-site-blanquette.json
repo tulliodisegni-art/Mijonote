@@ -1,0 +1,67 @@
+{
+ "description": "Page web avec menus et commentaires, deux groupes d'ingrédients",
+ "entree": {
+  "lien": "https://cuisine.example/recettes/blanquette",
+  "texte": "Accueil | Recettes | Newsletter\nBlanquette de veau\nPour 6 personnes — Préparation 30 min — Cuisson 2 h\nIngrédients\nPour la viande : 1,2 kg de veau, 2 carottes, 1 oignon, 1 bouquet garni\nPour la sauce : 50 g de beurre, 50 g de farine, 20 cl de crème fraîche, 2 jaunes d'œufs\nPréparation\n1. Couvrir le veau d'eau froide, porter à ébullition et écumer.\n2. Ajouter carottes, oignon et bouquet, cuire 1 h 30.\n3. Faire un roux avec le beurre et la farine.\n4. Mouiller avec le bouillon.\n5. Ajouter crème et jaunes, verser sur la viande.\n32 commentaires : « Excellent ! »"
+ },
+ "reponses": {
+  "claude": [
+   {
+    "texte": "{\n \"recettes\": [\n  {\n   \"titre\": \"Blanquette de veau\",\n   \"type\": \"salé\",\n   \"categorie\": \"Plat\",\n   \"portions\": 6,\n   \"ingredients\": [\n    {\n     \"groupe\": \"Pour la viande\",\n     \"items\": [\n      {\n       \"q\": 1.2,\n       \"unite\": \"kg\",\n       \"nom\": \"veau\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 2,\n       \"unite\": \"\",\n       \"nom\": \"carottes\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 1,\n       \"unite\": \"\",\n       \"nom\": \"oignon\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 1,\n       \"unite\": \"\",\n       \"nom\": \"bouquet garni\",\n       \"note\": \"\"\n      }\n     ]\n    },\n    {\n     \"groupe\": \"Pour la sauce\",\n     \"items\": [\n      {\n       \"q\": 50,\n       \"unite\": \"g\",\n       \"nom\": \"beurre\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 50,\n       \"unite\": \"g\",\n       \"nom\": \"farine\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 20,\n       \"unite\": \"cl\",\n       \"nom\": \"crème fraîche\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 2,\n       \"unite\": \"\",\n       \"nom\": \"jaunes d'œufs\",\n       \"note\": \"\"\n      }\n     ]\n    }\n   ],\n   \"etapes\": [\n    {\n     \"titre\": \"\",\n     \"texte\": \"Couvrir le veau d'eau froide, porter à ébullition et écumer.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    },\n    {\n     \"titre\": \"\",\n     \"texte\": \"Ajouter la garniture et cuire 1 h 30.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    },\n    {\n     \"titre\": \"\",\n     \"texte\": \"Faire un roux.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    },\n    {\n     \"titre\": \"\",\n     \"texte\": \"Mouiller avec le bouillon.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    },\n    {\n     \"titre\": \"\",\n     \"texte\": \"Lier à la crème et aux jaunes.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    }\n   ],\n   \"prepa_min\": 30,\n   \"cuisson_min\": 120\n  }\n ]\n}",
+    "stop": "end_turn"
+   }
+  ],
+  "pesee": {
+   "texte": "{\"titre\": \"Blanquette\", \"portions\": 6, \"pesees\": [{\"ing\": \"1,2 kg de veau\", \"nom\": \"Veau, épaule, crue\", \"g\": 1200}], \"nutrition\": {\"kcal\": 520, \"proteines\": 42, \"glucides\": 12, \"lipides\": 33}, \"sport\": []}",
+   "stop": "end_turn"
+  }
+ },
+ "attendu": {
+  "titre": "Blanquette de veau",
+  "type": "salé",
+  "portions": 6,
+  "etapes": 5,
+  "ingredients": [
+   {
+    "q": 1.2,
+    "unite": "kg",
+    "nom": "veau"
+   },
+   {
+    "q": 2,
+    "unite": "",
+    "nom": "carottes"
+   },
+   {
+    "q": 1,
+    "unite": "",
+    "nom": "oignon"
+   },
+   {
+    "q": 1,
+    "unite": "",
+    "nom": "bouquet garni"
+   },
+   {
+    "q": 50,
+    "unite": "g",
+    "nom": "beurre"
+   },
+   {
+    "q": 50,
+    "unite": "g",
+    "nom": "farine"
+   },
+   {
+    "q": 20,
+    "unite": "cl",
+    "nom": "crème fraîche"
+   },
+   {
+    "q": 2,
+    "unite": "",
+    "nom": "jaunes d'œufs"
+   }
+  ]
+ }
+}

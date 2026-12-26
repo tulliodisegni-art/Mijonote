@@ -1,0 +1,67 @@
+{
+ "description": "Légende Instagram longue (emojis, pub, hashtags), réponse en bloc ```json avec pesées",
+ "entree": {
+  "lien": "https://www.instagram.com/reel/BANCESSAI01/",
+  "texte": "LES cookies qui ont fait le tour du bureau 🍪🔥 (enregistre avant de perdre !)\n\nPour 10 gros cookies :\n🧈 125 g de beurre mou\n🤎 100 g de sucre roux\n🤍 50 g de sucre blanc\n🥚 1 œuf\n🌾 220 g de farine\n✨ 1/2 c. à c. de levure chimique\n🧂 1 pincée de fleur de sel\n🍫 150 g de chocolat noir\n\nMélange le beurre et les sucres, ajoute l'œuf puis la farine, la levure et le sel. Incorpore le chocolat concassé. Forme 10 boules, 1 h au frais. Cuis 11 min à 180 °C.\n\nCode BANC10 sur mes moules en bio 👆 Abonne-toi ! #cookies #recette #foodporn @chef.banc"
+ },
+ "reponses": {
+  "claude": [
+   {
+    "texte": "```json\n{\n \"recettes\": [\n  {\n   \"titre\": \"Cookies au chocolat\",\n   \"type\": \"sucré\",\n   \"categorie\": \"Biscuit\",\n   \"portions\": 10,\n   \"ingredients\": [\n    {\n     \"groupe\": \"\",\n     \"items\": [\n      {\n       \"q\": 125,\n       \"unite\": \"g\",\n       \"nom\": \"beurre\",\n       \"note\": \"mou\"\n      },\n      {\n       \"q\": 100,\n       \"unite\": \"g\",\n       \"nom\": \"sucre roux\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 50,\n       \"unite\": \"g\",\n       \"nom\": \"sucre blanc\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 1,\n       \"unite\": \"\",\n       \"nom\": \"œuf\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 220,\n       \"unite\": \"g\",\n       \"nom\": \"farine\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 0.5,\n       \"unite\": \"c. à c.\",\n       \"nom\": \"levure chimique\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 1,\n       \"unite\": \"pincée\",\n       \"nom\": \"fleur de sel\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 150,\n       \"unite\": \"g\",\n       \"nom\": \"chocolat noir\",\n       \"note\": \"\"\n      }\n     ]\n    }\n   ],\n   \"etapes\": [\n    {\n     \"titre\": \"\",\n     \"texte\": \"Mélanger le beurre et les sucres.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    },\n    {\n     \"titre\": \"\",\n     \"texte\": \"Ajouter l'œuf puis la farine, la levure et le sel.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    },\n    {\n     \"titre\": \"\",\n     \"texte\": \"Incorporer le chocolat.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    },\n    {\n     \"titre\": \"\",\n     \"texte\": \"Former 10 boules et réserver 1 h au frais.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    },\n    {\n     \"titre\": \"\",\n     \"texte\": \"Cuire 11 min à 180 °C.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    }\n   ],\n   \"createur\": \"@chef.banc\",\n   \"composants\": []\n  }\n ]\n}\n```",
+    "stop": "end_turn"
+   }
+  ],
+  "pesee": {
+   "texte": "{\"titre\": \"Cookies au chocolat\", \"portions\": 10, \"pesees\": [{\"ing\": \"125 g de beurre mou\", \"nom\": \"Beurre doux\", \"g\": 125}, {\"ing\": \"220 g de farine\", \"nom\": \"Farine de blé tendre ou froment T55\", \"g\": 220}], \"nutrition\": {\"kcal\": 310, \"proteines\": 4, \"glucides\": 38, \"lipides\": 16}, \"sport\": []}",
+   "stop": "end_turn"
+  }
+ },
+ "attendu": {
+  "titre": "Cookies au chocolat",
+  "type": "sucré",
+  "portions": 10,
+  "etapes": 5,
+  "ingredients": [
+   {
+    "q": 125,
+    "unite": "g",
+    "nom": "beurre"
+   },
+   {
+    "q": 100,
+    "unite": "g",
+    "nom": "sucre roux"
+   },
+   {
+    "q": 50,
+    "unite": "g",
+    "nom": "sucre blanc"
+   },
+   {
+    "q": 1,
+    "unite": "",
+    "nom": "œuf"
+   },
+   {
+    "q": 220,
+    "unite": "g",
+    "nom": "farine"
+   },
+   {
+    "q": 0.5,
+    "unite": "c. à c.",
+    "nom": "levure chimique"
+   },
+   {
+    "q": 1,
+    "unite": "pincée",
+    "nom": "fleur de sel"
+   },
+   {
+    "q": 150,
+    "unite": "g",
+    "nom": "chocolat noir"
+   }
+  ]
+ }
+}

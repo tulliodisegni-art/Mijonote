@@ -1,0 +1,22 @@
+{
+ "description": "Message ordinaire : aucune recette attendue",
+ "entree": {
+  "texte": "Salut ! On se retrouve samedi à 19h chez Sam ? J'apporte à boire, dis-moi s'il faut autre chose. Bisous"
+ },
+ "reponses": {
+  "claude": [
+   {
+    "texte": "{\"recettes\":[]}",
+    "stop": "end_turn"
+   },
+   {
+    "texte": "{\"recettes\":[]}",
+    "stop": "end_turn"
+   }
+  ],
+  "gemini": "{\"recettes\":[]}"
+ },
+ "attendu": {
+  "aucune": true
+ }
+}

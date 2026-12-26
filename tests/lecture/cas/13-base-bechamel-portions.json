@@ -1,0 +1,47 @@
+{
+ "description": "Grammes et cuillères ; l'IA écrit portions = \"6 personnes\"",
+ "entree": {
+  "texte": "Béchamel pour 6 personnes : 50 g de beurre, 50 g de farine, 50 cl de lait, une pincée de muscade, 1/2 c. à c. de sel. Faire un roux, verser le lait, fouetter jusqu'à épaississement."
+ },
+ "reponses": {
+  "claude": [
+   {
+    "texte": "{\n \"recettes\": [\n  {\n   \"titre\": \"Béchamel\",\n   \"type\": \"salé\",\n   \"categorie\": \"Sauce\",\n   \"portions\": \"6 personnes\",\n   \"ingredients\": [\n    {\n     \"groupe\": \"\",\n     \"items\": [\n      {\n       \"q\": 50,\n       \"unite\": \"g\",\n       \"nom\": \"beurre\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 50,\n       \"unite\": \"g\",\n       \"nom\": \"farine\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 50,\n       \"unite\": \"cl\",\n       \"nom\": \"lait\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 1,\n       \"unite\": \"pincée\",\n       \"nom\": \"noix de muscade\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 0.5,\n       \"unite\": \"c. à c.\",\n       \"nom\": \"sel\",\n       \"note\": \"\"\n      }\n     ]\n    }\n   ],\n   \"etapes\": [\n    {\n     \"titre\": \"\",\n     \"texte\": \"Faire un roux.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    },\n    {\n     \"titre\": \"\",\n     \"texte\": \"Verser le lait et fouetter jusqu'à épaississement.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    }\n   ],\n   \"base\": true\n  }\n ]\n}",
+    "stop": "end_turn"
+   }
+  ]
+ },
+ "attendu": {
+  "titre": "Béchamel",
+  "type": "salé",
+  "portions": 6,
+  "etapes": 2,
+  "ingredients": [
+   {
+    "q": 50,
+    "unite": "g",
+    "nom": "beurre"
+   },
+   {
+    "q": 50,
+    "unite": "g",
+    "nom": "farine"
+   },
+   {
+    "q": 50,
+    "unite": "cl",
+    "nom": "lait"
+   },
+   {
+    "q": 1,
+    "unite": "pincée",
+    "nom": "noix de muscade"
+   },
+   {
+    "q": 0.5,
+    "unite": "c. à c.",
+    "nom": "sel"
+   }
+  ]
+ }
+}

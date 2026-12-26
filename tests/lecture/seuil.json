@@ -1,0 +1,85 @@
+{
+ "global": 91.2,
+ "cas": {
+  "01-reel-long-cookies": {
+   "note": 100,
+   "appels": 2
+  },
+  "02-reel-court-pates-feta": {
+   "note": 100,
+   "appels": 2
+  },
+  "03-reel-tiramisu-demi": {
+   "note": 96,
+   "appels": 2
+  },
+  "04-reel-burger-compose": {
+   "note": 100,
+   "appels": 2
+  },
+  "05-site-blanquette": {
+   "note": 100,
+   "appels": 2
+  },
+  "06-site-tarte-citron-base": {
+   "note": 100,
+   "appels": 2
+  },
+  "07-manuscrit-gateau-didi": {
+   "note": 100,
+   "appels": 2
+  },
+  "08-manuscrit-crepes-virgule": {
+   "note": 94,
+   "appels": 2
+  },
+  "09-anglais-traduit": {
+   "note": 100,
+   "appels": 2
+  },
+  "10-anglais-appli-anglaise": {
+   "note": 100,
+   "appels": 2
+  },
+  "11-sans-quantites": {
+   "note": 100,
+   "appels": 2
+  },
+  "12-base-vinaigrette": {
+   "note": 100,
+   "appels": 2
+  },
+  "13-base-bechamel-portions": {
+   "note": 93,
+   "appels": 2
+  },
+  "14-pas-une-recette": {
+   "note": 100,
+   "appels": 4
+  },
+  "15-pas-une-recette-reel": {
+   "note": 50,
+   "appels": 6
+  },
+  "16-reponse-coupee": {
+   "note": 100,
+   "appels": 3
+  },
+  "17-json-invalide-secours": {
+   "note": 100,
+   "appels": 4
+  },
+  "18-champs-manquants": {
+   "note": 100,
+   "appels": 2
+  },
+  "19-objets-autres-cles": {
+   "note": 70,
+   "appels": 2
+  },
+  "20-ingredients-et-etapes-en-phrases": {
+   "note": 20,
+   "appels": 2
+  }
+ }
+}

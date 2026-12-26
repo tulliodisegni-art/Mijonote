@@ -1,0 +1,52 @@
+{
+ "description": "1re réponse coupée (max_tokens), la 2e est entière",
+ "entree": {
+  "lien": "https://www.instagram.com/reel/BANCESSAI16/",
+  "texte": "Risotto champignons pour 4 : 300 g riz arborio, 250 g champignons, 1 l bouillon, 50 g parmesan, 1 échalote. Suer, nacrer, mouiller 18 min, parmesan."
+ },
+ "reponses": {
+  "claude": [
+   {
+    "texte": "{\n \"recettes\": [\n  {\n   \"titre\": \"Risotto aux champignons\",\n   \"type\": \"salé\",\n   \"categorie\": \"Pâtes & riz\",\n   \"portions\": 4,\n   \"ingredients\": [\n    {\n     \"groupe\": \"\",\n     \"items\": [\n      {\n       \"q\": 300,\n       \"unite\": \"g\",\n       \"nom\": \"riz arborio\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 250,\n       \"unite\": \"g\",\n       \"nom\": \"champignons\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 1,\n       \"unite\": \"l\",\n       \"nom\": \"bouillon\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 50,\n       \"unite\": \"g\",\n       \"nom\": \"parmesan\",\n       \"note\": \"\"\n      },\n      {\n       \"q\":",
+    "stop": "max_tokens"
+   },
+   {
+    "texte": "{\n \"recettes\": [\n  {\n   \"titre\": \"Risotto aux champignons\",\n   \"type\": \"salé\",\n   \"categorie\": \"Pâtes & riz\",\n   \"portions\": 4,\n   \"ingredients\": [\n    {\n     \"groupe\": \"\",\n     \"items\": [\n      {\n       \"q\": 300,\n       \"unite\": \"g\",\n       \"nom\": \"riz arborio\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 250,\n       \"unite\": \"g\",\n       \"nom\": \"champignons\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 1,\n       \"unite\": \"l\",\n       \"nom\": \"bouillon\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 50,\n       \"unite\": \"g\",\n       \"nom\": \"parmesan\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 1,\n       \"unite\": \"\",\n       \"nom\": \"échalote\",\n       \"note\": \"\"\n      }\n     ]\n    }\n   ],\n   \"etapes\": [\n    {\n     \"titre\": \"\",\n     \"texte\": \"Faire suer l'échalote et les champignons.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    },\n    {\n     \"titre\": \"\",\n     \"texte\": \"Nacrer le riz.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    },\n    {\n     \"titre\": \"\",\n     \"texte\": \"Mouiller peu à peu 18 min.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    },\n    {\n     \"titre\": \"\",\n     \"texte\": \"Ajouter le parmesan.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    }\n   ]\n  }\n ]\n}",
+    "stop": "end_turn"
+   }
+  ]
+ },
+ "attendu": {
+  "titre": "Risotto aux champignons",
+  "type": "salé",
+  "portions": 4,
+  "etapes": 4,
+  "ingredients": [
+   {
+    "q": 300,
+    "unite": "g",
+    "nom": "riz arborio"
+   },
+   {
+    "q": 250,
+    "unite": "g",
+    "nom": "champignons"
+   },
+   {
+    "q": 1,
+    "unite": "l",
+    "nom": "bouillon"
+   },
+   {
+    "q": 50,
+    "unite": "g",
+    "nom": "parmesan"
+   },
+   {
+    "q": 1,
+    "unite": "",
+    "nom": "échalote"
+   }
+  ]
+ }
+}

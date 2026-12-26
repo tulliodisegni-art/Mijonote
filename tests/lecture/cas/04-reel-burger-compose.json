@@ -1,0 +1,43 @@
+{
+ "description": "TikTok, plat composé : une sauce maison et des pains achetés",
+ "entree": {
+  "lien": "https://www.tiktok.com/@banc.essai/video/7000000000000000004",
+  "texte": "Smash burger maison 🍔 pour 4 : 4 pains à burger (achetés), 4 steaks hachés, 4 tranches de cheddar. La sauce : 4 cs mayo, 1 cs ketchup, 1 cc moutarde. Saisir les steaks bien écrasés, cheddar dessus, monter."
+ },
+ "reponses": {
+  "claude": [
+   {
+    "texte": "{\n \"recettes\": [\n  {\n   \"titre\": \"Smash burger\",\n   \"type\": \"salé\",\n   \"categorie\": \"Plat\",\n   \"portions\": 4,\n   \"ingredients\": [\n    {\n     \"groupe\": \"\",\n     \"items\": [\n      {\n       \"q\": 1,\n       \"unite\": \"\",\n       \"nom\": \"sauce burger\",\n       \"note\": \"voir sa recette\"\n      },\n      {\n       \"q\": 4,\n       \"unite\": \"\",\n       \"nom\": \"pains à burger\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 4,\n       \"unite\": \"\",\n       \"nom\": \"steaks hachés\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 4,\n       \"unite\": \"tranche\",\n       \"nom\": \"cheddar\",\n       \"note\": \"\"\n      }\n     ]\n    }\n   ],\n   \"etapes\": [\n    {\n     \"titre\": \"\",\n     \"texte\": \"Préparer la sauce burger.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    },\n    {\n     \"titre\": \"\",\n     \"texte\": \"Saisir les steaks en les écrasant, poser le cheddar.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    },\n    {\n     \"titre\": \"\",\n     \"texte\": \"Monter les burgers.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    }\n   ],\n   \"composants\": [\n    {\n     \"nom\": \"Sauce burger\",\n     \"achat\": false,\n     \"id\": null,\n     \"recette\": {\n      \"titre\": \"Sauce burger\",\n      \"type\": \"salé\",\n      \"categorie\": \"Sauce\",\n      \"portions\": 4,\n      \"ingredients\": [\n       {\n        \"groupe\": \"\",\n        \"items\": [\n         {\n          \"q\": 4,\n          \"unite\": \"c. à s.\",\n          \"nom\": \"mayonnaise\",\n          \"note\": \"\"\n         },\n         {\n          \"q\": 1,\n          \"unite\": \"c. à s.\",\n          \"nom\": \"ketchup\",\n          \"note\": \"\"\n         },\n         {\n          \"q\": 1,\n          \"unite\": \"c. à c.\",\n          \"nom\": \"moutarde\",\n          \"note\": \"\"\n         }\n        ]\n       }\n      ],\n      \"etapes\": [\n       {\n        \"titre\": \"\",\n        \"texte\": \"Mélanger.\",\n        \"duree_min\": null,\n        \"ingredients\": []\n       }\n      ],\n      \"proposee\": false\n     }\n    },\n    {\n     \"nom\": \"Pains à burger\",\n     \"achat\": true,\n     \"id\": null\n    }\n   ]\n  }\n ]\n}",
+    "stop": "end_turn"
+   }
+  ]
+ },
+ "attendu": {
+  "titre": "Smash burger",
+  "type": "salé",
+  "portions": 4,
+  "etapes": 3,
+  "ingredients": [
+   {
+    "q": 1,
+    "unite": "",
+    "nom": "sauce burger"
+   },
+   {
+    "q": 4,
+    "unite": "",
+    "nom": "pains à burger"
+   },
+   {
+    "q": 4,
+    "unite": "",
+    "nom": "steaks hachés"
+   },
+   {
+    "q": 4,
+    "unite": "tranche",
+    "nom": "cheddar"
+   }
+  ]
+ }
+}

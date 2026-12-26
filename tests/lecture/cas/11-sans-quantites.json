@@ -1,0 +1,47 @@
+{
+ "description": "Aucune quantité : q vide (null ou \"\")",
+ "entree": {
+  "texte": "Ma salade grecque : des tomates, du concombre, de la feta, des olives noires et un filet d'huile d'olive. On coupe tout et on mélange au dernier moment."
+ },
+ "reponses": {
+  "claude": [
+   {
+    "texte": "{\n \"recettes\": [\n  {\n   \"titre\": \"Salade grecque\",\n   \"type\": \"salé\",\n   \"categorie\": \"Salade\",\n   \"portions\": null,\n   \"ingredients\": [\n    {\n     \"groupe\": \"\",\n     \"items\": [\n      {\n       \"q\": \"\",\n       \"unite\": \"\",\n       \"nom\": \"tomates\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": null,\n       \"unite\": \"\",\n       \"nom\": \"concombre\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": null,\n       \"unite\": \"\",\n       \"nom\": \"feta\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": null,\n       \"unite\": \"\",\n       \"nom\": \"olives noires\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": null,\n       \"unite\": \"\",\n       \"nom\": \"huile d'olive\",\n       \"note\": \"\"\n      }\n     ]\n    }\n   ],\n   \"etapes\": [\n    {\n     \"titre\": \"\",\n     \"texte\": \"Couper les légumes et la feta.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    },\n    {\n     \"titre\": \"\",\n     \"texte\": \"Mélanger au dernier moment avec l'huile.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    }\n   ]\n  }\n ]\n}",
+    "stop": "end_turn"
+   }
+  ]
+ },
+ "attendu": {
+  "titre": "Salade grecque",
+  "type": "salé",
+  "portions": 4,
+  "etapes": 2,
+  "ingredients": [
+   {
+    "q": null,
+    "unite": "",
+    "nom": "tomates"
+   },
+   {
+    "q": null,
+    "unite": "",
+    "nom": "concombre"
+   },
+   {
+    "q": null,
+    "unite": "",
+    "nom": "feta"
+   },
+   {
+    "q": null,
+    "unite": "",
+    "nom": "olives noires"
+   },
+   {
+    "q": null,
+    "unite": "",
+    "nom": "huile d'olive"
+   }
+  ]
+ }
+}

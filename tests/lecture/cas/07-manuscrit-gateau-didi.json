@@ -1,0 +1,52 @@
+{
+ "description": "Fiche manuscrite recopiée avec fautes et abréviations",
+ "entree": {
+  "texte": "Gateau de Didi\n4 oeuf\n200 gr de sucr\n200gr farrine\n150 g beur fondu\n1 sachet levur\n2 cs de rhum\nbatre les oeuf et le sucre jusqua blanchir, ajouter farine et levure puis le beure et le rhum\nfour 180 35 mn. Mamie ne l'ouvrait jamais avant 30 mn !"
+ },
+ "reponses": {
+  "claude": [
+   {
+    "texte": "```\n{\n \"recettes\": [\n  {\n   \"titre\": \"Gâteau de Didi\",\n   \"type\": \"sucré\",\n   \"categorie\": \"Gâteau\",\n   \"portions\": \"8\",\n   \"ingredients\": [\n    {\n     \"groupe\": \"\",\n     \"items\": [\n      {\n       \"q\": 4,\n       \"unite\": \"\",\n       \"nom\": \"œufs\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 200,\n       \"unite\": \"g\",\n       \"nom\": \"sucre\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 200,\n       \"unite\": \"g\",\n       \"nom\": \"farine\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 150,\n       \"unite\": \"g\",\n       \"nom\": \"beurre\",\n       \"note\": \"fondu\"\n      },\n      {\n       \"q\": 1,\n       \"unite\": \"\",\n       \"nom\": \"sachet de levure\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 2,\n       \"unite\": \"c. à s.\",\n       \"nom\": \"rhum\",\n       \"note\": \"\"\n      }\n     ]\n    }\n   ],\n   \"etapes\": [\n    {\n     \"titre\": \"\",\n     \"texte\": \"Battre les œufs et le sucre jusqu'à blanchiment.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    },\n    {\n     \"titre\": \"\",\n     \"texte\": \"Ajouter farine et levure, puis beurre et rhum.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    },\n    {\n     \"titre\": \"\",\n     \"texte\": \"Cuire 35 min à 180 °C sans ouvrir avant 30 min.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    }\n   ],\n   \"manuscrit\": true,\n   \"secrets\": [\n    \"Mamie ne l'ouvrait jamais avant 30 mn !\"\n   ]\n  }\n ]\n}\n```",
+    "stop": "end_turn"
+   }
+  ]
+ },
+ "attendu": {
+  "titre": "Gâteau de Didi",
+  "type": "sucré",
+  "portions": 8,
+  "etapes": 3,
+  "ingredients": [
+   {
+    "q": 4,
+    "unite": "",
+    "nom": "œufs"
+   },
+   {
+    "q": 200,
+    "unite": "g",
+    "nom": "sucre"
+   },
+   {
+    "q": 200,
+    "unite": "g",
+    "nom": "farine"
+   },
+   {
+    "q": 150,
+    "unite": "g",
+    "nom": "beurre"
+   },
+   {
+    "q": 1,
+    "unite": "",
+    "nom": "sachet de levure"
+   },
+   {
+    "q": 2,
+    "unite": "c. à s.",
+    "nom": "rhum"
+   }
+  ]
+ }
+}

@@ -1,0 +1,7 @@
+{
+  "name": "mijonote-test-sauvegarde",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node restauration.test.mjs" },
+  "devDependencies": { "playwright": "1.63.0" }
+}
