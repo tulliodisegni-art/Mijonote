@@ -211,6 +211,9 @@
 .ac-card button.link{background:none;box-shadow:none;border:0;min-height:0;padding:8px;font-weight:500;font-size:.875rem;color:#4A5270;text-decoration:underline;text-underline-offset:3px}
 .ac-card .err{min-height:1.2em;font-size:.875rem;text-align:center;color:#C8352B} .ac-card .err.ok{color:#15803D}
 .ac-card h1{font-family:var(--display,inherit)}
+.ac-lang{display:flex;gap:4px;justify-content:flex-end;margin:-10px -6px -6px 0}
+.ac-card .ac-lang button{min-height:36px;min-width:44px;padding:4px 10px;font-size:.75rem;border-radius:999px;background:none;box-shadow:none;border:1px solid var(--line,rgba(10,19,48,.16));color:inherit}
+.ac-card .ac-lang button[aria-pressed="true"]{background:var(--ac-acc,#E9B949);color:var(--ac-on,#0A1330);border-color:transparent}
 /* Mijonote : le premier écran reprend les couleurs de l'appli (crème en clair, brun chaud en sombre) au lieu d'un blanc pur */
 html[data-theme] .ac-card{background:var(--surface,#fff);color:var(--ink,#0A1330)}
 html[data-theme] .ac-card h1{color:var(--ink,#0A1330)}
@@ -244,7 +247,7 @@ html[data-theme=dark] .ac-ov{background:var(--bg,#171411)}`;
       let mode = (() => { try { return localStorage.getItem("td.deja") || localStorage.getItem("td.auth") ? "in" : "up"; } catch (e) { return "in"; } })();
       function main(msg) {
         const up = mode === "up";
-        d.innerHTML = `<div class="ac-card">${C.logo ? `<img src="${esc(C.logo)}" alt="">` : ""}<h1>${esc(C.name)}</h1>
+        d.innerHTML = `<div class="ac-card"><div class="ac-lang" role="group" aria-label="Langue / Language">${["fr", "en"].map((l) => `<button type="button" data-aclang="${l}" lang="${l}" aria-pressed="${(EN() ? "en" : "fr") === l}">${l.toUpperCase()}</button>`).join("")}</div>${C.logo ? `<img src="${esc(C.logo)}" alt="">` : ""}<h1>${esc(C.name)}</h1>
         <p>${up ? T("Crée ton compte", "Create your account") : T("Connecte-toi", "Sign in")} ${T("pour retrouver tes données sur tous tes appareils.", "to find your data on all your devices.")}${native() ? "" : T(" Le même compte marche pour toutes les applis.", " The same account works for all the apps.")}</p>
         <div id="ac-soc" style="display:grid;gap:8px"></div>
         <label>${T("E-mail", "Email")}<input id="ac-mail" type="email" autocomplete="username" inputmode="email" autocapitalize="off" value="${esc(lastMail)}"></label>
@@ -253,6 +256,13 @@ html[data-theme=dark] .ac-ov{background:var(--bg,#171411)}`;
         ${up ? `<button id="ac-up">${T("Créer mon compte", "Create my account")}</button><button class="link" id="ac-sw">${T("J'ai déjà un compte", "I already have an account")}</button>` : `<button id="ac-in">${T("Se connecter", "Sign in")}</button><button class="link" id="ac-otp">${T("Me connecter sans mot de passe", "Sign in without a password")}</button><button class="link" id="ac-fg">${T("Mot de passe oublié", "Forgot password")}</button><button class="link" id="ac-sw">${T("Créer un compte", "Create an account")}</button>`}${C.privacy ? `<p style="font-size:.8125rem">${T("En créant un compte, tu acceptes", "By creating an account, you accept")} ${C.terms ? `${T("les", "the")} <a href="${esc(C.terms)}" target="_blank" rel="noopener" style="color:inherit">${T("conditions d'utilisation", "terms of use")}</a> ${T("et", "and")} ` : ""}${T("la", "the")} <a href="${esc(C.privacy)}" target="_blank" rel="noopener" style="color:inherit">${T("politique de confidentialité", "privacy policy")}</a>. ${T("Il faut avoir 15 ans ou l'accord d'un parent.", "You must be 15 or have a parent's consent.")}</p>` : ""}</div>`;
         const say = sayer();
         if (msg) say(msg, true);
+        // un Français dont le téléphone est en anglais (ou l'inverse) change de langue ici ; le choix est gardé comme dans l'appli
+        d.querySelectorAll("[data-aclang]").forEach((b) => (b.onclick = () => {
+          const l = b.dataset.aclang; if (l === (EN() ? "en" : "fr")) return;
+          lastMail = $("#ac-mail").value;
+          if (window.setLang) window.setLang(l); else try { localStorage.setItem("lang", JSON.stringify(l)); } catch (e) {}
+          main();
+        }));
         socialProviders(C.url, C.key).then((ps) => {
           if (!ps.length || !d.isConnected || !$("#ac-soc")) return;
           const box = $("#ac-soc");
