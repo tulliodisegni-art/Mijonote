@@ -151,7 +151,17 @@ function parseJ(t: string) {
   try { return JSON.parse(t); } catch { /* on cherche le JSON dans le texte */ }
   const s = t.search(/[\[{]/), e = Math.max(t.lastIndexOf("}"), t.lastIndexOf("]"));
   if (s < 0 || e < s) throw new Error("réponse illisible");
-  return JSON.parse(t.slice(s, e + 1));
+  try { return JSON.parse(t.slice(s, e + 1)); } catch { /* une accolade en trop à la fin ? */ }
+  // comme dans l'appli (web/shim.js) : on garde la première valeur JSON complète (vu sur 1 lecture de Haiku sur 40, le 26/12/2026)
+  let d = 0, q = false, esc = false;
+  for (let i = s; i < t.length; i++) {
+    const c = t[i];
+    if (q) { if (esc) esc = false; else if (c === "\\") esc = true; else if (c === '"') q = false; continue; }
+    if (c === '"') q = true;
+    else if (c === "{" || c === "[") d++;
+    else if ((c === "}" || c === "]") && --d === 0) return JSON.parse(t.slice(s, i + 1));
+  }
+  throw new Error("réponse illisible");
 }
 
 // Claude Haiku (comme la fonction « ia »), Gemini Flash-Lite en secours. Le plafond du jour est celui du compte dans « ia ».
@@ -207,7 +217,7 @@ async function gemini(prompt: string, fin: number): Promise<string> {
 // ou si elle dit clairement qu'il n'y a pas de recette ({"recettes":[]}) : inutile alors de redemander.
 function lisible(e: Essai | null): any {
   if (!e || e.fin === "max_tokens" || e.fin === "refusal" || !e.text.trim()) return null;
-  try { const o = parseJ(e.text); if (Array.isArray(o?.recettes) && !o.recettes.length) return o; return arr(o?.recettes).some((r: any) => arr(r?.ingredients).length || arr(r?.etapes).length) ? o : null; } catch { return null; }
+  try { const o = parseJ(e.text); if (Array.isArray(o?.recettes) && !o.recettes.length) return o; return arr(o?.recettes).some((r: any) => arr(r?.ingredients).some((g: any) => !Array.isArray(g?.items) || g.items.length) || arr(r?.etapes).length) ? o : null; } catch { return null; }
 }
 // double (25/12/2026, mesuré : 30 s au lieu de 55 à 65 s, même recette) : la recette sans les pesées, et en même temps une
 // 2e demande qui pèse les ingrédients et calcule la nutrition. La pesée est mise dans la recette si elle est complète ; sinon

@@ -312,11 +312,12 @@ async function jpeg64(blob,max=1568,q=.82){
 }
 // rapide:true = petit travail de fond où la vitesse compte (descriptions des photos d'étapes) : la fonction commence par son modèle
 // le plus rapide et ne laisse aucun essai attendre longtemps. Une ancienne version de la fonction ignore ce champ.
+// photo:true = photo d'une recette à lire : la fonction la confie au modèle qui lit le mieux l'écriture à la main (dans la limite du jour)
 async function callServer(input,o){
   const prompt=typeof input==="string"?input:input.map(m=>(m.role==="assistant"?"Ta réponse précédente : ":"")+m.content).join("\n\n");
   if(prompt.length>30000)throw err("prompt_too_large");
   const send=async(max,q)=>{const images=[];for(const b of (o.images||[]).slice(0,6))images.push(await jpeg64(b,max,q));
-    return fetch(IA.url,{method:"POST",signal:o.signal,headers:{"content-type":"application/json",apikey:IA.key,...await authHdr()},body:JSON.stringify({prompt,images,web:o.web===true,...(o.rapide?{rapide:true}:{})})})};
+    return fetch(IA.url,{method:"POST",signal:o.signal,headers:{"content-type":"application/json",apikey:IA.key,...await authHdr()},body:JSON.stringify({prompt,images,web:o.web===true,...(o.rapide?{rapide:true}:{}),...(o.photo&&images.length?{photo:true}:{})})})};
   let r;
   try{r=await send(1568,.82)}
   catch(e){if(o.signal&&o.signal.aborted)throw err("cancelled");

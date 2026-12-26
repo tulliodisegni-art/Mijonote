@@ -4887,7 +4887,7 @@ ${SCHEMA}
 ${L("Tout en français.","Free text in English; fixed-list values stay in French exactly as listed.")}`;
   try{
     const imgs=[...s.files.map(f=>f.file),...(s.dish?[s.dish.file]:[])];
-    const out=await sample.json(prompt,{images:imgs,signal:ctl.signal,modelTier:"complex"});
+    const out=await sample.json(prompt,{images:imgs,signal:ctl.signal,modelTier:"complex",photo:true});
     const list=[];
     for(const raw of arr(out?.recettes)){
       const r={...clean(raw),page:s.page.trim()||(raw.page!=null?String(raw.page):"")};
@@ -5029,8 +5029,8 @@ Pour chacune de celles-ci, NE LA TRANSCRIS PAS : mets seulement {"titre":"…","
   let stop=false;
   ctl=new AbortController();const sig=ctl.signal;
   const ask=async(prompt,imgs,tier)=>{
-    try{return await sample.json(prompt,{images:imgs,signal:sig,modelTier:tier})}
-    catch(e){if(e?.code==="rate_limited"&&!sig.aborted){await new Promise(r=>setTimeout(r,20000));return await sample.json(prompt,{images:imgs,signal:sig,modelTier:tier})}throw e}
+    try{return await sample.json(prompt,{images:imgs,signal:sig,modelTier:tier,...(shots?{photo:true}:{})})}
+    catch(e){if(e?.code==="rate_limited"&&!sig.aborted){await new Promise(r=>setTimeout(r,20000));return await sample.json(prompt,{images:imgs,signal:sig,modelTier:tier,...(shots?{photo:true}:{})})}throw e}
   };
   const runWin=async([a,b,ns],[oa,ob])=>{
     const pages=[];for(const n of ns||Array.from({length:b-a+1},(_,i)=>a+i))pages.push(shots?{n,blob:s.files[n-1].file,text:""}:{n,...await renderPage(p.doc,n)});
@@ -5269,7 +5269,7 @@ Réponds UNIQUEMENT avec ce JSON : {"recettes":[ RECETTE, ... ]} où chaque RECE
 ${SCHEMA}
 ${L("Tout en français.","Free text in English; fixed-list values stay in French exactly as listed.")}`;
   try{
-    const opts={signal:ctl.signal,modelTier:s.files.length?"complex":"default",...(web===true&&url&&!text&&!s.files.length?{web:true}:{})};
+    const opts={signal:ctl.signal,modelTier:s.files.length?"complex":"default",...(s.files.length?{photo:true}:{}),...(web===true&&url&&!text&&!s.files.length?{web:true}:{})};
     if(s.files.length)opts.images=s.files.map(f=>f.file);
     const out=await sample.json(prompt,opts);
     const list=[];
