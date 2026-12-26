@@ -201,7 +201,7 @@ function juger(attendu, r, source) {
 // recettes = recettes nettoyées par le vrai code ; source = texte d'origine ("" pour une photo sans transcription).
 // Plusieurs recettes sur la page : attendu.recettes_supplementaires = [{ titre, type, ingredients, etapes }]
 export function evalue(attendu, recettes, source = "") {
-  const pleines = (recettes || []).filter((r) => r.ingredients?.length || r.etapes?.length);
+  const pleines = (recettes || []).filter((r) => lignesDe(r).length || r.etapes?.length);
   const voulues = [attendu, ...(attendu.recettes_supplementaires || [])];
   const src = mots(source);
   const tous = voulues.flatMap((v) => v.ingredients || []);
