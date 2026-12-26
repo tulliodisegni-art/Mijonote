@@ -39,6 +39,14 @@ vu("lait sans lactose", LC, false);
 for (const [k, oui, non] of [["soja", "sauce soja", "sauce tomate"], ["moutarde", "moutarde à l'ancienne", "1 verre à moutarde de riz"], ["celeri", "céleri branche", "persil"], ["sulfites", "vin blanc", "raisin frais"], ["lupin", "farine de lupin", "farine"], ["mollusques", "moules", "moules à muffins"], ["sesame", "tahini", "noix"]]) {
   vu(oui, { allergies: [k] }, true); vu(non, { allergies: [k] }, false);
 }
+const LAITS = { allergies: ["lait"] };
+// pluriels (tour 13) : ils alertent comme le singulier, sans toucher aux tournures sûres
+for (const [k, xs] of [["gluten", ["400 g de spaghettis", "linguines", "pennes", "fusillis", "rigatonis", "tortellinis", "farines", "capellinis", "orecchiettes", "pappardelle", "conchiglies", "farines de blé"]],
+  ["lait", ["mozzarellas", "camemberts", "reblochons", "crèmes", "crèmes anglaises"]], ["poisson", ["thons", "saumons", "daurades", "cabillauds"]], ["crustaces", ["homards"]]]) for (const x of xs) vu(x, { allergies: [k] }, true);
+for (const x of ["boudins", "saucissons", "jambons"]) { vu(x, { regime: "sansporc" }, true); vu(x, V, true); }
+for (const x of ["sucre semoule", "sucres semoule", "farines de riz", "farines de pois chiches", "farines de maïs", "pâtes aux pois sans gluten", "nouilles de riz", "spaghettis sans gluten"]) vu(x, G, false);
+for (const x of ["crèmes de coco", "laits d'amandes", "crèmes de marrons", "haricots beurre"]) vu(x, LAITS, false);
+for (const x of ["petits pois", "noix de coco", "vins blancs", "lentilles jaunes"]) vu(x, { allergies: ["oeuf", "poisson"] }, false);
 // étapes, « Avant de commencer » et recettes de base utilisées
 const vr = (nom, r, g, attendu) => { n++; const x = !!m.notForMe({ titre: "Plat", ingredients: [{ items: [{ nom: "sucre" }] }], ...r }, g); if (x !== attendu) { ko++; console.log("KO", nom, "attendu", attendu); } };
 vr("lait en étape", { etapes: [{ texte: "Tiédir le lait." }] }, LC, true);
