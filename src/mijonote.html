@@ -173,7 +173,7 @@ textarea{resize:vertical;min-height:4.5rem}
 .lux-hello span{display:block;font-family:var(--body);font-size:1rem;font-weight:500;color:var(--muted);letter-spacing:0;margin-top:.5rem}
 .envie{margin-top:22px;background:var(--surface);border-radius:18px;padding:18px 18px 14px;box-shadow:0 1px 2px rgba(120,70,30,.05),0 14px 40px rgba(120,70,30,.10);border:1px solid var(--line)}
 .envie-k{display:block;font-family:var(--display);font-size:1.75rem;line-height:1;color:var(--tomato-ink)}
-.envie-row{display:flex;align-items:center;gap:.5rem;margin-top:.7rem;border-bottom:1.5px solid var(--line);padding-bottom:.35rem}
+.envie-row{display:flex;align-items:center;gap:.5rem;margin-top:.7rem;border-bottom:1.5px solid var(--line);padding:0 .5rem .35rem}
 .envie-row:focus-within{border-color:var(--tomato);border-radius:10px}
 .envie-row input{border:0;background:transparent;padding:.35rem 0;font-size:1.125rem;border-radius:0;box-shadow:none;outline:none;min-width:0}
 .envie-row input::-webkit-search-cancel-button{display:none}
@@ -1015,7 +1015,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const arr=a=>Array.isArray(a)?a:[];
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}if(window.Account&&window.MJ_LSYNC&&window.MJ_LSYNC.includes(k))window.Account.push("ls/"+k,v)}};
-document.addEventListener("mj-sync",()=>{try{render()}catch(e){}});
+document.addEventListener("mj-sync",()=>{try{render()}catch(e){}tutoLire().catch(()=>{})});
 document.documentElement.dataset.theme=ls.get("theme",document.documentElement.dataset.theme||"light");
 const curTheme=()=>document.documentElement.dataset.theme==="dark"?"dark":"light",thDone=()=>document.documentElement.classList.remove("thwait");
 /* ---------- langue : français par défaut, anglais au choix (ou d'office sur un téléphone en anglais) ---------- */
@@ -1308,7 +1308,7 @@ let foundSeen=null;
   const use=window.claude?.use?.bind(window.claude);
   if(!use){ready.db=ready.sample=true;thDone();return} // the script's last line renders; profile/gouts are not defined yet here
   use("db").then(d=>{db=d;ready.db=true;
-    if(db){Promise.resolve().then(()=>db.collection("reglages").doc("tuto").get()).then(s=>{tutoDb=s.exists?s.data()||{}:{};if(tutoDb.theme&&tutoDb.theme!==curTheme()){ls.set("theme",tutoDb.theme);document.documentElement.dataset.theme=tutoDb.theme}thDone();const old=["tuto_v1","tuto_recette"].filter(k=>ls.get(k,0)&&!tutoDb[k]);if(old.length){old.forEach(k=>tutoDb[k]=1);tutoMark(old[0],1)}render()},()=>{tutoDb={};thDone();render()});
+    if(db){Promise.resolve().then(()=>db.collection("reglages").doc("tuto").get()).then(s=>{tutoAppliquer(s.exists?s.data():{});thDone();const old=["tuto_v1","tuto_recette"].filter(k=>ls.get(k,0)&&!tutoDb[k]);old.forEach(k=>tutoMark(k,1));render()},()=>{tutoDb={};thDone();render()});
       loadDraft(),frigoCharger();
       Promise.resolve().then(()=>db.collection("reglages").doc("gouts").get()).then(g=>{if(g.exists){gouts=g.data()||{};ls.set("gouts",gouts);render()}else if(Object.keys(gouts).length)db.collection("reglages").doc("gouts").set(gouts).catch(()=>{})}).catch(()=>{});
       db.collection("recettes").onSnapshot(s=>{
@@ -2429,6 +2429,7 @@ async function importCarnet(file){
   // Ce qui a changé ici depuis la sauvegarde n'est plus écrasé sans prévenir (jugement du 23/12/2026) : on demande d'abord.
   const COLS=["recettes","albums","liens","proches","reglages"],diff=[],pareil=new Set();
   for(const col of COLS)for(const x of arr(docs[col])){if(!x?.id||!x.d)continue;try{const g=await db.collection(col).doc(String(x.id)).get();const sj=window.mjStab||JSON.stringify;if(!g.exists)continue;
+    if(col==="reglages"&&x.id==="tuto"){const ici=g.data()||{},f={...x.d,...ici};for(const k in x.d)if(!ici[k]&&x.d[k])f[k]=x.d[k];x.d=f;continue}
     if(col!=="recettes"){if(sj(hardenAny(g.data()))!==sj(x.d))diff.push(col+"/"+x.id);continue}
     // les images créées par l'IA ne sont pas dans la sauvegarde : elles ne comptent pas comme un changement, et restent
     const ici=g.data();if(sj(sansIA(harden(ici)))===sj(sansIA(x.d))){pareil.add(col+"/"+x.id);continue}
@@ -2678,7 +2679,7 @@ function homeView(){
       ${a.busy?`<div class="status"><span class="spin"></span>Mijonote feuillette tes livres…<button class="iconbtn" data-act="stop" style="margin-left:auto">Arrêter</button></div>`:""}
       ${a.err?`<div class="err">${esc(a.err)}</div>`:""}${a.res?resultsHTML(a.res,false,a.t||"tout"):""}</section>`
     :""}
-    ${words<=4||local.length?`<section class="lux-sec"><div class="lux-h"><h2>Dans ton carnet</h2><span class="lux-n">${local.length}</span></div>
+    ${(words<=4||local.length)&&!(!local.length&&asked&&a.res&&(arr(a.res.recettes).length||a.res.idee))?`<section class="lux-sec"><div class="lux-h"><h2>Dans ton carnet</h2><span class="lux-n">${local.length}</span></div>
       ${localSec(local)}</section>`:""}
     ${!asked&&sample?`<button class="askclaude" data-act="askq" style="margin-top:16px">${emo("✨")}<span><b>Laisser Mijonote trouver</b><small>Elle comprend « ${esc(q)} » comme une envie</small></span></button>`:""}`;
   }
@@ -3127,8 +3128,9 @@ function viewFridge(){
     ${thumbsHTML(f.files,"fridge")}
     <div class="field"><label for="frExtra">Autre chose à dire ? <span class="muted" style="font-weight:400">(facultatif)</span></label>
       <input id="frExtra" placeholder="ex. j'ai aussi du riz, plutôt un dessert" value="${esc(f.extra)}"></div>
-    ${f.busy?`<div class="status"><span class="spin"></span>${L("Mijonote regarde tes photos et cherche dans tes livres…","Mijonote is looking at your photos and searching your books…")}<button class="iconbtn" data-act="stop" style="margin-left:auto">Arrêter</button></div>`
-      :`<button class="btn block" data-act="fridge" ${!sample||!f.files.length?"disabled":""}>Que puis-je cuisiner ?</button>`}
+    ${f.busy?`<div class="status"><span class="spin"></span>${f.files.length?L("Mijonote regarde tes photos et cherche dans tes livres…","Mijonote is looking at your photos and searching your books…"):L("Mijonote cherche dans tes livres…","Mijonote is searching your books…")}<button class="iconbtn" data-act="stop" style="margin-left:auto">Arrêter</button></div>`
+      :`<button class="btn block" data-act="fridge" ${!sample||!(f.files.length||f.extra.trim())?"disabled":""}>Que puis-je cuisiner ?</button>
+      ${f.files.length?"":`<p class="note" style="margin:0;text-align:center">${L("Ajoute une photo, ou écris ci-dessus ce que tu as.","Add a photo, or type what you have above.")}</p>`}`}
     ${f.err?`<div class="err">${esc(f.err)}</div>`:""}
     ${f.res?resultsHTML(f.res,true):""}
   </div>`;
@@ -4789,7 +4791,7 @@ function bind(root){
   const li=root.querySelector("#livreIn");if(li)li.oninput=()=>{st.scan.livre=li.value;ls.set("livre",li.value)};
   const pi=root.querySelector("#pageIn");if(pi)pi.oninput=()=>{st.scan.page=pi.value};
   const ai=root.querySelector("#askIn");if(ai)ai.oninput=()=>{const was=!!st.ask.q.trim();st.ask.q=ai.value;if(was!==!!ai.value.trim())render()};
-  const fe=root.querySelector("#frExtra");if(fe)fe.oninput=()=>{st.fridge.extra=fe.value;brouillonTexte()};
+  const fe=root.querySelector("#frExtra");if(fe)fe.oninput=()=>{st.fridge.extra=fe.value;brouillonTexte();const b=root.querySelector('[data-act="fridge"]');if(b)b.disabled=!sample||!(st.fridge.files.length||fe.value.trim())};
   const sf=root.querySelector("#scanfile");if(sf)sf.onchange=()=>addFiles(sf,st.scan);
   root.querySelectorAll(".camin").forEach(cf=>cf.onchange=async()=>{
     const s=st.scan,raw=cf.files&&cf.files[0];cf.value="";if(!raw||!/^image\//.test(raw.type)||s.files.length>=MAX_SHOTS)return;
@@ -5106,8 +5108,9 @@ ${L("Tout en français.","Free text in English; fixed-list values stay in French
     const fresh=list.filter(r=>!have.some(x=>sameDish(x,r))),dup=list.length-fresh.length;
     if(dup)s.report=L(`${dup} recette${dup>1?"s":""} déjà dans ce livre, ignorée${dup>1?"s":""}.`,`${dup} recipe${dup>1?"s":""} already in this book, skipped.`);
     // rien lu (photo floue…) : les photos ratées quittent la liste, sinon elles repartaient avec la suivante
-    if(!list.length){const n=s.files.length;removeShots(new Set(s.files.map((_,i)=>i)));
-      s.err=n>1?L("Aucune recette trouvée sur ces photos (floues ou mal cadrées ?). Je les ai retirées : reprends-les bien nettes.","No recipe found in these photos (blurry or badly framed?). I removed them: take them again, nice and sharp."):L("Aucune recette trouvée sur cette photo (floue ou mal cadrée ?). Je l'ai retirée : reprends-la bien nette.","No recipe found in this photo (blurry or badly framed?). I removed it: take it again, nice and sharp.")}
+    // plusieurs photos : on les garde (une rafale prise dans l'appli n'est pas dans la photothèque)
+    if(!list.length){const n=s.files.length;if(n===1)removeShots(new Set([0]));
+      s.err=n>1?L("Aucune recette trouvée sur ces photos (floues ou mal cadrées ?). Elles sont gardées : retire (×) les ratées, reprends-les, puis relance la lecture.","No recipe found in these photos (blurry or badly framed?). They are kept: remove (×) the bad ones, retake them, then read again."):L("Aucune recette trouvée sur cette photo (floue ou mal cadrée ?). Je l'ai retirée : reprends-la bien nette.","No recipe found in this photo (blurry or badly framed?). I removed it: take it again, nice and sharp.")}
     else if(fresh.length)s.found=ajouteLues(fresh,s.found);
   }catch(e){s.err=errText(e)}
   s.busy=false;render();
@@ -5273,7 +5276,7 @@ ${L("Tout en français.","Free text in English; fixed-list values stay in French
   // lecture en parallèle (READ_CONC lots à la fois), résultats traités dans l'ordre des photos
   const jobs=new Array(wins.length);let next=0;
   const launch=()=>{while(next<wins.length&&next<done+READ_CONC){const i=next++;jobs[i]=runWin(wins[i],own[i]);jobs[i].catch(()=>{})}};
-  let done=0;launch();const okWins=[];
+  let done=0;launch();const okWins=[],vides=new Set();
   for(let i=0;i<wins.length&&!stop;i++){
     const [a,b]=wins[i];
     try{
@@ -5294,7 +5297,8 @@ ${L("Tout en français.","Free text in English; fixed-list values stay in French
           catch{saveFail=true;(s.found=s.found||[]).push(r)}
         }else{hide(r,"_ctx",lu);(s.found=s.found||[]).push(r)}
       }
-      if(!saveFail)okWins.push([a,b]);
+      // photos où rien n'a été lu : gardées, et annoncées
+      if(shots&&!arr(out?.recettes).length)for(let n=a;n<=b;n++)vides.add(n);else if(!saveFail)okWins.push([a,b]);
     }catch(e){
       if(e?.code==="cancelled"||e?.code==="not_granted"||e?.code==="sampling_disabled"||sig.aborted){stop=true;ctl.abort();if(e?.code&&e.code!=="cancelled")s.err=errText(e)}
       else skipped.push(a+"–"+b);
@@ -5313,6 +5317,7 @@ ${L("Tout en français.","Free text in English; fixed-list values stay in French
   if(s.found){const cur=s.found;s.found=ajouteLues(cur.filter(r=>!avant.includes(r)),cur.filter(r=>avant.includes(r)));if(!s.found.length)s.found=null}
   s.report=EN()?`${stop?"Reading stopped. ":""}${pr.found} recipe${pr.found>1?"s":""} found${s.auto?`, ${pr.saved} saved to your cookbook`:""}.${pr.dup?` ${pr.dup} already there, skipped.`:""}${skipped.length?` ${shots?"Photos":"Pages"} not read (try them again): ${skipped.join(", ")}.`:""}`
     :`${stop?"Lecture arrêtée. ":""}${pr.found} recette${pr.found>1?"s":""} trouvée${pr.found>1?"s":""}${s.auto?`, ${pr.saved} enregistrée${pr.saved>1?"s":""} dans le carnet`:""}.${pr.dup?` ${pr.dup} déjà présente${pr.dup>1?"s":""}, ignorée${pr.dup>1?"s":""}.`:""}${skipped.length?` ${shots?"Photos":"Pages"} non lues (réessaie-les) : ${skipped.join(", ")}.`:""}${cleared?(s.files.length?` Photos lues retirées, il reste celles à relire.`:` Photos lues retirées.`):""}`;
+  const nv=vides.size;if(nv)s.report+=L(` Aucune recette trouvée sur ${nv} photo${nv>1?"s":""} : gardée${nv>1?"s":""} dans la liste.`,` No recipe found in ${nv} photo${nv>1?"s":""}: kept in the list.`);
   render();
 }
 async function cropBlob(blob,box,cover){
@@ -5716,8 +5721,9 @@ async function fridge(){
   const f=st.fridge;f.busy=true;f.err="";f.res=null;render();
   ctl=new AbortController();
   const quoi=f.files.map((x,i)=>`photo ${i+1} : ${x.kind==="placard"?"placard":"frigo"}`).join(", ");
-  const prompt=`Les image(s) montrent l'intérieur d'un frigo et/ou de placards de cuisine (${quoi}). Prends en compte tout ce qui est visible sur toutes les photos, y compris les conserves, pâtes, riz, céréales, bocaux et produits secs des placards.
-${f.extra.trim()?`La personne précise : « ${f.extra.trim()} »`:""}
+  if(!f.files.length&&!f.extra.trim()){f.busy=false;render();return}
+  const prompt=`${f.files.length?`Les image(s) montrent l'intérieur d'un frigo et/ou de placards de cuisine (${quoi}). Prends en compte tout ce qui est visible sur toutes les photos, y compris les conserves, pâtes, riz, céréales, bocaux et produits secs des placards.
+${f.extra.trim()?`La personne précise : « ${f.extra.trim()} »`:""}`:`La personne n'a pas pris de photo : elle décrit ce qu'elle a dans son frigo et ses placards, ou ce qu'elle veut : « ${f.extra.trim()} ».`}
 1. Liste les aliments que tu identifies clairement ("vus"), ${L("en français","in English")}, courts.
 2. Parmi les recettes de SES livres ci-dessous, trouve jusqu'à 5 recettes réalisables ou presque. Considère comme disponibles les basiques du placard : sel, poivre, huile, vinaigre, farine, sucre, épices courantes. Classe d'abord celles où il manque le moins de choses. Pour chacune, donne "manquants" (liste courte des ingrédients importants absents ; [] si rien ne manque) et une raison en 1 phrase (tutoiement).
 3. Propose toujours dans "idee" UNE recette hors des livres faisable avec ce qu'il y a (recette complète).
@@ -5729,7 +5735,7 @@ Recettes (id | titre | type | catégorie | thèmes | envies | saison | temps tot
 N'utilise QUE des id de la liste. Réponds UNIQUEMENT en JSON :
 {"vus":["..."], "message":"1 à 2 phrases", "recettes":[{"id":"...","raison":"...","manquants":["..."]}], "idee": RECETTE}
 RECETTE suit ce schéma : ${SCHEMA}`;
-  try{const out=await sample.json(fitIndex(prompt,f.extra),{images:f.files.map(x=>x.file),signal:ctl.signal,cache:false});f.res=normRes(out)}
+  try{const out=await sample.json(fitIndex(prompt,f.extra),{...(f.files.length?{images:f.files.map(x=>x.file)}:{}),signal:ctl.signal,cache:false});f.res=normRes(out)}
   catch(e){f.err=errText(e)}
   f.busy=false;render();
 }
@@ -7619,7 +7625,7 @@ function packShare(r){
   return rec;
 }
 function recipeText(r){
-  const q=i=>[i.q!=null?String(i.q).replace(".",","):"",EN()?uQ(i.unite,i.q,i.nom):i.unite,i.nom,i.note?"("+i.note+")":""].filter(Boolean).join(" ");
+  const q=i=>[i.q!=null?fmtQ(i.q,i.unite)||String(i.q):"",uQ(i.unite,i.q,i.nom),i.nom,i.note?"("+i.note+")":""].filter(Boolean).join(" ");
   return [r.titre.toUpperCase(),r.livre&&!isGenericSrc(r.livre)?L("De ","From ")+r.livre:"",r.portions?L(`Pour ${Number(r.portions)||4} personnes`,`Serves ${Number(r.portions)||4}`):"","",
     L("Ingrédients","Ingredients"),...arr(r.ingredients).flatMap(g=>[g.groupe?"— "+g.groupe:"",...arr(g.items).map(i=>"• "+q(i))].filter(Boolean)),"",
     L("Étapes","Steps"),...arr(r.etapes).map((e,i)=>(i+1)+". "+(e.titre?e.titre+" : ":"")+e.texte),
@@ -8278,11 +8284,31 @@ const ecranDevant=()=>!!document.querySelector(".ac-ov,.gt-ov"); // connexion ou
 document.addEventListener("keydown",ev=>{if(!tour||ecranDevant())return;if(ev.key==="Escape")endTour();else if(ev.key==="ArrowRight"||ev.key==="Enter"){ev.preventDefault();tourStep(tour.i+1)}});
 let tourAsked=false,tutoDb=null;
 const tutoSeen=k=>ls.get(k,0)||tutoDb?.[k];
-function tutoMark(k,v){ls.set(k,v);tutoDb={...(tutoDb||{}),[k]:v};if(db)db.collection("reglages").doc("tuto").set(tutoDb).catch(()=>{})}
+// reglages/tuto (thème, visites vues) : écrit champ par champ. Sur un appareil neuf, on attend d'avoir reçu celui du compte,
+// sinon ce petit objet le remplaçait (nouveau téléphone : le thème sombre du compte était perdu).
+let tutoAttente={},tutoT=0;
+function tutoAppliquer(d){tutoDb={...(d||{}),...tutoAttente};if(tutoDb.theme&&tutoDb.theme!==curTheme()){ls.set("theme",tutoDb.theme);document.documentElement.dataset.theme=tutoDb.theme}}
+async function tutoLire(){
+  if(!db)return;const g=await db.collection("reglages").doc("tuto").get();if(g.exists)tutoAppliquer(g.data());
+  // visite lancée avant d'apprendre qu'elle est déjà vue sur le compte : refermée sans rien écrire
+  if(tour&&tutoDb?.[tour.key]){tour=null;$("#tour")?.remove();document.body.style.overflow=$("#sheet").hidden?"":"hidden"}
+}
+async function tutoEcrire(){
+  clearTimeout(tutoT);if(!db||!Object.keys(tutoAttente).length)return;
+  const ref=db.collection("reglages").doc("tuto");
+  if(window.Account?.isFirstSync?.()&&!window.MJ?.syncedAt){const g=await ref.get();if(!g.exists){clearTimeout(tutoT);tutoT=setTimeout(tutoEcrire,1000);return}}
+  const d=tutoAttente;if(!Object.keys(d).length)return;tutoAttente={};
+  try{await ref.update(d)}catch{try{await ref.set({...tutoDb})}catch{}}
+}
+function tutoMark(k,v){ls.set(k,v);tutoDb={...(tutoDb||{}),[k]:v};tutoAttente[k]=v;tutoEcrire().catch(()=>{})}
 function maybeTour(){
   if(tutoSeen("tuto_v1")){maybeTabTour();return}
   if(tourAsked||tour||tutoSeen("tuto_v1")||!ready.db||(db&&(!loaded||!tutoDb)))return;
-  tourAsked=true;const lancer=()=>{if(ecranDevant()){setTimeout(lancer,500);return}if(!tour&&!tutoSeen("tuto_v1")&&$("#sheet").hidden)startTour(TOUR_MAIN,"tuto_v1")};setTimeout(lancer,500);
+  // appareil neuf connecté : on laisse 3 s à la 1re synchro pour dire si la visite a déjà été vue sur le compte
+  let depuis=0;tourAsked=true;const lancer=async()=>{if(ecranDevant()){depuis=0;setTimeout(lancer,500);return}
+    if(window.Account?.isFirstSync?.()&&!window.MJ?.syncedAt&&navigator.onLine!==false){depuis=depuis||Date.now();if(Date.now()-depuis<3000){setTimeout(lancer,250);return}}
+    await tutoLire().catch(()=>{});
+    if(!tour&&!tutoSeen("tuto_v1")&&$("#sheet").hidden)startTour(TOUR_MAIN,"tuto_v1")};setTimeout(lancer,500);
 }
 function maybeTabTour(){
   const v=st.view,steps=TOUR_TABS[v];if(!steps||tour||!tutoSeen("tuto_tabs")||tutoSeen("tuto_tab_"+v)||(db&&!tutoDb)||!$("#sheet").hidden)return;
