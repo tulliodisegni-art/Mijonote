@@ -1615,6 +1615,7 @@ function nutriDetHTML(r){
 }
 // recettes déjà au carnet : on calcule à l'ouverture ; sans pesées, on les demande à l'IA en arrière-plan, une seule fois
 const nutriEnCours=new Set();
+const jsonTrie=o=>JSON.stringify(o,(k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort()):v);
 async function nutriMaj(id){
   if(!db||nutriEnCours.has(id)||!await nutriLoad())return;
   const raw=recRaw.find(x=>x.id===id);if(!raw||isBase(raw))return;
@@ -1638,7 +1639,7 @@ Recette : ${JSON.stringify({titre:raw.titre,portions:raw.portions,ingredients:in
     }
     const now=recRaw.find(x=>x.id===id);if(!now||ingSig(now)!==h)return;
     const c=applyCiqual({...now,pesees:P,nutrition:now.nutrition&&{...now.nutrition,...(perime?{h:undefined,src:"ia"}:{})}});
-    const upd={...(neuf?{pesees:P}:{}),...(c.nutrition&&JSON.stringify(c.nutrition)!==JSON.stringify(now.nutrition)?{nutrition:c.nutrition}:{})};
+    const upd={...(neuf?{pesees:P}:{}),...(c.nutrition&&jsonTrie(c.nutrition)!==jsonTrie(now.nutrition)?{nutrition:c.nutrition}:{})};
     if(Object.keys(upd).length)await db.collection("recettes").doc(id).update(upd);
   }catch(e){}finally{nutriEnCours.delete(id)}
 }
