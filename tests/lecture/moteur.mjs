@@ -17,7 +17,7 @@ export async function chargeServeur() {
   if (!code.includes('"./consignes.ts"')) throw new Error("import de consignes.ts introuvable dans lire.ts");
   code = code.replace('"./consignes.ts"', JSON.stringify(consignes));
   // on rend visibles les fonctions internes, seulement dans cette copie en mémoire
-  return await import(enModule(code + "\nexport { clean, fusion, parseJ, txtItem };\n"));
+  return await import(enModule(code + "\nexport { clean, fusion, parseJ, txtItem, consigne, consigneNutri, SCHEMA_SANS, platformOf };\n"));
 }
 
 // Le nettoyage recopié dans l'appli, pour vérifier qu'il donne la même chose que celui du serveur
@@ -32,6 +32,54 @@ export async function chargeAppli() {
   const code = bloc("const pesOf=", "// empreinte des ingrédients") + bloc("function txtItem(x){", "function clean(r){");
   return (en) => new Function("CATS", "GOALS", "arr", "L", "EN", "cleanComp", code + "\nreturn cleanBase;")(
     CATS, GOALS.map((k) => ({ k })), (a) => Array.isArray(a) ? a : [], (fr, e) => en ? e : fr, () => en, (c) => c);
+}
+
+// Les consignes de l'appli pour des photos de pages (extract) et pour un texte collé (extractLink) : on exécute les VRAIES
+// fonctions de src/mijonote.html avec un écran vide et une fausse IA. La fausse IA reçoit la consigne (ce qui partirait), et
+// si on lui donne une réponse, l'appli la nettoie comme d'habitude. Ce que web/shim.js ajoute à la consigne est repris aussi.
+export async function chargeLectureAppli() {
+  const html = lis("src/mijonote.html"), shim = lis("web/shim.js");
+  const bloc = (src, debut, fin, inclus = false) => {
+    const a = src.indexOf(debut), b = src.indexOf(fin, a + debut.length);
+    if (a < 0 || b < 0) throw new Error("appli : « " + debut.trim() + " » introuvable");
+    return src.slice(a, inclus ? b + fin.length : b);
+  };
+  const constantes = [["const CATS={", "};"], ["const ENVIES=", "];"], ["const PESEE_REGLE=`", "`;"], ["const PESEE_FMT=`", "`;"], ["const SCHEMA=`", "}`;"], ["const RULES=`", "`;"]]
+    .map(([a, b]) => bloc(html, a, b, true)).join("\n");
+  const code = [
+    constantes,
+    bloc(html, "function roleLines(", "function dishHTML("),
+    bloc(html, "const host=u=>", "function normUrl("),
+    bloc(html, "function normUrl(", "\nfunction ", false),
+    bloc(html, "async function extract(){", "/* ---------- PDF ---------- */"),
+    bloc(html, "async function extractLink(web){", "const MAX_FRAMES="),
+    bloc(shim, "const JSON_NOTE=", "\n"),
+    bloc(shim, "function parseJSON(t){", "/* ---------- images des étapes"),
+    bloc(html, "const LANG_NOTE=", "\n"),
+  ].join("\n");
+  const cleanDe = await chargeAppli();
+  const fabrique = new Function("st", "sample", "clean", "EN", "err", `
+    const L=(fr,en)=>EN()?en:fr, arr=a=>Array.isArray(a)?a:[], recettes=[], ls={set(){}};
+    const lectOk=async()=>true, mq=()=>{}, render=()=>{}, attachPhoto=async()=>{}, hide=()=>{}, cropBlob=async()=>null;
+    const norm=s=>String(s||"").toLowerCase(), sameDish=()=>false, errText=e=>e.message, errLecture=e=>e.message, openLien=undefined;
+    let ctl=null;
+    ${code}
+    return { extract, extractLink, JSON_NOTE, LANG_NOTE, parseJSON };`);
+  // genre "photo" (images = nombre de photos) ou "texte" (texte collé). reponse = texte brut de l'IA, ou rien
+  return async function lecture({ genre, texte = "", images = 0, livre = "", langue = "fr" }, reponse) {
+    const en = langue === "en", err = (c) => Object.assign(new Error(c), { code: c });
+    let envoyee = null, outils;
+    const st = { scan: { files: Array.from({ length: images }, () => ({ file: {} })), dish: null, livre, page: "", source: "", mode: genre === "photo" ? "photo" : "texte", url: "", text: genre === "texte" ? texte : "" } };
+    const sample = { json: async (p, o) => {
+      envoyee = { consigne: p + (en ? outils.LANG_NOTE : "") + outils.JSON_NOTE, tier: o.modelTier };
+      if (reponse == null) return { recettes: [] };
+      return outils.parseJSON(reponse);
+    } };
+    outils = fabrique(st, sample, cleanDe(en), () => en, err);
+    await (genre === "photo" ? outils.extract() : outils.extractLink());
+    if (!envoyee) throw new Error("l'appli n'a rien envoyé à l'IA : " + (st.scan.err || "?"));
+    return { ...envoyee, recettes: st.scan.found || [], erreur: st.scan.err || "" };
+  };
 }
 
 // Fausse base Supabase : juste ce que importer() / travail() utilisent

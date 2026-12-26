@@ -180,14 +180,61 @@ async function lireIA(prompt: string, fin: number, double?: { sans: string; nutr
   throw new Error("IA indisponible");
 }
 
+// Mode « brut » de l'action « essai » (comparatif des modèles, tests/lecture/comparatif.mjs) : la consigne et les images reçues
+// partent telles quelles à Claude, avec la même forme de requête que claude() (images avant le texte, comme la fonction « ia »),
+// et la réponse brute revient. Rien n'est rangé, aucun quota de compte n'est compté. Réservé à la clé d'essai.
+const ESSAI_MODELES = ["claude-haiku-5-5", "claude-sonnet-5-6", "claude-opus-5-6"];
+const ESSAI_IMAGES_MAX = 5 * 1024 * 1024;
+async function essaiBrut(body: any) {
+  const refus = (error: string) => ({ status: 400, body: { error } });
+  const modele = String(body?.modele || ""), effort = String(body?.effort || ""), texte = body?.consigne;
+  if (!ESSAI_MODELES.includes(modele)) return refus("modele inconnu");
+  if (!["low", "medium", "high"].includes(effort)) return refus("effort inconnu");
+  if (typeof texte !== "string" || !texte.trim() || texte.length > 80_000) return refus("consigne absente ou trop longue");
+  const images = body?.images ?? [];
+  if (!Array.isArray(images) || images.length > 6) return refus("6 images au plus");
+  let octets = 0;
+  for (const i of images) {
+    if (!/^image\/(jpeg|png|webp|gif)$/.test(String(i?.type)) || typeof i?.data !== "string" || !/^[A-Za-z0-9+/]+={0,2}$/.test(i.data)) return refus("image illisible");
+    octets += Math.floor(i.data.length * 3 / 4);
+  }
+  if (octets > ESSAI_IMAGES_MAX) return refus("images trop lourdes (5 Mo au total)");
+  const max = Math.round(Number(body?.max_tokens));
+  const max_tokens = max >= 1 && max <= 16000 ? max : 16000;
+  const ak = Deno.env.get("ANTHROPIC_API_KEY");
+  if (!ak) return { status: 503, body: { error: "clé Anthropic absente" } };
+  const content = images.length
+    ? [...images.map((i: any) => ({ type: "image", source: { type: "base64", media_type: i.type, data: i.data } })), { type: "text", text: texte }]
+    : texte;
+  const t0 = Date.now();
+  try {
+    const r = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST", signal: AbortSignal.timeout(140_000),
+      headers: { "x-api-key": ak, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      body: JSON.stringify({ model: modele, max_tokens, output_config: { effort }, messages: [{ role: "user", content }] }),
+    });
+    const o = await r.json().catch(() => ({}));
+    const ms = Date.now() - t0;
+    console.log(JSON.stringify({ lire: "essai brut", modele, effort, status: r.status, ms }));
+    if (!r.ok) return { status: 502, body: { modele, effort, ms, error: `Anthropic ${r.status} : ${String(o?.error?.message || "").slice(0, 200)}` } };
+    const u = o?.usage || {};
+    const usage = Object.fromEntries(["input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"].filter((k) => u[k] != null).map((k) => [k, u[k]]));
+    const brut = arr(o?.content).filter((b: any) => b?.type === "text").map((b: any) => b.text).join("");
+    return { status: 200, body: { modele, effort, ms, fin: String(o?.stop_reason || ""), usage, texte: brut } };
+  } catch (err) {
+    return { status: 502, body: { modele, effort, ms: Date.now() - t0, error: String((err as Error)?.message || err).slice(0, 160) } };
+  }
+}
+
 // POST { action: "essai", cle, lien | texte } (cle = secret ESSAI_CLE) : lit la même recette en effort « low » et « medium »
 // en même temps, pour comparer le temps et le résultat (rien n'est rangé). Sert à mesurer avant de changer MJ_EFFORT.
-const ESSAI_EMPREINTE = "f0736f8e0acf829a630ac9b65fa02ff8ecc8967f93a3fb35c342ec9b05c443ca";
+const ESSAI_EMPREINTE = "e750bca08c606c619e47957b9bf80525e676e90ee7cab6c7c4ec82e93344cfd2";
 export async function essai(lire: Lecteur, body: any) {
   // la clé de l'outil : le secret ESSAI_CLE, ou celle dont l'empreinte SHA-256 est ci-dessous (la clé elle-même n'est pas dans le dépôt)
   const cle = Deno.env.get("ESSAI_CLE") || "", donnee = String(body?.cle || "");
   const empreinte = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(donnee))), (b) => b.toString(16).padStart(2, "0")).join("");
   if (donnee.length < 24 || !((cle.length >= 24 && donnee === cle) || empreinte === ESSAI_EMPREINTE)) return { status: 404, body: { error: "inconnu" } };
+  if (body?.brut === true) return await essaiBrut(body);
   const { url, rest } = lienDe(String(body?.texte || body?.lien || ""));
   const plat = url ? platformOf(url) : "";
   let cap = "";
