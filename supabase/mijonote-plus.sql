@@ -1,3 +1,4 @@
+-- ORDRE : passer d'abord supabase/essai-par-appareil.sql (mj_lecture appelle mj_fin_essai).
 -- Mijonote+ (17/12/2026) : 5 lectures IA par mois gratuites, la première semaine illimitée, Mijonote+ illimité.
 -- Projet Supabase partagé vvxkkqcmjrwytagbxdfg : SQL Editor, puis « Run ». Sans risque : rien ne change pour
 -- personne tant que mj_payant_actif() renvoie false (le compteur dit « illimité »).

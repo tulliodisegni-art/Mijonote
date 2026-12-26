@@ -20,7 +20,8 @@
     }
     if (p === "ios") {
       const S = plugin("SecureStorage");
-      const r = await S.internalGetItem({ prefixedKey: CLE });
+      let r = null;
+      try { r = await S.internalGetItem({ prefixedKey: CLE }); } catch (e) { r = null; }   // clé absente : on la crée
       if (r && r.data) return r.data;
       const v = crypto.randomUUID();
       await S.internalSetItem({ prefixedKey: CLE, data: v, sync: false });
