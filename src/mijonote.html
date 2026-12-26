@@ -236,6 +236,8 @@ body.mjmin-on,body.mjmin-on .sheet{padding-bottom:64px}#mjMin span{max-width:30v
 #mjMin span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}#mjMin b{white-space:nowrap}
 #tour .tour-bub{max-height:calc(100% - 24px);overflow-y:auto;overscroll-behavior:contain}
 .sheet h1,.sheet h2,.preview h2,.card .t{overflow-wrap:anywhere}
+/* un mot très long sans espace (ingrédient, partie, astuce…) ne fait plus défiler la fiche de côté */
+.sheet .hero p,.sheet .tag,.sheet .srcfrom,.sheet .ing h4,.sheet .ing li label span,.sheet .steps li,.sheet .mep li,.sheet .tips li,.sheet .health li,.sheet .chk li,.sheet .partsel button,.sheet .note,.cook .body{overflow-wrap:anywhere}
 .reshead{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;margin:22px 0 10px}
 .reshead h2{font-size:1.375rem;min-width:0;overflow-wrap:anywhere}
 .reshead h2 small{font-family:var(--body);font-size:.875rem;color:var(--muted)}
@@ -445,7 +447,7 @@ section.block>h2 .hand{color:var(--saffron);font-size:1.125rem}
 .ing{background:var(--surface);border-radius:var(--r);padding:.4rem 1rem .7rem;box-shadow:var(--shadow)}
 .ing h4{margin:.9rem 0 .2rem;font-size:.75rem;color:var(--tomato-ink)}
 .ing ul{list-style:none;margin:0;padding:0}
-.ing li label{display:grid;grid-template-columns:22px 5.2rem 1fr;gap:.6rem;align-items:baseline;padding:.5rem 0;border-bottom:1px dashed var(--line);cursor:pointer}
+.ing li label{display:grid;grid-template-columns:22px 5.2rem minmax(0,1fr);gap:.6rem;align-items:baseline;padding:.5rem 0;border-bottom:1px dashed var(--line);cursor:pointer}
 .ing li:last-child label{border-bottom:0}
 .ing li input{width:18px;height:18px;margin:0;accent-color:var(--basil);align-self:center}
 .ing .q{font-variant-numeric:tabular-nums;font-weight:600;text-align:right;white-space:nowrap}
@@ -478,8 +480,9 @@ section.block>h2 .hand{color:var(--saffron);font-size:1.125rem}
 .timer{display:flex;flex-wrap:wrap;align-items:center;gap:.8rem;font-variant-numeric:tabular-nums}
 .timer b{font-size:2.25rem;font-family:var(--display)}
 .timer button,.cook .nav button{border:0;border-radius:999px;padding:.85rem 1.25rem;font-weight:600;background:var(--saffron);color:#2b241f}
-.cook .nav{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;max-width:680px;margin:0 auto;width:100%}
+.cook .nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem;max-width:680px;margin:0 auto;width:100%}
 .cook .nav button:disabled{opacity:.35;cursor:default}
+.cook .nav button{min-width:0;padding-inline:.25rem;font-size:min(1rem,5.6vw);overflow-wrap:anywhere}
 .cook .nav button.prev{background:transparent;color:var(--hero-ink);border:1px solid color-mix(in srgb,var(--hero-ink) 35%,transparent)}
 
 .tile .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -1174,7 +1177,7 @@ new MutationObserver(ms=>{if(LANG!=="en"||trBusy)return;trBusy=true;try{for(cons
   .observe(document.documentElement,{childList:true,subtree:true,characterData:true});
 document.addEventListener("DOMContentLoaded",()=>trNode(document.body));if(document.body)trNode(document.body);
 function setLang(l){LANG=l==="en"?"en":"fr";ls.set("lang",LANG);document.documentElement.lang=LANG;document.title="Mijonote";
-  if(LANG==="fr"){location.reload();return}try{cleFenetre()}catch{}relocalize();render();trNode(document.body);if(openId)openRecipe(openId,true);trQueue()}
+  if(LANG==="fr"){try{if(tour)sessionStorage.setItem("mj.tour",JSON.stringify({key:tour.key,i:tour.i}))}catch{}location.reload();return}try{cleFenetre()}catch{}relocalize();render();trNode(document.body);if(openId)openRecipe(openId,true);trQueue()}
 document.addEventListener("click",ev=>{const b=ev.target.closest("[data-lang]");if(b)setLang(b.dataset.lang)});
 /* ---------- recettes dans l'autre langue : Mijonote les traduit une fois, la traduction est gardée avec la recette ---------- */
 let recRaw=[],sheetFrom=null;
@@ -3395,7 +3398,7 @@ const albFmt=a=>({a4:"A4",a5:"A5",carre:L("Carré","Square")}[a.format]||"A5");
 // les recettes qui sont vraiment dans le livre (pas celles dont la page a été enlevée avec ✕)
 const albDedans=a=>arr(a.recettes).filter(id=>!(a.hide||{})["rec:"+id]);
 // empreinte du livre et de ses recettes : le dernier PDF fabriqué reste proposé tant qu'elle ne change pas
-const albPdfSig=a=>{try{return JSON.stringify([a.id,LANG,albSig(a),arr(a.recettes).map(id=>{const r=recettes.find(x=>x.id===id);return r&&[r.titre,r.ingredients,r.etapes,r.photo,r.astuces,r.histoire,r.secrets,r.portions,r.livre,r.type]}),proches])}catch{return ""}};
+const albPdfSig=a=>{try{return (window.mjStab||JSON.stringify)([a.id,LANG,albSig(a),arr(a.recettes).map(id=>{const r=recettes.find(x=>x.id===id);if(!r)return r;const {maj,faite,...imprime}=r;return imprime}),proches])}catch{return ""}};
 // une « préparation » qui n'est qu'une note de lecture (« Le carnet ne donne que les ingrédients… ») : à signaler avant d'imprimer
 const NOTE_LECT=/^\s*(((le|la|ce|cette)\s+|l['’]\s*)?(carnet|fiche|livre|page|photo|source|recette|vid[ée]o|document)\s+ne\s+(donne|indique|précise|contient|détaille|montre)\s+(que|pas)|(méthode|préparation)\s+(non|pas)\s+(indiquée|précisée|donnée|détaillée)|(the\s+)?(notebook|card|book|page|photo|source|recipe|video)\s+(only\s+(gives|lists|shows)|does(n't|n’t|\s+not)\s+(give|say|show|detail)))/i;
 const albSansMethode=(a,r)=>arr(r.etapes).every(e=>NOTE_LECT.test(e.texte||""))&&!Object.keys(a.edits||{}).some(k=>k.startsWith(`r_${r.id}_e`));
@@ -3811,7 +3814,7 @@ function bindAlbum(root){
     else if(k==="mkprint"){a.imprimeur=true;await albumSave();albumPdf();return}
     else if(k==="toprint"){A.tab="print";render();window.scrollTo(0,0);return}
     else if(k==="idea"){A.tab="rec";A.pick=false;A.open=null;const ids=recettes.filter(r=>!isBase(r)&&isPerso(r)&&r.livre===b.dataset.l).map(r=>r.id);if(!ids.length)return;A.cur={...newAlbum(),titre:b.dataset.l,recettes:ids};A.link="";A.q="";await albumSave()}
-    else if(k==="padd"){if(a.chap!=="parties"){a.chap="parties";if(!arr(a.parts).length)a.parts=[]}const ps=arr(a.parts).length||!a.parts?partsOf():a.parts,id="p"+Date.now().toString(36);ps.push({id,n:"",ids:[]});A.ppick=id;albumDirty();render();const ins=document.querySelectorAll("[data-pn]");const el=ins[ins.length-1];if(el){el.focus();el.scrollIntoView({block:"center"})}return}
+    else if(k==="padd"){const neuf=a.chap!=="parties"&&!arr(a.parts).length;a.chap="parties";if(neuf)a.parts=[];const ps=neuf?a.parts:partsOf(),id="p"+Date.now().toString(36);ps.push({id,n:"",ids:[]});A.ppick=id;albumDirty();render();const ins=document.querySelectorAll("[data-pn]");const el=ins[ins.length-1];if(el){el.focus();el.scrollIntoView({block:"center"})}return}
     else if(k==="pphrm"){const p=partsOf()[i];if(p){p.ph="";albumDirty()}}
     else if(k==="poff"){a.chap="type";A.ppick=null;albumDirty()}
     else if(k==="pup"||k==="pdown"){const ps=partsOf(),j=k==="pup"?i-1:i+1;if(ps[i]&&ps[j])[ps[i],ps[j]]=[ps[j],ps[i]];albumDirty()}
@@ -3986,7 +3989,10 @@ function albSetBS(id,sig,maj){(st.album.bs||(st.album.bs={}))[id]={sig,base:JSON
 // Rouvert pendant son enregistrement (tour 7) : on reprend le livre en cours d'enregistrement lui-même, pas une copie,
 // pour que ce qui arrive d'ailleurs à la fin de l'enregistrement s'y pose (sinon la copie renverrait l'ancienne valeur).
 function albOpen(x){const A=st.album;if(x&&x.id&&albPend[x.id]&&albPendObj[x.id]){A.cur=albPendObj[x.id];A.histFor=null;A.later=0;return A.cur}
-  A.cur={...newAlbum(),...JSON.parse(JSON.stringify(x))};if(A.cur.id&&!albPend[A.cur.id]){const S=albBS(A.cur.id),sg=albSig(A.cur);if(!S||(+x.maj||0)>=S.maj)albSetBS(A.cur.id,sg,x.maj)}A.later=0;return A.cur}
+  A.cur={...newAlbum(),...JSON.parse(JSON.stringify(x))};if(A.cur.id&&!albPend[A.cur.id]){const S=albBS(A.cur.id),sg=albSig(A.cur);if(!S||(+x.maj||0)>=S.maj)albSetBS(A.cur.id,sg,x.maj)}A.later=0;
+  // livre d'avant les « ancres » (page déplacée, jamais retouché depuis) : on les pose dès l'ouverture
+  if(Object.values(A.cur.mvp||{}).some(v=>!String(v).includes("|"))){const av=A.cur.mvp;albAncre(A.cur);if(A.cur.mvp!==av){clearTimeout(albumT);albumT=setTimeout(albumSave,1200)}}
+  return A.cur}
 /* Fusion à trois (base = dernière version connue ici, m = ici, t = la version la plus récente ailleurs) :
    ce qui n'a pas changé ici prend la valeur d'ailleurs ; ce qui a changé ici l'emporte ; objets fusionnés clé par clé,
    listes d'ids ou d'éléments à id (recettes, parties…) élément par élément (ajouts et retraits des deux côtés gardés). */
@@ -4903,6 +4909,24 @@ document.addEventListener("click",ev=>{if(ev.target.closest("[data-gofam]"))setT
 // après un appui qui fait disparaître un écran, un 2e appui rapproché ne doit pas traverser jusqu'à ce qui est dessous
 let avaleJusqua=0;const avaler=()=>{avaleJusqua=Date.now()+450};
 window.addEventListener("click",ev=>{if(Date.now()<avaleJusqua&&!ev.target.closest("#toast")){ev.stopPropagation();ev.preventDefault()}},true);
+/* Et partout ailleurs : quand le 1er appui d'un double appui redessine l'écran, le 2e tombait sur ce qui remonte sous le doigt
+   (« C'est bon », « Ignorer », × d'une photo, « Retirer » une étape…). Un 2e appui au même endroit, tout de suite après, est
+   ignoré si ce qui est sous le doigt a changé. Les − / + et le déclencheur photo restent appuyables vite. */
+{const REPETABLE="#minus,#plus,[data-sh=minus],[data-sh=plus],#cam .shut,.apvtb button,[data-pv=undo],[data-pv=redo],[data-alb=undo],[data-alb=redo]";
+const idDe=el=>el.tagName+[...el.attributes].filter(a=>/^(id$|href$|aria-label$|aria-pressed$|data-)/.test(a.name)).map(a=>"|"+a.name+"="+a.value).join("");
+// ce que montre la ligne ou la carte du bouton : son texte, ses images, ses champs
+const sigDe=el=>{const c=el.closest("li,figure,article,.preview,.estep,.card")||el.parentElement||el;return idDe(el)+"\u0001"+c.textContent+[...c.querySelectorAll("img,input,textarea")].map(x=>x.getAttribute("src")||x.value||"").join("|")};
+let avant=null;
+window.addEventListener("click",ev=>{
+  // clavier et clics lancés par le code : rien à protéger
+  if(ev.defaultPrevented||!ev.isTrusted||!ev.detail||!ev.target.closest||ev.target.closest("#toast"))return;
+  const t=ev.target.closest("button,a,label,input,select,textarea,summary,[role=button],[data-open]")||ev.target,d=avant;
+  if(d&&ev.timeStamp-d.ts<400&&Math.hypot(ev.clientX-d.x,ev.clientY-d.y)<40){
+    const la=document.elementFromPoint(d.x,d.y),intact=la&&d.el.contains(la)&&sigDe(d.el)===d.sig;
+    if(!intact&&!(sigDe(t)===d.sig||t.matches(REPETABLE)&&idDe(t)===d.id)){ev.stopImmediatePropagation();ev.preventDefault();return}
+  }
+  avant={el:t,x:ev.clientX,y:ev.clientY,ts:ev.timeStamp,id:idDe(t),sig:sigDe(t)};
+},true)}
 // bouton retour d'Android (native.js) : depuis un autre onglet, il ramène au Carnet au lieu de fermer l'appli
 window.mjBackHome=()=>{if(st.view!=="lib"){go("lib");return true}return false};
 
@@ -5737,12 +5761,15 @@ function showRecipe(r,opt={}){
   sh.querySelectorAll("[data-ver]").forEach(b=>b.onclick=()=>{const v=recettes.find(x=>x.id===b.dataset.ver);if(v&&v.id!==r.id)showRecipe(v,{refresh:true})});
   sh.querySelectorAll("[data-go-r]").forEach(b=>b.onclick=()=>openRecipe(b.dataset.goR));
   const nc=$("#nutriCopy");if(nc)nc.onclick=async()=>{const n=r.nutrition,t=`${r.titre} — ${L("par personne","per person")} : ${n.kcal} kcal · ${n.proteines} g ${L("protéines","protein")} · ${n.glucides} g ${L("glucides","carbs")} · ${n.lipides} g ${L("lipides","fat")} (${n.src==="ciqual"?"Ciqual 2025, Anses":L("estimation","estimate")})`;try{await navigator.clipboard.writeText(t);toast(L("Copié ✓ Colle-le dans un message","Copied ✓"))}catch{toast(L("Copie impossible ici","Can't copy here"))}};
-  $("#minus").onclick=()=>{if(portions>1){factor=(portions-1)/(r.portions||4);showRecipe(r,{...opt,refresh:true});mjSay(L(`${portions-1} personne${portions-1>1?"s":""}`,`${portions-1} serving${portions-1>1?"s":""}`))}};
-  $("#plus").onclick=()=>{factor=(portions+1)/(r.portions||4);showRecipe(r,{...opt,refresh:true});mjSay(L(`${portions+1} personnes`,`${portions+1} servings`))};
+  // le bouton reste sous le doigt : une ligne qui apparaît au-dessus (« Cuisson ajustée ») ne le fait plus descendre
+  const sousLeDoigt=(sel,fn)=>{const y=$(sel).getBoundingClientRect().top;fn();const b=$(sel);if(b)sh.scrollTop+=b.getBoundingClientRect().top-y};
+  $("#minus").onclick=()=>{if(portions>1){factor=(portions-1)/(r.portions||4);sousLeDoigt("#minus",()=>showRecipe(r,{...opt,refresh:true}));mjSay(L(`${portions-1} personne${portions-1>1?"s":""}`,`${portions-1} serving${portions-1>1?"s":""}`))}};
+  $("#plus").onclick=()=>{factor=(portions+1)/(r.portions||4);sousLeDoigt("#plus",()=>showRecipe(r,{...opt,refresh:true}));mjSay(L(`${portions+1} personnes`,`${portions+1} servings`))};
   $("#cookGo").onclick=()=>{if(Date.now()<(window.mjSaveT||0))return;startCook(R)}; // 2e appui sur « Enregistrer » qui tombe ici : ignoré
   const er=$("#editR");if(er)er.onclick=()=>editForm(r);
   const ns=$("#nutriSrc");if(ns)ns.onclick=async()=>{const z=$("#nutriDet"),ouvrir=z.hidden;if(ouvrir){if(!await nutriLoad())return;z.innerHTML=nutriDetHTML(r)}z.hidden=!ouvrir;ns.setAttribute("aria-expanded",String(ouvrir))};
   if(!opt.temp&&r.id)setTimeout(()=>nutriMaj(r.id),0);
+  if(!opt.temp&&r.id&&db&&!keepEdit)brProposer(r);
   const mr=$("#moreR"),mm=$("#moreMenu");
   if(mr&&mm){const shut=()=>{mm.hidden=true;mr.setAttribute("aria-expanded","false")};
     mr.onclick=ev=>{ev.stopPropagation();const open=mm.hidden;mm.hidden=!open;mr.setAttribute("aria-expanded",String(open))};
@@ -6754,6 +6781,7 @@ document.addEventListener("keydown",ev=>{if(ev.key!=="Escape"||document.querySel
 function closeSheet(fromHistory){
   // « Modifier » avec des changements pas enregistrés : on demande avant de les jeter (tour 3 du 25/12/2026)
   {const z=$("#editZone");if(!fromHistory&&z&&z.dataset.dirty==="1"&&$("#sheet").classList.contains("editing")&&!confirm(L("Quitter sans enregistrer tes modifications ?","Leave without saving your changes?")))return}
+  if($("#editZone")?.dataset.open)brOublier();
   const was=!$("#sheet").hidden;$("#sheet").hidden=true;$("#sheet").innerHTML="";openId=null;cur=null;document.body.style.overflow="";mjInert();
   if(was&&sheetFrom&&sheetFrom.isConnected)try{sheetFrom.focus({preventScroll:true})}catch{};sheetFrom=null;
   if(was&&fromHistory!==true&&!window.MJ_NATIVE){try{if(history.state&&history.state.mjSheet)history.back()}catch(e){}}}
@@ -6872,9 +6900,36 @@ function readEditContent(was,raw){
   return out;
 }
 
+// « Modifier » : ce qui est tapé est gardé dans l'onglet ; page rechargée (appli mise de côté par le téléphone), on le propose à la réouverture
+const BR="mj.edit",brEmpreinte=r=>hstr(JSON.stringify([r.titre,r.livre,r.page,r.auteur,r.lien,r.portions,r.categorie,r.themes,r.envies,r.ingredients,r.etapes]));
+const brLire=()=>{try{return JSON.parse(sessionStorage.getItem(BR)||"null")}catch{return null}};
+const brOublier=()=>{try{sessionStorage.removeItem(BR)}catch{}};
+function brGarder(id,h){const z=$("#editZone");if(!z||!z.dataset.open)return;try{sessionStorage.setItem(BR,JSON.stringify({id,h,
+  champs:[...z.querySelectorAll("input[id],select[id]")].map(e=>[e.id,e.type==="checkbox"?e.checked:e.value]),
+  ing:[...z.querySelectorAll("#e-ing .egrp")].map(g=>({n:g.querySelector(".eg-n")?.value??null,t:g.querySelector(".eg-t").value})),
+  etapes:[...z.querySelectorAll("#e-steps .estep")].map(c=>({i:c.dataset.i,t:c.querySelector(".es-t").value,x:c.querySelector(".es-x").value,d:c.querySelector(".es-d").value}))}))}catch{}}
+function brRemettre(b){
+  const z=$("#editZone"),pose=()=>b.champs.forEach(([id,v])=>{const e=document.getElementById(id);if(!e||!z.contains(e))return;if(e.type==="checkbox")e.checked=v;else e.value=v});
+  pose();$("#e-type").onchange();pose();
+  $("#e-ing").innerHTML=b.ing.map(g=>editIngHTML({groupe:g.n||""},g.n!==null)).join("");
+  [...$("#e-ing").children].forEach((c,i)=>{c.querySelector(".eg-t").value=b.ing[i].t});
+  $("#e-steps").innerHTML=b.etapes.map(e=>editStepHTML({titre:e.t,texte:e.x,duree_min:e.d},e.i)).join("");
+  bindEditContent();z.dataset.dirty="1";
+}
+function brProposer(r){
+  const b=brLire();if(!b||b.id!==r.id||b.h!==brEmpreinte(freshRaw(r)))return;
+  const w=$("#sheet .cover .bar");if(!w)return;
+  w.insertAdjacentHTML("afterend",`<div class="notice" id="brouillon" style="margin:12px 0 0"><strong>${L("Tu avais commencé à modifier cette recette.","You had started editing this recipe.")}</strong><div class="row" style="gap:.5rem;margin-top:.5rem"><button class="btn" id="br-oui" style="padding:.45rem .95rem">${L("Reprendre ma saisie","Restore what I typed")}</button><button class="btn ghost" id="br-non" style="padding:.45rem .95rem">${L("Effacer","Discard")}</button></div></div>`);
+  $("#br-oui").onclick=()=>{editForm(r);brRemettre(b);brGarder(r.id,b.h)};
+  $("#br-non").onclick=()=>{brOublier();$("#brouillon").remove()};
+}
+
 // verif : ouvert par « Corriger » ; les points à vérifier restent rappelés en haut, et le formulaire va au champ concerné
 function editForm(r,verif){
-  const z=$("#editZone"),was=freshRaw(r),pts=verif?chkListe(r):[];z.dataset.dirty="";z.oninput=z.onchange=()=>{z.dataset.dirty="1"};
+  const z=$("#editZone"),was=freshRaw(r),pts=verif?chkListe(r):[];const h=brEmpreinte(was),garde=()=>brGarder(r.id,h);z.dataset.dirty="";z.oninput=z.onchange=()=>{z.dataset.dirty="1";garde()};
+  // « Retirer », « Monter », « Ajouter » : pas de saisie, mais un changement à garder aussi
+  z.onclick=ev=>{if(ev.target.closest(".es-del,.es-up,#e-sadd,#e-gadd")){z.dataset.dirty="1";setTimeout(garde)}};
+  $("#brouillon")?.remove();
   $("#sheet").classList.add("editing"); // les photos et astuces de chaque étape apparaissent
   z.innerHTML=`<section class="block preview"><h2>Modifier</h2>
     ${pts.length?`<div class="notice chkrec" id="e-chk"><strong>${emo("✍️")} ${chkTitre(pts.length)}</strong><ul>${pts.map(x=>`<li>${esc(x.a.replace(CHK_RX,""))}</li>`).join("")}</ul><label><input type="checkbox" id="e-chkok" checked> ${L("C'est relu : retirer ces points en enregistrant","Checked: remove these points when saving")}</label></div>`:""}
@@ -6901,7 +6956,7 @@ function editForm(r,verif){
   if(champ)champ.style.scrollMarginTop=($("#e-chk").offsetHeight+14)+"px";
   (champ||z).scrollIntoView({behavior:"smooth",block:"start"});
   const ts=$("#e-toSteps");if(ts)ts.onclick=()=>{const st0=document.querySelector("#sheet .step, #sheet .steps, #sheet [data-step]");(st0||$("#sheet")).scrollIntoView({behavior:"smooth",block:"start"})};
-  $("#e-cancel").onclick=()=>{$("#sheet").classList.remove("editing");delete z.dataset.open;z.innerHTML="";const x=recettes.find(y=>y.id===r.id);if(x&&JSON.stringify(x._raw||x)!==JSON.stringify(was))openRecipe(r.id,true)};
+  $("#e-cancel").onclick=()=>{brOublier();$("#sheet").classList.remove("editing");delete z.dataset.open;z.innerHTML="";const x=recettes.find(y=>y.id===r.id);if(x&&JSON.stringify(x._raw||x)!==JSON.stringify(was))openRecipe(r.id,true)};
   $("#e-save").onclick=async()=>{window.mjSaveT=Date.now()+900;
     const tags=$("#e-th").value.split(",").map(s=>s.trim()).filter(Boolean).map(t=>ENVIES.find(e=>tr(e)===t)||t);
     const upd={titre:$("#e-titre").value.trim()||r.titre,livre:$("#e-livre").value.trim(),auteur:$("#e-auteur").value.trim(),page:$("#e-page").value.trim(),lien:normUrl($("#e-lien").value)||"",
@@ -6921,11 +6976,11 @@ function editForm(r,verif){
       for(const k of Object.keys(upd))if(!k.startsWith("tr_")&&!(r._raw&&(k==="titre"||k==="themes"))&&(S(upd[k])===S(was[k])||vide(upd[k])&&vide(was[k])))delete upd[k]}
     $("#e-save").disabled=true;delete z.dataset.open;$("#sheet").classList.remove("editing");
     if(r._raw){const k="tr_"+LANG,o={...(upd[k]||r._raw[k]||{})};o.titre=upd.titre;o.themes=upd.themes;delete upd.titre;delete upd.themes;upd[k]=o}
-    try{await db.collection("recettes").doc(r.id).update(upd);toast("Modifications enregistrées");if(z.isConnected&&openId===r.id&&z.innerHTML)openRecipe(r.id,true)}catch(e){z.dataset.open="1";$("#e-save").disabled=false;toast(e&&e.name==="QuotaExceededError"?L("Plus de place sur le téléphone : libère de l'espace puis réessaie","No space left on the phone: free some space and try again"):L("Échec de l'enregistrement","Saving failed"))}
+    try{await db.collection("recettes").doc(r.id).update(upd);brOublier();toast("Modifications enregistrées");if(z.isConnected&&openId===r.id&&z.innerHTML)openRecipe(r.id,true)}catch(e){z.dataset.open="1";$("#e-save").disabled=false;toast(e&&e.name==="QuotaExceededError"?L("Plus de place sur le téléphone : libère de l'espace puis réessaie","No space left on the phone: free some space and try again"):L("Échec de l'enregistrement","Saving failed"))}
   };
   $("#e-del").onclick=async()=>{
     const raw=recRaw.find(x=>x.id===r.id);if(!raw)return;const {id,...data}=raw;
-    try{await delWithUndo("recettes",r.id,data,L("Recette supprimée","Recipe deleted"),()=>{let k=0;const t=setInterval(()=>{if(recettes.some(x=>x.id===r.id)||++k>20){clearInterval(t);openRecipe(r.id)}},150)});avaler();z.dataset.dirty="";$("#sheet").classList.remove("editing");closeSheet()}catch(e){toast("Suppression impossible")}
+    try{await delWithUndo("recettes",r.id,data,L("Recette supprimée","Recipe deleted"),()=>{let k=0;const t=setInterval(()=>{if(recettes.some(x=>x.id===r.id)||++k>20){clearInterval(t);openRecipe(r.id)}},150)});avaler();brOublier();z.dataset.dirty="";$("#sheet").classList.remove("editing");closeSheet()}catch(e){toast("Suppression impossible")}
   };
 }
 
@@ -7966,10 +8021,11 @@ function startTour(steps,key){
   const o=document.createElement("div");o.id="tour";o.dataset.notr="1";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");o.setAttribute("aria-label",L("Visite guidée","Guided tour"));
   o.innerHTML=`<div class="tour-hole none" style="left:${innerWidth/2}px;top:${innerHeight/2}px;width:0;height:0;transition:none"></div><div class="tour-bub" aria-live="polite"></div>`;
   document.body.appendChild(o);document.body.style.overflow="hidden";
+  let debut=0;try{const g=JSON.parse(sessionStorage.getItem("mj.tour")||"null");if(g&&g.key===key){debut=Math.min(g.i,tour.steps.length-1);sessionStorage.removeItem("mj.tour")}}catch{}
   o.addEventListener("click",ev=>{const lg=ev.target.closest("[data-tlang]");
     if(lg){if(lg.dataset.tlang!==LANG){setLang(lg.dataset.tlang);if(tour)tourStep(tour.i)}return}
     const b=ev.target.closest("[data-tour]");if(!b)return;const n=Date.now();if(n-(o._t||0)<450)return;o._t=n;b.dataset.tour==="skip"?endTour():tourStep(tour.i+1)});
-  tourStep(0);
+  tourStep(debut);
 }
 function endTour(){if(!tour)return;tutoMark(tour.key,1);if(tour.key==="tuto_v1"&&!tutoSeen("tuto_tabs"))tutoMark("tuto_tabs",1);const sheetOpen=!$("#sheet").hidden;tour=null;$("#tour")?.remove();document.body.style.overflow=sheetOpen?"hidden":""}
 function tourStep(i){

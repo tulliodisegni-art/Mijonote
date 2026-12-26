@@ -245,6 +245,8 @@ html[data-theme=dark] .ac-ov{background:var(--bg,#171411)}`;
       /* Premier écran (reel « onboarding premium ») : un nouveau venu voit « Créer mon compte » en gros bouton et
          « J'ai déjà un compte » en simple lien ; quelqu'un qui s'est déjà connecté sur cet appareil voit « Se connecter ». */
       let mode = (() => { try { return localStorage.getItem("td.deja") || localStorage.getItem("td.auth") ? "in" : "up"; } catch (e) { return "in"; } })();
+      // changement de langue (la page se recharge en français) : l'e-mail tapé et l'écran affiché sont repris, jamais le mot de passe
+      try { const g = JSON.parse(sessionStorage.getItem("mj.ac") || "null"); sessionStorage.removeItem("mj.ac"); if (g) { lastMail = g.mail || ""; mode = g.mode === "up" ? "up" : "in"; } } catch (e) {}
       function main(msg) {
         const up = mode === "up";
         d.innerHTML = `<div class="ac-card"><div class="ac-lang" role="group" aria-label="Langue / Language">${["fr", "en"].map((l) => `<button type="button" data-aclang="${l}" lang="${l}" aria-pressed="${(EN() ? "en" : "fr") === l}">${l.toUpperCase()}</button>`).join("")}</div>${C.logo ? `<img src="${esc(C.logo)}" alt="">` : ""}<h1>${esc(C.name)}</h1>
@@ -260,8 +262,10 @@ html[data-theme=dark] .ac-ov{background:var(--bg,#171411)}`;
         d.querySelectorAll("[data-aclang]").forEach((b) => (b.onclick = () => {
           const l = b.dataset.aclang; if (l === (EN() ? "en" : "fr")) return;
           lastMail = $("#ac-mail").value;
+          const pass = $("#ac-pass").value;
+          if (l === "fr") try { sessionStorage.setItem("mj.ac", JSON.stringify({ mail: lastMail, mode })); } catch (e) {}
           if (window.setLang) window.setLang(l); else try { localStorage.setItem("lang", JSON.stringify(l)); } catch (e) {}
-          main();
+          main(); $("#ac-pass").value = pass;
         }));
         socialProviders(C.url, C.key).then((ps) => {
           if (!ps.length || !d.isConnected || !$("#ac-soc")) return;
