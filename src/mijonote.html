@@ -7654,6 +7654,7 @@ async function famSync(){
       seen.add(r.id);
       const {id,photo,voix,videoAsset,videoCut,videoDur,faite,maNote,composants,imgIA,imgNon,imgGen,...rec}=r;
       rec.etapes=arr(rec.etapes).map(({image,images,...e})=>e);
+      if(arr(composants).length)rec.composants=compPart(composants);
       {const out=chkRangs(rec);if(out.size)Object.assign(rec,sansAstuces(rec,out))} // nos points à vérifier restent chez nous
       const h=hstr(JSON.stringify(rec)+"|"+(photo||"")+"|"+prenomMoi());if(cache[id]===h)continue;
       let ph=null;
@@ -7756,10 +7757,17 @@ let recus=[];
 const pubUrl=p=>SUPA.url+"/storage/v1/object/public/mj-public/"+String(p).split("/").map(encodeURIComponent).join("/");
 const lienUrl=t=>APP_URL+"recette.html#"+t;
 const newToken=()=>{const a=new Uint8Array(16);crypto.getRandomValues(a);return [...a].map(x=>x.toString(16).padStart(2,"0")).join("")};
+// les recettes de base utilisées suivent (sinon l'alerte allergie disparaît chez la personne qui reçoit) : ingrédients toujours,
+// étapes seulement pour les Recettes de cœur et les recettes proposées (droit d'auteur) ; ni photo ni note perso
+const compPart=list=>arr(list).map(c=>{const y=!c?.achat&&(c?.id&&recettes.find(z=>z.id===c.id)||c?.recette);if(!y)return {nom:c?.nom,achat:c?.achat===true};
+  const x=y._raw||y,libre=isPerso(x)||!!c.recette?.proposee;
+  return {nom:c.nom,achat:false,recette:{titre:x.titre,type:x.type,categorie:x.categorie,portions:x.portions,ingredients:x.ingredients,
+    ...(libre?{etapes:arr(x.etapes).map(({image,images,...e})=>e),miseEnPlace:x.miseEnPlace}:{})}}});
 // la recette telle qu'elle part : jamais les notes perso, le journal, les voix ni les vidéos
 function packShare(r){
   const {id,photo,voix,videoAsset,videoCut,videoDur,faite,maNote,composants,partageePar,ajoute,origine,imgIA,imgNon,imgGen,_raw,_preview,...rec}=r;
   rec.etapes=arr(rec.etapes).map(({image,images,...e})=>e);
+  if(arr(composants).length)rec.composants=compPart(composants);
   if(_raw)rec.lang=LANG; // recette partagée traduite : la page de partage suit la langue du texte envoyé
   const out=chkRangs(rec);if(out.size)Object.assign(rec,sansAstuces(rec,out)); // nos points à vérifier restent chez nous
   return rec;
