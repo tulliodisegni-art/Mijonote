@@ -175,7 +175,7 @@ textarea{resize:vertical;min-height:4.5rem}
 .envie-k{display:block;font-family:var(--display);font-size:1.75rem;line-height:1;color:var(--tomato-ink)}
 .envie-row{display:flex;align-items:center;gap:.5rem;margin-top:.7rem;border-bottom:1.5px solid var(--line);padding:0 .5rem .35rem}
 .envie-row:focus-within{border-color:var(--tomato);border-radius:10px}
-.envie-row input{border:0;background:transparent;padding:.35rem 0;font-size:1.125rem;border-radius:0;box-shadow:none;outline:none;min-width:0}
+.envie-row input{flex:1;border:0;background:transparent;padding:.35rem 0;font-size:1.125rem;border-radius:0;box-shadow:none;outline:none;min-width:0}
 .envie-row input::-webkit-search-cancel-button{display:none}
 .envie-go{flex:none;width:42px;height:42px;border-radius:50%;border:0;background:var(--tomato);color:#fff;font-size:1.125rem;font-weight:600;cursor:pointer}
 .envie-go:disabled{background:var(--line);color:var(--muted)}
@@ -1032,7 +1032,7 @@ const I18N={
 "Carnet de cuisine":"Cookbook","Mon carnet":"My cookbook","Mon compte":"My account","Navigation":"Navigation",
 "Recettes":"Recipes","Carnet":"Cookbook","Sauces":"Sauces","Frigo":"Fridge","Ajouter":"Add","Livres":"Books","Réseaux":"Social","De qui vient la recette ?":"Who is the recipe from?","Terracotta":"Terracotta","Sauge":"Sage","Bleu nuit":"Navy","Crème":"Cream","Copie impossible ici":"Copying isn't possible here",
 "Passer en mode sombre":"Switch to dark mode","Passer en mode clair":"Switch to light mode","Mode sombre":"Dark mode","Mode clair":"Light mode",
-"Envie":"Craving","Chocolat… ou une envie":"Chocolate… or a craving","Trouver":"Find",
+"Envie":"Craving","Une envie, un mot…":"A craving, a word…","Trouver":"Find",
 "Un mot pour chercher dans tes recettes. Une phrase, et Mijonote devine ce qui te ferait plaisir.":"One word searches your recipes. A whole sentence, and Mijonote guesses what you'd enjoy.",
 "« Un dessert sucré aux notes de caramel »":"“A sweet dessert with caramel notes”","« Réconfortant et prêt en 30 min »":"“Comforting and ready in 30 min”","« Protéiné pour après la séance »":"“High-protein for after my workout”",
 "Un dessert sucré aux notes de caramel":"A sweet dessert with caramel notes","Réconfortant et prêt en 30 min":"Comforting and ready in 30 min","Protéiné pour après la séance":"High-protein for after my workout",
@@ -2263,7 +2263,7 @@ const EXEMPLES=()=>[
 ];
 function exemplesHTML(){
   if(ls.get("mj_exemples_off",false))return "";
-  return `<section class="exemples" style="margin-top:22px"><div class="lux-h"><h2>${L("Pour voir à quoi ça ressemble","To see what it looks like")}</h2><button class="btn ghost" data-act="exoff" style="font-size:.875rem">${L("Masquer les exemples","Hide examples")}</button></div>
+  return `<section class="exemples" style="margin-top:22px"><div class="lux-h"><h2>${L("Pour voir à quoi ça ressemble","To see what it looks like")}</h2><button class="btn ghost" data-act="exoff" style="font-size:.875rem;white-space:nowrap" aria-label="${L("Masquer les exemples","Hide examples")}">${L("Masquer","Hide")}</button></div>
     <p class="note" style="margin:.2rem 0 .8rem">${L("3 recettes d'exemple, rangées comme Mijonote rangera les tiennes. Elles ne vont pas dans ton carnet et disparaissent dès ta première recette.","3 example recipes, laid out the way Mijonote will file yours. They aren't saved and disappear as soon as you add your first recipe.")}</p>
     ${EXEMPLES().map(x=>`<details class="exemple" style="background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);padding:14px 16px;margin-bottom:10px"><summary style="cursor:pointer;list-style:none;display:flex;gap:.6rem;align-items:center"><span style="font-size:1.6rem">${dishPic(x.emo)}</span><span><b>${esc(x.titre)}</b><br><small class="muted">${esc(x.info)} · ${L("Exemple","Example")}</small></span></summary>
       <h3 style="margin:.9rem 0 .3rem;font-size:1rem">${L("Ingrédients","Ingredients")}</h3><ul style="margin:0;padding-left:1.1rem">${x.ing.map(i=>`<li>${esc(i)}</li>`).join("")}</ul>
@@ -2788,7 +2788,7 @@ function homeView(){
   <h1 class="lux-hello">${esc(greeting("."))}<span>${esc(question())}</span></h1>
   <form class="envie" id="envieForm" role="search">
     <label class="envie-k" for="q">Envie</label>
-    <div class="envie-row"><input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Chocolat… ou une envie" value="${esc(st.q)}">
+    <div class="envie-row"><input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Une envie, un mot…" value="${esc(st.q)}">
       <button type="submit" class="envie-go" aria-label="Trouver" ${!q?"disabled":""}>→</button></div>
     <div class="etype" role="group" aria-label="${L("Salé ou sucré","Savoury or sweet")}">${ETYPES.map(([k,f,e])=>`<button type="button" data-act="etype" data-t="${k}" aria-pressed="${st.etype===k}">${L(f,e)}</button>`).join("")}</div>
     <p class="envie-help">Un mot pour chercher dans tes recettes. Une phrase, et Mijonote devine ce qui te ferait plaisir.</p>
