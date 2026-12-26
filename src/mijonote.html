@@ -236,7 +236,7 @@ textarea{resize:vertical;min-height:4.5rem}
 .bcat b{display:block;font-size:.875rem;line-height:1.2;overflow:hidden;text-overflow:ellipsis}
 .bcat small{color:var(--muted);font-size:.75rem}
 .bcat span{min-width:0}
-body.mjmin-on,body.mjmin-on .sheet{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 200px)}#mjMin span{max-width:30vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.mjmin-on,body.mjmin-on .sheet .wrap{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 200px)}#mjMin span{max-width:30vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #mjMin{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 148px);z-index:45;display:flex;align-items:center;gap:.45rem;max-width:min(52vw,260px);min-height:44px;background:var(--ink);color:var(--bg);border:0;border-radius:999px;padding:.5rem .95rem;font:inherit;font-size:.875rem;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.18)}
 #mjMin span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}#mjMin b{white-space:nowrap}
 #tour .tour-bub{max-height:calc(100% - 24px);overflow-y:auto;overscroll-behavior:contain}
@@ -7018,6 +7018,7 @@ function bindEditContent(){
 // ce qui a vraiment changé, prêt à enregistrer ({} si rien n'a bougé) ; was : la recette à l'ouverture du formulaire, raw : la recette maintenant
 // quantité d'un ingrédient corrigée : l'ancienne (« 120 g de sucre », « 120 g ») est aussi remplacée dans le texte des étapes qui nomment l'ingrédient.
 // Prudent : au moindre doute (même quantité pour deux ingrédients, intervalle « 100 à 120 g », autre nom derrière), on ne touche à rien.
+let etapesAVoir=false;
 function fixTexte(texte,pairs,all){
   const rx=x=>String(x).replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),tete=i=>String(i.nom||"").toLowerCase().split(/[\s,(]+/)[0].replace(/(?<=..)s$/,""),
     qte=i=>editQ(i.q,i.unite)+"|"+String(i.unite||""),L0="[a-zà-ÿœ]",hits=[];
@@ -7046,7 +7047,7 @@ function fixTexte(texte,pairs,all){
   for(const x of hits.sort((x,y)=>y.i-x.i)){if(x.i+x.n>fin)continue;out=out.slice(0,x.i)+x.t+out.slice(x.i+x.n);fin=x.i}
   return out;
 }
-function readEditContent(was,raw){
+function readEditContent(was,raw){etapesAVoir=false;
   const out={},pairs=[],G0=arr(was.ingredients),all=G0.flatMap(g=>arr(g.items));
   const units=[...new Set([...all.map(i=>i.unite).filter(Boolean),...EDIT_UNITS])].flatMap(u=>uL(u)!==u?[[u,u],[uL(u),u]]:[[u,u]]).sort((a,b)=>b[0].length-a[0].length);
   const pool=new Map();for(const i of all){const k=editLine(i);pool.set(k,[...(pool.get(k)||[]),i])}
@@ -7081,7 +7082,8 @@ function readEditContent(was,raw){
     if(texte!==String(o.texte||"").trim())e.texte=texte;
     if(duree!==(Number(o.duree_min)||null))e.duree_min=duree;
     if(pairs.length&&arr(o.ingredients).length)e.ingredients=fixUse(o.ingredients,pairs);
-    if(pairs.length&&e.texte){const t2=fixTexte(String(e.texte),pairs,all);if(t2!==e.texte)e.texte=t2}
+    // le texte des étapes n'est jamais réécrit tout seul (il pouvait abîmer « 30 g de beurre ») : on prévient seulement
+    if(pairs.length&&e.texte&&fixTexte(String(e.texte),pairs,all)!==e.texte)etapesAVoir=true;
     if(gone.length&&arr(e.ingredients).length){const l=arr(e.ingredients).filter(t=>!gone.some(i=>hasNom(t,i)));if(l.length!==arr(e.ingredients).length)e.ingredients=l}
     if(o.partie&&ren.has(o.partie))e.partie=ren.get(o.partie);
     if(!e.titre&&!e.texte)return null;
@@ -7178,7 +7180,7 @@ function editForm(r,verif){
     if($("#e-chkok")?.checked){const now=recRaw.find(x=>x.id===r.id)||was,out=chkRangs(now,loc(now));if(out.size)Object.assign(upd,sansAstuces(now,out))}
     $("#e-save").disabled=true;delete z.dataset.open;$("#sheet").classList.remove("editing");
     if(r._raw&&("titre" in upd||"themes" in upd)){const k="tr_"+LANG,o={...(upd[k]||r._raw[k]||{})};if("titre" in upd)o.titre=upd.titre;if("themes" in upd)o.themes=upd.themes;delete upd.titre;delete upd.themes;upd[k]=o}
-    try{if(Object.keys(upd).length)await db.collection("recettes").doc(r.id).update(upd);brOublier(r.id);toast("Modifications enregistrées");if(z.isConnected&&openId===r.id&&z.innerHTML)openRecipe(r.id,true);
+    try{if(Object.keys(upd).length)await db.collection("recettes").doc(r.id).update(upd);brOublier(r.id);toast(etapesAVoir?L("Modifications enregistrées. Les étapes citent encore l'ancienne quantité : relis-les.","Changes saved. The steps still mention the old amount: check them."):"Modifications enregistrées",etapesAVoir?{ms:9000}:undefined);etapesAVoir=false;if(z.isConnected&&openId===r.id&&z.innerHTML)openRecipe(r.id,true);
       setTimeout(()=>{const a=document.activeElement;if(openId===r.id&&(!a||a===document.body))mjVers($("#sheet h1"))},150)}catch(e){z.dataset.open="1";$("#e-save").disabled=false;toast(e&&e.name==="QuotaExceededError"?L("Plus de place sur le téléphone : libère de l'espace puis réessaie","No space left on the phone: free some space and try again"):L("Échec de l'enregistrement","Saving failed"))}
   };
   $("#e-del").onclick=async()=>{
