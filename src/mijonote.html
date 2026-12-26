@@ -1593,11 +1593,14 @@ function applyCiqual(r){
 /* la ligne sous les 4 chiffres : d'où ils viennent. La toucher montre le détail ingrédient par ingrédient. */
 function nutriSrcHTML(r){
   const n=r.nutrition,b=r._raw||r,P=pesOf(b),frais=!n.h||n.h===ingSig(b),ciq=n.src==="ciqual"&&frais;
-  const txt=ciq?(n.nl?L("Calculé ingrédient par ingrédient avec la table Ciqual 2025 (Anses) et des étiquettes moyennes","Worked out ingredient by ingredient with the Ciqual 2025 table (Anses) and average product labels"):L("Calculé ingrédient par ingrédient avec la table Ciqual 2025 (Anses)","Worked out ingredient by ingredient with the Ciqual 2025 table (Anses)"))+(n.nc?L(` · ${n.nc} non trouvé${n.nc>1?"s":""}, non compté${n.nc>1?"s":""}`,` · ${n.nc} not found, not counted`):"")
+  // un ingrédient non compté : on le dit d'abord, le total n'est pas exact
+  const manque=ciq&&n.nc?L(`Valeurs incomplètes : ${n.nc} ingrédient${n.nc>1?"s":""} non compté${n.nc>1?"s":""}. `,`Incomplete values: ${n.nc} ingredient${n.nc>1?"s":""} not counted. `):"";
+  const txt=ciq?(n.nl?L("Calculé ingrédient par ingrédient avec la table Ciqual 2025 (Anses) et des étiquettes moyennes","Worked out ingredient by ingredient with the Ciqual 2025 table (Anses) and average product labels"):L("Calculé ingrédient par ingrédient avec la table Ciqual 2025 (Anses)","Worked out ingredient by ingredient with the Ciqual 2025 table (Anses)"))
     :!frais?L("Estimation (ingrédients modifiés depuis le calcul)","Estimate (ingredients changed since it was worked out)")
     :P.length&&nutriOK?L("Estimation de l'IA (quantités incomplètes)","AI estimate (incomplete quantities)"):L("Estimation de l'IA","AI estimate");
-  if(!P.length||!frais||!window.MJNutri)return `<p class="note" style="margin:0;font-size:.75rem">${esc(txt)}</p>`;
-  return `<button type="button" class="note" id="nutriSrc" aria-expanded="false" aria-controls="nutriDet" style="background:none;border:0;padding:0;margin:0;text-align:left;font:inherit;font-size:.75rem;cursor:pointer;color:var(--muted)">${esc(txt)} ▾</button><div id="nutriDet" hidden></div>`;
+  const av=manque?`<p style="margin:0 0 .2rem;font-size:.8125rem;font-weight:600">${esc(manque)}</p>`:"";
+  if(!P.length||!frais||!window.MJNutri)return av+`<p class="note" style="margin:0;font-size:.75rem">${esc(txt)}</p>`;
+  return av+`<button type="button" class="note" id="nutriSrc" aria-expanded="false" aria-controls="nutriDet" style="background:none;border:0;padding:0;margin:0;text-align:left;font:inherit;font-size:.75rem;cursor:pointer;color:var(--muted)">${esc(txt)} ▾</button><div id="nutriDet" hidden></div>`;
 }
 function nutriDetHTML(r){
   const b=r._raw||r,C=window.MJNutri.compute(pesOf(b),b.portions),td='style="padding:.2rem .3rem .2rem 0;vertical-align:top"',nd='style="padding:.2rem 0 .2rem .4rem;text-align:right;white-space:nowrap;vertical-align:top"';
@@ -1612,7 +1615,8 @@ async function nutriMaj(id){
   if(!db||nutriEnCours.has(id)||!await nutriLoad())return;
   const raw=recRaw.find(x=>x.id===id);if(!raw||isBase(raw))return;
   const h=ingSig(raw),n=raw.nutrition;
-  if(n&&n.src&&n.h===h&&n.p===(Number(raw.portions)||4))return;
+  // un calcul avec un ingrédient non trouvé est refait : la table de correspondance a pu s'enrichir
+  if(n&&n.src&&n.h===h&&n.p===(Number(raw.portions)||4)&&!(n.src==="ciqual"&&n.nc))return;
   nutriEnCours.add(id);
   try{
     const perime=!!(n&&n.h&&n.h!==h);let P=pesOf(raw),neuf=false;
@@ -5948,7 +5952,7 @@ function showRecipe(r,opt={}){
   sh.querySelectorAll("[data-comp-i]").forEach(b=>b.onclick=()=>{const c=arr(r.composants)[+b.dataset.compI];if(c?.recette)showRecipe({...c.recette,livre:r.livre,provenance:"suggestion"},{temp:true,back:here,pour:portions})});
   sh.querySelectorAll("[data-ver]").forEach(b=>b.onclick=()=>{const v=recettes.find(x=>x.id===b.dataset.ver);if(v&&v.id!==r.id)showRecipe(v,{refresh:true})});
   sh.querySelectorAll("[data-go-r]").forEach(b=>b.onclick=()=>openRecipe(b.dataset.goR));
-  const nc=$("#nutriCopy");if(nc)nc.onclick=async()=>{const n=r.nutrition,t=`${r.titre} — ${L("par personne","per person")} : ${n.kcal} kcal · ${n.proteines} g ${L("protéines","protein")} · ${n.glucides} g ${L("glucides","carbs")} · ${n.lipides} g ${L("lipides","fat")} (${n.src==="ciqual"?"Ciqual 2025, Anses":L("estimation","estimate")})`;try{await navigator.clipboard.writeText(t);toast(L("Copié ✓ Colle-le dans un message","Copied ✓"))}catch{toast(L("Copie impossible ici","Can't copy here"))}};
+  const nc=$("#nutriCopy");if(nc)nc.onclick=async()=>{const n=r.nutrition,t=`${r.titre} — ${L("par personne","per person")} : ${n.kcal} kcal · ${n.proteines} g ${L("protéines","protein")} · ${n.glucides} g ${L("glucides","carbs")} · ${n.lipides} g ${L("lipides","fat")} (${n.src==="ciqual"?"Ciqual 2025, Anses"+(n.nc?L(", valeurs incomplètes",", incomplete values"):""):L("estimation","estimate")})`;try{await navigator.clipboard.writeText(t);toast(L("Copié ✓ Colle-le dans un message","Copied ✓"))}catch{toast(L("Copie impossible ici","Can't copy here"))}};
   // le bouton reste sous le doigt : une ligne qui apparaît au-dessus (« Cuisson ajustée ») ne le fait plus descendre
   const sousLeDoigt=(sel,fn)=>{const y=$(sel).getBoundingClientRect().top;fn();const b=$(sel);if(b)sh.scrollTop+=b.getBoundingClientRect().top-y};
   $("#minus").onclick=()=>{if(portions>1){factor=(portions-1)/(r.portions||4);sousLeDoigt("#minus",()=>showRecipe(r,{...opt,refresh:true}));mjSay(L(`${portions-1} personne${portions-1>1?"s":""}`,`${portions-1} serving${portions-1>1?"s":""}`))}};
