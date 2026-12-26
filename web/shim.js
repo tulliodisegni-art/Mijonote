@@ -141,10 +141,12 @@ function syncAccount(){
     const local=await tx("blobs","readonly",s=>s.getAllKeys());const online=new Set(await Acc.listBlobs());
     for(const id of local)if(!online.has(id)){const b=await tx("blobs","readonly",s=>s.get(id));if(b)await Acc.putBlob(id,b).catch(()=>{})}
     // fenêtre « Partager » de l'iPhone : pas tout le carnet en photos (mémoire de l'extension), native.js prend celles qu'on montre
-    const have=new Set(local);if(!window.MJ_FENETRE)for(const id of online)if(!have.has(id)){const b=await Acc.getBlob(id);if(b)await tx("blobs","readwrite",s=>s.put(b,id))}
+    const have=new Set(local);if(!window.MJ_FENETRE)for(const id of online)if(!have.has(id)){const b=await Acc.getBlob(id);if(b){await tx("blobs","readwrite",s=>s.put(b,id));revoirPhotos()}}
   })().catch(()=>{}).finally(()=>{syncing=null});
   return syncing;
 }
+// une photo affichée avant d'être arrivée reste cassée (2e appareil) : on la redemande dès qu'on en reçoit une
+function revoirPhotos(){document.querySelectorAll('img[src*="_blob/"]').forEach(i=>{if(i.complete&&!i.naturalWidth){i.parentNode.classList.remove("miss");const s=i.getAttribute("src");i.removeAttribute("src");i.setAttribute("src",s)}})} // l'enlever d'abord : WebKit ignore une adresse inchangée
 /* ---------- ménage des photos : une photo qui n'est plus citée par aucune recette, aucun livre, aucun brouillon
    pendant 7 jours de suite est effacée du téléphone et du compte (avant : une recette supprimée gardait ses photos pour toujours).
    Une fois par jour au plus, après la synchro ; les 7 jours laissent le temps à « Annuler » et aux autres appareils. ---------- */

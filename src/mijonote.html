@@ -346,7 +346,9 @@ body.mjmin-on,body.mjmin-on .sheet{padding-bottom:64px}#mjMin span{max-width:30v
 .frpick small{color:var(--muted);font-weight:500;font-size:.8125rem}
 .thumbs i{position:absolute;left:5px;bottom:5px;font-style:normal;font-size:.75rem;font-weight:600;background:rgba(0,0,0,.6);color:#fff;border-radius:8px;padding:.05rem .4rem}
 .dish{display:flex;gap:.9rem;align-items:center;background:var(--surface);border:1.5px dashed var(--line);border-radius:var(--r);padding:.9rem 1rem}.dish.on{border-style:solid;border-color:var(--saffron)}.dish-ico{font-size:1.9rem;flex:none}.dish-t{display:flex;flex-direction:column;gap:.35rem;min-width:0;font-size:.875rem}.dish-t .btn{align-self:flex-start;padding:.5rem .95rem;margin-top:.15rem}.dish-img{position:relative;flex:none;width:76px;height:76px;border-radius:12px;overflow:hidden}.dish-img img{width:100%;height:100%;object-fit:cover;display:block}.dish-img button{position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:15px;line-height:1;cursor:pointer}
-.notice.chk{margin-top:12px;display:flex;flex-direction:column;gap:.4rem;font-size:.875rem}.notice.chk ul{margin:0;padding-left:1.1rem}.notice.chk .btn{align-self:flex-start;padding:.45rem .95rem}
+.notice.chk{margin-top:12px;display:flex;flex-direction:column;gap:.4rem;font-size:.875rem}.notice.chk ul{margin:0;padding-left:1.1rem}.notice.chk .btn{align-self:flex-start;padding:.45rem .95rem}.notice.chk li{margin-bottom:.35rem}.notice.chk .btn.chkok{padding:.25rem .8rem;font-size:.8125rem;vertical-align:middle}.sheet.editing .notice.chk{display:none}
+.notice.chkrec{position:sticky;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:3;box-shadow:var(--shadow)}.notice.chkrec ul{margin:.3rem 0;max-height:18vh;overflow:auto;color:var(--ink)}.notice.chkrec label{display:flex;gap:.5rem;align-items:center;cursor:pointer}.notice.chkrec input{width:18px;height:18px;flex:none;margin:0;accent-color:var(--basil)}
+.preview .chkmini{margin:0;padding:.4rem .7rem;border-radius:10px;background:var(--saffron-soft);font-size:.875rem;font-weight:600}
 .sstep{display:flex;gap:.75rem;align-items:flex-start}.snum{flex:none;width:28px;height:28px;border-radius:50%;background:var(--basil);color:var(--bg);display:grid;place-items:center;font-weight:600;font-size:.875rem;margin-top:1px}.shots{display:flex;gap:.5rem;flex-wrap:wrap}.shot{position:relative;width:72px}.shot img{width:72px;height:128px;object-fit:cover;border-radius:12px;display:block;border:1px solid var(--line)}.shot .iconbtn{position:absolute;top:-8px;right:-8px;padding:.1rem .45rem;background:var(--bg)}.pastealt summary{cursor:pointer}.frames{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;border-radius:12px;overflow:hidden}.frames img{width:100%;aspect-ratio:9/16;object-fit:cover;display:block}
 .burst{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 92px);z-index:40;background:var(--ink);color:var(--bg);border-radius:18px;padding:.8rem;box-shadow:0 12px 34px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:.6rem}.burst .bhead{display:flex;justify-content:space-between;align-items:baseline;padding:0 .3rem;font-weight:600}.burst .bhead small{opacity:.7;font-weight:600}.burst .bnext{display:flex;align-items:center;justify-content:center;gap:.5rem;background:var(--basil);color:#fff;border-radius:999px;padding:1rem;font-weight:600;font-size:1.125rem;cursor:pointer}.burst .bnext.img{background:var(--tomato)}.burst .bpage{display:flex;align-items:center;justify-content:center;gap:.5rem;border:1.5px solid rgba(255,255,255,.55);color:var(--bg);border-radius:999px;padding:.75rem 1rem;font-weight:600;font-size:1rem;cursor:pointer}.burst .bmore{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center}.burst .bmore label,.burst .bmore button{border:1px solid rgba(255,255,255,.25);background:transparent;color:var(--bg);border-radius:999px;padding:.45rem .8rem;font-size:.875rem;font-weight:600;cursor:pointer}
 .burstbar{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 92px);z-index:40;display:flex;gap:.5rem;padding:.5rem;background:var(--ink);border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.3)}.burstbar .bnext{flex:1;display:flex;align-items:center;justify-content:center;gap:.5rem;background:var(--tomato);color:#fff;border-radius:999px;padding:.85rem 1rem;font-weight:600;font-size:1rem;cursor:pointer}.burstbar small{font-weight:600;opacity:.85;font-size:.8125rem}.burstbar .bdone{border:0;background:transparent;color:var(--bg);font-weight:600;padding:0 1rem;font-size:1rem}
@@ -1124,6 +1126,7 @@ const I18N_RX=[
 [/^Supprimer « (.+) » \?$/,"Delete “$1”?"],[/^Supprimer (.+)$/,"Delete $1"],
 [/^Quantités recalculées pour (\d+) pers\. \(le livre est pour (\d+)\)\. Pour un plus grand plat, surveille la cuisson\.$/,"Quantities recalculated for $1 (the book serves $2). For a bigger dish, keep an eye on the cooking."],
 [/^Quantités recalculées pour (\d+) pers\. \(le livre est pour (\d+)\)\.?(.*)$/,"Quantities recalculated for $1 (the book serves $2).$3"],
+  [/^Quantités recalculées pour (\d+) pers\. \(la recette est pour (\d+)\)\.?(.*)$/,"Quantities recalculated for $1 (the recipe serves $2).$3"],
 [/^Tout enregistrer \((\d+)\)$/,"Save all ($1)"],[/^Lire les pages (\d+) à (\d+)$/,"Read pages $1 to $2"],
 [/^Ça n'a pas marché \((.+)\)\. Réessaie\.$/,"That didn't work ($1). Try again."],
 [/^Carrefour n'a pas répondu \((.+)\)\. Réessaie dans un instant\.$/,"Carrefour didn't answer ($1). Try again in a moment."],
@@ -2277,7 +2280,7 @@ function viewAccount(){
     <button class="btn danger block" data-acc="wipe">Effacer mes infos de cet appareil</button>
     ${st.wipeAsk?`<div class="notice" style="margin-top:.6rem">Effacer ton profil, tes goûts, tes adresses et tes habitudes ? Tes recettes restent.<div class="row" style="gap:.5rem;margin-top:.5rem"><button class="btn danger" data-acc="wipeyes">Oui, effacer</button><button class="btn ghost" data-acc="wipeno">Annuler</button></div></div>`:""}
     ${window.MJ&&window.MJ.account&&window.MJ.account()?`<button class="btn danger block" data-acc="delacc" style="margin-top:.5rem" ${st.delBusy?"disabled":""}>${st.delBusy?L("Suppression en cours…","Deleting…"):L("Supprimer mon compte","Delete my account")}</button>
-    ${st.delAsk?`<div class="notice" style="margin-top:.6rem">${L("Supprimer ton compte pour de bon ? Tes recettes, photos, partages et sauvegardes en ligne sont effacés, sur Mijonote et sur les autres applis qui utilisent ce compte. Fais une sauvegarde avant si tu veux garder ton carnet.","Delete your account for good? Your online recipes, photos, shares and backups are erased, in Mijonote and the other apps using this account. Back up first if you want to keep your cookbook.")}<div class="row" style="gap:.5rem;margin-top:.5rem"><button class="btn danger" data-acc="delyes">${L("Oui, tout supprimer","Yes, delete everything")}</button><button class="btn ghost" data-acc="delno">${L("Annuler","Cancel")}</button></div></div>`:""}`:""}
+    ${st.delAsk?`<div class="notice" id="delBox" tabindex="-1" style="margin-top:.6rem">${L("Supprimer ton compte pour de bon ? Tes recettes, photos, partages et sauvegardes en ligne sont effacés, sur Mijonote et sur les autres applis qui utilisent ce compte. Fais une sauvegarde avant si tu veux garder ton carnet.","Delete your account for good? Your online recipes, photos, shares and backups are erased, in Mijonote and the other apps using this account. Back up first if you want to keep your cookbook.")}<div class="row" style="gap:.5rem;margin-top:.5rem"><button class="btn danger" data-acc="delyes">${L("Oui, tout supprimer","Yes, delete everything")}</button><button class="btn ghost" data-acc="delno">${L("Annuler","Cancel")}</button></div></div>`:""}`:""}
     <p class="note" style="margin:.6rem 0 0"><a href="confidentialite.html" target="_blank" rel="noopener">${L("Confidentialité et utilisation de l'IA","Privacy and use of AI")}</a> · <a href="conditions.html" target="_blank" rel="noopener">${L("Conditions d'utilisation","Terms of use")}</a> · <a href="mentions-legales.html" target="_blank" rel="noopener">${L("Mentions légales","Legal notice")}</a></p>
   </section>${isOwner()||!PROPRIO?"":`<button class="btn ghost" data-acc="ownercode" style="opacity:.55;font-size:.8125rem;border:0;display:block;margin:1rem auto 0">${L("Propriétaire ?","Owner?")}</button>`}`;
 }
@@ -2319,6 +2322,7 @@ function bindAccount(root){
     else if(a==="delyes"){st.delAsk=false;st.delBusy=true;render();Promise.resolve(window.MJ.deleteAccount&&window.MJ.deleteAccount()).catch(()=>{st.delBusy=false;render();toast(L("La suppression n'a pas marché. Réessaie avec du réseau.","Deletion failed. Try again online."))});return}
     else if(a==="wipeyes"){["profil","shopfavs","shopcfg","habits","jour","gouts","goutsia","reroll"].forEach(k=>{try{localStorage.removeItem(k)}catch{}});gouts={};if(db)db.collection("reglages").doc("gouts").delete().catch(()=>{});st.wipeAsk=false;toast("Infos effacées")}
     render();
+    if(a==="delacc"){const box=$("#delBox");if(box){box.focus({preventScroll:true});box.scrollIntoView({block:"center"})}}
   });
 }
 /* ---------- sauvegarde : tout le carnet dans un fichier (photos comprises), pour changer d'appareil ou passer à l'appli ---------- */
@@ -2378,9 +2382,9 @@ async function importCarnet(file){
   let data;try{data=JSON.parse(await file.text())}catch{toast(L("Fichier illisible","Unreadable file"));return}
   if(data?.app!=="mijonote"||!data.docs){toast(L("Ce fichier n'est pas une sauvegarde Mijonote","This file is not a Mijonote backup"));return}
   st.bk=L("Import…","Importing…");render();
-  const map={},B=Object.entries(data.blobs||{});let n=0;
+  const map={},B=Object.entries(data.blobs||{});let n=0,plein=false;
   for(const [id,x] of B){
-    try{const bin=atob(x.data),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const b=new Blob([u],{type:x.type||"image/jpeg"});map[id]=(await assets.upload(b,{type:b.type,id})).id}catch{}
+    try{const bin=atob(x.data),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const b=new Blob([u],{type:x.type||"image/jpeg"});map[id]=(await assets.upload(b,{type:b.type,id})).id}catch(e){if(e&&e.name==="QuotaExceededError")plein=true}
     n++;if(n%5===0||n===B.length){st.bk=L(`Photos : ${n} sur ${B.length}…`,`Photos: ${n} of ${B.length}…`);render()}
   }
   const docs=JSON.parse(JSON.stringify(data.docs).replace(/"([0-9a-f]{32})"/g,(m,id)=>map[id]?`"${map[id]}"`:m));
@@ -2401,7 +2405,7 @@ async function importCarnet(file){
   const replace=!diff.length||confirm(!nRec&&nAlb?L(`${nAlb} livre${nAlb>1?"s":""} (titre, couverture, parties, pages) ${nAlb>1?"ont":"a"} changé depuis cette sauvegarde.\n\nOK : remettre la version de la sauvegarde.\nAnnuler : garder ta version actuelle.`,`${nAlb} book${nAlb>1?"s have":" has"} changed since this backup (title, cover, sections, pages).\n\nOK: put back the backup version.\nCancel: keep your current version.`):nRec?L(`${nRec} recette${nRec>1?"s":""} de ton carnet ${nRec>1?"ont":"a"} changé depuis cette sauvegarde${nAlb?` (et ${nAlb} livre${nAlb>1?"s":""})`:""}.\n\nOK : remettre la version de la sauvegarde.\nAnnuler : garder ta version actuelle (les recettes qui manquent sont quand même ajoutées).`,`${nRec} recipe${nRec>1?"s have":" has"} changed since this backup.\n\nOK: put back the backup version.\nCancel: keep your current version (missing recipes are still added).`)
     :L("Certains réglages ont changé depuis cette sauvegarde.\n\nOK : remettre ceux de la sauvegarde.\nAnnuler : garder les tiens.","Some settings changed since this backup.\n\nOK: put back the backup's.\nCancel: keep yours."));
   const skip=new Set(replace?[]:diff);
-  let c=0,rate=0,plein=false;
+  let c=0,rate=0;
   for(const col of COLS)for(const x of arr(docs[col])){if(!x?.id||!x.d||skip.has(col+"/"+x.id))continue;if(pareil.has(col+"/"+x.id)){c++;continue}try{await db.collection(col).doc(String(x.id)).set(x.d);if(col==="recettes")c++}catch(e){if(col==="recettes")rate++;if(e&&e.name==="QuotaExceededError")plein=true}}
   // les réglages lus au démarrage (goûts, visites guidées, thème) sont relus avant de redessiner : sinon Mon compte
   // ne coche rien, et le premier toucher efface les allergies restaurées
@@ -2409,7 +2413,7 @@ async function importCarnet(file){
   try{const t=await db.collection("reglages").doc("tuto").get();if(t.exists){tutoDb=t.data()||{};if(tutoDb.theme&&tutoDb.theme!==curTheme()){ls.set("theme",tutoDb.theme);document.documentElement.dataset.theme=tutoDb.theme}}}catch{}
   st.bk="";render();
   const nPh=B.length-Object.keys(map).length;
-  toast((c===1?L("1 recette importée","1 recipe imported"):L(`${c} recettes importées`,`${c} recipes imported`))+(rate?L(` · ${rate} n'ont pas pu être enregistrée${rate>1?"s":""}`,` · ${rate} could not be saved`):"")+(nPh>0?L(` · ${nPh} photo${nPh>1?"s":""} manquante${nPh>1?"s":""}`,` · ${nPh} photo${nPh>1?"s":""} missing`):"")+(plein||rate&&nPh?L(" : plus de place sur le téléphone ?"," : phone storage full?"):""),rate||nPh?{ms:9000}:undefined);
+  toast((c===1?L("1 recette importée","1 recipe imported"):L(`${c} recettes importées`,`${c} recipes imported`))+(rate?L(` · ${rate} n'ont pas pu être enregistrée${rate>1?"s":""}`,` · ${rate} could not be saved`):"")+(nPh>0?L(` · ${nPh} photo${nPh>1?"s":""} manquante${nPh>1?"s":""}`,` · ${nPh} photo${nPh>1?"s":""} missing`):"")+(plein?L(" : plus de place sur le téléphone"," : phone storage full"):rate&&nPh?L(" : plus de place sur le téléphone ?"," : phone storage full?"):""),rate||nPh?{ms:9000}:undefined);
 }
 /* ---------- mes goûts : régime, allergies, objectif (gardés sur l'appareil ET dans le carnet) ---------- */
 const DIETS=[["","Je mange de tout","I eat everything"],["vegetarien","Végétarien","Vegetarian"],["vegan","Vegan","Vegan"],["pesco","Pescétarien","Pescatarian"],["sansporc","Sans porc","No pork"]];
@@ -2939,7 +2943,7 @@ function textModeHTML(s){
         <input id="srcIn" list="srcDl" placeholder="${L("ex. Maman, Mamie Rose, Julien…","e.g. Mum, Grandma Rose, Julien…")}" value="${esc(s.source)}">
         <datalist id="srcDl">${[...new Set(recettes.filter(r=>!r.lien&&!r.page).map(r=>r.livre).filter(Boolean))].map(l=>`<option value="${esc(l)}">`).join("")}</datalist></div>
       ${s.busy?`<div class="status"><span class="spin"></span><div>Mijonote lit la recette et la range… <span class="muted">(20 à 60 s)</span></div><button class="iconbtn" data-act="stop" style="margin-left:auto">Arrêter</button></div>`
-        :`<button class="btn block" data-act="extractlink" ${!ok||!sample?"disabled":""}>Lire et ranger la recette</button>`}
+        :`<button class="btn block" data-act="extractlink" ${!ok||!sample?"disabled":""}>Lire et ranger la recette</button>${ok?"":`<p class="note" style="margin:0;text-align:center">${L("Le bouton s'allume quand la recette est là : plus de 30 caractères.","The button lights up once the recipe is there: more than 30 characters.")}</p>`}`}
     </div>`;
 }
 function viewScan(){
@@ -2994,7 +2998,8 @@ function viewScan(){
       <div class="row"><span class="tag ${r.type}">${r.type}</span><span class="tag plain">${esc(r.categorie)}</span></div>
       ${r._preview?`<img src="${esc(r._preview)}" alt="Photo de ${esc(r.titre)}" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px">`:""}
       <h2>${esc(r.titre)}</h2>${r.lien?`<span class="muted" style="font-size:.875rem">${esc(host(r.lien))}</span>`:r._src?`<span class="muted" style="font-size:.875rem">${esc(r._src)}</span>`:r.page?`<span class="muted" style="font-size:.875rem">Page ${esc(r.page)}</span>`:""}<p class="muted" style="margin:0">${esc(r.resume)}</p>
-      <ul><li>${(n=>`${n} ingrédient${n>1?"s":""}`)(r.ingredients.reduce((n,g)=>n+g.items.length,0))} · ${r.etapes.length} étape${r.etapes.length>1?"s":""} · ${mins(total(r))}</li>${arr(r.composants).length?`<li>${L("Avec","With")} ${r.composants.map(c=>esc(c.nom)+(c.id?L(" (déjà dans ton carnet)"," (already in your book)"):c.recette?L(" (recette ajoutée)"," (recipe added)"):c.achat?L(" (à acheter)"," (to buy)"):"")).join(", ")}</li>`:""}<li>${esc([...r.themes,...arr(r.envies).map(tr)].join(", "))}</li></ul>
+      <ul><li>${(n=>`${n} ingrédient${n>1?"s":""}`)(r.ingredients.reduce((n,g)=>n+g.items.length,0))} · ${r.etapes.length} étape${r.etapes.length>1?"s":""} · ${mins(total(r))}</li>${arr(r.composants).length?`<li>${L("Avec","With")} ${r.composants.map(c=>esc(c.nom)+(c.id?L(" (déjà dans ton carnet)"," (already in your book)"):c.recette?L(" (recette ajoutée)"," (recipe added)"):c.achat?L(" (à acheter)"," (to buy)"):"")).join(", ")}</li>`:""}${r.themes.length||arr(r.envies).length?`<li>${esc([...r.themes,...arr(r.envies).map(tr)].join(", "))}</li>`:""}</ul>
+      ${(n=>n?`<p class="chkmini">${emo("✍️")} ${chkTitre(n)} · ${L("« Voir le détail »","“See details”")}</p>`:"")(chkListe(r).length)}
       <div class="row"><button class="btn" data-save="${i}" ${!db?"disabled":""}>Enregistrer</button><button class="btn ghost" data-peek="${i}">Voir le détail</button><button class="btn danger" data-drop="${i}">Ignorer</button></div>
     </div>`).join(""):""}
   </div>`;
@@ -3799,6 +3804,29 @@ function secretHTML(r){
     <button class="linkbtn" id="secAdd">${L("Modifier","Edit")}</button></section>`;
 }
 // a tip for the whole recipe (si null) or for one step; an emptied tip is removed
+// les astuces « À vérifier : » : ce que la lecture n'a pas pu lire sûrement. Elles se règlent une à une, et ne partent pas quand on partage.
+const CHK_RX=/^\s*(À vérifier|To check)\s*:\s*/i;
+const chkListe=r=>arr(r&&r.astuces).map((a,ti)=>({a:String(a),ti})).filter(x=>CHK_RX.test(x.a));
+const chkTitre=n=>L(`${n} point${n>1?"s":""} à vérifier`,`${n} thing${n>1?"s":""} to check`);
+const chkRangs=(...l)=>new Set(l.flatMap(r=>chkListe(r).map(x=>x.ti)));
+// retire des astuces (par rang) dans la langue d'origine et dans les traductions à jour, sans les faire refaire
+function sansAstuces(raw,out){
+  const astuces=arr(raw.astuces).filter((a,i)=>!out.has(i)),data={astuces};
+  for(const k of ["tr_fr","tr_en"]){const t=raw[k];if(t&&t.h===trKey(raw))data[k]={...t,astuces:arr(t.astuces).filter((a,i)=>!out.has(i)),h:trKey({...raw,astuces})}}
+  return data;
+}
+// « C'est bon » sur un point : il quitte la recette (avec « Annuler »)
+async function chkOk(id,ti,btn){
+  const raw=recRaw.find(x=>x.id===id);if(!raw||!db)return;
+  const avant={astuces:arr(raw.astuces)};for(const k of ["tr_fr","tr_en"])if(raw[k])avant[k]=raw[k];
+  const data=sansAstuces(raw,new Set([ti]));btn.disabled=true;
+  const voir=()=>{if(openId===id&&!$("#sheet").hidden&&cur)showRecipe(loc(recRaw.find(x=>x.id===id)||raw),{...cur.opt,refresh:true})};
+  try{await db.collection("recettes").doc(id).update(data);Object.assign(raw,data);voir()
+    toast(L("Point retiré","Point removed"),{label:L("Annuler","Undo"),fn:async()=>{const now=recRaw.find(x=>x.id===id);if(!now)return;
+      const back=JSON.stringify(arr(now.astuces))===JSON.stringify(data.astuces)?avant:{astuces:[...arr(now.astuces),avant.astuces[ti]]};
+      try{await db.collection("recettes").doc(id).update(back);Object.assign(now,back);voir()}catch{toast(L("Impossible d'enregistrer","Could not save"))}}})
+  }catch{btn.disabled=false;toast(L("Impossible d'enregistrer","Could not save"))}
+}
 async function editTip(r,si,ti){
   const raw=r._raw||r,isNew=ti==="new";
   const list=si==null?arr(raw.astuces).slice():arr(raw.etapes?.[si]?.astuces).slice();
@@ -4107,7 +4135,7 @@ function albumPages(a,opt={}){
     const mp=albMP(a,r);let lay=albRlay(a,r);if(!mp&&lay!=="sans")lay="sans";
     const nIng=arr(r.ingredients).reduce((n,g)=>n+arr(g.items).length+(g.groupe?1:0),0);
     if(lay==="cote"&&nIng>14)lay="haut";
-    blocks.push(`<div class="arh" ${mv(K("hd"))}>${tx(K("t"),r.titre,"h2")}${tx(K("m"),[x?(r.livre?x[1].replace(r.livre,albName(r.livre)):x[1]):"",r.portions?L(`Pour ${esc(r.portions)} personnes`,`Serves ${esc(r.portions)}`):"",total(r)?mins(total(r)):""].filter(Boolean).join(" · "),"p")}${orn}</div>`);
+    blocks.push(`<div class="arh" ${mv(K("hd"))}>${tx(K("t"),r.titre,"h2")}${tx(K("m"),[x&&!(["💬","✍️","✨"].includes(x[0])&&(!r.livre||isGenericSrc(r.livre)))?(r.livre?x[1].replace(r.livre,albName(r.livre)):x[1]):"",r.portions?L(`Pour ${esc(r.portions)} personnes`,`Serves ${esc(r.portions)}`):"",total(r)?mins(total(r)):""].filter(Boolean).join(" · "),"p")}${orn}</div>`);
     const who=secretWho(r),secs=arr(r.secrets);
     const bub=(k,t,side,sig)=>{const v=String(E(k,t)||"");return v.trim()?`<div class="abub ${side} s-${shape[0]}" ${mv(k,side==="l"?-shape[2]:shape[2])}><p data-ek="${esc(k)}">${esc(v)}</p>${sig&&who?`<span>${esc(albName(who))}</span>`:""}</div>`:""};
     if(r.histoire)blocks.push(bub(K("h"),"« "+r.histoire+" »","l",1));
@@ -4131,7 +4159,7 @@ function albumPages(a,opt={}){
       if(v.trim())blocks.push(`<div class="astep" ${mv(K(`st${k}`))}><span>${k+1}</span><p data-ek="${esc(K(`e${k}`))}">${K(`e${k}`) in ED?esc(v):`${e.titre?`<b>${esc(e.titre)}.</b> `:""}${esc(e.texte)}`}</p></div>`);
       secs.forEach((t,i)=>{if(at[i]===k)blocks.push(bub(K(`s${i}`),t,side(i),!r.histoire&&i===0))})});
     if(!ns)secs.forEach((t,i)=>blocks.push(bub(K(`s${i}`),t,side(i),!r.histoire&&i===0)));
-    const tips=arr(r.astuces).filter(t=>!/^À vérifier/.test(t)).join(" ");
+    const tips=arr(r.astuces).filter(t=>!CHK_RX.test(t)).join(" ");
     if(String(E(K("tip"),tips)).trim())blocks.push(`<p class="atip" ${mv(K("tipb"))}><b>${L("Astuce","Tip")} :</b> <span data-ek="${esc(K("tip"))}">${esc(E(K("tip"),tips))}</span></p>`);
     if((a.notes[id]||"").trim())blocks.push(`<div class="anote" ${mv(`n_${id}`)}><span data-ek="n_${esc(id)}">${esc(a.notes[id]).replace(/\n/g,"<br>")}</span></div>`);
     if(QRS[id]){const vq=arr((r._raw||r).voix)[0]||{},qn=vq.qui||r.livre||"";blocks.push(`<div class="aqr" ${mv(K("qr"))}><img src="${QRS[id]}" alt=""><span data-ek="${esc(K("qrt"))}">${esc(E(K("qrt"),qn?L(`Scanne-moi pour écouter ${qn} raconter sa recette`,`Scan me to hear ${qn} tell this recipe`):L("Scanne-moi pour écouter sa voix","Scan me to hear their voice")))}</span></div>`)}
@@ -4512,8 +4540,20 @@ async function albInline(root,cache,a,scale=2){
       im.src=out;im.style.objectFit="fill";im.style.objectPosition="0 0";im.style.transform="none";
     }catch{}}));
 }
+async function albOrnImg(el,scale){
+  await Promise.all([...el.querySelectorAll("svg.aorn")].map(async svg=>{try{
+    const cs=getComputedStyle(svg),w=parseFloat(cs.width),h=parseFloat(cs.height);if(!w||!h)return;
+    const x=svg.cloneNode(true);x.setAttribute("xmlns","http://www.w3.org/2000/svg");x.setAttribute("width",w*scale);x.setAttribute("height",h*scale);
+    // les couleurs posées par la feuille de style (verso clair) sont recopiées dans le dessin
+    const de=svg.querySelectorAll("path,circle"),vers=x.querySelectorAll("path,circle");
+    de.forEach((p,i)=>{const s=getComputedStyle(p);vers[i].style.fill=s.fill;vers[i].style.stroke=s.stroke});
+    const im=new Image();await new Promise((ok,ko)=>{im.onload=ok;im.onerror=ko;im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(new XMLSerializer().serializeToString(x))});
+    const cv=document.createElement("canvas");cv.width=Math.round(w*scale);cv.height=Math.round(h*scale);cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);
+    const out=new Image();out.className=svg.getAttribute("class");out.alt="";out.style.width=w+"px";out.style.height=h+"px";out.src=cv.toDataURL("image/png");svg.replaceWith(out);
+  }catch{}}));
+}
 async function albShot(el,inl,a,scale,doc,fmt,first,q){
-  await albInline(el,inl,a,scale);
+  await albInline(el,inl,a,scale);await albOrnImg(el,scale);
   await Promise.all([...el.querySelectorAll("img")].map(im=>im.complete?0:new Promise(ok=>{im.onload=im.onerror=ok;setTimeout(ok,4000)})));
   // html2canvas recopie toute la page pour chaque page du livre (~3 000 éléments) : 79 s de gel et jusqu'à 2 Go pour 62 recettes
   // (2e jugement du 23/12/2026). On ne recopie que le bloc des pages : le reste du <body> (l'appli, les onglets…) est sauté.
@@ -4589,7 +4629,8 @@ function bind(root){
   root.querySelectorAll("[data-idea]").forEach(b=>b.onclick=()=>{st.ask.q=b.dataset.idea;render();act("ask")});
   root.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{if(b.dataset.rm==="scan"&&isBatch(st.scan)){removeShots(new Set([+b.dataset.i]));render();return}const L=st[b.dataset.rm].files;URL.revokeObjectURL(L[b.dataset.i].url);L.splice(b.dataset.i,1);render()});
   root.querySelectorAll("[data-save]").forEach(b=>b.onclick=()=>saveFound(+b.dataset.save,b));
-  root.querySelectorAll("[data-drop]").forEach(b=>b.onclick=()=>{if(st.scan.found[+b.dataset.drop]?._fen){fenIgnorer(+b.dataset.drop,b);return}st.scan.found.splice(+b.dataset.drop,1);if(!st.scan.found.length)st.scan.found=null;render()});
+  root.querySelectorAll("[data-drop]").forEach(b=>b.onclick=()=>{if(st.scan.found[+b.dataset.drop]?._fen){fenIgnorer(+b.dataset.drop,b);return}const i=+b.dataset.drop,[f]=st.scan.found.splice(i,1);if(!st.scan.found.length)st.scan.found=null;render();
+    toast(L("Recette ignorée","Recipe skipped"),{label:L("Annuler","Undo"),fn:()=>{const l=st.scan.found||(st.scan.found=[]);if(!l.includes(f))l.splice(i,0,f);if(st.view==="scan")render();else go("scan")}})});
   root.querySelectorAll("[data-peek]").forEach(b=>b.onclick=()=>{const f=st.scan.found[+b.dataset.peek];showRecipe(f.lien?{...f,livre:host(f.lien)}:f._src?{...f,livre:f._src}:{...f,livre:st.scan.livre,page:st.scan.page},{temp:true})});
   root.querySelectorAll("[data-idea-open]").forEach(b=>b.onclick=()=>{const r=(b.dataset.ideaOpen==="fridge"?st.fridge:st.ask).res?.idee;if(!r)return;showRecipe({...r,livre:"Idée de Mijonote"},{temp:true,idea:true})});
   const q=root.querySelector("#q");if(q&&!q.oninput){let tq;const later=()=>{clearTimeout(tq);tq=setTimeout(()=>{if(document.getElementById("q")===q)render()},200)};q.oninput=e=>{st.q=q.value;const go=q.form?.querySelector(".envie-go");if(go)go.disabled=!q.value.trim();if(!e.isComposing)later()};q.oncompositionend=()=>{st.q=q.value;later()}}
@@ -5540,7 +5581,7 @@ function showRecipe(r,opt={}){
   </div></div>
   <div class="wrap" style="padding-bottom:20px;padding-top:4px">
     ${opt.cmp?`<p class="notice" data-notr><strong>${esc(opt.cmp)}</strong></p>`:""}
-    ${(()=>{const c=arr(r.astuces).filter(a=>/^\s*(À vérifier|To check)\s*:/i.test(a));return c.length&&!opt.temp?`<div class="notice chk"><strong>${emo("✍️")} ${L(`${c.length} point${c.length>1?"s":""} à vérifier`,`${c.length} thing${c.length>1?"s":""} to check`)}</strong><ul>${c.map(a=>`<li>${esc(a.replace(/^\s*(À vérifier|To check)\s*:\s*/i,""))}</li>`).join("")}</ul><button class="btn soft" id="chkEdit">${L("Corriger","Fix it")}</button></div>`:""})()}
+    ${(()=>{const c=chkListe(r),ok=!opt.temp&&!!db;return c.length?`<div class="notice chk"><strong>${emo("✍️")} ${chkTitre(c.length)}</strong><ul>${c.map(({a,ti})=>`<li><span>${esc(a.replace(CHK_RX,""))}</span>${ok?` <button class="btn ghost chkok" data-chkok="${ti}">${L("C'est bon","OK")}</button>`:""}</li>`).join("")}</ul>${ok?`<button class="btn soft" id="chkEdit">${L("Corriger","Fix it")}</button>`:opt.temp?`<span class="muted">${L("Tu pourras les corriger une fois la recette enregistrée.","You can fix them once the recipe is saved.")}</span>`:""}</div>`:""})()}
     ${arr(r.themes).length||arr(r.envies).length?`<div class="row" style="gap:.35rem;margin-top:12px">${[...arr(r.envies),...arr(r.themes).filter(t=>t!=="recette de base")].map(t=>`<span class="tag plain">${esc(t)}</span>`).join("")}</div>`:""}
     <div class="facts">
       <div><b>${mins(r.prepa_min)}</b><span>Prépa</span></div>
@@ -5549,7 +5590,7 @@ function showRecipe(r,opt={}){
       <div><b>${mins((Number(r.prepa_min)||0)+CT.min+(Number(r.repos_min)||0))}</b><span>Total</span></div>
     </div>
     ${CT.ajuste?`<p class="note adjnote">${emo("⏱️")} ${L(`Cuisson ajustée pour ${portions} pers. : ≈ ${mins(CT.min)} au lieu de ${mins(CT.avant)}. C'est une estimation, surveille la fin (pointe de couteau, couleur).`,`Cooking time adjusted for ${portions}: ≈ ${mins(CT.min)} instead of ${mins(CT.avant)}. It's an estimate, keep an eye on the end (knife tip, colour).`)}</p>`:""}
-    <div class="serv"><span>Pour <strong>${portions}</strong> personne${portions>1?"s":""}${f!==1?` <span class="muted">(livre : ${esc(r.portions||4)})</span>`:""}</span>
+    <div class="serv"><span>Pour <strong>${portions}</strong> personne${portions>1?"s":""}${f!==1?` <span class="muted">${["livre","pdf"].includes(provOf(r))?`(livre : ${esc(r.portions||4)})`:L(`(recette pour ${esc(r.portions||4)})`,`(recipe for ${esc(r.portions||4)})`)}</span>`:""}</span>
       <div class="ctl"><button id="minus" aria-label="Moins de portions">−</button><output>${portions}</output><button id="plus" aria-label="Plus de portions">+</button></div></div>
     ${r.nutrition&&!isBase(r)?`<section class="nutri">${(()=>{const n=r.nutrition,g=(x,m)=>Math.round((+x||0)*m),grid=(m,cl)=>`<div class="macros${cl}"><div class="pro"><b>${g(n.proteines,m)} g</b><span>${L("Protéines","Protein")}</span></div><div><b>${g(n.kcal,m)}</b><span>kcal</span></div><div><b>${g(n.glucides,m)} g</b><span>${L("Glucides","Carbs")}</span></div><div><b>${g(n.lipides,m)} g</b><span>${L("Lipides","Fat")}</span></div></div>`;
         return `<div class="nh"><b>${L(`Tout le plat (${portions} pers.)`,`Whole dish (${portions})`)}</b><span class="muted">${n.src==="ciqual"?L("d'après les ingrédients","from the ingredients"):L("estimation d'après les ingrédients","estimated from the ingredients")}</span></div>${grid(portions,"")}
@@ -5577,7 +5618,7 @@ function showRecipe(r,opt={}){
     <div id="shopZone"></div>`:""}
     </section>
 
-    <section class="block"><h2>Étapes</h2><div id="stepsHead">${headH}</div>${f!==1?`<p class="note" style="margin-top:-.3rem">Quantités recalculées pour ${portions} pers. (le livre est pour ${esc(r.portions||4)}).${CT.ajuste?L(" Temps de cuisson ajusté (≈), à surveiller."," Cooking time adjusted (≈), keep an eye on it."):cookMode(r)||!r.cuisson_min?"":L(" Même temps de cuisson."," Same cooking time.")}</p>`:""}
+    <section class="block"><h2>Étapes</h2><div id="stepsHead">${headH}</div>${f!==1?`<p class="note" style="margin-top:-.3rem">Quantités recalculées pour ${portions} pers. (${["livre","pdf"].includes(provOf(r))?"le livre":"la recette"} est pour ${esc(r.portions||4)}).${CT.ajuste?L(" Temps de cuisson ajusté (≈), à surveiller."," Cooking time adjusted (≈), keep an eye on it."):cookMode(r)||!r.cuisson_min?"":L(" Même temps de cuisson."," Same cooking time.")}</p>`:""}
       <ol class="steps">${arr(R.etapes).map((e,ei)=>`<li data-step="${arr(full.etapes).indexOf(e)}"><div><div><span class="st">${esc(e.titre)}</span>${e.duree_min?`<span class="du">${stepMin(full,e,f)!==Number(e.duree_min)?"≈ ":""}${mins(stepMin(full,e,f))}</span>`:""}</div><div>${esc(stepText(full,e,f,scaleText(e.texte,f)))}</div>${arr(e.ingredients).length?`<div class="use">${esc(e.ingredients.map(x=>scaleText(x,f)).join(" · "))}</div>`:""}${stepPicsHTML(e,arr(full.etapes).indexOf(e))||(!opt.temp&&imgPending(full,arr(full.etapes).indexOf(e))?stepWaitHTML():"")}<div class="stepacts">${!opt.temp&&assets&&db&&stepIds(e).length<MAX_STEP_PICS?`<label class="stepadd">${emo("📷")} <span>${stepIds(e).length?L("Ajouter d'autres photos","Add more photos"):L("Ajouter des photos","Add photos")}</span><input type="file" accept="image/*" multiple data-stepimg="${arr(full.etapes).indexOf(e)}" hidden></label>`:""}${arr(e.astuces).length?`<div class="steptips">${e.astuces.map((t,ti)=>`<p ${!opt.temp&&db?`data-stip="${arr(full.etapes).indexOf(e)}:${ti}"`:""}>${emo("💡")} ${esc(t)}</p>`).join("")}</div>`:""}${!opt.temp&&db?`<button class="stepadd tip" data-stip="${arr(full.etapes).indexOf(e)}:new">${emo("💡")} ${L("Ajouter une astuce","Add a tip")}</button>`:""}</div></div></li>`).join("")}</ol>
     </section>
 
@@ -5632,7 +5673,8 @@ function showRecipe(r,opt={}){
   sh.querySelectorAll("[data-stip]").forEach(b=>b.onclick=()=>{const [si,ti]=b.dataset.stip.split(":");editTip(r,+si,ti)});
   const ab=$("#albAdd");if(ab)ab.onclick=async()=>{ab.disabled=true;await albumAddRecipe(r.id);showRecipe(full,{...opt,refresh:true})};
   const ag=$("#albGo");if(ag)ag.onclick=()=>{closeSheet();st.album.cur=null;go("album")};
-  const ce=$("#chkEdit");if(ce)ce.onclick=()=>editForm(r);
+  const ce=$("#chkEdit");if(ce)ce.onclick=()=>editForm(r,true);
+  sh.querySelectorAll("[data-chkok]").forEach(b=>b.onclick=()=>chkOk(r.id,+b.dataset.chkok,b));
   bindJournal(r);if(!opt.temp&&db&&isPerso(r))bindVoix(r);
   sh.querySelectorAll("[data-variant]").forEach(b=>b.onclick=()=>proteinVersion(r,b,b.dataset.variant));
   const hd=$("#stepsHead");if(hd)hd._h=headH;stepsHeadBind();
@@ -6744,10 +6786,12 @@ function readEditContent(was,raw){
   return out;
 }
 
-function editForm(r){
-  const z=$("#editZone"),was=freshRaw(r);z.dataset.dirty="";z.oninput=z.onchange=()=>{z.dataset.dirty="1"};
+// verif : ouvert par « Corriger » ; les points à vérifier restent rappelés en haut, et le formulaire va au champ concerné
+function editForm(r,verif){
+  const z=$("#editZone"),was=freshRaw(r),pts=verif?chkListe(r):[];z.dataset.dirty="";z.oninput=z.onchange=()=>{z.dataset.dirty="1"};
   $("#sheet").classList.add("editing"); // les photos et astuces de chaque étape apparaissent
   z.innerHTML=`<section class="block preview"><h2>Modifier</h2>
+    ${pts.length?`<div class="notice chkrec" id="e-chk"><strong>${emo("✍️")} ${chkTitre(pts.length)}</strong><ul>${pts.map(x=>`<li>${esc(x.a.replace(CHK_RX,""))}</li>`).join("")}</ul><label><input type="checkbox" id="e-chkok" checked> ${L("C'est relu : retirer ces points en enregistrant","Checked: remove these points when saving")}</label></div>`:""}
     ${arr(r.etapes).length?`<p class="note" style="margin:0 0 .6rem">${L("Les photos et les astuces se mettent sous chaque étape, plus haut.","Photos and tips go under each step, further up.")} <button type="button" class="linkbtn" id="e-toSteps">${L("Y aller","Go there")}</button></p>`:""}
     <div class="field"><label for="e-titre">Titre</label><input id="e-titre" value="${esc(r.titre)}"></div>
     <div class="two"><div class="field"><label for="e-livre">${r.provenance==="texte"?L("De qui ?","From whom?"):L("Livre","Book")}</label><input id="e-livre" value="${esc(r.livre||"")}"></div>
@@ -6766,7 +6810,10 @@ function editForm(r){
   const fill=()=>{const t=$("#e-type").value;$("#e-cat").innerHTML=CATS[t].map(c=>`<option value="${esc(c)}" ${c===r.categorie?"selected":""}>${esc(c)}</option>`).join("")};
   fill();$("#e-type").onchange=fill;bindEditContent();
   z.dataset.open="1";
-  z.scrollIntoView({behavior:"smooth",block:"start"});
+  // le 1er point parle d'une étape ou d'une cuisson : les étapes ; sinon les ingrédients
+  const champ=pts.length&&$(/étape|cuisson|cuire|cuit|\bfour\b|minute|\bmin\b|thermostat|°|température|step|cook|bake|oven/i.test(pts[0].a.replace(CHK_RX,""))?"#e-steps":"#e-ing")?.closest(".field");
+  if(champ)champ.style.scrollMarginTop=($("#e-chk").offsetHeight+14)+"px";
+  (champ||z).scrollIntoView({behavior:"smooth",block:"start"});
   const ts=$("#e-toSteps");if(ts)ts.onclick=()=>{const st0=document.querySelector("#sheet .step, #sheet .steps, #sheet [data-step]");(st0||$("#sheet")).scrollIntoView({behavior:"smooth",block:"start"})};
   $("#e-cancel").onclick=()=>{$("#sheet").classList.remove("editing");delete z.dataset.open;z.innerHTML="";const x=recettes.find(y=>y.id===r.id);if(x&&JSON.stringify(x._raw||x)!==JSON.stringify(was))openRecipe(r.id,true)};
   $("#e-save").onclick=async()=>{window.mjSaveT=Date.now()+900;
@@ -6782,8 +6829,9 @@ function editForm(r){
       upd.ingredients.forEach((g,gi)=>arr(g.items).forEach((it,ii)=>{const k=gi+"-"+ii;pos.set(it,k);if(it&&it.nom&&!old.has(it)){const a=gN(g)+"\u0001"+it.nom;if(!byNom.has(a))byNom.set(a,k);if(!byNom.has(it.nom))byNom.set(it.nom,k)}}));
       const nh=new Set(),used=new Set();arr(was.ingredients).forEach((g,gi)=>arr(g.items).forEach((it,ii)=>{if(!h.has(gi+"-"+ii))return;let nk=pos.get(it);if(!nk&&it&&it.nom){const c=byNom.get(gN(g)+"\u0001"+it.nom)||byNom.get(it.nom);if(c&&!used.has(c))nk=c}if(nk){nh.add(nk);used.add(nk)}}));
       h.clear();nh.forEach(x=>h.add(x));crsSet(r.id,{have:[...nh]})}}catch{}}
+    if($("#e-chkok")?.checked){const now=recRaw.find(x=>x.id===r.id)||was,out=chkRangs(now,loc(now));if(out.size)Object.assign(upd,sansAstuces(now,out))}
     $("#e-save").disabled=true;delete z.dataset.open;$("#sheet").classList.remove("editing");
-    if(r._raw){const k="tr_"+LANG,o={...(r._raw[k]||{})};o.titre=upd.titre;o.themes=upd.themes;delete upd.titre;delete upd.themes;upd[k]=o}
+    if(r._raw){const k="tr_"+LANG,o={...(upd[k]||r._raw[k]||{})};o.titre=upd.titre;o.themes=upd.themes;delete upd.titre;delete upd.themes;upd[k]=o}
     try{await db.collection("recettes").doc(r.id).update(upd);toast("Modifications enregistrées");if(z.isConnected&&openId===r.id&&z.innerHTML)openRecipe(r.id,true)}catch(e){z.dataset.open="1";$("#e-save").disabled=false;toast(e&&e.name==="QuotaExceededError"?L("Plus de place sur le téléphone : libère de l'espace puis réessaie","No space left on the phone: free some space and try again"):L("Échec de l'enregistrement","Saving failed"))}
   };
   $("#e-del").onclick=async()=>{
@@ -7215,6 +7263,7 @@ const newToken=()=>{const a=new Uint8Array(16);crypto.getRandomValues(a);return 
 function packShare(r){
   const {id,photo,voix,videoAsset,videoCut,videoDur,faite,maNote,composants,partageePar,ajoute,origine,imgIA,imgNon,imgGen,_raw,_preview,...rec}=r;
   rec.etapes=arr(rec.etapes).map(({image,images,...e})=>e);
+  const out=chkRangs(rec);if(out.size)Object.assign(rec,sansAstuces(rec,out)); // nos points à vérifier restent chez nous
   return rec;
 }
 function recipeText(r){
@@ -7223,7 +7272,7 @@ function recipeText(r){
     L("Ingrédients","Ingredients"),...arr(r.ingredients).flatMap(g=>[g.groupe?"— "+g.groupe:"",...arr(g.items).map(i=>"• "+q(i))].filter(Boolean)),"",
     L("Étapes","Steps"),...arr(r.etapes).map((e,i)=>(i+1)+". "+(e.titre?e.titre+" : ":"")+e.texte),
     ...(arr(r.secrets).length?["",L("Ses secrets","Secrets"),...r.secrets.map(s=>"• "+s)]:[]),
-    ...(arr(r.astuces).length?["",L("Astuces","Tips"),...r.astuces.map(s=>"• "+s)]:[])].join("\n").replace(/\n{3,}/g,"\n\n").trim();
+    ...(a=>a.length?["",L("Astuces","Tips"),...a.map(s=>"• "+s)]:[])(arr(r.astuces).filter(a=>!CHK_RX.test(a)))].join("\n").replace(/\n{3,}/g,"\n\n").trim();
 }
 function overlay(html){
   const o=document.createElement("div");o.className="recov shov";o.setAttribute("role","dialog");
@@ -7712,6 +7761,9 @@ async function startCook(r){
   ck.pret=false;$("#cook").hidden=false;drawCook();ckPill();
   try{wake=await navigator.wakeLock?.request("screen")}catch{wake=null}
 }
+// le téléphone relâche la veille quand on quitte l'appli : on la redemande au retour, si le mode cuisine est ouvert
+document.addEventListener("visibilitychange",async()=>{const c=$("#cook");if(document.visibilityState!=="visible"||!c||c.hidden)return;
+  try{const w=await navigator.wakeLock?.request("screen");if(c.hidden)w?.release();else wake=w}catch{}});
 function stopCook(fini){
   if(fini===true)ck.i=0;
   if(!ck.run){clearInterval(ck.t);window.mjMinuteur?.annuler()}

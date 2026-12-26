@@ -204,6 +204,7 @@ html[data-theme=dark] .ac-ov{background:var(--bg,#171411)}`;
      ouvrirait le site (sur invitation) au lieu de l'appli. */
   let codeRecovery = false; // « mot de passe oublié » par code : l'écran du code demande lui-même le nouveau mot de passe
   const isMail = (m) => /.+@.+\..+/.test(m);
+  const MAIL_INCOMPLET = "Adresse e-mail incomplète (ex. nom@exemple.fr).";
   const tooSoon = (m) => /security purposes|only request this after|rate limit|too many/i.test(m || "");
   const offline = (m) => /network|fetch/i.test(m || "");
   function login() {
@@ -223,7 +224,7 @@ html[data-theme=dark] .ac-ov{background:var(--bg,#171411)}`;
         <p>${up ? "Crée ton compte" : "Connecte-toi"} pour retrouver tes données sur tous tes appareils.${native() ? "" : " Le même compte marche pour toutes les applis."}</p>
         <div id="ac-soc" style="display:grid;gap:8px"></div>
         <label>E-mail<input id="ac-mail" type="email" autocomplete="username" inputmode="email" autocapitalize="off" value="${esc(lastMail)}"></label>
-        <label>Mot de passe<span class="ac-pw"><input id="ac-pass" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="${up ? "new-password" : "current-password"}"><button type="button" class="ac-eye" id="ac-eye" aria-pressed="false" aria-controls="ac-pass">Afficher</button></span></label>
+        <label>Mot de passe<span class="ac-pw"><input id="ac-pass" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="${up ? "new-password" : "current-password"}"><button type="button" class="ac-eye" id="ac-eye" aria-pressed="false" aria-controls="ac-pass">Afficher</button></span></label>${up ? `<p style="font-size:.8125rem;margin:0">10 caractères minimum.</p>` : ""}
         <div class="err" id="ac-err" role="alert"></div>
         ${up ? `<button id="ac-up">Créer mon compte</button><button class="link" id="ac-sw">J'ai déjà un compte</button>` : `<button id="ac-in">Se connecter</button><button class="link" id="ac-otp">Me connecter sans mot de passe</button><button class="link" id="ac-fg">Mot de passe oublié</button><button class="link" id="ac-sw">Créer un compte</button>`}${C.privacy ? `<p style="font-size:.8125rem">En créant un compte, tu acceptes ${C.terms ? `les <a href="${esc(C.terms)}" target="_blank" rel="noopener" style="color:inherit">conditions d'utilisation</a> et ` : ""}la <a href="${esc(C.privacy)}" target="_blank" rel="noopener" style="color:inherit">politique de confidentialité</a>. Il faut avoir 15 ans ou l'accord d'un parent.</p>` : ""}</div>`;
         const say = sayer();
@@ -251,7 +252,7 @@ html[data-theme=dark] .ac-ov{background:var(--bg,#171411)}`;
         const creds = () => ({ email: $("#ac-mail").value.trim(), password: $("#ac-pass").value });
         const go = async (up) => {
           const { email, password } = creds(); lastMail = email;
-          if (!isMail(email)) return say("Entre ton adresse e-mail.");
+          if (!isMail(email)) return say(/@/.test(email) ? MAIL_INCOMPLET : "Entre ton adresse e-mail.");
           if (password.length < 6 || (up && password.length < 10)) return say(up ? "Mot de passe : 10 caractères minimum." : "Mot de passe : 6 caractères minimum.");
           say("Un instant…", true);
           const r = up ? await sb.auth.signUp({ email, password, options: { emailRedirectTo: C.link } }) : await sb.auth.signInWithPassword({ email, password });
@@ -272,7 +273,7 @@ html[data-theme=dark] .ac-ov{background:var(--bg,#171411)}`;
         // Envoie un code (connexion sans mot de passe, ou mot de passe oublié) puis passe à l'écran du code
         const sendCode = async (kind) => {
           const { email } = creds(); lastMail = email;
-          if (!isMail(email)) { say("Entre d'abord ton adresse e-mail."); $("#ac-mail").focus(); return; }
+          if (!isMail(email)) { say(/@/.test(email) ? MAIL_INCOMPLET : "Entre d'abord ton adresse e-mail."); $("#ac-mail").focus(); return; }
           say("Envoi du code…", true);
           const r = kind === "oubli" ? await sb.auth.resetPasswordForEmail(email, { redirectTo: C.link }) : await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: C.link } });
           if (r.error && !tooSoon(r.error.message)) return say(offline(r.error.message) ? "Pas de connexion. Réessaie avec du réseau." : "Envoi impossible, réessaie dans un moment.");
@@ -326,7 +327,8 @@ html[data-theme=dark] .ac-ov{background:var(--bg,#171411)}`;
         };
         $("#ac-back").onclick = () => main();
       }
-      main();
+      let supprime = false; try { supprime = !!sessionStorage.getItem("td.supprime"); sessionStorage.removeItem("td.supprime"); } catch (e) {}
+      main(supprime ? "Ton compte est supprimé." : "");
     });
   }
   // lien « nouveau mot de passe » reçu par e-mail
@@ -423,6 +425,7 @@ html[data-theme=dark] .ac-ov{background:var(--bg,#171411)}`;
     try { await sb.auth.signOut({ scope: "local" }); } catch (e) {}
     try { localStorage.removeItem("td.auth"); } catch (e) {}
     if (clearLocal) await clearLocal();
+    try { sessionStorage.setItem("td.supprime", "1"); } catch (e) {} // dit sur l'écran de connexion, après le rechargement
     location.reload();
   }
 
