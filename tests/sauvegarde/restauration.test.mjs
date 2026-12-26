@@ -265,6 +265,38 @@ try {
   identiques(reference, await base(page), "« OK » n'a pas remis la version de la sauvegarde");
   ok("même cas avec « OK » : la version de la sauvegarde est remise");
 
+  // allergies : toujours là après une restauration sur carnet vide, puis un toucher sur une autre allergie
+  await page.evaluate(() => window.AcctAutreCompte());
+  await ouvrir(page, origine + "/");
+  await restaurer(page, fichier, /6 recettes importées/);
+  await page.locator('[data-gout="allergies"][data-v="sesame"]').click();
+  const coche = (v) => page.locator(`[data-gout="allergies"][data-v="${v}"]`).getAttribute("aria-pressed");
+  for (const v of ["gluten", "arachide", "sesame"]) verifier((await coche(v)) === "true", `allergie « ${v} » pas cochée après restauration puis un toucher`);
+  await page.waitForFunction(async () => ((await db.collection("reglages").doc("gouts").get()).data().allergies || []).includes("sesame"));
+  identiques(["gluten", "arachide", "sesame"], (await base(page)).docs["reglages/gouts"].allergies, "Les allergies restaurées ont été effacées au premier toucher");
+  ok("allergies restaurées : cochées à l'écran, et gardées après un toucher sur une autre");
+
+  // une photo citée mais illisible : la sauvegarde se fait quand même, et le message le dit
+  const idPerdu = (await base(page)).docs["recettes/rec1"].photo;
+  await page.evaluate((id) => new Promise((o, k) => { const r = indexedDB.open("mijonote", 1); r.onsuccess = () => { const t = r.result.transaction("blobs", "readwrite"); t.objectStore("blobs").delete(id); t.oncomplete = () => { r.result.close(); o(); }; t.onerror = () => k(t.error); }; }), idPerdu);
+  const fichierTroue = await sauvegarder(page);
+  const msg = await page.locator("#toast").textContent();
+  verifier(/1 photo n'a pas pu être ajoutée/.test(msg), `message de photo manquante attendu, obtenu : « ${msg} »`);
+  verifier(!JSON.parse(readFileSync(fichierTroue, "utf8")).blobs[idPerdu], "la photo perdue est quand même dans le fichier");
+  ok("photo illisible : sauvegarde faite, et « 1 photo n'a pas pu être ajoutée » est affiché");
+
+  // bilan par catégorie : ce qu'a rendu la restauration sur carnet vide (étape 4), comparé au carnet de départ
+  const bilan = (nom, a, b) => { // réglages et fiches comparés à « attendu » (caractères adoucis voulus par l'appli)
+    let garde = 0, modifie = 0, perdu = 0;
+    for (const [k, v] of Object.entries(a)) if (!(k in b)) perdu++; else if (differences(v, b[k]).length) modifie++; else garde++;
+    console.log(`  ${nom.padEnd(12)} conservé ${garde} · modifié ${modifie} · perdu ${perdu}`);
+  };
+  console.log("\nBilan après restauration :");
+  for (const [nom, col] of [["recettes", "recettes"], ["photos+voix", null], ["livres", "albums"], ["liens", "liens"], ["proches", "proches"], ["réglages", "reglages"]]) {
+    const filtre = (o) => Object.fromEntries(Object.entries(o).filter(([k]) => k.startsWith(col + "/")));
+    if (col) bilan(nom, filtre(attendu), filtre(apres.docs)); else bilan(nom, avant.blobs, apres.blobs);
+  }
+
   verifier(!interdits.length, `appels à l'IA pendant le test (bloqués) : ${interdits}`);
   verifier(!erreurs.length, `erreurs JavaScript dans l'appli : ${erreurs.join(" | ")}`);
   console.log("\nRÉUSSI : sauvegarde et restauration conformes.");

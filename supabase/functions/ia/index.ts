@@ -36,6 +36,10 @@ import Anthropic from "npm:@anthropic-ai/sdk@1";
 //   - sans compte -> IA_ANON_TOTAL / IA_QUALITE_ANON_TOTAL, comme avant.
 //   Un inconnu sans compte ne peut donc plus vider que le compteur « sans compte » : Mijonote et Jobolino continuent de répondre.
 //   Cozy Spots n'est pas concernée : elle a sa propre fonction « ia » dans la base Good Food, avec ses propres plafonds.
+// 26/12/2026 (version 25, choix de Tullio après une mesure sur 20 recettes) : « photo: true » avec au moins une image = une photo de
+//   recette à lire (Mijonote) -> Claude Sonnet 5.6 (97/100 contre 88 pour Haiku, ~0,06 $ la photo). Réservé aux comptes de la base Jobello.
+//   Plafonds à part : IA_PHOTO_JOUR par compte (10) et IA_PHOTO_TOTAL pour tous (30, soit ~1,80 $ par jour). Au-delà, Haiku répond.
+//   Liens et textes : Haiku, comme avant.
 const cors = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "apikey, authorization, content-type, x-client-info",
@@ -48,14 +52,17 @@ const json = (body: unknown, status = 200) =>
 // (sites tulliodisegni-art.github.io, applis mobiles Capacitor, tests en local), et chaque adresse IP a un plafond par jour,
 // pour qu'un inconnu qui récupère l'adresse ne puisse pas épuiser le quota gratuit. Si le compteur ne répond pas, on laisse passer.
 const ORIGINES = [/^https:\/\/tulliodisegni-art\.github\.io$/, /^capacitor:\/\/localhost$/, /^https?:\/\/localhost(:\d+)?$/, /^https?:\/\/127\.0\.0\.1(:\d+)?$/];
+// 0 est permis (coupe le modèle concerné)
+const num = (k: string, d: number) => { const t = (Deno.env.get(k) || "").trim(); const v = Number(t); return t && Number.isFinite(v) && v >= 0 ? v : d; };
 const PLAFOND_JOUR = Number(Deno.env.get("IA_PLAFOND_JOUR")) || 300;
 const QUALITE_JOUR = Number(Deno.env.get("IA_QUALITE_JOUR")) || 60;
+const PHOTO_JOUR = num("IA_PHOTO_JOUR", 10);
+const PHOTO_TOTAL = num("IA_PHOTO_TOTAL", 30);
 type Appli = "jobello" | "jobolino" | "anon";
 // Plafonds du jour (UTC) par appli. 26/12/2026 (Tullio : « 160 € par jour c'est pas rentable ») : bas avant la sortie,
 // 300 + 300 + 100 demandes et 20 Opus (Jobolino seulement), soit ~30 $ par jour au pire ; l'usage réel du 24/12 était de 118 demandes.
 // Pour les changer sans toucher au code : secrets de la fonction.
 // (0 est permis : par exemple IA_QUALITE_ANON_TOTAL = 0 coupe Opus pour les demandes sans compte)
-const num = (k: string, d: number) => { const t = (Deno.env.get(k) || "").trim(); const v = Number(t); return t && Number.isFinite(v) && v >= 0 ? v : d; };
 const TOTAUX: Record<Appli, { ia: number; qualite: number }> = {
   jobello: { ia: num("IA_TOTAL_JOBELLO", 300), qualite: num("IA_QUALITE_JOBELLO", 0) }, // Mijonote, site Jobolino, QG
   jobolino: { ia: num("IA_TOTAL_JOBOLINO", 300), qualite: num("IA_QUALITE_JOBOLINO", 20) }, // appli Jobolino des stores
@@ -117,7 +124,7 @@ async function garde(req: Request, fn: string, max: number, qui: Qui | null, san
   // Plafond du jour de l'appli (version 23) : chaque appli a le sien, une appli qui l'atteint ne bloque pas les autres.
   // Ces compteurs bornent la dépense du jour quoi qu'il arrive (origine falsifiée, adresses IP changées) ; aucun n'est une adresse IP.
   const appli: Appli = qui ? qui.appli : "anon";
-  const total = fn === "ia-qualite" ? TOTAUX[appli].qualite : TOTAUX[appli].ia;
+  const total = fn === "ia-photo" ? PHOTO_TOTAL : fn === "ia-qualite" ? TOTAUX[appli].qualite : TOTAUX[appli].ia;
   const cle = appli === "anon" ? "*sans-compte*" : `*tout:${appli}*`;
   if ((await hit(cle, fn, total)) === false) {
     console.log(JSON.stringify({ garde: "plafond du jour de l'appli atteint", fn, appli }));
@@ -204,12 +211,12 @@ async function gemini(key: string, prompt: string, images: string[], web: boolea
 // Claude (secret ANTHROPIC_API_KEY). Renvoie null si Claude n'a pas pu répondre : la fonction passe alors à Gemini.
 const HAIKU = "claude-haiku-5-5";
 const QUALITE = Deno.env.get("IA_MODELE_QUALITE") || "claude-opus-5-5";
+const PHOTO = "claude-sonnet-5-6";
 let client: Anthropic | null = null;
-async function claude(prompt: string, images: string[], rapide: boolean, qualite: boolean, relance = false): Promise<{ text: string; truncated: boolean } | null> {
+async function claude(prompt: string, images: string[], rapide: boolean, model: string, relance = false): Promise<{ text: string; truncated: boolean } | null> {
   const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
   if (!apiKey) return null;
   client ??= new Anthropic({ apiKey });
-  const model = qualite ? QUALITE : HAIKU;
   try {
     // Délai total sous les 150 s de Supabase, en gardant de quoi laisser Gemini répondre en secours
     const res = await client.messages.create({
@@ -234,7 +241,8 @@ async function claude(prompt: string, images: string[], rapide: boolean, qualite
     // de « Version plus protéinée » est arrivée coupée (Mijonote affichait « réponse illisible »). On refait alors une fois
     // la demande en effort « low » (presque sans réflexion, une quinzaine de secondes) avant de renvoyer un texte coupé.
     if (res.stop_reason === "max_tokens" && !rapide && !relance) {
-      const again = await claude(prompt, images, rapide, qualite, true);
+      // (une photo est relancée avec Haiku : le coût d'une photo reste borné)
+      const again = await claude(prompt, images, rapide, model === PHOTO ? HAIKU : model, true);
       if (again && !again.truncated) return again;
     }
     return { text, truncated: res.stop_reason === "max_tokens" };
@@ -255,7 +263,7 @@ Deno.serve(async (req) => {
   if (g === "origine") return json({ error: "non autorisé" }, 403);
   if (g === "quota") return json({ error: "trop de demandes aujourd'hui", status: 429 }, 429);
   try {
-    const { prompt, images = [], audio: audioIn = null, web = false, rapide = false, qualite = false } = await req.json();
+    const { prompt, images = [], audio: audioIn = null, web = false, rapide = false, qualite = false, photo = false } = await req.json();
     if (typeof prompt !== "string" || !prompt || prompt.length > 80000 || !Array.isArray(images) || images.length > 6) {
       return json({ error: "requête invalide" }, 400);
     }
@@ -267,7 +275,13 @@ Deno.serve(async (req) => {
     if (web !== true && !audio) {
       // Modèle soigné (Opus, plus cher) : plafond à part par compte (ou adresse IP) ; au-delà, Haiku répond
       const soigne = qualite === true && rapide !== true && (await garde(req, "ia-qualite", QUALITE_JOUR, qui, true)) === null;
-      const t = await claude(prompt, images, rapide === true, soigne);
+      // Photo de recette (Sonnet) : même principe, plafond à part ; au-delà, Haiku répond
+      const lirePhoto = !soigne && photo === true && rapide !== true && images.length > 0 && qui?.appli === "jobello" &&
+        (await garde(req, "ia-photo", PHOTO_JOUR, qui, true)) === null;
+      const debut = Date.now();
+      let t = await claude(prompt, images, rapide === true, soigne ? QUALITE : lirePhoto ? PHOTO : HAIKU);
+      // Sonnet indisponible (panne, saturation) : Haiku essaie avant Gemini, s'il reste du temps avant l'arrêt de la fonction (150 s)
+      if (!t && lirePhoto && Date.now() - debut < 60_000) t = await claude(prompt, images, false, HAIKU, true);
       if (t) return json(t.truncated ? { text: t.text, truncated: true } : { text: t.text });
     }
     const gkey = Deno.env.get("GEMINI_API_KEY") || Deno.env.get("GEMINI_API_kEY");
