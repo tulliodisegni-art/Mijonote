@@ -58,7 +58,7 @@
     19431: 'crème fraîche légère 15|crème légère 15|crème fraîche légère|crème légère|crème épaisse légère|crème fraîche épaisse légère|crème fraîche 15|crème fraîche épaisse 15|crème épaisse 15',
     19436: 'crème liquide légère|crème légère liquide|crème liquide 15|crème légère fluide|crème liquide 12|crème liquide 18',
     19593: 'yaourt|yaourt nature|yogourt nature', 19594: 'yaourt nature 0|yaourt 0', 19860: 'yaourt grec|yaourt à la grecque|yaourt grec nature',
-    19646: 'fromage blanc|fromage blanc nature|fromage blanc 3|fromage blanc nature 3|faisselle', 19644: 'fromage blanc 0|fromage blanc nature 0|fromage blanc maigre',
+    19646: 'fromage blanc|fromage blanc nature|fromage blanc 3|fromage blanc nature 3|faisselle', 19644: 'fromage blanc 0|fromage blanc nature 0|fromage blanc maigre|yaourt grec 0|yaourt grec nature 0|yaourt à la grecque 0|yaourt à la grecque nature 0',
     19711: 'fromage blanc entier|fromage blanc 8|fromage blanc 7', 19663: 'petit suisse 0', 19666: 'petit suisse|petit suisse nature|petit suisse nature 10|petit suisse 10',
     12068: 'fromage frais|fromage frais à tartiner|fromage à tartiner|philadelphia|cream cheese|st moret|saint moret|fromage frais à tartiner nature',
     19584: 'mascarpone', 19585: 'ricotta', 12120: 'parmesan|parmigiano|parmigiano reggiano|fromage parmesan',
@@ -105,6 +105,8 @@
     28800: 'jambon cru', 28811: 'jambon de bayonne', 28727: 'bacon|filet de bacon', 28858: 'pancetta',
     26036: 'saumon sans peau|pavé de saumon sans peau|filet de saumon sans peau|saumon|saumon frais|filet de saumon|pavé de saumon|saumon cru', 26037: 'saumon fumé',
     26043: 'cabillaud|filet de cabillaud|dos de cabillaud', 26006: "colin d'alaska|lieu d'alaska|colin|lieu d'alaska",
+    26123: 'maquereau en boîte|maquereau en conserve|maquereau au naturel|maquereau au naturel en boîte|filet de maquereau en boîte|filet de maquereau en conserve|filet de maquereau au naturel', 26086: 'maquereau à la tomate|maquereau sauce tomate|filet de maquereau à la tomate', 26096: 'maquereau à la moutarde|filet de maquereau à la moutarde',
+    7352: 'galette de riz|galette de riz soufflé|galette de riz nature|galette de riz complet',
     26039: 'thon|thon au naturel|thon en boîte|thon en conserve|thon au naturel en conserve|thon naturel en boîte|thon au naturel égoutté', 26053: 'thon frais|thon cru|steak de thon',
     26180: "thon à l'huile", 26034: "sardines à l'huile|sardine à l'huile", 26040: "sardines à l'huile d'olive", 26035: 'sardines à la tomate',
     10021: 'crevettes|crevettes crues|crevettes décortiquées', 10007: 'crevettes cuites|crevettes décortiquées cuites', 10045: 'noix de saint-jacques|saint-jacques',
@@ -155,11 +157,12 @@
      Jamais présentés comme Ciqual : la fiche les montre « étiquette moyenne ».
      [code négatif, nom, kcal, prot, gluc, lip, sucres, satures, fibres, variantes] */
   var EXTRAS = [
-    [-1, 'Skyr nature', 63, 11, 4, 0.2, 4, 0.1, 0, 'skyr|yaourt skyr|skyr 0'],
+    [-1, 'Skyr nature', 63, 11, 4, 0.2, 4, 0.1, 0, 'skyr|yaourt skyr|skyr 0|yaourt protéiné|yaourt protéiné nature|yaourt protéiné 0|yaourt riche en protéines|fromage blanc protéiné'],
     [-2, 'Whey / protéine en poudre', 380, 78, 6, 6, 4, 3, 0, 'whey|whey en poudre|poudre de protéine whey|protéine whey en poudre|whey protéine en poudre|whey protéine|protéine whey|protéine de whey|whey neutre|whey vanille|whey chocolat|whey isolate|isolat de whey|isolat de protéine de lactosérum|protéine en poudre|protéine en poudre vanille|protéine en poudre chocolat|poudre de protéine|poudre protéinée|protéine de lactosérum'],
     [-3, 'Cottage cheese', 98, 11, 3.4, 4.3, 2.7, 2.7, 0, 'cottage cheese|cottage|fromage cottage'],
     [-4, 'Protéine végétale en poudre (pois, soja)', 380, 80, 4, 6, 1, 1, 3, 'protéine de pois|isolat de protéine de pois|protéine de pois en poudre|protéine végétale en poudre'],
-    [-5, 'Edamame écossés', 121, 11.9, 8.9, 5.2, 2.2, 0.6, 5.2, 'edamame|edamame écossé|fève edamame|fève de soja edamame']
+    [-5, 'Edamame écossés', 121, 11.9, 8.9, 5.2, 2.2, 0.6, 5.2, 'edamame|edamame écossé|fève edamame|fève de soja edamame'],
+    [-6, 'Mozzarella allégée', 165, 19, 1.5, 9, 1, 6, 0, 'mozzarella light|mozzarella allégée|mozzarella légère|boule de mozzarella light|boule de mozzarella allégée']
   ];
   /* rien dans l'assiette côté énergie : sel et eau (toute quantité), épices et herbes en toute petite quantité (< 5 g) */
   var ZERO_ALWAYS = { 11017: 1, 18066: 1 };

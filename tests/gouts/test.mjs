@@ -39,6 +39,14 @@ vu("lait sans lactose", LC, false);
 for (const [k, oui, non] of [["soja", "sauce soja", "sauce tomate"], ["moutarde", "moutarde à l'ancienne", "1 verre à moutarde de riz"], ["celeri", "céleri branche", "persil"], ["sulfites", "vin blanc", "raisin frais"], ["lupin", "farine de lupin", "farine"], ["mollusques", "moules", "moules à muffins"], ["sesame", "tahini", "noix"]]) {
   vu(oui, { allergies: [k] }, true); vu(non, { allergies: [k] }, false);
 }
+const LAITS = { allergies: ["lait"] };
+// pluriels (tour 13) : ils alertent comme le singulier, sans toucher aux tournures sûres
+for (const [k, xs] of [["gluten", ["400 g de spaghettis", "linguines", "pennes", "fusillis", "rigatonis", "tortellinis", "farines", "capellinis", "orecchiettes", "pappardelle", "conchiglies", "farines de blé"]],
+  ["lait", ["mozzarellas", "camemberts", "reblochons", "crèmes", "crèmes anglaises"]], ["poisson", ["thons", "saumons", "daurades", "cabillauds"]], ["crustaces", ["homards"]]]) for (const x of xs) vu(x, { allergies: [k] }, true);
+for (const x of ["boudins", "saucissons", "jambons"]) { vu(x, { regime: "sansporc" }, true); vu(x, V, true); }
+for (const x of ["sucre semoule", "sucres semoule", "farines de riz", "farines de pois chiches", "farines de maïs", "pâtes aux pois sans gluten", "nouilles de riz", "spaghettis sans gluten"]) vu(x, G, false);
+for (const x of ["crèmes de coco", "laits d'amandes", "crèmes de marrons", "haricots beurre"]) vu(x, LAITS, false);
+for (const x of ["petits pois", "noix de coco", "vins blancs", "lentilles jaunes"]) vu(x, { allergies: ["oeuf", "poisson"] }, false);
 // étapes, « Avant de commencer » et recettes de base utilisées
 const vr = (nom, r, g, attendu) => { n++; const x = !!m.notForMe({ titre: "Plat", ingredients: [{ items: [{ nom: "sucre" }] }], ...r }, g); if (x !== attendu) { ko++; console.log("KO", nom, "attendu", attendu); } };
 vr("lait en étape", { etapes: [{ texte: "Tiédir le lait." }] }, LC, true);
@@ -63,4 +71,32 @@ const u = (a, q, att, nom) => { n++; const r = m.unitEN(a, q, nom); if (r !== at
 u("gousse", 2, "cloves"); u("clove", 2, "cloves"); u("poignée", 1, "handful"); u("grosse pincée", 1, "large pinch"); u("verres à thé", 2, "tea glasses");
 u("cuillère à soupe", 2, "tbsp"); u("c. à s.", 1, "tbsp"); u("c. à c.", 3, "tsp"); u("boîte", 1, "can"); u("tablette", 1, "bar"); u("paquet", 2, "packets");
 u("petit bol", 1, "small bowl"); u("pressions", 3, "squirts"); u("filet", 1, "drizzle", "huile d'olive"); u("g", 200, "g");
+// tour 14 : mots manquants, sources cachées, notes/groupes/astuces, « peut contenir », et cas muets
+const A = k => ({ allergies: [k] });
+for (const [k, xs] of [["arachide", ["cacahouètes", "cacahouète grillée", "beurre de cacahouète", "cacahouettes", "huile d'arachide", "sauce saté", "sauce satay", "peanuts", "peanut butter"]],
+  ["fruitsacoque", ["praliné", "pralinoise", "nougatine", "nougat", "gianduja", "Nutella", "pâte à tartiner", "frangipane", "pesto", "macarons", "financiers", "calissons", "turrón", "Kinder Bueno", "Ferrero", "granola", "muesli", "mélange de fruits secs", "amaretti", "sirop d'orgeat", "baklava", "éclats de Daim"]],
+  ["crustaces", ["crustacés", "fumet de crustacés", "bisque de crustacés", "fruits de mer", "tourteau", "seafood"]], ["mollusques", ["fruits de mer"]],
+  ["gluten", ["boulghour", "raviole", "kadaïf", "crozets", "blinis", "fajitas", "crackers"]]]) for (const x of xs) vu(x, A(k), true);
+for (const x of ["saucisse", "saucisses de Toulouse", "saucisses de Morteau", "saucisse de Strasbourg", "chair à saucisse", "andouillette", "andouille", "jambonneau", "cervelas", "ventrèche", "pâté de campagne", "rillons", "rillettes", "figatelli", "knacki", "chipolatas"]) { vu(x, { regime: "sansporc" }, true); vu(x, V, true); }
+// doivent rester muets
+for (const x of ["merguez", "saucisse de volaille", "saucisses de poulet", "saucisse de dinde", "saucisses végétales", "saucisse végétarienne", "chair à saucisse de volaille"]) vu(x, { regime: "sansporc" }, false);
+for (const x of ["noix de coco", "lait de coco", "beurre de cacao", "pâtes de fruits", "noix de muscade", "moules à financiers", "cuissot de daim"]) vu(x, A("fruitsacoque"), false);
+for (const x of ["beurre de cacahouète", "beurre de cacao", "lait de coco"]) vu(x, A("lactose"), false);
+for (const x of ["crackers de riz", "pâtes de fruits", "pâte de coing", "épices à fajitas"]) vu(x, G, false);
+for (const x of ["tourteau fromager", "fruits rouges"]) vu(x, A("crustaces"), false);
+vu("fruits de saison", A("mollusques"), false); vu("satin", A("arachide"), false); vu("pâtes aux fruits de mer", G, true);
+const lab = (nom, attendu) => { n++; const x = String(m.notForMe({ titre: "Plat", ingredients: [{ items: [{ nom }] }] }, A("fruitsacoque"))); if (x !== attendu) { ko++; console.log("KO libellé", nom, x); } };
+for (const x of ["granola", "muesli", "pâte à tartiner", "mélange de fruits secs"]) lab(x, "fruitsacoque (may contain)");
+for (const x of ["granola aux amandes", "pâte à tartiner aux noisettes", "Nutella"]) lab(x, "fruitsacoque");
+for (const t of ["Ajouter le Nutella sur le dessus", "Garnir de praliné", "Napper de pesto", "Étaler la frangipane", "Concasser le nougat", "Parsemer de gianduja", "Étaler la pâte à tartiner", "Mixer les pralines"]) vr(t, { etapes: [{ texte: t }] }, A("fruitsacoque"), true);
+vr("moules à financiers en étape", { etapes: [{ texte: "Beurrer les moules à financiers." }] }, A("fruitsacoque"), false);
+vr("note d'arachide", { ingredients: [{ items: [{ nom: "huile", note: "d'arachide de préférence" }] }] }, A("arachide"), true);
+vr("note pralin", { ingredients: [{ items: [{ nom: "garniture", note: "pralin ou cacahuètes" }] }] }, A("arachide"), true);
+vr("groupe Frangipane", { ingredients: [{ groupe: "Frangipane", items: [{ nom: "sucre" }] }] }, A("fruitsacoque"), true);
+vr("astuce noix", { astuces: ["Ajouter des noix."] }, A("fruitsacoque"), true);
+vr("astuce d'étape", { etapes: [{ texte: "Servir.", astuces: ["Ajouter des cacahouètes."] }] }, A("arachide"), true);
+vr("groupe Pâte", { ingredients: [{ groupe: "Pâte", items: [{ nom: "sucre" }] }] }, G, false);
+vr("noisette pour la poêle", { ingredients: [{ items: [{ nom: "beurre", note: "une noisette pour la poêle" }] }] }, A("fruitsacoque"), false);
+vr("note sans oeufs", { ingredients: [{ items: [{ nom: "sucre", note: "recette sans oeufs" }] }] }, A("oeuf"), false);
+vu("une noisette de beurre", A("fruitsacoque"), false); vu("beurre blanc", A("oeuf"), false); vu("noisettes", A("fruitsacoque"), true); vu("2 blancs d'oeufs", A("oeuf"), true); vu("blancs en neige", A("oeuf"), true);
 console.log(`${n - ko}/${n} cas justes`); process.exit(ko ? 1 : 0);

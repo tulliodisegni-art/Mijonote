@@ -1477,6 +1477,10 @@ function mepText(t,r,f){
     if(!L2.length&&!unit&&/^\s*des\s/i.test(de)&&c.length===1&&!c[0].unite&&v<Number(c[0].q))L2=c;
     if(!v||!L2.length||new Set(L2.map(i=>scaleQ(v,i.unite,f))).size>1)return m;
     const q=scaleQ(v,L2[0].unite,f);
+    // « 3 des œufs » : une part de l'ingrédient, le nom reste au pluriel ; si la part ne se compte plus, on reste neutre
+    if(!unit&&/^\s*des\s/i.test(de)){const tout=scaleQ(Number(L2[0].q),L2[0].unite,f);
+      if(Number.isInteger(q)&&q>0&&q<tout&&tout>=2)return fmtQ(q,"")+sp+de+adj+nom;
+      return (/(^|[.!?]\s*)$/.test(str.slice(0,at))?"Une partie":"une partie")+(sp||" ")+de+adj+nom}
     if(!unit&&/^(oeuf|jaune|blanc|egg|yolk)$/.test(h)&&!Number.isInteger(q)){coupe=true;return m}
     const U=unit&&/^(kg|g|mg|cl|ml|dl|l|litres?)$/i.test(unit)?unit.toLowerCase():"",[qc,uc]=qU(q,U);
     const u2=!unit?"":U?(uc===U?unit:uc):/^(c\.|cuill|tbsp|tsp)/i.test(unit)?unit:acMot(unit,q>=2);
@@ -1593,11 +1597,14 @@ function applyCiqual(r){
 /* la ligne sous les 4 chiffres : d'où ils viennent. La toucher montre le détail ingrédient par ingrédient. */
 function nutriSrcHTML(r){
   const n=r.nutrition,b=r._raw||r,P=pesOf(b),frais=!n.h||n.h===ingSig(b),ciq=n.src==="ciqual"&&frais;
-  const txt=ciq?(n.nl?L("Calculé ingrédient par ingrédient avec la table Ciqual 2025 (Anses) et des étiquettes moyennes","Worked out ingredient by ingredient with the Ciqual 2025 table (Anses) and average product labels"):L("Calculé ingrédient par ingrédient avec la table Ciqual 2025 (Anses)","Worked out ingredient by ingredient with the Ciqual 2025 table (Anses)"))+(n.nc?L(` · ${n.nc} non trouvé${n.nc>1?"s":""}, non compté${n.nc>1?"s":""}`,` · ${n.nc} not found, not counted`):"")
+  // un ingrédient non compté : on le dit d'abord, le total n'est pas exact
+  const manque=ciq&&n.nc?L(`Valeurs incomplètes : ${n.nc} ingrédient${n.nc>1?"s":""} non compté${n.nc>1?"s":""}. `,`Incomplete values: ${n.nc} ingredient${n.nc>1?"s":""} not counted. `):"";
+  const txt=ciq?(n.nl?L("Calculé ingrédient par ingrédient avec la table Ciqual 2025 (Anses) et des étiquettes moyennes","Worked out ingredient by ingredient with the Ciqual 2025 table (Anses) and average product labels"):L("Calculé ingrédient par ingrédient avec la table Ciqual 2025 (Anses)","Worked out ingredient by ingredient with the Ciqual 2025 table (Anses)"))
     :!frais?L("Estimation (ingrédients modifiés depuis le calcul)","Estimate (ingredients changed since it was worked out)")
     :P.length&&nutriOK?L("Estimation de l'IA (quantités incomplètes)","AI estimate (incomplete quantities)"):L("Estimation de l'IA","AI estimate");
-  if(!P.length||!frais||!window.MJNutri)return `<p class="note" style="margin:0;font-size:.75rem">${esc(txt)}</p>`;
-  return `<button type="button" class="note" id="nutriSrc" aria-expanded="false" aria-controls="nutriDet" style="background:none;border:0;padding:0;margin:0;text-align:left;font:inherit;font-size:.75rem;cursor:pointer;color:var(--muted)">${esc(txt)} ▾</button><div id="nutriDet" hidden></div>`;
+  const av=manque?`<p style="margin:0 0 .2rem;font-size:.8125rem;font-weight:600">${esc(manque)}</p>`:"";
+  if(!P.length||!frais||!window.MJNutri)return av+`<p class="note" style="margin:0;font-size:.75rem">${esc(txt)}</p>`;
+  return av+`<button type="button" class="note" id="nutriSrc" aria-expanded="false" aria-controls="nutriDet" style="background:none;border:0;padding:0;margin:0;text-align:left;font:inherit;font-size:.75rem;cursor:pointer;color:var(--muted)">${esc(txt)} ▾</button><div id="nutriDet" hidden></div>`;
 }
 function nutriDetHTML(r){
   const b=r._raw||r,C=window.MJNutri.compute(pesOf(b),b.portions),td='style="padding:.2rem .3rem .2rem 0;vertical-align:top"',nd='style="padding:.2rem 0 .2rem .4rem;text-align:right;white-space:nowrap;vertical-align:top"';
@@ -1608,11 +1615,13 @@ function nutriDetHTML(r){
 }
 // recettes déjà au carnet : on calcule à l'ouverture ; sans pesées, on les demande à l'IA en arrière-plan, une seule fois
 const nutriEnCours=new Set();
+const jsonTrie=o=>JSON.stringify(o,(k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort()):v);
 async function nutriMaj(id){
   if(!db||nutriEnCours.has(id)||!await nutriLoad())return;
   const raw=recRaw.find(x=>x.id===id);if(!raw||isBase(raw))return;
   const h=ingSig(raw),n=raw.nutrition;
-  if(n&&n.src&&n.h===h&&n.p===(Number(raw.portions)||4))return;
+  // un calcul avec un ingrédient non trouvé est refait : la table de correspondance a pu s'enrichir
+  if(n&&n.src&&n.h===h&&n.p===(Number(raw.portions)||4)&&!(n.src==="ciqual"&&n.nc))return;
   nutriEnCours.add(id);
   try{
     const perime=!!(n&&n.h&&n.h!==h);let P=pesOf(raw),neuf=false;
@@ -1630,7 +1639,7 @@ Recette : ${JSON.stringify({titre:raw.titre,portions:raw.portions,ingredients:in
     }
     const now=recRaw.find(x=>x.id===id);if(!now||ingSig(now)!==h)return;
     const c=applyCiqual({...now,pesees:P,nutrition:now.nutrition&&{...now.nutrition,...(perime?{h:undefined,src:"ia"}:{})}});
-    const upd={...(neuf?{pesees:P}:{}),...(c.nutrition&&JSON.stringify(c.nutrition)!==JSON.stringify(now.nutrition)?{nutrition:c.nutrition}:{})};
+    const upd={...(neuf?{pesees:P}:{}),...(c.nutrition&&jsonTrie(c.nutrition)!==jsonTrie(now.nutrition)?{nutrition:c.nutrition}:{})};
     if(Object.keys(upd).length)await db.collection("recettes").doc(id).update(upd);
   }catch(e){}finally{nutriEnCours.delete(id)}
 }
@@ -2406,7 +2415,7 @@ function bindAccount(root){
     else if(a==="sharelink"){st.shareOpen=false;render();shareApp();return}
     else if(a==="shareall"||a==="sharecoeur"){shareWithRecipes(a==="sharecoeur");return}
     else if(a==="manage"){if(!(window.MJ.manage&&window.MJ.manage()))toast(L("Recharge l'appli pour ouvrir ton compte.","Reload the app to open your account."));return}
-    else if(a==="signout"){const g=gouts.regime||arr(gouts.allergies).length||gouts.pasAime||gouts.objectif||gouts.goal;if(confirm(L("Te déconnecter ? Tes recettes restent sauvegardées sur ton compte.","Sign out? Your recipes stay saved in your account.")+(g?L("\n\nAttention : ton régime, tes allergies et « Je n'aime pas » sont gardés seulement sur ce téléphone. Ils seront effacés, il faudra les remettre.","\n\nNote: your diet, allergies and “I don't like” are kept only on this phone. They will be erased and you'll need to enter them again."):"")))window.MJ.signOut(true);return}
+    else if(a==="signout"){const g=gouts.regime||arr(gouts.allergies).length||gouts.pasAime||gouts.objectif||gouts.goal;if(confirm(L("Te déconnecter ? Tes recettes restent sauvegardées sur ton compte.","Sign out? Your recipes stay saved in your account.")+(g?L("\n\nAttention : ton régime, tes allergies, ton objectif et « Je n'aime pas » sont gardés seulement sur ce téléphone. Ils seront effacés, il faudra les remettre.","\n\nNote: your diet, allergies, goal and “I don't like” are kept only on this phone. They will be erased and you'll need to enter them again."):"")))window.MJ.signOut(true);return}
     else if(a==="ownercode"&&window.Gate){window.Gate.ownerLogin().then(ok=>{if(ok)render()});return}
     else if(a==="ownercode"){const c=prompt(L("Code propriétaire","Owner code"));if(c)ownerCode(c).then(ok=>{toast(ok?L("Mode propriétaire activé","Owner mode on"):L("Code incorrect","Wrong code"));if(ok)render()});return}
     else if(a==="savekey"){const k=(root.querySelector("#aiKey")?.value||"").trim();if(!/^sk-/.test(k)){toast(L("Colle une clé qui commence par sk-","Paste a key starting with sk-"));return}window.MJ.setKey(k);toast(L("Clé enregistrée","Key saved"))}
@@ -2520,30 +2529,30 @@ const GOALS_ME=[["","Manger équilibré","Eat balanced"],["muscle","Prendre du m
 let gouts=ls.get("gouts",{});
 function setGouts(g){gouts=g;ls.set("gouts",g);if(db)db.collection("reglages").doc("gouts").set(g).catch(()=>{})}
 const RX={
-  viande:/\b(basse cote|cotes? de (boeuf|veau|porc|agneau)|plat de cotes|entrecotes?|paleron|gite|jarret|bavette|onglet|tournedos(?! de (thon|saumon))|rumsteck|faux-filet|macreuse|joues? de (boeuf|porc|veau)|tripes|abats|rognons?|cervelle|echine|travers de porc|cotelettes?|escalopes?(?! de (soja|saumon|thon|poisson))|filet mignon|gigot|souris d'agneau|osso buco|chair a saucisse|cuisses? de (poulet|canard|dinde|lapin|grenouilles?)|pilons? de|ailes? de poulet|poules?|coqs?|pigeons?|sanglier|canettes?|jambonneau|cervelas|figatellu|foies? de (volaille|veau|poulet|lapin)|blancs? de (poulet|dinde)|boeuf|veau|porc|jambon|lard|lardons?|bacon|chorizo|saucisses?|saucisson|poulet|volaille|dinde|canard|agneau|mouton|lapin|gesiers?|foie gras|viande|steak|merguez|pancetta|coppa|speck|rillettes|magret|bresaola|pastrami|kebab|boudin|andouille|chevreuil|caille|pintade|cordon|nuggets?|knacks?|saindoux|bouillon de (volaille|boeuf|poulet)|fond de (veau|volaille)|gelatine|lardo|guanciale|mortadelles?|nduja|chipolatas?|rosette de lyon|poitrine fumee|paupiettes?|faisan|perdrix|gibier|os a moelle|graisse d[e'] ?(canard|oie))\b/,
+  viande:/\b(basse cote|cotes? de (boeuf|veau|porc|agneau)|plat de cotes|entrecotes?|paleron|gite|jarret|bavette|onglet|tournedos(?! de (thon|saumon))|rumsteck|faux-filet|macreuse|joues? de (boeuf|porc|veau)|tripes|abats|rognons?|cervelle|echine|travers de porc|cotelettes?|escalopes?(?! de (soja|saumon|thon|poisson))|filet mignon|gigot|souris d'agneau|osso buco|chair a saucisse|cuisses? de (poulet|canard|dinde|lapin|grenouilles?)|pilons? de|ailes? de poulet|poules?|coqs?|pigeons?|sanglier|canettes?|jambonneau|cervelas|figatellu|foies? de (volaille|veau|poulet|lapin)|blancs? de (poulet|dinde)|boeuf|veau|porc|jambon|lard|lardons?|bacon|chorizo|saucisses?|saucisson|poulet|volaille|dinde|canard|agneau|mouton|lapin|gesiers?|foie gras|viande|steak|merguez|pancetta|coppa|speck|rillettes|magret|bresaola|pastrami|kebab|boudin|andouill(?:e|ette)s?|ventreches?|pates? de campagne|rillons?|figatell(?:i|u)s?|knackis?|keftas?|chevreuil|caille|pintade|cordon|nuggets?|knacks?|saindoux|bouillon de (volaille|boeuf|poulet)|fond de (veau|volaille)|gelatine|lardo|guanciale|mortadelles?|nduja|chipolatas?|rosette de lyon|poitrine fumee|paupiettes?|faisan|perdrix|gibier|os a moelle|graisse d[e'] ?(canard|oie))\b/,
   poisson:/\b(poissons?|thon|saumon|cabillaud|colin|merlu|sardines?|maquereau|anchois|truite|daurade|dorade|hareng|lieu noir|(?<!(chocolate|candy|cereal|granola|energy|snack|protein) )bar|sole|tarama|surimi|oeufs de (lump|saumon|poisson)|nuoc|sauce poisson|bonite|espadon|fletan|flétan|eglefin|haddock|carpes?|morue|brandade|lotte|rougets?|merlans?|limandes?|raie|brochets?|anguilles?|caviar|poutargue|harengs?|sprats?|bar de ligne|lieu jaune|worcester(shire)?|tapenade|sauce cesar|turbot|mulet|saint-pierre|loup de mer|truites?|omble|perche|sandre|tilapia|panga|pangasius|colin)\b/,
-  crustaces:/\b(crevettes?|gambas|crabes?|homard|langoustes?|langoustines?|ecrevisses?|moules?|huitres?|coquilles? saint|saint-jacques|petoncles?|calamars?|seiche|poulpe|encornets?|bulots?|palourdes?|coques?)\b/,
-  porc:/\b(porc|jambon|lard|lardons?|bacon|chorizo|saucisson|pancetta|coppa|speck|rillettes|andouille|boudin|saindoux|gelatine|lardo|guanciale|mortadelles?|nduja|chipolatas?|rosette de lyon|poitrine fumee)\b/,
-  laitier:/\b(lait(?! (de coco|d'amande|d amande|de soja|d'avoine|d avoine|vegetal|de riz))|beurre(?! de (cacahuete|cacahuetes|amande|cajou))|creme(?! de (coco|marrons?|cassis|soja))|fromages?|yaourts?|mascarpone|ricotta|mozzarella|parmesan|comte|chevre|feta|camembert|emmental|gruyere|brie|roquefort|valencay|picodon|burrata|cheddar|reblochon|lactose|petits?[- ]suisses?|pesto|vache qui rit|babybel|mimolette|beaufort|saint[- ]moret|chocolat blanc|glaces? (a la )?vanille|hollandaise|bearnaise|parmigiano|grana padano|eclairs?|fromages? blancs?|philadelphia|kiri|boursin|cantal|tommes?|gorgonzola|pecorino|morbier|munster|raclette|maroilles|reblochon|saint-nectaire|bleu d'auvergne|yaourts?|yoghourts?|glace a la vanille|bechamel|nutella|caillebotte|lait concentre|lait en poudre|faisselle|skyr|ghee|chantilly)\b/,
-  oeuf:/\b(oeufs?|(?<!(poivrons?|piments?|courgettes?|tomates?|sucre|roux|ou|et|lieu|rhum|radis|vin|the|raisins?|cerises?|kiwis?|prunes?|carottes?|lentilles|haricots|pois|melons?|pommes?|poires?|curry|riz|vin|citrons?|pamplemousses?|betteraves?) )jaunes?|\d+ blancs?|(?<!(vin|rhum|radis|navets?|riz|lieu|poireaux?|haricots?|chou|asperges?|oignons?|vinaigre|poivre|sucre|fromages?|jambon|chocolat|riz|the|pain|fond|poulet|dinde|poisson|cabillaud|seiche) )blancs?(?= *(;|$| en neige| d'oeufs?| battus))|blancs? (montes? )?(en neige|d'oeufs?|battus)|mayonnaise|aioli|meringues?|meringuee?s?|hollandaise|bearnaise|langues? de chat|biscuits? a la cuillere|sauce cesar|quenelles?|spatzle|eclairs?|oeufs? de caille|omelette|brioche|genoise|creme anglaise|flan|pate a choux)\b/,
+  crustaces:/\b(crustaces?|fruits? de mer|tourteaux?(?! fromagers?)|crevettes?|gambas|crabes?|homard|langoustes?|langoustines?|ecrevisses?|moules?|huitres?|coquilles? saint|saint-jacques|petoncles?|calamars?|seiche|poulpe|encornets?|bulots?|palourdes?|coques?)\b/,
+  porc:/\b(porc|saucisses?(?! (de (volaille|poulet|dinde|boeuf|veau|canard|soja|seitan|tofu)|vegeta|vegan))|andouill(?:e|ette)s?|jambonneaux?|cervelas|ventreches?|pates? de campagne|rillons?|figatell(?:i|u)s?|knack(?:i)?s?|jambon|lard|lardons?|bacon|chorizo|saucisson|pancetta|coppa|speck|rillettes|boudin|saindoux|gelatine|lardo|guanciale|mortadelles?|nduja|chipolatas?|rosette de lyon|poitrine fumee)\b/,
+  laitier:/\b(lait(?! (de coco|d'amande|d amande|de soja|d'avoine|d avoine|vegetal|de riz))|beurre(?! de (cacah|amande|cajou))|creme(?! de (coco|marrons?|cassis|soja))|fromages?|yaourts?|mascarpone|ricotta|mozzarella|parmesan|comte|chevre|feta|camembert|emmental|gruyere|brie|roquefort|valencay|picodon|burrata|cheddar|reblochon|lactose|petits?[- ]suisses?|pesto|vache qui rit|babybel|mimolette|beaufort|saint[- ]moret|chocolat blanc|glaces? (a la )?vanille|hollandaise|bearnaise|parmigiano|grana padano|eclairs?|fromages? blancs?|philadelphia|kiri|boursin|cantal|tommes?|gorgonzola|pecorino|morbier|munster|raclette|maroilles|reblochon|saint-nectaire|bleu d'auvergne|yaourts?|yoghourts?|glace a la vanille|bechamel|nutella|caillebotte|lait concentre|lait en poudre|faisselle|skyr|ghee|chantilly)\b/,
+  oeuf:/\b(oeufs?|(?<!(poivrons?|piments?|courgettes?|tomates?|sucre|roux|ou|et|lieu|rhum|radis|vin|the|raisins?|cerises?|kiwis?|prunes?|carottes?|lentilles|haricots|pois|melons?|pommes?|poires?|curry|riz|vin|citrons?|pamplemousses?|betteraves?) )jaunes?|\d+ blancs?|(?<!(vin|rhum|radis|navets?|riz|lieu|poireaux?|haricots?|chou|asperges?|oignons?|vinaigre|poivre|sucre|fromages?|jambon|chocolat|riz|the|pain|fond|poulet|dinde|poisson|cabillaud|seiche|beurre) )blancs?(?= *(;|$| en neige| d'oeufs?| battus))|blancs? (montes? )?(en neige|d'oeufs?|battus)|mayonnaise|aioli|meringues?|meringuee?s?|hollandaise|bearnaise|langues? de chat|biscuits? a la cuillere|sauce cesar|quenelles?|spatzle|eclairs?|oeufs? de caille|omelette|brioche|genoise|creme anglaise|flan|pate a choux)\b/,
   miel:/\bmiel\b/,
-  gluten:/\b(farine(?! de (riz|mais|chataigne|sarrasin|pois chiche|coco|amande|noisette|soja|lupin))|farine t\d+|ble|pain|pains|pates?(?! (de tomate|a tartiner|d'amande|de pistache|de curry))|(?<!sucre )semoule|boulgour|orge|seigle|epeautre|biscuits?|chapelure|feuilletee|brisee|sablee|brioche|spaghetti|linguine|lasagnes?|tagliatelles?|penne|fusilli|couscous|petits lu|speculoos|biere|panko|nouilles|gyoza|cracotte|madeleines?|genoise|biscottes?|baguettes?|petits?[- ]beurres?|avoine|porridge|muesli|granola|coquillettes?|farfalles?|langues? de chat|digestives?|bechamel|quenelles?|spatzle|gressins?|bouchees? a la reine|vol[- ]au[- ]vent|eclairs?|boudoirs?|panee?s?|panure|gateaux secs|sables|gaufrettes?|bretzels?|ciabatta|naan|croissants?|crepes?|gaufres?|seitan|malt|sauce soja|soja sauce|tamari|corn flakes|cereales|vermicelles?|macaronis?|ravioles|pain de mie|pain d'epices|chapelure|matz[ao]h?s?|azymes?|pitas?|raviolis?|gnocchis?|filo|brick|crackers?(?! de (riz|mais|sarrasin))|croutons?|boudoirs?|wraps?|tortillas? de ble|toasts?|bagels?|buns?|udon|ramen|orzo|farro|freekeh|ebly|tortellini|fett?ucc?ine|rigatoni|muffins?|donuts?|doughnuts?|beignets?|crumpets?|focaccia|pizzas?|phyllo|wontons?)\b/,
-  fruitsacoque:/\b(amandes?|noisettes?|noix(?! de (coco|muscade|saint|beurre|veau|jambon|st))|pistaches?|cajou|pecan|macadamia|pralines?|pralin|frangipane|nougat|gianduja|massepain|amandines?|noisettines?|nutella|pesto|pate d'amandes?|poudre d'amandes?)\b/,
-  arachide:/\b(arachides?|cacahuetes?|beurre de cacahuete|satay)\b/,
+  gluten:/\b(farine(?! de (riz|mais|chataigne|sarrasin|pois chiche|coco|amande|noisette|soja|lupin))|farine t\d+|ble|pain|pains|pates?(?! (de fruits?(?! de mer)|de coings?|de tomate|a tartiner|d'amande|de pistache|de curry))|(?<!sucre )semoule|boulghour|kadaif|kataifi|crozets?|blinis?|(?<!epices?( (a|pour))? )fajitas?|boulgour|orge|seigle|epeautre|biscuits?|chapelure|feuilletee|brisee|sablee|brioche|spaghetti|linguine|lasagnes?|tagliatelles?|penne|fusilli|couscous|petits lu|speculoos|biere|panko|nouilles|gyoza|cracotte|madeleines?|genoise|biscottes?|baguettes?|petits?[- ]beurres?|avoine|porridge|muesli|granola|coquillettes?|farfalles?|langues? de chat|digestives?|bechamel|quenelles?|spatzle|gressins?|bouchees? a la reine|vol[- ]au[- ]vent|eclairs?|boudoirs?|panee?s?|panure|gateaux secs|sables|gaufrettes?|bretzels?|ciabatta|naan|croissants?|crepes?|gaufres?|seitan|malt|sauce soja|soja sauce|tamari|corn flakes|cereales|vermicelles?|macaronis?|ravioles?|pain de mie|pain d'epices|chapelure|matz[ao]h?s?|azymes?|pitas?|raviolis?|gnocchis?|filo|brick|crackers?(?! de (riz|mais|sarrasin))|croutons?|boudoirs?|wraps?|tortillas? de ble|toasts?|bagels?|buns?|udon|ramen|orzo|farro|freekeh|ebly|tortellini|capellini|orecchiette|pappardelle|conchiglie|fett?ucc?ine|rigatoni|muffins?|donuts?|doughnuts?|beignets?|crumpets?|focaccia|pizzas?|phyllo|wontons?)\b/,
+  fruitsacoque:/\b(amandes?|noisettes?(?! (d'huile|de (beurre|creme|margarine|saindoux)))|noix(?! de (coco|muscade|saint|beurre|veau|jambon|st))|pistaches?|cajou|pecan|macadamia|massepain|amandines?|noisettines?|pralin(?:e|es|oises?)?|nougatines?|nougats?|gianduja|nutella|pates? a tartiner|frangipanes?|pesto|macarons?|financiers?|calissons?|turron|kinder bueno|ferrero|granola|muesli|melanges? de fruits? secs?|amaretti|orgeat|nocciolata|baklavas?|dacquoise|paris[- ]brest|pithiviers|toblerone|(?<!(cuissot|filet|gigue|civet|pave|roti) de )daims?|pate d'amandes?|poudre d'amandes?)\b/,
+  arachide:/\b(arachides?|cacah(?:o?u)et+es?|satay|sates?)\b/,
   sesame:/\b(sesame|tahin|tahini|tahine|halva|houmous|hummus|za'?atar|gomasio)\b/
 };
 // les mêmes familles en anglais : une recette ajoutée en anglais est triée aussi (tour 10)
 const RX_EN={
   viande:/\b(beef|veal|pork|ham|bacon|chicken|turkey|duck|lamb|mutton|rabbit|meat|meatballs?|sausages?|pepperoni|salami|prosciutto|venison|gelatin|chicken stock|beef stock|lard|gammon|ribs|mince|minced meat|quail|goose|pigeon|hen|lardo|guanciale|mortadella|nduja|kidneys?(?![ -]beans?)|oxtail|livers?|liverwurst|liver sausage|chorizo|pancetta|brisket|sirloin|steaks?|bratwurst|kielbasa|hot ?dogs?|frankfurters?|pastrami|bresaola|sweetbreads?|tripe|trotters?|bone marrow|bone broth|suet|beef dripping|rashers?|black pudding|haggis|sausage ?meat|meatloaf|pheasant|partridge|foie gras)\b/,
   poisson:/\b(fish|salmon|tuna|cod|haddock|hake|sardines?|anchov(y|ies)|trout|mackerel|herring|sea bass|sole|swordfish|fish sauce|monkfish|seabass|pollock|whiting|carp|worcestershire|caesar dressing|tapenade|anchovy paste|fish roe|caviar|eels?|sea ?bream|halibut|turbot|plaice|kippers?|whitebait|bonito|dashi)\b/,
-  crustaces:/\b(shrimps?|prawns?|crabs?|lobsters?|crayfish|mussels?|oysters?|squids?|calamari|octopus|scallops?|clams?|cockles?)\b/,
+  crustaces:/\b(shellfish|seafood|crustaceans?|shrimps?|prawns?|crabs?|lobsters?|crayfish|mussels?|oysters?|squids?|calamari|octopus|scallops?|clams?|cockles?)\b/,
   porc:/\b(pork|ham|bacon|sausages?|pepperoni|salami|prosciutto|chorizo|lard|gelatin|pancetta|guanciale|lardo|mortadella|nduja|rashers?|sausage ?meat)\b/,
   laitier:/\b((?<!(coconut|almond|soy|oat|rice|peanut|nut|plant) )(milk|butter|cream)|cheeses?|yogh?urts?|creme fraiche|sour cream|whey|buttermilk|ghee|lactose|custard|paneer|halloumi|kefir|ice cream|pesto|parmigiano|grana padano|red leicester|white chocolate|hollandaise|bearnaise)\b/,
   oeuf:/\b(eggs?|egg yolks?|egg whites?|yolks?|mayonnaise|meringues?|aioli|custard|brioche|lemon curd|salad cream|hollandaise|bearnaise|caesar dressing|ladyfingers|yorkshire puddings?|omelettes?)\b/,
   miel:/\bhoney\b/,
-  gluten:/\b((?<!(rice|corn|almond|chickpea|coconut|buckwheat|oat|tapioca|potato|gluten-free) )flour|wheat|bread|breadcrumbs|pasta|noodles|bulgur|barley|rye|spelt|biscuits?|cookies?|crackers?|pastry|puff pastry|beer|tortillas?|pita|couscous|semolina|ladyfingers|oats|porridge|granola|muesli|digestives?|yorkshire puddings?|soy sauce|macaroni|vermicelli|sourdough|shortbread|breadsticks|croissants?|pancakes?|waffles?|seitan|malt|bagels?|buns?|(?<!(sushi|summer|lettuce|cabbage|nori|maki|rice paper) )rolls?|pittas?|pitas|pizzas?|pie (crust|dough|shell|pastry)|toasts?|orzo|farro|freekeh|wheat ?berr(y|ies)|udon|ramen|wontons?|dumplings?|phyllo|filo|lasagn[ae]s?|muffins?|doughnuts?|donuts?|brioches?|panko|croutons?|breaded|breading|spaghetti|linguine|tagliatelle|fettuccine|penne|fusilli|rigatoni|gnocchi|ravioli|tortellini|baguettes?|ciabatta|focaccia|naan|chapati|flatbreads?|wraps?|pretzels?|biscotti|crumpets?|scones?|cakes?|tortilla wraps?)\b/,
-  fruitsacoque:/\b(almonds?|hazelnuts?|walnuts?|pistachios?|cashews?|pecans?|macadamias?|praline|marzipan|nougat|pesto|mixed nuts)\b/,
-  arachide:/\b(peanuts?|peanut butter|satay)\b/,
+  gluten:/\b((?<!(rice|corn|almond|chickpea|coconut|buckwheat|oat|tapioca|potato|gluten-free) )flour|wheat|bread|breadcrumbs|pasta|noodles|bulgur|barley|rye|spelt|biscuits?|cookies?|crackers?(?! de (riz|mais|sarrasin))|kadayif|blinis?|(?<!epices?( (a|pour))? )fajitas?(?! (seasoning|spices?|mix))|pastry|puff pastry|beer|tortillas?|pita|couscous|semolina|ladyfingers|oats|porridge|granola|muesli|digestives?|yorkshire puddings?|soy sauce|macaroni|vermicelli|sourdough|shortbread|breadsticks|croissants?|pancakes?|waffles?|seitan|malt|bagels?|buns?|(?<!(sushi|summer|lettuce|cabbage|nori|maki|rice paper) )rolls?|pittas?|pitas|pizzas?|pie (crust|dough|shell|pastry)|toasts?|orzo|farro|freekeh|wheat ?berr(y|ies)|udon|ramen|wontons?|dumplings?|phyllo|filo|lasagn[ae]s?|muffins?|doughnuts?|donuts?|brioches?|panko|croutons?|breaded|breading|spaghetti|linguine|tagliatelle|fettuccine|penne|fusilli|rigatoni|gnocchi|ravioli|tortellini|baguettes?|ciabatta|focaccia|naan|chapati|flatbreads?|wraps?|pretzels?|biscotti|crumpets?|scones?|cakes?|tortilla wraps?)\b/,
+  fruitsacoque:/\b(almonds?|hazelnuts?|walnuts?|pistachios?|cashews?|pecans?|macadamias?|pralines?|marzipan|nougatine|nougat|pesto|mixed nuts|gianduja|nutella|frangipane|macaroons?|macarons?|financiers?|turron|kinder bueno|ferrero|granola|muesli|chocolate spread|trail mix|amaretti|orgeat|baklavas?)\b/,
+  arachide:/\b(peanuts?|peanut butter|groundnuts?|satay)\b/,
   sesame:/\b(sesame|tahini|hummus|za'?atar)\b/
 };
 // une expression « sans … » / « de riz » ne vaut que pour le mot qu'elle suit : on retire ce morceau, pas tout l'ingrédient
@@ -2559,11 +2568,16 @@ const QM="(?:sans (?:gluten|lactose|oeufs?|lait)|(?:gluten|lactose|dairy|egg)[- 
 const OPTM="(?:si (?:besoin|necessaire|possible|desire|vous (?:voulez|souhaitez|preferez))|au besoin|if (?:needed|required|necessary|desired|possible|you (?:like|wish|want|prefer))|optional(?:ly)?|optionn?el(?:le)?s?|en option|facultati(?:f|ve)s?|au choix|preferably|de preference)\\b";
 const QUAL_PAREN=/\([^()]*\)/g,QUAL_DANS=new RegExp("\\b"+QM+"\\b","g"),QUAL_OPT=new RegExp("\\b"+QM+",? +"+OPTM+"|\\b(?:optional(?:ly)?|facultatif|en option)\\b *:? *"+QM+"\\b|\\b(?:or|ou)(?: bien| alors)?(?: (?:en )?version)? "+QM+"(?= *(?:$|[;,.)]))","g");
 const qualSur=t=>String(t).replace(QUAL_PAREN,p=>p.replace(QUAL_DANS," ")).replace(QUAL_OPT," ");
-const RX_FREE={gluten:/\bcakes? (a|au) (la )?farines? de (riz|mais|sarrasin|chataignes?|pois chiches?|coco|amandes?|noisettes?)|\b(rice|corn|maize|buckwheat|chickpea|almond|coconut) flour cakes?|\b(farines?|pates?|nouilles|vermicelles?|semoule|crepes?|galettes?|pains?|biscuits?|chapelure|spaghetti|penne|fusilli|macaronis?|flour|bread|pasta|noodles)( (?!ou\b|or\b|et\b|and\b)[^ ;]+)? (sans gluten|de riz|de mais|de sarrasin|de chataignes?|de pois chiches?|de coco|de noix de coco|d'amandes?|de quinoa|de lentilles|gluten[- ]free)|\bgluten[- ]free( (?!and\b|or\b|with\b|plus\b|et\b|ou\b|avec\b)[^ ;,]+){1,3}|(\b(?!and\b|or\b|with\b|plus\b|et\b|ou\b|avec\b)[^ ;,]+ ){0,2}(?!and\b|or\b|with\b)\b[^ ;,]+,? \(?(sans gluten|gluten[- ]free)|\b(rice|corn|maize|buckwheat|chickpea|almond|coconut) (flour|noodles|pasta|tortillas?|crackers?|cakes?|wraps?|ramen|udon|dumplings?)|\brice (paper )?(wrappers?|rolls?)|\btortillas? de mais|\bcauliflower (couscous|pizzas?)|\bpizzas? (de|au) chou[- ]fleur|\bflourless( [a-z-]+){1,2}|\blettuce wraps?/g,
-  laitier:/\b(lait|laits|creme|cremes|yaourts?|beurre|fromages?|milk|cream|yogh?urt|butter|cheese)( (?!ou\b|or\b|et\b|and\b)[^ ;]+)? (vegetale?s?|vegan|de coco|de noix de coco|d'amandes?|de soja|d'avoine|de riz|de noisettes?|sans lactose|lactose[- ]free)|\b[^ ;]+ (sans lactose|lactose[- ]free)|\b(lactose|dairy)[- ]free [^ ;]+|haricots? beurre|beurre de cacao|beurre de cacahuetes?|cocoa butter|butter beans|cream of tartar|creme de balsamique|creme de marrons?|creme de cassis|creme de tartre|(coconut|almond|soy|oat|rice) (milk|cream|yogh?urt)/g,
+const RX_FREE={fruitsacoque:/\bmoules? (a|en|pour) (financiers?|macarons?)\b|\b(financiers?|macarons?) (molds?|moulds?|tins?|pans?)\b/g,
+  gluten:/\bcakes? (a|au) (la )?farines? de (riz|mais|sarrasin|chataignes?|pois chiches?|coco|amandes?|noisettes?)|\b(rice|corn|maize|buckwheat|chickpea|almond|coconut) flour cakes?|\b(farines?|pates?|nouilles|vermicelles?|semoule|crepes?|galettes?|pains?|biscuits?|chapelure|spaghetti|penne|fusilli|macaronis?|flour|bread|pasta|noodles)( (?!ou\b|or\b|et\b|and\b)[^ ;]+)? (sans gluten|de riz|de mais|de sarrasin|de chataignes?|de pois chiches?|de coco|de noix de coco|d'amandes?|de quinoa|de lentilles|gluten[- ]free)|\bgluten[- ]free( (?!and\b|or\b|with\b|plus\b|et\b|ou\b|avec\b)[^ ;,]+){1,3}|(\b(?!and\b|or\b|with\b|plus\b|et\b|ou\b|avec\b)[^ ;,]+ ){0,2}(?!and\b|or\b|with\b)\b[^ ;,]+,? \(?(sans gluten|gluten[- ]free)|\b(rice|corn|maize|buckwheat|chickpea|almond|coconut) (flour|noodles|pasta|tortillas?|crackers?|cakes?|wraps?|ramen|udon|dumplings?)|\brice (paper )?(wrappers?|rolls?)|\btortillas? de mais|\bcauliflower (couscous|pizzas?)|\bpizzas? (de|au) chou[- ]fleur|\bflourless( [a-z-]+){1,2}|\blettuce wraps?/g,
+  laitier:/\b(lait|laits|creme|cremes|yaourts?|beurre|fromages?|milk|cream|yogh?urt|butter|cheese)( (?!ou\b|or\b|et\b|and\b)[^ ;]+)? (vegetale?s?|vegan|de coco|de noix de coco|d'amandes?|de soja|d'avoine|de riz|de noisettes?|sans lactose|lactose[- ]free)|\b[^ ;]+ (sans lactose|lactose[- ]free)|\b(lactose|dairy)[- ]free [^ ;]+|haricots? beurre|beurre de cacao|beurre de cacah(?:o?u)et+es?|cocoa butter|butter beans|cream of tartar|creme de balsamique|creme de marrons?|creme de cassis|creme de tartre|(coconut|almond|soy|oat|rice) (milk|cream|yogh?urt)/g,
   crustaces:/\bmoules? (a|en|pour) (tartes?|tartelettes?|manque|gateaux?|cakes?|muffins?|cupcakes?|madeleines?|financiers?|cannele|savarin|charlotte|silicone|souffle|kouglof|bundt)|\bmoules? (a|en) (silicone|metal)|coques? de macarons?|oyster mushrooms?/g,
   viande:/\b(tuna|swordfish|salmon|cod|cauliflower|celeriac|tofu|seitan|mushroom|cabbage) steaks?|beef tomato(es)?|tomates? coeur de boeuf|coeur de boeuf/g};
-const rxHit=(k,t)=>{t=qualSur(t);if(/^(viande|porc|poisson|crustaces)$/.test(k))t=String(t).replace(QUAL_NV," ");if(QUAL_V[k])t=String(t).replace(QUAL_V[k]," ");if(RX_FREE[k])t=String(t).replace(RX_FREE[k]," ");return !!((RX[k]&&RX[k].test(t))||(RX_EN[k]&&RX_EN[k].test(t)))};
+// les pluriels alertent comme le singulier (tour 13) : « s »/« x » final retiré seulement si le mot seul est dans les règles
+// (« pois », « noix », « maïs » restent tels quels), avant les exclusions : « farines de riz » reste sûr
+let motsRx=null;
+const singulier=t=>{motsRx=motsRx||new Set([RX,RX_EN,RX_TEXTE].flatMap(o=>Object.values(o)).flatMap(x=>x.source.replace(/s\?|\\[a-z]/g," ").match(/[a-z]{3,}/g)||[]));return String(t).replace(/[a-z]{3,}[sx](?![a-z])/g,w=>!motsRx.has(w)&&motsRx.has(w.slice(0,-1))?w.slice(0,-1):w)};
+const rxHit=(k,t)=>{t=qualSur(singulier(t));if(/^(viande|porc|poisson|crustaces)$/.test(k))t=String(t).replace(QUAL_NV," ");if(QUAL_V[k])t=String(t).replace(QUAL_V[k]," ");if(RX_FREE[k])t=String(t).replace(RX_FREE[k]," ");return !!((RX[k]&&RX[k].test(t))||(RX_EN[k]&&RX_EN[k].test(t)))};
 // allergie au lait (protéines) : mêmes mots que le lactose, mais « sans lactose » n'y change rien
 RX.lait=RX.laitier;RX_EN.lait=RX_EN.laitier;QUAL_V.lait=QUAL_V.laitier;
 RX_FREE.lait=new RegExp(RX_FREE.laitier.source.replace("|sans lactose|lactose[- ]free)",")").replace("|\\b[^ ;]+ (sans lactose|lactose[- ]free)","").replace("(lactose|dairy)","(dairy)")+"|sans lactose|lactose[- ]free","g");
@@ -2572,15 +2586,15 @@ RX.moutarde=/(?<!verres? a )\bmoutarde\b|\bmayonnaises?\b|\bremoulade\b|\bvinaig
 RX.celeri=/\bceleri\b/;RX_EN.celeri=/\b(celery|celeriac)\b/;
 RX.sulfites=/\b(sulfites?|vins?|vinaigre|cidre|champagne|porto|marsala|abricots? secs?)\b/;RX_EN.sulfites=/\b(sul(f|ph)ites?|wine|vinegar|cider|dried apricots?)\b/;
 RX.lupin=/\blupins?\b/;
-RX.mollusques=/\b(moules?|huitres?|coquilles? saint|saint-jacques|petoncles?|calamars?|calmars?|seiche|poulpe|encornets?|bulots?|palourdes?|coques?|escargots?)\b/;RX_EN.mollusques=/\b(mussels?|oysters?|squids?|calamari|octopus|scallops?|clams?|cockles?|snails?|whelks?)\b/;
+RX.mollusques=/\b(fruits? de mer|moules?|huitres?|coquilles? saint|saint-jacques|petoncles?|calamars?|calmars?|seiche|poulpe|encornets?|bulots?|palourdes?|coques?|escargots?)\b/;RX_EN.mollusques=/\b(shellfish|seafood|mussels?|oysters?|squids?|calamari|octopus|scallops?|clams?|cockles?|snails?|whelks?)\b/;
 RX_FREE.mollusques=RX_FREE.crustaces;
 /* Dans les étapes et « Avant de commencer », seulement des mots sans double sens : « les moules », « la pâte », « une noisette
    de beurre » ne sont ni des coquillages, ni du gluten, ni des fruits à coque. */
 const RX_TEXTE={
-  laitier:/\b(lait(?! (de coco|d'amandes?|de soja|d'avoine|de riz|vegetal))|beurre(?! (de cacahuete|d'amande|de cajou|de cacao))|creme(?! (de coco|de marrons?|de cassis|de soja))|yaourts?|fromages?|mascarpone|ricotta|mozzarella|parmesan|gruyere|emmental|bechamel|chantilly|milk|butter|cream|cheese|yogh?urt)\b/,
+  laitier:/\b(lait(?! (de coco|d'amandes?|de soja|d'avoine|de riz|vegetal))|beurre(?! (de cacah|d'amande|de cajou|de cacao))|creme(?! (de coco|de marrons?|de cassis|de soja))|yaourts?|fromages?|mascarpone|ricotta|mozzarella|parmesan|gruyere|emmental|bechamel|chantilly|milk|butter|cream|cheese|yogh?urt)\b/,
   oeuf:/\b(oeufs?|blancs? en neige|mayonnaise|eggs?|yolks?)\b/,
-  gluten:/\b(farine(?! de (riz|mais|chataigne|sarrasin|pois chiche|coco|amande|noisette|soja|lupin))|chapelure|ble|(?<!sucre )semoule|spaghetti|tagliatelles?|(?<!(rice|corn|almond|chickpea|coconut|buckwheat) )flour|breadcrumbs|wheat|pasta)\b/,
-  fruitsacoque:/\b(amandes?|noisettes?(?! (d'huile|de (beurre|creme|margarine|saindoux)))|noix(?! (d'huile|de (coco|muscade|beurre|creme|margarine|saint|veau|jambon)))|pistaches?|cajou|pecan|pralin|almonds?|hazelnuts?|walnuts?|pistachios?|cashews?|pecans?)\b/,
+  gluten:/\b(farine(?! de (riz|mais|chataigne|sarrasin|pois chiche|coco|amande|noisette|soja|lupin))|chapelure|ble|(?<!sucre )semoule|spaghetti|tagliatelles?|(?<!(rice|corn|almond|chickpea|coconut|buckwheat) )flour|breadcrumbs|wheat|pasta|boulgh?our|kadaif|crozets?|blinis?|ravioles?)\b/,
+  fruitsacoque:/\b(amandes?|noisettes?(?! (d'huile|de (beurre|creme|margarine|saindoux)))|noix(?! (d'huile|de (coco|muscade|beurre|creme|margarine|saint|veau|jambon)))|pistaches?|cajou|pecan|pralin(?:e|es|oises?)?|nougatines?|nougats?|gianduja|nutella|pates? a tartiner|frangipanes?|pesto|macarons?|financiers?|calissons?|turron|kinder bueno|ferrero|granola|muesli|melanges? de fruits? secs?|amaretti|orgeat|nocciolata|baklavas?|dacquoise|paris[- ]brest|pithiviers|toblerone|(?<!(cuissot|filet|gigue|civet|pave|roti) de )daims?|almonds?|hazelnuts?|walnuts?|pistachios?|cashews?|pecans?)\b/,
   poisson:/\b(poissons?|thon|saumon|cabillaud|anchois|sardines?|fish|salmon|tuna|anchov(y|ies))\b/};
 RX_TEXTE.lait=RX_TEXTE.laitier;
 // tournures sûres qui ne nomment pas l'aliment (« sans chapelure », « la taille d'une noix »), retirées des étapes seulement ; au moindre doute on alerte
@@ -2588,18 +2602,23 @@ const TEXTE_NON={
   gluten:/\b(courges? spaghetti|spaghettis? de courgettes?|(sans|pas de|ne pas (utiliser|mettre) de) chapelure)\b/g,
   oeuf:/\b(sans|pas d'|pas de|ne pas (utiliser|mettre) d'|ne pas (utiliser|mettre) de) ?oeufs?\b(?! (entiers?|crus?|durs?))/g,
   laitier:/\b(obtenir|obtenez) une creme(?= *(?:[.;,)]|$)| (bien )?(lisse|homogene|onctueuse|mousseuse)\b)/g,
-  fruitsacoque:/\b(taille|grosseur) d'une noix(ette)?\b(?! de (cajou|pecan))/g};
+  fruitsacoque:/\b(taille|grosseur) d'une noix(ette)?\b(?! de (cajou|pecan))|\bune (petite )?noisette (pour|dans) (la|le) (poele|moule|plat|casserole|sauteuse)\b/g};
 TEXTE_NON.lait=TEXTE_NON.laitier;
 // la recette et ses composants (leurs noms et, s'ils ont leur recette, leurs ingrédients)
 const avecComp=r=>{const x=r._raw||r;return [x,...arr(x.composants).map(c=>{const y=!c?.achat&&(c?.id&&recettes.find(z=>z.id===c.id)||c?.recette);return y?y._raw||y:null}).filter(Boolean)]};
-function texteHit(k,r,ings){
+function texteHit(k,r,ings,sauf){
   // l'ingrédient écrit est un substitut (« lait de coco », « farine de riz ») : « le lait », « la farine » des étapes parlent de lui
-  if((ings.match(RX_FREE[k]||/(?!)/g)||[]).some(m=>k==="gluten"||(k==="lait"?/vegeta|vegan|coco|amande|soja|avoine|riz|noisette|dairy|coconut|almond|soy|oat|rice/:/vegeta|vegan|coco|amande|soja|avoine|riz|noisette|sans|free|coconut|almond|soy|oat|rice/).test(m)))return false;
-  let t=normIng(avecComp(r).flatMap(x=>[...arr(x.miseEnPlace),...arr(x.etapes).flatMap(e=>[e.titre,e.texte,...arr(e.ingredients)])]).join(" ; "));
-  if(RX_TEXTE[k]){t=qualSur(t);if(QUAL_V[k])t=t.replace(QUAL_V[k]," ");if(RX_FREE[k])t=t.replace(RX_FREE[k]," ");if(TEXTE_NON[k])t=t.replace(TEXTE_NON[k]," ");return RX_TEXTE[k].test(t)}
+  if((singulier(ings).match(RX_FREE[k]||/(?!)/g)||[]).some(m=>k==="gluten"||(k==="lait"?/vegeta|vegan|coco|amande|soja|avoine|riz|noisette|dairy|coconut|almond|soy|oat|rice/:/vegeta|vegan|coco|amande|soja|avoine|riz|noisette|sans|free|coconut|almond|soy|oat|rice/).test(m)))return false;
+  let t=normIng(avecComp(r).flatMap(x=>[...arr(x.miseEnPlace),...arr(x.etapes).flatMap(e=>[e.titre,e.texte,...arr(e.ingredients),...arr(e.astuces)]),
+    // notes d'ingrédient, noms de groupe et astuces : « huile (d'arachide) », groupe « Frangipane » (tour 14)
+    ...arr(x.ingredients).flatMap(g=>[g?.groupe,...arr(g?.items).map(i=>i?.note)]),...arr(x.astuces),...arr(x.secrets)]).filter(Boolean).join(" ; "));
+  if(sauf)t=t.replace(sauf," ");
+  if(RX_TEXTE[k]){t=qualSur(singulier(t));if(QUAL_V[k])t=t.replace(QUAL_V[k]," ");if(RX_FREE[k])t=t.replace(RX_FREE[k]," ");if(TEXTE_NON[k])t=t.replace(TEXTE_NON[k]," ");return RX_TEXTE[k].test(t)}
   if(k==="crustaces"||k==="mollusques")t=t.replace(/\b(moules?|coques?)\b/g," ");
   return rxHit(k,t);
 }
+// produits qui en contiennent souvent, sans que ce soit sûr : l'alerte dit « peut contenir »
+const PEUT={fruitsacoque:/\b(granolas?|mueslis?|pates? a tartiner|melanges? de fruits? secs?|chocolate spread|trail mix)\b/g};
 const ingText=r=>normIng(arr((r._raw||r).ingredients).flatMap(g=>arr(g.items).map(i=>i.nom)).join(" ; ")+" ; "+(r._raw||r).titre);
 const compText=r=>{const [x,...ys]=avecComp(r);return normIng([...arr(x.composants).map(c=>c?.nom||""),...ys.flatMap(y=>arr(y.ingredients).flatMap(g=>arr(g.items).map(i=>i.nom)))].join(" ; "))};
 // why a recipe does not suit the user (null = it suits)
@@ -2610,7 +2629,9 @@ function notForMe(r,g=gouts){
   if(d==="vegan"&&["viande","poisson","crustaces","laitier","oeuf","miel"].some(k=>rxHit(k,t)))bad.push(L("produits animaux","animal products"));
   if(d==="pesco"&&rxHit("viande",t))bad.push(L("viande","meat"));
   if(d==="sansporc"&&rxHit("porc",t))bad.push(L("porc","pork"));
-  for(const a of arr(g.allergies)){const k=a==="lactose"?"laitier":a;if(rxHit(k,t)||texteHit(k,r,t))bad.push((ALLERG.find(x=>x[0]===a)||[])[EN()?2:1]||a)}
+  for(const a of arr(g.allergies)){const k=a==="lactose"?"laitier":a;if(!(rxHit(k,t)||texteHit(k,r,t)))continue;
+    const p=PEUT[k],sur=!p||rxHit(k,t.replace(p," "))||texteHit(k,r,t,p);
+    bad.push(((ALLERG.find(x=>x[0]===a)||[])[EN()?2:1]||a)+(sur?"":L(" (peut contenir)"," (may contain)")))}
   for(const w of String(g.pasAime||"").split(/[,;]/).map(x=>normIng(x).trim()).filter(x=>x.length>2))if(t.includes(w))bad.push(w);
   return bad.length?bad:null;
 }
@@ -5956,7 +5977,7 @@ function showRecipe(r,opt={}){
   sh.querySelectorAll("[data-comp-i]").forEach(b=>b.onclick=()=>{const c=arr(r.composants)[+b.dataset.compI];if(c?.recette)showRecipe({...c.recette,livre:r.livre,provenance:"suggestion"},{temp:true,back:here,pour:portions})});
   sh.querySelectorAll("[data-ver]").forEach(b=>b.onclick=()=>{const v=recettes.find(x=>x.id===b.dataset.ver);if(v&&v.id!==r.id)showRecipe(v,{refresh:true})});
   sh.querySelectorAll("[data-go-r]").forEach(b=>b.onclick=()=>openRecipe(b.dataset.goR));
-  const nc=$("#nutriCopy");if(nc)nc.onclick=async()=>{const n=r.nutrition,t=`${r.titre} — ${L("par personne","per person")} : ${n.kcal} kcal · ${n.proteines} g ${L("protéines","protein")} · ${n.glucides} g ${L("glucides","carbs")} · ${n.lipides} g ${L("lipides","fat")} (${n.src==="ciqual"?"Ciqual 2025, Anses":L("estimation","estimate")})`;try{await navigator.clipboard.writeText(t);toast(L("Copié ✓ Colle-le dans un message","Copied ✓"))}catch{toast(L("Copie impossible ici","Can't copy here"))}};
+  const nc=$("#nutriCopy");if(nc)nc.onclick=async()=>{const n=r.nutrition,t=`${r.titre} — ${L("par personne","per person")} : ${n.kcal} kcal · ${n.proteines} g ${L("protéines","protein")} · ${n.glucides} g ${L("glucides","carbs")} · ${n.lipides} g ${L("lipides","fat")} (${n.src==="ciqual"?"Ciqual 2025, Anses"+(n.nc?L(", valeurs incomplètes",", incomplete values"):""):L("estimation","estimate")})`;try{await navigator.clipboard.writeText(t);toast(L("Copié ✓ Colle-le dans un message","Copied ✓"))}catch{toast(L("Copie impossible ici","Can't copy here"))}};
   // le bouton reste sous le doigt : une ligne qui apparaît au-dessus (« Cuisson ajustée ») ne le fait plus descendre
   const sousLeDoigt=(sel,fn)=>{const y=$(sel).getBoundingClientRect().top;fn();const b=$(sel);if(b)sh.scrollTop+=b.getBoundingClientRect().top-y};
   $("#minus").onclick=()=>{if(portions>1){factor=(portions-1)/(r.portions||4);sousLeDoigt("#minus",()=>showRecipe(r,{...opt,refresh:true}));mjSay(L(`${portions-1} personne${portions-1>1?"s":""}`,`${portions-1} serving${portions-1>1?"s":""}`))}};
@@ -7658,6 +7679,7 @@ async function famSync(){
       seen.add(r.id);
       const {id,photo,voix,videoAsset,videoCut,videoDur,faite,maNote,composants,imgIA,imgNon,imgGen,...rec}=r;
       rec.etapes=arr(rec.etapes).map(({image,images,...e})=>e);
+      if(arr(composants).length)rec.composants=compPart(composants);
       {const out=chkRangs(rec);if(out.size)Object.assign(rec,sansAstuces(rec,out))} // nos points à vérifier restent chez nous
       const h=hstr(JSON.stringify(rec)+"|"+(photo||"")+"|"+prenomMoi());if(cache[id]===h)continue;
       let ph=null;
@@ -7760,10 +7782,17 @@ let recus=[];
 const pubUrl=p=>SUPA.url+"/storage/v1/object/public/mj-public/"+String(p).split("/").map(encodeURIComponent).join("/");
 const lienUrl=t=>APP_URL+"recette.html#"+t;
 const newToken=()=>{const a=new Uint8Array(16);crypto.getRandomValues(a);return [...a].map(x=>x.toString(16).padStart(2,"0")).join("")};
+// les recettes de base utilisées suivent (sinon l'alerte allergie disparaît chez la personne qui reçoit) : ingrédients toujours,
+// étapes seulement pour les Recettes de cœur et les recettes proposées (droit d'auteur) ; ni photo ni note perso
+const compPart=list=>arr(list).map(c=>{const y=!c?.achat&&(c?.id&&recettes.find(z=>z.id===c.id)||c?.recette);if(!y)return {nom:c?.nom,achat:c?.achat===true};
+  const x=y._raw||y,libre=isPerso(x)||!!c.recette?.proposee;
+  return {nom:c.nom,achat:false,recette:{titre:x.titre,type:x.type,categorie:x.categorie,portions:x.portions,ingredients:x.ingredients,
+    ...(libre?{etapes:arr(x.etapes).map(({image,images,...e})=>e),miseEnPlace:x.miseEnPlace}:{})}}});
 // la recette telle qu'elle part : jamais les notes perso, le journal, les voix ni les vidéos
 function packShare(r){
   const {id,photo,voix,videoAsset,videoCut,videoDur,faite,maNote,composants,partageePar,ajoute,origine,imgIA,imgNon,imgGen,_raw,_preview,...rec}=r;
   rec.etapes=arr(rec.etapes).map(({image,images,...e})=>e);
+  if(arr(composants).length)rec.composants=compPart(composants);
   if(_raw)rec.lang=LANG; // recette partagée traduite : la page de partage suit la langue du texte envoyé
   const out=chkRangs(rec);if(out.size)Object.assign(rec,sansAstuces(rec,out)); // nos points à vérifier restent chez nous
   return rec;
@@ -7868,8 +7897,9 @@ async function openLien(tok,recu){
   const R=arr(d.recettes),sel=new Set(R.map((r,i)=>i).filter(i=>!already(R[i])));
   const {o,close}=overlay(`<span class="hand">${d.de?L(`De la part de ${esc(d.de)}`,`From ${esc(d.de)}`):L("On t'envoie","You got")}</span>
     <h2>${R.length===1?"« "+esc(R[0].titre)+" »":L(`${R.length} recettes pour toi`,`${R.length} recipes for you`)}</h2>
-    ${R.length>1?`<div class="shlist">${R.map((r,i)=>`<label class="shrow"><input type="checkbox" data-i="${i}" ${sel.has(i)?"checked":""}><span><b>${esc(r.titre)}</b><small>${esc([r.livre,already(r)?L("déjà dans ton carnet","already in your cookbook"):""].filter(Boolean).join(" · "))}</small></span></label>`).join("")}</div>`
+    ${R.length>1?`<div class="shlist">${R.map((r,i)=>`<label class="shrow"><input type="checkbox" data-i="${i}" ${sel.has(i)?"checked":""}><span><b>${esc(r.titre)}</b><small>${esc([r.livre,already(r)?L("déjà dans ton carnet","already in your cookbook"):""].filter(Boolean).join(" · "))}</small>${gwarnHTML(clean(r))}</span></label>`).join("")}</div>`
       :`${R[0]._photo?`<img class="shph" src="${esc(pubUrl(R[0]._photo))}" alt="">`:""}<p class="muted">${esc(R[0].resume||R[0].livre||"")}</p>${already(R[0])?`<p class="note" style="margin:0">${L("Tu l'as déjà dans ton carnet.","Already in your cookbook.")}</p>`:""}`}
+    ${R.length===1?gwarnHTML(clean(R[0])):""}
     ${R.length===1?`<button class="btn ghost block" data-see>${L("Voir la recette","See the recipe")}</button>`:""}
     <button class="btn block" data-add ${!db?"disabled":""}>${L("Ajouter à mon carnet","Add to my cookbook")}</button>
     ${recu?`<button class="linkbtn" data-del>${L("Supprimer cet envoi","Delete")}</button>`:""}`);
@@ -8293,6 +8323,8 @@ function ckRestore(){
 }
 // un double appui ne met plus le minuteur en pause et ne saute plus une étape
 let ckTape=0;const ckUnSeul=()=>{const n=Date.now();if(n-ckTape<400)return false;ckTape=n;return true};
+// rappel à l'étape 1 : seules les allergies, pas le régime ni ce qu'on n'aime pas
+function ckAllergie(r){const b=notForMe(r,{allergies:gouts.allergies});return b?`<p class="gwarn" role="alert">⚠️ ${L("Allergie, d'après Mes goûts","Allergy, based on My tastes")}${L(" : ",": ")}${esc(b.join(", "))}</p>`:""}
 function drawCook(){
   const r=ck.r,steps=arr(r.etapes),e=steps[ck.i],n=steps.length;
   const c=$("#cook"),fid=document.activeElement&&c.contains(document.activeElement)?document.activeElement.id:"",stepWas=c.dataset.step;
@@ -8303,6 +8335,7 @@ function drawCook(){
     <div class="body">
       <div class="n">Étape ${ck.i+1} sur ${n}</div>
       <h2>${esc(e.titre)}</h2>
+      ${ck.i===0?ckAllergie(r):""}
       ${vSeg(r,ck.i)?`<div class="vstep"><video id="ckV" src="${pic(r.videoAsset)}" playsinline muted autoplay preload="auto"></video><button id="ckRe">${L("↺ Revoir","↺ Replay")}</button></div>`
         :""}
       ${ckPicsHTML()}
@@ -8311,7 +8344,7 @@ function drawCook(){
       ${cookWatch(r,ck.f)&&isCookStep(r,e)&&!PRECHAUF.test(e.texte||"")?`<p class="note">${emo("⏱️")} ${L("Cuisson à surveiller (plus grand plat ou plusieurs fournées).","Keep an eye on the cooking (bigger dish or several batches).")}</p>`:""}
       ${arr(e.ingredients).length?`<div class="use">${e.ingredients.map(x=>`<span>${esc(scaleText(x,ck.f))}</span>`).join("")}</div>`:""}
       ${arr(e.astuces).length?`<div class="steptips">${e.astuces.map(t=>`<p>${emo("💡")} ${esc(t)}</p>`).join("")}</div>`:""}
-      ${ck.left&&ck.ts!==ck.i?`<div class="timer"><b id="tm">${mm+":"+ss}</b><button id="tmBtn">${ck.run?"Pause":"Reprendre"}</button><span class="muted">${ck.run?"":L("En pause · ","Paused · ")}${L("Étape","Step")} ${ck.ts+1}</span>${e.duree_min?`<span class="muted">${L("Cette étape","This step")} : ${mins(stepMin(r,e,ck.f))}</span>`:""}</div>`:e.duree_min?`<div class="timer"><b id="tm">${ck.left||ck.run?mm+":"+ss:(stepMin(r,e,ck.f)!==Number(e.duree_min)?"≈ ":"")+mins(stepMin(r,e,ck.f))}</b><button id="tmBtn">${ck.run?"Pause":(ck.left?"Reprendre":"Minuteur")}</button>${!ck.run&&ck.left?`<span class="muted">${L("En pause","Paused")}</span>`:""}</div>`:""}
+      ${ck.left&&ck.ts!==ck.i?`<div class="timer"><b id="tm">${mm+":"+ss}</b><button id="tmBtn">${ck.run?"Pause":"Reprendre"}</button><button id="tmStop">${L("Arrêter","Stop")}</button><span class="muted">${ck.run?"":L("En pause · ","Paused · ")}${L("Étape","Step")} ${ck.ts+1}</span>${e.duree_min?`<span class="muted">${L("Cette étape","This step")} : ${mins(stepMin(r,e,ck.f))}</span>`:""}</div>`:e.duree_min?`<div class="timer"><b id="tm">${ck.left||ck.run?mm+":"+ss:(stepMin(r,e,ck.f)!==Number(e.duree_min)?"≈ ":"")+mins(stepMin(r,e,ck.f))}</b><button id="tmBtn">${ck.run?"Pause":(ck.left?"Reprendre":"Minuteur")}</button>${!ck.run&&ck.left?`<span class="muted">${L("En pause","Paused")}</span>`:""}</div>`:""}
     </div>
     <div class="nav"><button class="prev" id="ckP" ${ck.i===0?"disabled":""}>Précédente</button><button id="ckN">${ck.i===n-1?"Terminé":"Suivante"}</button></div>`;
   c.append(...garde);
@@ -8322,6 +8355,8 @@ function drawCook(){
   $("#ckP").onclick=()=>{if(ck.i>0&&ckUnSeul()){ck.i--;drawCook();ckSave()}};
   $("#ckN").onclick=async()=>{if(!ckUnSeul())return;if(ck.i<n-1){ck.i++;drawCook();ckSave()}else{avaler();stopCook(true);const ok=await markMade(r,true);toast(ok?L("Bon appétit, c'est noté dans ton carnet","Enjoy! Noted in your cookbook"):"Bon appétit");if(ok&&cur&&cur.r.id===r.id)showRecipe(recettes.find(y=>y.id===r.id)||cur.r,{...cur.opt,refresh:true})}};
   const tb=$("#tmBtn");if(tb)tb.onclick=()=>{if(ckUnSeul()){toggleTimer(stepMin(r,e,ck.f));ckSave();mjSay(ck.run?L("Minuteur lancé","Timer started"):L("Minuteur en pause","Timer paused"))}};
+  // un seul minuteur : arrêter celui d'une autre étape (et sa notification) libère le bouton de l'étape affichée
+  const ts=$("#tmStop");if(ts)ts.onclick=()=>{if(ckUnSeul()){resetTimer();ckSave();drawCook();mjSay(L("Minuteur arrêté","Timer stopped"))}};
   const vv=$("#ckV"),seg=vSeg(r,ck.i);
   if(vv&&seg){
     vv.muted=true;
