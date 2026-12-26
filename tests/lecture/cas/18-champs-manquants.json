@@ -1,0 +1,37 @@
+{
+ "description": "Réponse minimale : ni type, ni portions, ni catégorie, ni unité",
+ "entree": {
+  "texte": "Rillettes de thon express : 1 boîte de thon, 2 cs de mayonnaise, un peu de citron. Écraser et mélanger."
+ },
+ "reponses": {
+  "claude": [
+   {
+    "texte": "{\"recettes\": [{\"titre\": \"Rillettes de thon\", \"ingredients\": [{\"items\": [{\"nom\": \"thon\", \"q\": 1, \"unite\": \"\"}, {\"nom\": \"mayonnaise\", \"q\": 2, \"unite\": \"c. à s.\"}, {\"nom\": \"citron\"}]}], \"etapes\": [{\"texte\": \"Écraser le thon et mélanger.\"}]}]}",
+    "stop": "end_turn"
+   }
+  ]
+ },
+ "attendu": {
+  "titre": "Rillettes de thon",
+  "type": "salé",
+  "portions": 4,
+  "etapes": 1,
+  "ingredients": [
+   {
+    "q": 1,
+    "unite": "",
+    "nom": "thon"
+   },
+   {
+    "q": 2,
+    "unite": "c. à s.",
+    "nom": "mayonnaise"
+   },
+   {
+    "q": null,
+    "unite": "",
+    "nom": "citron"
+   }
+  ]
+ }
+}

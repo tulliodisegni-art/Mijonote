@@ -1,0 +1,58 @@
+{
+ "description": "Instagram avec « ½ » : l'IA renvoie la fraction en texte \"1/2\"",
+ "entree": {
+  "lien": "https://www.instagram.com/reel/BANCESSAI03/",
+  "texte": "Tiramisu de la mamma 🇮🇹 6 pers\n½ l de café fort froid\n250g mascarpone\n3 œufs\n70g sucre\nune pincée de sel\n24 biscuits à la cuillère\ncacao amer\nJaunes + sucre, mascarpone, blancs en neige avec le sel. Tremper les biscuits, alterner 2 couches, 6h au frais, cacao."
+ },
+ "reponses": {
+  "claude": [
+   {
+    "texte": "{\n \"recettes\": [\n  {\n   \"titre\": \"Tiramisu\",\n   \"type\": \"sucré\",\n   \"categorie\": \"Dessert à la cuillère\",\n   \"portions\": 6,\n   \"ingredients\": [\n    {\n     \"groupe\": \"\",\n     \"items\": [\n      {\n       \"q\": \"1/2\",\n       \"unite\": \"l\",\n       \"nom\": \"café fort\",\n       \"note\": \"froid\"\n      },\n      {\n       \"q\": 250,\n       \"unite\": \"g\",\n       \"nom\": \"mascarpone\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 3,\n       \"unite\": \"\",\n       \"nom\": \"œufs\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 70,\n       \"unite\": \"g\",\n       \"nom\": \"sucre\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 1,\n       \"unite\": \"pincée\",\n       \"nom\": \"sel\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 24,\n       \"unite\": \"\",\n       \"nom\": \"biscuits à la cuillère\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": null,\n       \"unite\": \"\",\n       \"nom\": \"cacao amer\",\n       \"note\": \"\"\n      }\n     ]\n    }\n   ],\n   \"etapes\": [\n    {\n     \"titre\": \"\",\n     \"texte\": \"Fouetter les jaunes avec le sucre puis le mascarpone.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    },\n    {\n     \"titre\": \"\",\n     \"texte\": \"Monter les blancs avec le sel et les incorporer.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    },\n    {\n     \"titre\": \"\",\n     \"texte\": \"Tremper les biscuits et monter deux couches.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    },\n    {\n     \"titre\": \"\",\n     \"texte\": \"Laisser 6 h au frais et saupoudrer de cacao.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    }\n   ]\n  }\n ]\n}",
+    "stop": "end_turn"
+   }
+  ]
+ },
+ "attendu": {
+  "titre": "Tiramisu",
+  "type": "sucré",
+  "portions": 6,
+  "etapes": 4,
+  "ingredients": [
+   {
+    "q": 0.5,
+    "unite": "l",
+    "nom": "café fort"
+   },
+   {
+    "q": 250,
+    "unite": "g",
+    "nom": "mascarpone"
+   },
+   {
+    "q": 3,
+    "unite": "",
+    "nom": "œufs"
+   },
+   {
+    "q": 70,
+    "unite": "g",
+    "nom": "sucre"
+   },
+   {
+    "q": 1,
+    "unite": "pincée",
+    "nom": "sel"
+   },
+   {
+    "q": 24,
+    "unite": "",
+    "nom": "biscuits à la cuillère"
+   },
+   {
+    "q": null,
+    "unite": "",
+    "nom": "cacao amer"
+   }
+  ]
+ }
+}

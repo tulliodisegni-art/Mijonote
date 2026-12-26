@@ -1,0 +1,48 @@
+{
+ "description": "Légende TikTok très courte, JSON entouré de phrases",
+ "entree": {
+  "lien": "https://www.tiktok.com/@banc.essai/video/7000000000000000002",
+  "texte": "Pâtes feta au four 🤤 200g feta, 500g tomates cerises, 300g pâtes, 4cs huile d'olive, 2 gousses d'ail. 200° 30min, mélange !"
+ },
+ "reponses": {
+  "claude": [
+   {
+    "texte": "Voici la recette mise au propre :\n\n{\n \"recettes\": [\n  {\n   \"titre\": \"Pâtes à la feta rôtie\",\n   \"type\": \"salé\",\n   \"categorie\": \"Pâtes & riz\",\n   \"portions\": 4,\n   \"ingredients\": [\n    {\n     \"groupe\": \"\",\n     \"items\": [\n      {\n       \"q\": 200,\n       \"unite\": \"g\",\n       \"nom\": \"feta\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 500,\n       \"unite\": \"g\",\n       \"nom\": \"tomates cerises\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 300,\n       \"unite\": \"g\",\n       \"nom\": \"pâtes\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 4,\n       \"unite\": \"c. à s.\",\n       \"nom\": \"huile d'olive\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 2,\n       \"unite\": \"gousse\",\n       \"nom\": \"ail\",\n       \"note\": \"\"\n      }\n     ]\n    }\n   ],\n   \"etapes\": [\n    {\n     \"titre\": \"\",\n     \"texte\": \"Mettre feta, tomates, huile et ail dans un plat, enfourner 30 min à 200 °C.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    },\n    {\n     \"titre\": \"\",\n     \"texte\": \"Cuire les pâtes.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    },\n    {\n     \"titre\": \"\",\n     \"texte\": \"Mélanger le tout.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    }\n   ]\n  }\n ]\n}\n\nBon appétit !",
+    "stop": "end_turn"
+   }
+  ]
+ },
+ "attendu": {
+  "titre": "Pâtes à la feta rôtie",
+  "type": "salé",
+  "portions": 4,
+  "etapes": 3,
+  "ingredients": [
+   {
+    "q": 200,
+    "unite": "g",
+    "nom": "feta"
+   },
+   {
+    "q": 500,
+    "unite": "g",
+    "nom": "tomates cerises"
+   },
+   {
+    "q": 300,
+    "unite": "g",
+    "nom": "pâtes"
+   },
+   {
+    "q": 4,
+    "unite": "c. à s.",
+    "nom": "huile d'olive"
+   },
+   {
+    "q": 2,
+    "unite": "gousse",
+    "nom": "ail"
+   }
+  ]
+ }
+}

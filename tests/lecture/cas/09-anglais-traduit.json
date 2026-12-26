@@ -1,0 +1,57 @@
+{
+ "description": "Recette en anglais (cups), appli en français",
+ "entree": {
+  "texte": "Banana Bread (1 loaf, 8 slices)\n3 ripe bananas\n1/3 cup melted butter\n3/4 cup sugar\n1 egg\n1 1/2 cups flour\n1 tsp baking soda\npinch of salt\nMash bananas, stir in butter. Add sugar and egg. Fold in dry ingredients. Bake at 350F for 1 hour."
+ },
+ "reponses": {
+  "claude": [
+   {
+    "texte": "{\n \"recettes\": [\n  {\n   \"titre\": \"Banana bread\",\n   \"type\": \"sucré\",\n   \"categorie\": \"Gâteau\",\n   \"portions\": 8,\n   \"ingredients\": [\n    {\n     \"groupe\": \"\",\n     \"items\": [\n      {\n       \"q\": 3,\n       \"unite\": \"\",\n       \"nom\": \"bananes\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 75,\n       \"unite\": \"g\",\n       \"nom\": \"beurre\",\n       \"note\": \"fondu\"\n      },\n      {\n       \"q\": 150,\n       \"unite\": \"g\",\n       \"nom\": \"sucre\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 1,\n       \"unite\": \"\",\n       \"nom\": \"œuf\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 190,\n       \"unite\": \"g\",\n       \"nom\": \"farine\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 1,\n       \"unite\": \"c. à c.\",\n       \"nom\": \"bicarbonate de soude\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 1,\n       \"unite\": \"pincée\",\n       \"nom\": \"sel\",\n       \"note\": \"\"\n      }\n     ]\n    }\n   ],\n   \"etapes\": [\n    {\n     \"titre\": \"\",\n     \"texte\": \"Écraser les bananes et ajouter le beurre.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    },\n    {\n     \"titre\": \"\",\n     \"texte\": \"Ajouter le sucre et l'œuf.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    },\n    {\n     \"titre\": \"\",\n     \"texte\": \"Incorporer les ingrédients secs.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    },\n    {\n     \"titre\": \"\",\n     \"texte\": \"Cuire 1 h à 175 °C.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    }\n   ]\n  }\n ]\n}",
+    "stop": "end_turn"
+   }
+  ]
+ },
+ "attendu": {
+  "titre": "Banana bread",
+  "type": "sucré",
+  "portions": 8,
+  "etapes": 4,
+  "ingredients": [
+   {
+    "q": 3,
+    "unite": "",
+    "nom": "bananes"
+   },
+   {
+    "q": 75,
+    "unite": "g",
+    "nom": "beurre"
+   },
+   {
+    "q": 150,
+    "unite": "g",
+    "nom": "sucre"
+   },
+   {
+    "q": 1,
+    "unite": "",
+    "nom": "œuf"
+   },
+   {
+    "q": 190,
+    "unite": "g",
+    "nom": "farine"
+   },
+   {
+    "q": 1,
+    "unite": "c. à c.",
+    "nom": "bicarbonate de soude"
+   },
+   {
+    "q": 1,
+    "unite": "pincée",
+    "nom": "sel"
+   }
+  ]
+ }
+}

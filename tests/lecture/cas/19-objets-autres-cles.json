@@ -1,0 +1,43 @@
+{
+ "description": "Ingrédients en objets avec « quantite » au lieu de « q », aussi dans les étapes",
+ "entree": {
+  "lien": "https://www.tiktok.com/@banc.essai/video/7000000000000000019",
+  "texte": "Dahl express 4 pers : 200g lentilles corail, 40cl lait de coco, 1 oignon, 2cc curry. Revenir oignon + curry, lentilles + coco + eau, 20 min."
+ },
+ "reponses": {
+  "claude": [
+   {
+    "texte": "{\n \"recettes\": [\n  {\n   \"titre\": \"Dahl de lentilles corail\",\n   \"type\": \"salé\",\n   \"categorie\": \"Plat\",\n   \"portions\": 4,\n   \"ingredients\": [\n    {\n     \"groupe\": \"\",\n     \"items\": [\n      {\n       \"quantite\": 200,\n       \"unite\": \"g\",\n       \"nom\": \"lentilles corail\"\n      },\n      {\n       \"quantite\": 40,\n       \"unite\": \"cl\",\n       \"nom\": \"lait de coco\"\n      },\n      {\n       \"quantite\": 1,\n       \"unite\": \"\",\n       \"nom\": \"oignon\"\n      },\n      {\n       \"quantite\": 2,\n       \"unite\": \"c. à c.\",\n       \"nom\": \"curry\"\n      }\n     ]\n    }\n   ],\n   \"etapes\": [\n    {\n     \"titre\": \"\",\n     \"texte\": \"Faire revenir l'oignon et le curry.\",\n     \"duree_min\": null,\n     \"ingredients\": [\n      {\n       \"q\": 1,\n       \"unite\": \"\",\n       \"nom\": \"oignon\"\n      },\n      {\n       \"q\": 2,\n       \"unite\": \"c. à c.\",\n       \"nom\": \"curry\"\n      }\n     ]\n    },\n    {\n     \"titre\": \"\",\n     \"texte\": \"Ajouter lentilles et coco, cuire 20 min.\",\n     \"duree_min\": null,\n     \"ingredients\": [\n      {\n       \"quantite\": 200,\n       \"unite\": \"g\",\n       \"nom\": \"lentilles corail\"\n      },\n      {\n       \"quantite\": 40,\n       \"unite\": \"cl\",\n       \"nom\": \"lait de coco\"\n      }\n     ]\n    }\n   ],\n   \"materiel\": [\n    {\n     \"nom\": \"casserole\"\n    }\n   ]\n  }\n ]\n}",
+    "stop": "end_turn"
+   }
+  ]
+ },
+ "attendu": {
+  "titre": "Dahl de lentilles corail",
+  "type": "salé",
+  "portions": 4,
+  "etapes": 2,
+  "ingredients": [
+   {
+    "q": 200,
+    "unite": "g",
+    "nom": "lentilles corail"
+   },
+   {
+    "q": 40,
+    "unite": "cl",
+    "nom": "lait de coco"
+   },
+   {
+    "q": 1,
+    "unite": "",
+    "nom": "oignon"
+   },
+   {
+    "q": 2,
+    "unite": "c. à c.",
+    "nom": "curry"
+   }
+  ]
+ }
+}

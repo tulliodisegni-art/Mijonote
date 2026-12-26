@@ -1,0 +1,47 @@
+{
+ "description": "JSON invalide (virgule en trop) deux fois, puis le secours Gemini répond",
+ "entree": {
+  "texte": "Soupe de potimarron (4) : 1 kg potimarron, 1 oignon, 75 cl d'eau, 10 cl de crème. Revenir l'oignon, cuire 25 min, mixer avec la crème."
+ },
+ "reponses": {
+  "claude": [
+   {
+    "texte": "{\n \"recettes\": [\n  {\n   \"titre\": \"Soupe de potimarron\",\n   \"type\": \"salé\",\n   \"categorie\": \"Soupe\",\n   \"portions\": 4,\n   \"ingredients\": [\n    {\n     \"groupe\": \"\",\n     \"items\": [\n      {\n       \"q\": 1,\n       \"unite\": \"kg\",\n       \"nom\": \"potimarron\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 1,\n       \"unite\": \"\",\n       \"nom\": \"oignon\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 75,\n       \"unite\": \"cl\",\n       \"nom\": \"eau\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 10,\n       \"unite\": \"cl\",\n       \"nom\": \"crème\",\n       \"note\": \"\"\n      }\n     ]\n    }\n   ],\n   \"etapes\": [\n    {\n     \"titre\": \"\",\n     \"texte\": \"Faire revenir l'oignon.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    },\n    {\n     \"titre\": \"\",\n     \"texte\": \"Cuire le potimarron dans l'eau 25 min.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    },\n    {\n     \"titre\": \"\",\n     \"texte\": \"Mixer avec la crème.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    }\n   ]\n  }\n ,]}",
+    "stop": "end_turn"
+   },
+   {
+    "texte": "{\n \"recettes\": [\n  {\n   \"titre\": \"Soupe de potimarron\",\n   \"type\": \"salé\",\n   \"categorie\": \"Soupe\",\n   \"portions\": 4,\n   \"ingredients\": [\n    {\n     \"groupe\": \"\",\n     \"items\": [\n      {\n       \"q\": 1,\n       \"unite\": \"kg\",\n       \"nom\": \"potimarron\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 1,\n       \"unite\": \"\",\n       \"nom\": \"oignon\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 75,\n       \"unite\": \"cl\",\n       \"nom\": \"eau\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 10,\n       \"unite\": \"cl\",\n       \"nom\": \"crème\",\n       \"note\": \"\"\n      }\n     ]\n    }\n   ],\n   \"etapes\": [\n    {\n     \"titre\": \"\",\n     \"texte\": \"Faire revenir l'oignon.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    },\n    {\n     \"titre\": \"\",\n     \"texte\": \"Cuire le potimarron dans l'eau 25 min.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    },\n    {\n     \"titre\": \"\",\n     \"texte\": \"Mixer avec la crème.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    }\n   ]\n  }\n ,]}",
+    "stop": "end_turn"
+   }
+  ],
+  "gemini": "```json\n{\n \"recettes\": [\n  {\n   \"titre\": \"Soupe de potimarron\",\n   \"type\": \"salé\",\n   \"categorie\": \"Soupe\",\n   \"portions\": 4,\n   \"ingredients\": [\n    {\n     \"groupe\": \"\",\n     \"items\": [\n      {\n       \"q\": 1,\n       \"unite\": \"kg\",\n       \"nom\": \"potimarron\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 1,\n       \"unite\": \"\",\n       \"nom\": \"oignon\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 75,\n       \"unite\": \"cl\",\n       \"nom\": \"eau\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 10,\n       \"unite\": \"cl\",\n       \"nom\": \"crème\",\n       \"note\": \"\"\n      }\n     ]\n    }\n   ],\n   \"etapes\": [\n    {\n     \"titre\": \"\",\n     \"texte\": \"Faire revenir l'oignon.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    },\n    {\n     \"titre\": \"\",\n     \"texte\": \"Cuire le potimarron dans l'eau 25 min.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    },\n    {\n     \"titre\": \"\",\n     \"texte\": \"Mixer avec la crème.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    }\n   ]\n  }\n ]\n}\n```"
+ },
+ "attendu": {
+  "titre": "Soupe de potimarron",
+  "type": "salé",
+  "portions": 4,
+  "etapes": 3,
+  "ingredients": [
+   {
+    "q": 1,
+    "unite": "kg",
+    "nom": "potimarron"
+   },
+   {
+    "q": 1,
+    "unite": "",
+    "nom": "oignon"
+   },
+   {
+    "q": 75,
+    "unite": "cl",
+    "nom": "eau"
+   },
+   {
+    "q": 10,
+    "unite": "cl",
+    "nom": "crème"
+   }
+  ]
+ }
+}

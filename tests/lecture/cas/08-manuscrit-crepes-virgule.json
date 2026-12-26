@@ -1,0 +1,47 @@
+{
+ "description": "Fiche manuscrite ; l'IA rend les nombres en texte, avec virgule française (\"0,5\")",
+ "entree": {
+  "texte": "Crêpes (mémé)\n250g farine\n4 oeufs\n1/2 litre de lai\n1 pincé de sel\n50 gr beurre\ntout mélangé, laisser reposé 1h, cuire a la poèle"
+ },
+ "reponses": {
+  "claude": [
+   {
+    "texte": "{\n \"recettes\": [\n  {\n   \"titre\": \"Crêpes\",\n   \"type\": \"sucré\",\n   \"categorie\": \"Crêpe & gaufre\",\n   \"portions\": \"4\",\n   \"ingredients\": [\n    {\n     \"groupe\": \"\",\n     \"items\": [\n      {\n       \"q\": \"250\",\n       \"unite\": \"g\",\n       \"nom\": \"farine\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": \"4\",\n       \"unite\": \"\",\n       \"nom\": \"œufs\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": \"0,5\",\n       \"unite\": \"l\",\n       \"nom\": \"lait\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": \"1\",\n       \"unite\": \"pincée\",\n       \"nom\": \"sel\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": \"50\",\n       \"unite\": \"g\",\n       \"nom\": \"beurre\",\n       \"note\": \"\"\n      }\n     ]\n    }\n   ],\n   \"etapes\": [\n    {\n     \"titre\": \"\",\n     \"texte\": \"Mélanger tous les ingrédients.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    },\n    {\n     \"titre\": \"\",\n     \"texte\": \"Laisser reposer 1 h.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    },\n    {\n     \"titre\": \"\",\n     \"texte\": \"Cuire à la poêle.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    }\n   ],\n   \"manuscrit\": true\n  }\n ]\n}",
+    "stop": "end_turn"
+   }
+  ]
+ },
+ "attendu": {
+  "titre": "Crêpes",
+  "type": "sucré",
+  "portions": 4,
+  "etapes": 3,
+  "ingredients": [
+   {
+    "q": 250,
+    "unite": "g",
+    "nom": "farine"
+   },
+   {
+    "q": 4,
+    "unite": "",
+    "nom": "œufs"
+   },
+   {
+    "q": 0.5,
+    "unite": "l",
+    "nom": "lait"
+   },
+   {
+    "q": 1,
+    "unite": "pincée",
+    "nom": "sel"
+   },
+   {
+    "q": 50,
+    "unite": "g",
+    "nom": "beurre"
+   }
+  ]
+ }
+}

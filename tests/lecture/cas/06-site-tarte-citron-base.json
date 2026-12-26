@@ -1,0 +1,49 @@
+{
+ "description": "Page web avec une base (pâte sucrée) rangée à part",
+ "entree": {
+  "lien": "https://cuisine.example/recettes/tarte-citron",
+  "texte": "Tarte au citron (8 parts)\nPâte sucrée : 250 g farine, 100 g sucre glace, 125 g beurre, 1 œuf. Sabler, ajouter l'œuf, reposer.\nCrème : 3 citrons, 150 g sucre, 3 œufs, 80 g beurre. Cuire en remuant jusqu'à épaississement, ajouter le beurre. Garnir le fond cuit 20 min à 170 °C et réfrigérer."
+ },
+ "reponses": {
+  "claude": [
+   {
+    "texte": "{\n \"recettes\": [\n  {\n   \"titre\": \"Tarte au citron\",\n   \"type\": \"sucré\",\n   \"categorie\": \"Tarte sucrée\",\n   \"portions\": 8,\n   \"ingredients\": [\n    {\n     \"groupe\": \"\",\n     \"items\": [\n      {\n       \"q\": 1,\n       \"unite\": \"\",\n       \"nom\": \"pâte sucrée\",\n       \"note\": \"voir sa recette\"\n      },\n      {\n       \"q\": 3,\n       \"unite\": \"\",\n       \"nom\": \"citrons\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 150,\n       \"unite\": \"g\",\n       \"nom\": \"sucre\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 3,\n       \"unite\": \"\",\n       \"nom\": \"œufs\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 80,\n       \"unite\": \"g\",\n       \"nom\": \"beurre\",\n       \"note\": \"\"\n      }\n     ]\n    }\n   ],\n   \"etapes\": [\n    {\n     \"titre\": \"\",\n     \"texte\": \"Cuire le fond 20 min à 170 °C.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    },\n    {\n     \"titre\": \"\",\n     \"texte\": \"Cuire la crème en remuant, ajouter le beurre.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    },\n    {\n     \"titre\": \"\",\n     \"texte\": \"Garnir et réfrigérer.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    }\n   ]\n  },\n  {\n   \"titre\": \"Pâte sucrée\",\n   \"type\": \"sucré\",\n   \"categorie\": \"Gâteau\",\n   \"portions\": 8,\n   \"ingredients\": [\n    {\n     \"groupe\": \"\",\n     \"items\": [\n      {\n       \"q\": 250,\n       \"unite\": \"g\",\n       \"nom\": \"farine\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 100,\n       \"unite\": \"g\",\n       \"nom\": \"sucre glace\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 125,\n       \"unite\": \"g\",\n       \"nom\": \"beurre\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 1,\n       \"unite\": \"\",\n       \"nom\": \"œuf\",\n       \"note\": \"\"\n      }\n     ]\n    }\n   ],\n   \"etapes\": [\n    {\n     \"titre\": \"\",\n     \"texte\": \"Sabler.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    },\n    {\n     \"titre\": \"\",\n     \"texte\": \"Ajouter l'œuf, reposer.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    }\n   ],\n   \"base\": true,\n   \"origine\": \"Tarte au citron\"\n  }\n ]\n}",
+    "stop": "end_turn"
+   }
+  ]
+ },
+ "attendu": {
+  "titre": "Tarte au citron",
+  "type": "sucré",
+  "portions": 8,
+  "etapes": 3,
+  "ingredients": [
+   {
+    "q": 1,
+    "unite": "",
+    "nom": "pâte sucrée"
+   },
+   {
+    "q": 3,
+    "unite": "",
+    "nom": "citrons"
+   },
+   {
+    "q": 150,
+    "unite": "g",
+    "nom": "sucre"
+   },
+   {
+    "q": 3,
+    "unite": "",
+    "nom": "œufs"
+   },
+   {
+    "q": 80,
+    "unite": "g",
+    "nom": "beurre"
+   }
+  ],
+  "recettes": 2
+ }
+}

@@ -1,0 +1,43 @@
+{
+ "description": "Recette de base (sauce), sans champ « base »",
+ "entree": {
+  "texte": "Vinaigrette maison : 1 cs de moutarde, 2 cs de vinaigre de cidre, 6 cs d'huile de colza, sel. Fouetter la moutarde et le vinaigre puis verser l'huile."
+ },
+ "reponses": {
+  "claude": [
+   {
+    "texte": "{\n \"recettes\": [\n  {\n   \"titre\": \"Vinaigrette\",\n   \"type\": \"salé\",\n   \"categorie\": \"Sauce\",\n   \"portions\": 4,\n   \"ingredients\": [\n    {\n     \"groupe\": \"\",\n     \"items\": [\n      {\n       \"q\": 1,\n       \"unite\": \"c. à s.\",\n       \"nom\": \"moutarde\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 2,\n       \"unite\": \"c. à s.\",\n       \"nom\": \"vinaigre de cidre\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 6,\n       \"unite\": \"c. à s.\",\n       \"nom\": \"huile de colza\",\n       \"note\": \"\"\n      },\n      {\n       \"q\": 1,\n       \"unite\": \"pincée\",\n       \"nom\": \"sel\",\n       \"note\": \"\"\n      }\n     ]\n    }\n   ],\n   \"etapes\": [\n    {\n     \"titre\": \"\",\n     \"texte\": \"Fouetter la moutarde et le vinaigre.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    },\n    {\n     \"titre\": \"\",\n     \"texte\": \"Verser l'huile en fouettant.\",\n     \"duree_min\": null,\n     \"ingredients\": []\n    }\n   ]\n  }\n ]\n}",
+    "stop": "end_turn"
+   }
+  ]
+ },
+ "attendu": {
+  "titre": "Vinaigrette",
+  "type": "salé",
+  "portions": 4,
+  "etapes": 2,
+  "ingredients": [
+   {
+    "q": 1,
+    "unite": "c. à s.",
+    "nom": "moutarde"
+   },
+   {
+    "q": 2,
+    "unite": "c. à s.",
+    "nom": "vinaigre de cidre"
+   },
+   {
+    "q": 6,
+    "unite": "c. à s.",
+    "nom": "huile de colza"
+   },
+   {
+    "q": 1,
+    "unite": "pincée",
+    "nom": "sel"
+   }
+  ],
+  "base": true
+ }
+}
