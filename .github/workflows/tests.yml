@@ -33,6 +33,7 @@ jobs:
           node-version: "22"
       - run: node tests/lecture/test.mjs
       - run: node tests/doutes/test.mjs
+      - run: node tests/quantites/test.mjs
 
   plus:
     name: Mijonote+ (interrupteur, 5 lectures, achats simulés)
