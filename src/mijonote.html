@@ -1382,7 +1382,7 @@ const FRAC={"½":.5,"¼":.25,"¾":.75,"⅓":1/3,"⅔":2/3};
 const QTY_RX=/(\d+(?:[.,]\d+)?\s*(?:à|-|–|ou(?=\s))\s*\d+(?:[.,]\d+)?|\d+\s\d\/\d|\d\/\d|\d+(?:[.,]\d+)?(?:\s?[½¼¾⅓⅔])?|[½¼¾⅓⅔])(\s*(?:de\s+|d['’])?)(kg|g|mg|cl|ml|dl|l|litres?|paquets?|jus|c\.\s?à\s?[sc]\.?|cuill(?:ères?|\.)\s?à\s?(?:soupe|café)|pincées?|gousses?|tranches?|œufs?|oeufs?|jaunes?|blancs?|feuilles?|sachets?|pots?|boîtes?|verres?|tasses?|brins?)(?![a-zà-ÿœ'’])/gi;
 // accords après calcul (français) : pluriel à partir de 2, singulier en dessous (« 1½ œuf », « 2½ œufs »)
 const AC_ADJ=/^(gros|grosses?|petit|petite|petits|petites|grands?|grandes?|beaux?|belles?|bons?|bonnes?|entiers?|entières?|séparés?|crus?|durs?|battus?|moyens?|moyennes?|mûres?|mûrs?|rouges?|verts?|vertes?|jaunes?|râpée?s?|coupée?s?|hachée?s?|pressée?s?|émincée?s?)$/i;
-const AC_NOM=/^(œufs?|oeufs?|oignons?|concombres?|citrons?|tomates?|carottes?|pommes?|courgettes?|aubergines?|poivrons?|oranges?|bananes?|échalotes?|blancs?|jaunes?|gousses?|poignées?|pots?|verres?|bols?|pincées?|tranches?|feuilles?|sachets?|boîtes?|tasses?|brins?|bottes?|branches?|cuillères?|cuill\.|paquets?|tablettes?|louches?|poireaux?|navets?|pêches?|poires?|endives?|artichauts?|avocats?|galettes?|escalopes?|cuisses?|coqs?|poulets?|filets?|pavés?|steaks?|têtes?|bâtons?|cubes?|boules?|croûtes?|pressions?|entiers?|séparés?)$/i;
+const AC_NOM=/^(œufs?|oeufs?|oignons?|concombres?|citrons?|tomates?|carottes?|pommes?|courgettes?|aubergines?|poivrons?|oranges?|bananes?|échalotes?|blancs?|jaunes?|gousses?|poignées?|pots?|verres?|bols?|pincées?|tranches?|feuilles?|sachets?|boîtes?|tasses?|brins?|bottes?|branches?|cuillères?|cuill\.|paquets?|tablettes?|louches?|poireaux?|navets?|pêches?|poires?|endives?|artichauts?|avocats?|galettes?|escalopes?|cuisses?|coqs?|poulets?|canards?|lapins?|pintades?|cailles?|clémentines?|mandarines?|mangues?|figues?|abricots?|prunes?|betteraves?|fenouils?|piments?|saucisses?|filets?|pavés?|steaks?|têtes?|bâtons?|cubes?|boules?|croûtes?|pressions?|entiers?|séparés?)$/i;
 const acMot=(w,plur)=>{
   if(/^(gros|cuill\.)$/i.test(w))return w;
   if(plur)return /[sx]$/i.test(w)?w:/(eau)$/i.test(w)?w+"x":w+"s";
@@ -1397,7 +1397,7 @@ function accord(p,n){
   for(let j=0;j<W.length;j++){if(j>k){if(/^(bien|très|ou)$/i.test(W[j])&&AC_ADJ.test(W[j+1]||""))continue;if(!AC_ADJ.test(W[j]))break}W[j]=acMot(W[j],plur)}
   return W.join(" ");
 }
-const AC_FEM=/^(gousse|tranche|feuille|pincée|boîte|tasse|botte|branche|cuillère|poignée|pomme|tomate|carotte|courgette|aubergine|orange|banane|échalote|galette|escalope|cuisse|poire|pêche|endive|louche|tablette)$/i;
+const AC_FEM=/^(gousse|tranche|feuille|pincée|boîte|tasse|botte|branche|cuillère|poignée|pomme|tomate|carotte|courgette|aubergine|orange|banane|échalote|galette|escalope|cuisse|poire|pêche|endive|louche|tablette|pintade|caille|clémentine|mandarine|mangue|figue|prune|betterave|saucisse|tête|boule|croûte|pression)$/i;
 const NUM_SRC="\\d+\\s\\d\\/\\d|\\d\\/\\d|\\d+(?:[.,]\\d+)?(?:\\s?[½¼¾⅓⅔])?|[½¼¾⅓⅔]";
 function numVal(num){
   const fr=num.match(/^(?:(\d+)\s)?(\d)\/(\d)$/);
@@ -1416,7 +1416,7 @@ function scaleText(t,f,note){
     // a per-piece amount (fill each mould with ~90 g, 120 g per ball) stays the same when making more pieces
     const before=str.slice(Math.max(0,at-60),at),after=str.slice(at+m.length,at+m.length+90);
     if(PAR_PIECE.test(after)||DANS_POELE.test(after))return m;
-    if(/(remplis|remplir|garnis|garnir|chaque|chacun|chacune|pièce|moule|boule|part)[^.;]*\(?\s*(environ|env\.|≈)?\s*$/i.test(before)&&/^\s*\)|^\s*(par|chacun|chacune|chaque)\b/i.test(after)||/^\s*(par (moule|pièce|boule|part|portion|cookie|cannelé|biscuit|tartelette|ramequin|verrine|personne)|chacun|chacune)\b/i.test(after)||/(?<![a-zà-ÿœ])(boules?|pâtons?|pièces?|portions?|morceaux?|disques?|galettes?|bo[iî]tes?|sachets?|pots?|paquets?|briques?|tablettes?|barquettes?|bocaux|bocal|cubes?|escalopes?|filets?|pavés?|steaks?|tranches?|cuisses?|œufs?|oeufs?|poulets?|cans?|jars?|packs?)\s+(d['’]environ|de)\s*$/i.test(before)||/\b(chaque|chacun|chacune)\s+[a-zà-ÿœ]+\s+(avec|de)\s*(environ\s*)?$/i.test(before))return m;
+    if(/(remplis|remplir|garnis|garnir|chaque|chacun|chacune|pièce|moule|boule|part)[^.;]*\(?\s*(environ|env\.|≈)?\s*$/i.test(before)&&/^\s*\)|^\s*(par|chacun|chacune|chaque)\b/i.test(after)||/^\s*(par (moule|pièce|boule|part|portion|cookie|cannelé|biscuit|tartelette|ramequin|verrine|personne)|chacun|chacune)\b/i.test(after)||/(?<![a-zà-ÿœ])(boules?|pâtons?|pièces?|portions?|morceaux?|disques?|galettes?|bo[iî]tes?|sachets?|pots?|paquets?|briques?|tablettes?|barquettes?|bocaux|bocal|cubes?|escalopes?|filets?|pavés?|steaks?|tranches?|cuisses?|œufs?|oeufs?|poulets?|coqs?|canards?|lapins?|pintades?|chapons?|dindes?|cans?|jars?|packs?)\s+(d['’]environ|de)\s*$/i.test(before)||/\b(chaque|chacun|chacune)\s+[a-zà-ÿœ]+\s+(avec|de)\s*(environ\s*)?$/i.test(before))return m;
     const mass=/^(kg|g|mg|cl|ml|dl|l|litres?)$/i.test(unit),U=mass?unit.toLowerCase():"";
     const acc=(u,q)=>mass||/^(jus|c\.)/i.test(u)?u:u.split(" ").length>1?u.replace(/^cuill(ères?|\.)/i,x=>acMot(x,q>=2)):acMot(u,q>=2);
     const rg=num.match(/^(\d+(?:[.,]\d+)?)(\s*(?:à|-|–|ou)\s*)(\d+(?:[.,]\d+)?)$/);
@@ -1467,10 +1467,15 @@ function scaleNote1(t,f){
 /* « Avant de commencer » : seules les quantités qui reprennent un ingrédient (même quantité et même nom, ou « 3 des œufs »)
    sont recalculées à l'écran ; au moindre doute la phrase reste telle quelle. */
 const MEP_RX=new RegExp("(?<![\\d.,/½¼¾⅓⅔a-zà-ÿœ])("+NUM_SRC+")(\\s*)((?:kg|g|mg|cl|ml|dl|litres?|l|c\\.\\s?à\\s?[sc]\\.|cuill(?:ères?|\\.)\\s?à\\s?(?:soupe|café)|gousses?|sachets?|pincées?|tranches?|feuilles?|pots?|boîtes?|verres?|tasses?|brins?|bottes?|branches?|paquets?|tablettes?|tbsp|tsp)(?![a-zà-ÿœ]))?(\\s*(?:(?:de|des|du|of)\\s+|d['’]\\s*)?)((?:(?:gros|grosses?|petits?|petites?|beaux|belles?)\\s+)?)([a-zà-ÿœæ-]+)","gi");
+// le mot principal d'un ingrédient, au singulier : « petits oignons » → « oignon »
+const TETE_ADJ=/^(?:small|large|medium|big|baby|fresh|ripe)$/i;
+function nomTete(x){const W=String(x||"").trim().split(/[^A-Za-zÀ-ÿœŒæÆ0-9]+/).filter(Boolean);let k=0;
+  while(k<W.length-1&&(AC_ADJ.test(W[k])&&!/^(blancs?|jaunes?)$/i.test(W[k])||TETE_ADJ.test(W[k])))k++;
+  return normIng(W[k]||"").replace(/(?<=..)[sx]$/,"")}
 function mepText(t,r,f){
   if(!t||f===1)return t;
   const ings=arr(r.ingredients).flatMap(g=>arr(g.items)).filter(i=>i.nom&&Number(i.q)>0);
-  const tete=x=>normIng(x).split(/[^a-z0-9]+/)[0].replace(/(?<=..)[sx]$/,"");
+  const tete=nomTete;
   const un=u=>normIng(u||"").replace(/[\s.]/g,"").replace(/^cuill(eres?)?asoupe$/,"cas").replace(/^cuill(eres?)?acafe$/,"cac").replace(/^litres?$/,"l").replace(/(?<=..)s$/,"");
   let coupe=false; // « ¾ des œufs » : on ne recalcule pas la phrase
   const out=String(t).replace(MEP_RX,(m,num,sp,unit,de,adj,nom,at,str)=>{
@@ -1497,17 +1502,39 @@ const USE_RX=new RegExp("^(\\s*)("+NUM_SRC+")(?:(\\s*(?:à|-|–|ou|to|or)\\s*)(
 const USE_UNIT=new RegExp("^\\s*(?:"+QTY_RX.source+")","i"); // « 3 gousses », « 200 g » : scaleText s'en charge
 // ni une durée, ni une dose par pièce, ni un mélange qui porte un nombre (« 4 épices »)
 const USE_NON=/^(?:min|minutes?|h|heures?|hours?|fois|times|personnes?|people|cm\s+d(?:['’]épaisseur|e\s+(?:diamètre|large|long|haut|côté)))(?![a-zà-ÿœ])|^(?:épices|spices?|parfums|baies|fromages|céréales)(?![a-zà-ÿœ])|(?<![a-zà-ÿœ])(?:par|chacun|chacune|la pièce|l['’]unité|each|apiece|per)(?![a-zà-ÿœ])/i;
+const USE_PART=/^(?:d(?:e|u|es)\s|d['’]|of\s)/i;
+// l'unité à prendre pour arrondir comme la liste (« bonne poignée », « c. à café »)
+function useUnit(rest,r){const R=normIng(rest),i=arr(r&&r.ingredients).flatMap(g=>arr(g&&g.items)).find(i=>{const u=normIng(i&&i.unite).trim();return u&&R.startsWith(u)&&!/^[a-z0-9]/.test(R.slice(u.length))});
+  return i?i.unite:/^(?:\S+\s+)?(?:c\.|cuill|cm(?![a-z])|tbsp|tsp|lb|oz)/i.test(rest)?"c. à s.":""}
 function useText(t,r,f){
   if(!t||f===1)return t;
   t=String(t);const m=t.match(USE_RX);
   if(!m||USE_UNIT.test(t))return scaleText(t,f);
   const rest=t.slice(m[0].length),a=numVal(m[2]),b=m[4]?numVal(m[4]):null;
   // « 1/3 de la pâte » : une part du tout, la même pour 4 ou pour 8
-  if(!a||USE_NON.test(rest)||a<1&&/^(?:d(?:e\s+(?:la|le|l['’])|u|es)|of\s+the)(?![a-zà-ÿœ])/i.test(rest))return t;
-  const R=normIng(rest),i=arr(r&&r.ingredients).flatMap(g=>arr(g&&g.items)).find(i=>i&&i.unite&&R.startsWith(normIng(i.unite)));
-  const u=i?i.unite:/^(?:\S+\s+)?(?:c\.|cuill|cm(?![a-z])|tbsp|tsp|lb|oz)/i.test(rest)?"c. à s.":"";
+  if(!a||USE_NON.test(rest)||a<1&&USE_PART.test(rest))return t;
+  const u=useUnit(rest,r);
   const q=scaleQ(b||a,u,f),x=b?fmtQ(scaleQ(a,u,f),u):"",y=fmtQ(q,u);
   return m[1]+(b&&x!==y?x+m[3]:"")+y+m[5]+scaleNote(accord(rest,q),f,{q:a,unite:""});
+}
+/* la phrase d'une étape, à l'écran seulement (le texte enregistré ne change jamais). En plus de scaleText, un nombre sans unité
+   suit s'il est collé à un ingrédient de la recette et qu'il dit la même quantité que la liste ou que l'étiquette de l'étape :
+   « les 12 petits oignons ». Durée, température, moule, « 2 par assiette », moindre doute : la phrase reste telle quelle. */
+const STEP_RX=new RegExp("(?<![\\d.,/½¼¾⅓⅔°×a-zà-ÿœ-]|\\d\\s)("+NUM_SRC+")(?:(\\s*(?:à|-|–|ou|to|or)\\s*)("+NUM_SRC+"))?(\\s+)((?:[a-zà-ÿœæ]+(?:[-'’][a-zà-ÿœæ]+)*(?:\\s+|$|(?=[^a-zà-ÿœæ]))){1,5})","gi");
+const STEP_AV=/(?:étape|step|n°|numéro|thermostat|th\.?|position|niveau|vitesse|puissance|page|chaque|chacune?|each|every|par|en|into|toutes les|tous les|\d\s*(?:à|-|–|ou|et|x|×|to|or))\s*$/i;
+const STEP_AP=/^[^.;!?]*?(?<![a-zà-ÿœ])(?:par|chacune?|chaque|each|per|apiece|à la fois|at a time|au centre|autour|in the (?:middle|cent(?:er|re))|around)(?![a-zà-ÿœ])/i;
+function phraseText(e,r,f){
+  let t=e&&e.texte;if(!t||f===1)return t;
+  const ings=arr(r&&r.ingredients).flatMap(g=>arr(g&&g.items)).filter(i=>i&&i.nom&&Number(i.q)>0&&!i.unite).map(i=>[Number(i.q),nomTete(i.nom)]);
+  const tags=arr(e.ingredients).map(x=>String(x).match(USE_RX)?.slice(0,5)&&[String(x),String(x).match(USE_RX)]).filter(Boolean).filter(([x])=>!USE_UNIT.test(x)).map(([x,m])=>[numVal(m[4]||m[2]),nomTete(x.slice(m[0].length))]);
+  t=String(t).replace(STEP_RX,(m,n1,sep,n2,sp,mots,at,str)=>{
+    const a=numVal(n1),v=n2?numVal(n2):a,suite=str.slice(at+m.length-mots.length);
+    if(!a||!v||USE_UNIT.test(str.slice(at))||USE_NON.test(suite.split(/\s/)[0])||STEP_AV.test(str.slice(0,at))||STEP_AP.test(suite)||a<1&&USE_PART.test(suite))return m;
+    const h=nomTete(mots);
+    if(!h||![...ings,...tags].some(([q,x])=>x===h&&(Math.abs(q-v)<.01||Math.abs(q-a)<.01)))return m;
+    const u=useUnit(suite,r),y=scaleQ(v,u,f),X=n2?fmtQ(scaleQ(a,u,f),u):"",Y=fmtQ(y,u);
+    return (n2&&X!==Y?X+sep:"")+Y+sp+accord(mots,y)});
+  return scaleText(t,f);
 }
 // le nom tel qu'on le lit une fois les quantités recalculées
 const ingNom=(i,f)=>f===1?i.nom:scaleNote(i.q!=null&&i.q!==""&&!i.unite?accord(i.nom,scaleQ(i.q,i.unite,f)):i.nom,f,i);
@@ -6096,7 +6123,7 @@ function showRecipe(r,opt={}){
     </section>
 
     <section class="block"><h2>Étapes</h2><div id="stepsHead">${headH}</div>${f!==1?`<p class="note" style="margin-top:-.3rem">Quantités recalculées pour ${portions} pers. (${["livre","pdf"].includes(provOf(r))?"le livre":"la recette"} est pour ${esc(r.portions||4)}).${CT.ajuste?L(" Temps de cuisson ajusté (≈), à surveiller."," Cooking time adjusted (≈), keep an eye on it."):cookWatch(r,f)?L(" Temps de cuisson à surveiller (plus grand plat ou plusieurs fournées)."," Keep an eye on the cooking time (bigger dish or several batches)."):cookMode(r)||!r.cuisson_min?"":L(" Même temps de cuisson."," Same cooking time.")}</p>`:""}
-      <ol class="steps">${arr(R.etapes).map((e,ei)=>`<li data-step="${arr(full.etapes).indexOf(e)}"><div><div><span class="st">${esc(e.titre)}</span>${e.duree_min?`<span class="du">${stepMin(full,e,f)!==Number(e.duree_min)?"≈ ":""}${mins(stepMin(full,e,f))}</span>`:""}</div><div>${esc(stepText(full,e,f,scaleText(e.texte,f)))}</div>${arr(e.ingredients).length?`<div class="use">${esc(e.ingredients.map(x=>useText(x,full,f)).join(" · "))}</div>`:""}${stepPicsHTML(e,arr(full.etapes).indexOf(e))||(!opt.temp&&imgPending(full,arr(full.etapes).indexOf(e))?stepWaitHTML():"")}<div class="stepacts">${!opt.temp&&assets&&db&&stepIds(e).length<MAX_STEP_PICS?`<label class="stepadd">${emo("📷")} <span>${stepIds(e).length?L("Ajouter d'autres photos","Add more photos"):L("Ajouter des photos","Add photos")}</span><input type="file" accept="image/*" multiple data-stepimg="${arr(full.etapes).indexOf(e)}" hidden></label>`:""}${arr(e.astuces).length?`<div class="steptips">${e.astuces.map((t,ti)=>`<p ${!opt.temp&&db?`data-stip="${arr(full.etapes).indexOf(e)}:${ti}"`:""}>${emo("💡")} ${esc(t)}</p>`).join("")}</div>`:""}${!opt.temp&&db?`<button class="stepadd tip" data-stip="${arr(full.etapes).indexOf(e)}:new">${emo("💡")} ${L("Ajouter une astuce","Add a tip")}</button>`:""}</div></div></li>`).join("")}</ol>
+      <ol class="steps">${arr(R.etapes).map((e,ei)=>`<li data-step="${arr(full.etapes).indexOf(e)}"><div><div><span class="st">${esc(e.titre)}</span>${e.duree_min?`<span class="du">${stepMin(full,e,f)!==Number(e.duree_min)?"≈ ":""}${mins(stepMin(full,e,f))}</span>`:""}</div><div>${esc(stepText(full,e,f,phraseText(e,full,f)))}</div>${arr(e.ingredients).length?`<div class="use">${esc(e.ingredients.map(x=>useText(x,full,f)).join(" · "))}</div>`:""}${stepPicsHTML(e,arr(full.etapes).indexOf(e))||(!opt.temp&&imgPending(full,arr(full.etapes).indexOf(e))?stepWaitHTML():"")}<div class="stepacts">${!opt.temp&&assets&&db&&stepIds(e).length<MAX_STEP_PICS?`<label class="stepadd">${emo("📷")} <span>${stepIds(e).length?L("Ajouter d'autres photos","Add more photos"):L("Ajouter des photos","Add photos")}</span><input type="file" accept="image/*" multiple data-stepimg="${arr(full.etapes).indexOf(e)}" hidden></label>`:""}${arr(e.astuces).length?`<div class="steptips">${e.astuces.map((t,ti)=>`<p ${!opt.temp&&db?`data-stip="${arr(full.etapes).indexOf(e)}:${ti}"`:""}>${emo("💡")} ${esc(t)}</p>`).join("")}</div>`:""}${!opt.temp&&db?`<button class="stepadd tip" data-stip="${arr(full.etapes).indexOf(e)}:new">${emo("💡")} ${L("Ajouter une astuce","Add a tip")}</button>`:""}</div></div></li>`).join("")}</ol>
     </section>
 
     ${(arr(r.secrets).length||r.histoire||!opt.temp)&&!motCombo(r,opt)?secretHTML(r):""}
@@ -7962,7 +7989,7 @@ function recipeText(r,n){
   const q=i=>{const s=scaleQ(i.q,i.unite,f),[x,u]=qU(s??i.q,i.unite);return [i.q!=null?fmtQ(x,u)||String(i.q):"",uQ(u,x,i.nom),ingNom(i,f),i.note?"("+scaleNote(i.note,f,i)+")":""].filter(Boolean).join(" ")};
   return [r.titre.toUpperCase(),r.livre&&!isGenericSrc(r.livre)?L("De ","From ")+r.livre:"",r.portions||n?L(`Pour ${N} personne${N>1?"s":""}`,`Serves ${N}`):"",cookWatch(r,f)?L("Temps de cuisson à surveiller (plus grand plat ou plusieurs fournées)","Keep an eye on the cooking time (bigger dish or several batches)"):"","",
     L("Ingrédients","Ingredients"),...arr(r.ingredients).flatMap(g=>[g.groupe?"— "+g.groupe:"",...arr(g.items).map(i=>"• "+q(i))].filter(Boolean)),"",
-    L("Étapes","Steps"),...arr(r.etapes).map((e,i)=>(i+1)+". "+(e.titre?e.titre+" : ":"")+stepText(r,e,f,scaleText(e.texte,f))),
+    L("Étapes","Steps"),...arr(r.etapes).map((e,i)=>(i+1)+". "+(e.titre?e.titre+" : ":"")+stepText(r,e,f,phraseText(e,r,f))),
     ...(arr(r.secrets).length?["",L("Ses secrets","Secrets"),...r.secrets.map(s=>"• "+s)]:[]),
     ...(a=>a.length?["",L("Astuces","Tips"),...a.map(s=>"• "+s)]:[])(arr(r.astuces).filter(a=>!CHK_RX.test(a)))].join("\n").replace(/\n{3,}/g,"\n\n").trim();
 }
@@ -8501,7 +8528,7 @@ function drawCook(){
         :""}
       ${ckPicsHTML()}
       ${ck.i===0&&(recRaw.find(x=>x.id===r.id)||{}).maNote?`<div class="cknote">${emo("✍️")} <span><b>${L("Ta note","Your note")} :</b> ${esc(recRaw.find(x=>x.id===r.id).maNote)}</span></div>`:""}
-      <div class="txt">${esc(stepText(r,e,ck.f,scaleText(e.texte,ck.f)))}</div>
+      <div class="txt">${esc(stepText(r,e,ck.f,phraseText(e,r,ck.f)))}</div>
       ${cookWatch(r,ck.f)&&isCookStep(r,e)&&!PRECHAUF.test(e.texte||"")?`<p class="note">${emo("⏱️")} ${L("Cuisson à surveiller (plus grand plat ou plusieurs fournées).","Keep an eye on the cooking (bigger dish or several batches).")}</p>`:""}
       ${arr(e.ingredients).length?`<div class="use">${e.ingredients.map(x=>`<span>${esc(useText(x,r,ck.f))}</span>`).join("")}</div>`:""}
       ${arr(e.astuces).length?`<div class="steptips">${e.astuces.map(t=>`<p>${emo("💡")} ${esc(t)}</p>`).join("")}</div>`:""}
