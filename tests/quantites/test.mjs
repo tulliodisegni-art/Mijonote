@@ -89,6 +89,8 @@ essai("ce que la passe du 30/12 avait failli casser", () => {
   for (const x of ["Add the sugar 1 cup at a time.", "Cut into 8 slices.", "Use 2 tbsp per pancake.", "Fill each tin with 2 tbsp batter."]) assert.equal(p(x, 3), x);
   assert.equal(MEN.useText("1 lemon juice", r, 3), "3 lemon juice"); assert.equal(MEN.useText("1 lemon", r, 3), "3 lemons");
   assert.equal(phrase("Verser 200 g de farine par l'ouverture, tasse par tasse.", 2), "Verser 400 g de farine par l'ouverture, tasse par tasse.");
+  assert.equal(phrase("Faire revenir les 3 gousses d'ail.", .5), "Faire revenir 1½ gousse d'ail.");
+  assert.equal(p("Beat in the 3 eggs.", 1 / 3), "Beat in the egg.");
   assert.equal(phrase("Garder 2 des 3 cm de pâte.", 3), "Garder 2 des 3 cm de pâte.");
   assert.equal(phrase("Ajouter 1 bouquet garni.", 3), "Ajouter 3 bouquets garnis.");
 });
