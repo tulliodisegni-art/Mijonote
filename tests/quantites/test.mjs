@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 const html = readFileSync(new URL("../../src/mijonote.html", import.meta.url), "utf8");
 const bloc = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); if (i < 0 || j < 0) throw new Error("introuvable : " + a); return html.slice(i, j); };
 const code = [bloc("const norm=s=>", "\n"), bloc("const normIng=", "\n"), bloc("function qU(", "const UNIT_EN=")].join("\n");
-const M = new Function(`const arr=a=>Array.isArray(a)?a:[],EN=()=>false;${code}\nreturn {useText,phraseText,mepText,scaleQ,fmtQ,qU};`)();
+const charge = (en) => new Function(`const arr=a=>Array.isArray(a)?a:[],EN=()=>${en};${code}\nreturn {useText,phraseText,mepText,scaleQ,fmtQ,qU};`)();
+const M = charge(false), MEN = charge(true);
 
 const ing = (q, unite, nom) => ({ q, unite, nom });
 const coq = { ingredients: [{ groupe: "", items: [ing(1, "", "coq"), ing(12, "", "petits oignons"), ing(200, "g", "lardons"), ing(3, "gousses", "ail"), ing(1, "bonne poignée", "farine"), ing(75, "cl", "vin rouge")] }] };
@@ -59,5 +60,28 @@ essai("durées, températures, moules, parts, étapes et doutes restent tels que
 essai("« Avant de commencer » suit aussi pour « 12 petits oignons »", () => assert.equal(M.mepText("Peler les 12 petits oignons", coq, 8 / 6), "Peler les 16 petits oignons"));
 essai("les étapes affichées, copiées et du mode cuisine passent par phraseText", () => {
   assert.equal(html.match(/stepText\([^\n]{0,20}phraseText\(e,/g)?.length, 3); assert.doesNotMatch(html, /scaleText\(e\.texte/);
+});
+essai("la taille d'un récipient et le poids d'une pièce ne changent pas", () => {
+  for (const x of ["Beurrer un moule à cake de 1 l.", "Chauffer dans une cocotte de 4 litres.", "Verser dans un plat à gratin de 2 l.", "Prendre un saladier d'une contenance de 3 l.", "Peler des pommes de terre de 150 g.",
+    "Saisir les entrecôtes de 200 g.", "Façonner des boulettes de 30 g.", "Choisir des tomates d'environ 100 g.", "Saler : 10 g de sel par litre d'eau.", "Compter 1 cuillère à soupe d'huile par kilo."]) assert.equal(phrase(x, 3), x);
+  assert.equal(M.useText("10 g de sel par litre", coq, 3), "10 g de sel par litre");
+  assert.equal(phrase("Ajouter les restes de 200 g de riz et 500 g de tomates.", 2), "Ajouter les restes de 400 g de riz et 1 kg de tomates.");
+  assert.equal(phrase("Verser dans la casserole 1 l de lait.", 2), "Verser dans la casserole 2 l de lait.");
+});
+const oeufs = { ingredients: [{ groupe: "", items: [ing(4, "", "œufs"), ing(2, "", "oignons"), ing(4, "", "clous de girofle")] }] };
+essai("« 2 des 4 œufs » : les deux nombres suivent, ou aucun", () => {
+  assert.equal(phrase("Battre 2 des 4 œufs.", 3, oeufs), "Battre 6 des 12 œufs.");
+  assert.equal(phrase("Battre 2 des 4 œufs.", .25, oeufs), "Battre 2 des 4 œufs.");
+});
+essai("accords : demi, clous", () => {
+  assert.equal(phrase("Hacher les 2 oignons.", .25, oeufs), "Hacher le ½ oignon.");
+  assert.equal(phrase("Ajouter les 4 clous de girofle.", .25, oeufs), "Ajouter le clou de girofle.");
+});
+essai("en anglais, les unités suivent aussi dans la phrase, avec le bon pluriel", () => {
+  const r = { ingredients: [{ groupe: "", items: [ing(3, "gousses", "garlic"), ing(2, "", "eggs"), ing(2, "", "onions")] }] }, p = (texte, f) => MEN.phraseText({ texte, ingredients: [] }, r, f);
+  assert.equal(p("Fry 3 cloves of garlic in 2 tbsp oil for 5 min.", 2), "Fry 6 cloves of garlic in 4 tbsp oil for 5 min.");
+  assert.equal(p("Beat 2 eggs with a pinch of salt.", .5), "Beat 1 egg with a pinch of salt.");
+  assert.equal(p("Use a 2 l dish and 1 cup milk.", 2), "Use a 2 l dish and 2 cups milk.");
+  assert.equal(MEN.useText("1 egg", r, 3), "3 eggs");
 });
 console.log(`${n} essais réussis`);

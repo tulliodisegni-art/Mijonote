@@ -21,7 +21,7 @@ html[data-theme=light] section.block>h2 .hand,html[data-theme=light] .sauce-head
   --bg:#fff8ef; --surface:#fffdfa; --ink:#3a2a20; --muted:#776252; --line:#f0e3d2;
   --basil:#3c7447; --basil-soft:#e6f2df;
   --tomato:#e0553a; --tomato-soft:#ffe5dc; --tomato-ink:#b8432b;
-  --berry:#c2477a; --berry-soft:#fbe4ee;
+  --berry:#ad3a69; --berry-soft:#fbe4ee;
   --saffron:#e39b1c; --saffron-soft:#fff0d1;
   --hero:#ffe9d6; --hero-2:#fff4e6; --hero-ink:#3a2a20; --hero-muted:#8a6a55;
   --danger:#b3261e; --focus:#9a5f00;
@@ -145,7 +145,7 @@ textarea{resize:vertical;min-height:4.5rem}
 .ssearch input{flex:1;min-width:0;border:0;background:none;padding:.8rem 0;font:inherit;font-size:1rem;color:var(--ink);outline:none;box-shadow:none}
 .sseg{display:flex;gap:6px;margin-top:18px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px}
 .sseg button{flex:1;border:0;background:none;border-radius:999px;padding:.55rem .4rem;font:inherit;font-weight:600;color:var(--muted);cursor:pointer;display:flex;justify-content:center;align-items:baseline;gap:.35rem}
-.sseg button span{font-weight:600;font-size:.75rem;opacity:.7}
+.sseg button span{font-weight:600;font-size:.75rem}
 .sseg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .suse{width:86px}.suse .fl{font-size:.75rem;line-height:1.2;text-align:center}
 .suse[aria-pressed="true"] .disc{border-color:var(--saffron);box-shadow:0 0 0 3px var(--saffron-soft)}
@@ -238,6 +238,7 @@ textarea{resize:vertical;min-height:4.5rem}
 .bcat span{min-width:0}
 body.mjmin-on,body.mjmin-on .sheet .wrap{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 200px)}#mjMin span{max-width:30vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #mjMin{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 148px);z-index:45;display:flex;align-items:center;gap:.45rem;max-width:min(52vw,260px);min-height:44px;background:var(--ink);color:var(--bg);border:0;border-radius:999px;padding:.5rem .95rem;font:inherit;font-size:.875rem;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+body:has(.albbar) #mjMin{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 12px)}
 #mjMin span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}#mjMin b{white-space:nowrap}
 #tour .tour-bub{max-height:calc(100% - 24px);overflow-y:auto;overscroll-behavior:contain}
 .sheet h1,.sheet h2,.preview h2,.card .t{overflow-wrap:anywhere}
@@ -248,6 +249,7 @@ body.mjmin-on,body.mjmin-on .sheet .wrap{padding-bottom:calc(env(safe-area-inset
 .reshead h2 small{font-family:var(--body);font-size:.875rem;color:var(--muted)}
 .askclaude{display:flex;align-items:center;gap:.7rem;width:100%;border:1px dashed var(--saffron);background:var(--saffron-soft);color:var(--ink);border-radius:18px;padding:.7rem .9rem;text-align:left;font:inherit;cursor:pointer;margin-bottom:.8rem}
 .askclaude .emo{font-size:1.5rem;line-height:1}
+.askclaude{overflow-wrap:anywhere}.askclaude span{min-width:0}#app .empty{overflow-wrap:anywhere}
 .askclaude b{display:block}
 .askclaude small{color:var(--muted);font-size:.8125rem}
 .section-h{display:flex;justify-content:space-between;align-items:baseline;margin:26px 0 10px;gap:1rem}
@@ -533,7 +535,7 @@ section.block>h2 .hand{color:var(--saffron);font-size:1.125rem}
 .motmenu{display:flex;flex-direction:column;gap:.4rem;margin:.5rem 0 0}.motmenu[hidden]{display:none}
 /* fiche recette : les actions rares sont rangées dans « ⋯ » (choix de Tullio du 24/12/2026, 22 → 10 boutons) */
 .sheet .cover .bar{position:relative}
-#moreR{font-size:1.375rem;line-height:1;padding:.35rem .85rem}
+#moreR{font-size:1.375rem;line-height:1;padding:.35rem .85rem}.sheet .cover .bar button{min-height:44px}
 .moremenu{position:absolute;right:0;top:calc(100% + 6px);z-index:40;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:.3rem 0;min-width:240px;max-width:calc(100vw - 32px);display:flex;flex-direction:column}
 .moremenu[hidden]{display:none}
 .moremenu>*{display:flex!important;align-items:center;gap:.55rem;width:100%;min-height:44px;margin:0!important;padding:.6rem 1rem!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:var(--ink)!important;font:inherit;font-size:1rem!important;font-weight:500!important;text-align:left;justify-content:flex-start;cursor:pointer;text-decoration:none!important;align-self:stretch!important}
@@ -1281,7 +1283,7 @@ document.addEventListener("click",ev=>{if(!ev.target.closest("#themeBtn"))return
 let db=null, assets=null, downloads=null, sample=null, mcp=null, importing=false, imgLimits=null, ready={db:false,sample:false};
 let recettes=[], loaded=false, liens=[], proches={};
 const st={etype:ls.get("etype","tout"),more:ls.get("homemore",false),view:"lib",type:"tout",cat:null,q:"",livre:"",goal:null,quick:false,all:false,stype:"tout",scat:null,sq:"",
-  scan:{files:[],busy:false,err:"",found:null,social:{url:"",text:"",frames:[],shots:[],busyV:false,fam:false,who:"",said:""},livre:ls.get("livre",""),fam:false,famWho:ls.get("famwho",""),auteur:ls.get("auteur",""),auteurLivre:ls.get("auteurLivre",""),page:"",pdf:null,prog:null,auto:true,
+  scan:{files:[],busy:false,err:"",found:null,social:{url:"",text:"",frames:[],shots:[],busyV:false,fam:false,who:"",said:""},livre:ls.get("livre",""),fam:ls.get("scanfam",false)===true,famWho:ls.get("famwho",""),auteur:ls.get("auteur",""),auteurLivre:ls.get("auteurLivre",""),page:"",pdf:null,prog:null,auto:true,
     mode:(m=>["photo","social","lien","texte","pdf"].includes(m)?m:"photo")(ls.get("scanmode","photo")),url:"",text:ls.get("brouillon.texte",""),source:ls.get("source","")},
   ask:{q:"",busy:false,err:"",res:null},
   album:{list:[],cur:null,q:"",busy:false,prog:"",link:""},
@@ -1379,25 +1381,31 @@ function scaleQ(q,u,f){
 }
 const FRAC={"½":.5,"¼":.25,"¾":.75,"⅓":1/3,"⅔":2/3};
 // une quantité : une fourchette (« 4 à 5 », « 10-12 »), « 2 1/2 », « 1/2 », « 1,5 », « 1 ½ » ou « ½ »
-const QTY_RX=/(\d+(?:[.,]\d+)?\s*(?:à|-|–|ou(?=\s))\s*\d+(?:[.,]\d+)?|\d+\s\d\/\d|\d\/\d|\d+(?:[.,]\d+)?(?:\s?[½¼¾⅓⅔])?|[½¼¾⅓⅔])(\s*(?:de\s+|d['’])?)(kg|g|mg|cl|ml|dl|l|litres?|paquets?|jus|c\.\s?à\s?[sc]\.?|cuill(?:ères?|\.)\s?à\s?(?:soupe|café)|pincées?|gousses?|tranches?|œufs?|oeufs?|jaunes?|blancs?|feuilles?|sachets?|pots?|boîtes?|verres?|tasses?|brins?)(?![a-zà-ÿœ'’])/gi;
+const QTY_RX=/(\d+(?:[.,]\d+)?\s*(?:à|-|–|ou(?=\s))\s*\d+(?:[.,]\d+)?|\d+\s\d\/\d|\d\/\d|\d+(?:[.,]\d+)?(?:\s?[½¼¾⅓⅔])?|[½¼¾⅓⅔])(\s*(?:de\s+|d['’])?)(kg|g|mg|cl|ml|dl|l|litres?|paquets?|jus|c\.\s?à\s?[sc]\.?|cuill(?:ères?|\.)\s?à\s?(?:soupe|café)|pincées?|gousses?|tranches?|œufs?|oeufs?|jaunes?|blancs?|feuilles?|sachets?|pots?|boîtes?|verres?|tasses?|brins?|clous?|bouquets?|tbsp\.?|tsp\.?|cloves?|cups?|cans?|slices?|sprigs?|pinch(?:es)?|handfuls?|sticks?)(?![a-zà-ÿœ'’])/gi;
 // accords après calcul (français) : pluriel à partir de 2, singulier en dessous (« 1½ œuf », « 2½ œufs »)
 const AC_ADJ=/^(gros|grosses?|petit|petite|petits|petites|grands?|grandes?|beaux?|belles?|bons?|bonnes?|entiers?|entières?|séparés?|crus?|durs?|battus?|moyens?|moyennes?|mûres?|mûrs?|rouges?|verts?|vertes?|jaunes?|râpée?s?|coupée?s?|hachée?s?|pressée?s?|émincée?s?)$/i;
-const AC_NOM=/^(œufs?|oeufs?|oignons?|concombres?|citrons?|tomates?|carottes?|pommes?|courgettes?|aubergines?|poivrons?|oranges?|bananes?|échalotes?|blancs?|jaunes?|gousses?|poignées?|pots?|verres?|bols?|pincées?|tranches?|feuilles?|sachets?|boîtes?|tasses?|brins?|bottes?|branches?|cuillères?|cuill\.|paquets?|tablettes?|louches?|poireaux?|navets?|pêches?|poires?|endives?|artichauts?|avocats?|galettes?|escalopes?|cuisses?|coqs?|poulets?|canards?|lapins?|pintades?|cailles?|clémentines?|mandarines?|mangues?|figues?|abricots?|prunes?|betteraves?|fenouils?|piments?|saucisses?|filets?|pavés?|steaks?|têtes?|bâtons?|cubes?|boules?|croûtes?|pressions?|entiers?|séparés?)$/i;
+const AC_NOM=/^(œufs?|oeufs?|oignons?|concombres?|citrons?|tomates?|carottes?|pommes?|courgettes?|aubergines?|poivrons?|oranges?|bananes?|échalotes?|blancs?|jaunes?|gousses?|poignées?|pots?|verres?|bols?|pincées?|tranches?|feuilles?|sachets?|boîtes?|tasses?|brins?|bottes?|branches?|cuillères?|cuill\.|paquets?|tablettes?|louches?|poireaux?|navets?|pêches?|poires?|endives?|artichauts?|avocats?|galettes?|escalopes?|cuisses?|coqs?|poulets?|canards?|lapins?|pintades?|cailles?|clémentines?|mandarines?|mangues?|figues?|abricots?|prunes?|betteraves?|fenouils?|piments?|saucisses?|filets?|pavés?|steaks?|têtes?|bâtons?|cubes?|boules?|croûtes?|pressions?|clous?|bouquets?|entrecôtes?|boulettes?|gigots?|rôtis?|magrets?|côtelettes?|côtes?|radis|choux?|entiers?|séparés?)$/i;
 const acMot=(w,plur)=>{
   if(/^(gros|cuill\.)$/i.test(w))return w;
-  if(plur)return /[sx]$/i.test(w)?w:/(eau)$/i.test(w)?w+"x":w+"s";
-  return /(eau)x$/i.test(w)?w.slice(0,-1):/s$/i.test(w)?w.slice(0,-1):w;
+  if(/^radis$/i.test(w))return w;
+  if(plur)return /[sx]$/i.test(w)?w:/(eau|^chou)$/i.test(w)?w+"x":w+"s";
+  return /(eau|^chou)x$/i.test(w)?w.slice(0,-1):/s$/i.test(w)?w.slice(0,-1):w;
 };
 // « gros oignons » → « gros oignon » : seulement si la tête du groupe est un mot connu, sinon on ne touche à rien
+// en anglais : « 1 eggs » → « 1 egg », « 2 egg » → « 2 eggs », pour les noms courants qui se comptent
+const EN_NOM=/^((?:(?:small|medium|large|big|baby|fresh|ripe|whole|red|white|yellow|green|sweet)\s+)*)(egg yolk|egg white|egg|onion|shallot|lemon|lime|orange|apple|pear|peach|banana|tomato|potato|carrot|leek|courgette|zucchini|aubergine|eggplant|cucumber|avocado|bell pepper|pepper|steak|fillet|sausage|clove|cinnamon stick|bay leaf)(e?s)?(?![a-z])/i;
+const EN_PL={tomato:"tomatoes",potato:"potatoes",peach:"peaches","bay leaf":"bay leaves"};
+const enPl=(w,n)=>n>1?EN_PL[w.toLowerCase()]&&w===w.toLowerCase()?EN_PL[w]:w+(EN_PL[w.toLowerCase()]&&!/leaf$/i.test(w)?"es":"s"):w;
 function accord(p,n){
-  if(EN()||n==null||!p)return p;
+  if(n==null||!p)return p;
+  if(EN())return String(p).replace(EN_NOM,(m,a,w)=>a+enPl(w,Number(n)));
   const W=String(p).split(" "),plur=Number(n)>=2;let k=0;
   while(k<W.length-1&&AC_ADJ.test(W[k])&&!/^(blancs?|jaunes?)$/i.test(W[k]))k++;
   if(!AC_NOM.test(W[k]||""))return p;
   for(let j=0;j<W.length;j++){if(j>k){if(/^(bien|très|ou)$/i.test(W[j])&&AC_ADJ.test(W[j+1]||""))continue;if(!AC_ADJ.test(W[j]))break}W[j]=acMot(W[j],plur)}
   return W.join(" ");
 }
-const AC_FEM=/^(gousse|tranche|feuille|pincée|boîte|tasse|botte|branche|cuillère|poignée|pomme|tomate|carotte|courgette|aubergine|orange|banane|échalote|galette|escalope|cuisse|poire|pêche|endive|louche|tablette|pintade|caille|clémentine|mandarine|mangue|figue|prune|betterave|saucisse|tête|boule|croûte|pression)$/i;
+const AC_FEM=/^(gousse|tranche|feuille|pincée|boîte|tasse|botte|branche|cuillère|poignée|pomme|tomate|carotte|courgette|aubergine|orange|banane|échalote|galette|escalope|cuisse|poire|pêche|endive|louche|tablette|pintade|caille|clémentine|mandarine|mangue|figue|prune|betterave|saucisse|tête|boule|croûte|pression|entrecôte|boulette|côtelette|côte)$/i;
 const NUM_SRC="\\d+\\s\\d\\/\\d|\\d\\/\\d|\\d+(?:[.,]\\d+)?(?:\\s?[½¼¾⅓⅔])?|[½¼¾⅓⅔]";
 function numVal(num){
   const fr=num.match(/^(?:(\d+)\s)?(\d)\/(\d)$/);
@@ -1406,19 +1414,29 @@ function numVal(num){
   return mm?(mm[1]?parseFloat(mm[1].replace(",",".")):0)+(mm[2]?FRAC[mm[2]]:0):0;
 }
 // dans les précisions et les noms d'ingrédients, on compte aussi « 3 entiers », « 3 citrons », « 4 ou 5 galettes »
-const QTY_NOTE_RX=new RegExp(QTY_RX.source.replace("|brins?)","|brins?|entiers?|séparés?|citrons?|galettes?|oranges?|bananes?)"),"gi");
+const QTY_NOTE_RX=new RegExp(QTY_RX.source.replace("|brins?|","|brins?|entiers?|séparés?|citrons?|galettes?|oranges?|bananes?|"),"gi");
 // une dose donnée pour UNE pièce (une alvéole, un blini dans la poêle) ne change pas avec le nombre de convives
 const PAR_PIECE=/^\s*(?:de\s+(?:la\s+)?[a-zà-ÿœ'’]+\s+)?(?:(?:par|dans chaque|pour chaque)\s+(?:alvéole|empreinte|caissette|blini|crêpe|galette|gaufre|pancake|beignet|chou|moule|pièce|boule|cookie|biscuit|ramequin|verrine|tartelette)s?\b)/i;
+// « moule à cake de 1 l », « cocotte de 4 litres » : la taille d'un récipient ne suit pas le nombre de personnes
+const RECIPIENT=/(?<![a-zà-ÿœ])(?:moules?|cocottes?|casseroles?|marmites?|faitouts?|autocuiseurs?|plats?|bocal|bocaux|terrines?|saladiers?|ramequins?|verrines?|jattes?|poêles?|sauteuses?|récipients?|boîtes?|bacs?|contenance|capacité|dish|pan|tin|saucepan|bowl|jar)(?:\s+(?:à|en|au|aux|allant|rond|ronde|carrée?|rectangulaire|beurrée?|huilée?|d['’]une?|une?)(?:\s+[a-zà-ÿœ'’]+){0,2})*\s+(?:de|d['’]environ|d['’]une (?:contenance|capacité) de|of)\s*$/i;
+const RECIPIENT_AP=/^\s*(?:-\s*)?(?:dish|pan|tin|saucepan|pot|bowl|jar|casserole)(?![a-z])/i;
+// « pommes de terre de 150 g », « boulettes de 30 g » : le poids d'une pièce (mais « 500 g de tomates », « les restes de 200 g de riz » suivent)
+const POIDS_PIECE=/(?<![a-zà-ÿœ])(?!(?:plus|moins|près|fois|restes?|les|des|dans|kilos|grammes|litres)(?![a-zà-ÿœ]))(?:pommes? de terre|entrecôtes?|gigots?|rôtis?|magrets?|[a-zà-ÿœ]{3,}[sx])\s+(?:de|d['’]environ|d['’]env\.)\s*$/i;
+// « 10 g de sel par litre d'eau » : une dose, la même pour 4 ou pour 12
+const PAR_MESURE=/^[^.;:!?,\d]{0,40}?(?<![a-zà-ÿœ])(?:par|per)\s+(?:litres?|liters?|l|kilos?|kg|cl|100\s?g|tasse|cup)(?![a-zà-ÿœ])/i;
+const EN_UNIT=/^(?:tbsp\.?|tsp\.?|cloves?|cups?|cans?|slices?|sprigs?|pinch(?:es)?|handfuls?|sticks?)$/i;
+const enUnit=(u,q)=>/^t[bs]/i.test(u)?u:/^pinch/i.test(u)?(q>1?"pinches":"pinch"):u.replace(/s$/i,"")+(q>1?"s":"");
 const DANS_POELE=/^\s*de\s+(?:la\s+)?pâte\b[^.;]*?(?:\bretourn|\bdans (?:la|une) poêle|\bpar (?:blini|crêpe|galette))/i;
 function scaleText(t,f,note){
   if(!t||f===1)return t;
   let out=String(t).replace(note?QTY_NOTE_RX:QTY_RX,(m,num,sp,unit,at,str)=>{
     // a per-piece amount (fill each mould with ~90 g, 120 g per ball) stays the same when making more pieces
     const before=str.slice(Math.max(0,at-60),at),after=str.slice(at+m.length,at+m.length+90);
-    if(PAR_PIECE.test(after)||DANS_POELE.test(after))return m;
+    if(PAR_PIECE.test(after)||DANS_POELE.test(after)||PAR_MESURE.test(after))return m;
+    if(/^(kg|g|mg|cl|ml|dl|l|litres?)$/i.test(unit)&&(RECIPIENT_AP.test(after)||(RECIPIENT.test(before)||POIDS_PIECE.test(before))&&!/^\s*(?:de\s|d['’])/i.test(after)))return m;
     if(/(remplis|remplir|garnis|garnir|chaque|chacun|chacune|pièce|moule|boule|part)[^.;]*\(?\s*(environ|env\.|≈)?\s*$/i.test(before)&&/^\s*\)|^\s*(par|chacun|chacune|chaque)\b/i.test(after)||/^\s*(par (moule|pièce|boule|part|portion|cookie|cannelé|biscuit|tartelette|ramequin|verrine|personne)|chacun|chacune)\b/i.test(after)||/(?<![a-zà-ÿœ])(boules?|pâtons?|pièces?|portions?|morceaux?|disques?|galettes?|bo[iî]tes?|sachets?|pots?|paquets?|briques?|tablettes?|barquettes?|bocaux|bocal|cubes?|escalopes?|filets?|pavés?|steaks?|tranches?|cuisses?|œufs?|oeufs?|poulets?|coqs?|canards?|lapins?|pintades?|chapons?|dindes?|cans?|jars?|packs?)\s+(d['’]environ|de)\s*$/i.test(before)||/\b(chaque|chacun|chacune)\s+[a-zà-ÿœ]+\s+(avec|de)\s*(environ\s*)?$/i.test(before))return m;
     const mass=/^(kg|g|mg|cl|ml|dl|l|litres?)$/i.test(unit),U=mass?unit.toLowerCase():"";
-    const acc=(u,q)=>mass||/^(jus|c\.)/i.test(u)?u:u.split(" ").length>1?u.replace(/^cuill(ères?|\.)/i,x=>acMot(x,q>=2)):acMot(u,q>=2);
+    const acc=(u,q)=>mass||/^(jus|c\.)/i.test(u)?u:EN_UNIT.test(u)?enUnit(u,q):u.split(" ").length>1?u.replace(/^cuill(ères?|\.)/i,x=>acMot(x,q>=2)):acMot(u,q>=2);
     const rg=num.match(/^(\d+(?:[.,]\d+)?)(\s*(?:à|-|–|ou)\s*)(\d+(?:[.,]\d+)?)$/);
     if(rg){const a=parseFloat(rg[1].replace(",",".")),b=parseFloat(rg[3].replace(",","."));if(!a||!b)return m;
       const x=scaleQ(a,U,f),y=scaleQ(b,U,f),[yc,uc]=qU(y,U),X=fmtQ(uc===U?x:x*yc/y,uc),Y=fmtQ(yc,uc),sep=/à/.test(rg[2])?" à ":/ou/.test(rg[2])?" ou ":"-";
@@ -1433,6 +1451,7 @@ function scaleText(t,f,note){
   });
   // « 1 œuf entiers » → « 1 œuf entier », « les 1 blancs » → « le blanc »
   out=out.replace(/(^|[^\d½¼¾⅓⅔.,\/])((?:1[½¼¾⅓⅔]?|[½¼¾⅓⅔]) (?:œuf|oeuf|jaune|blanc|oignon) )(entiers|crus|durs|battus)(?![a-zà-ÿ])/g,(m,a,b,c)=>a+b+c.slice(0,-1));
+  out=out.replace(/(?<![a-zà-ÿ])([Ll])es (?=[½¼¾] [a-zà-ÿœ]+)/g,(m,l,at,str)=>{const w=str.slice(at+m.length+2).match(/^[a-zà-ÿœ]+/i)[0];return AC_NOM.test(w)?l+(AC_FEM.test(w.replace(/s$/,""))?"a ":"e "):m});
   out=out.replace(/(?<![a-zà-ÿ])([Ll])es 1 (?![½¼¾⅓⅔\d])(?=([a-zà-ÿœ]+))/g,(m,l,w,at,str)=>{
     if(/^(à|ou|et)$/i.test(w))return m;
     const nom=/^(gros|grosses?|petits?|petites?)$/i.test(w)?(str.slice(at+m.length+w.length).match(/^\s+([a-zà-ÿœ]+)/)||[])[1]||w:w;
@@ -1523,18 +1542,23 @@ function useText(t,r,f){
 const STEP_RX=new RegExp("(?<![\\d.,/½¼¾⅓⅔°×a-zà-ÿœ-]|\\d\\s)("+NUM_SRC+")(?:(\\s*(?:à|-|–|ou|to|or)\\s*)("+NUM_SRC+"))?(\\s+)((?:[a-zà-ÿœæ]+(?:[-'’][a-zà-ÿœæ]+)*(?:\\s+|$|(?=[^a-zà-ÿœæ]))){1,5})","gi");
 const STEP_AV=/(?:étape|step|n°|numéro|thermostat|th\.?|position|niveau|vitesse|puissance|page|chaque|chacune?|each|every|par|en|into|toutes les|tous les|\d\s*(?:à|-|–|ou|et|x|×|to|or))\s*$/i;
 const STEP_AP=/^[^.;!?]*?(?<![a-zà-ÿœ])(?:par|chacune?|chaque|each|per|apiece|à la fois|at a time|au centre|autour|in the (?:middle|cent(?:er|re))|around)(?![a-zà-ÿœ])/i;
+const PART_DES=new RegExp("(?<![\\d.,/½¼¾⅓⅔])("+NUM_SRC+")(\\s+(?:des|of the)\\s+)("+NUM_SRC+")(\\s+[a-zà-ÿœ]+)","gi");
 function phraseText(e,r,f){
   let t=e&&e.texte;if(!t||f===1)return t;
   const ings=arr(r&&r.ingredients).flatMap(g=>arr(g&&g.items)).filter(i=>i&&i.nom&&Number(i.q)>0&&!i.unite).map(i=>[Number(i.q),nomTete(i.nom)]);
   const tags=arr(e.ingredients).map(x=>String(x).match(USE_RX)?.slice(0,5)&&[String(x),String(x).match(USE_RX)]).filter(Boolean).filter(([x])=>!USE_UNIT.test(x)).map(([x,m])=>[numVal(m[4]||m[2]),nomTete(x.slice(m[0].length))]);
-  t=String(t).replace(STEP_RX,(m,n1,sep,n2,sp,mots,at,str)=>{
+  // « 2 des 4 œufs » : les deux nombres suivent ensemble, ou aucun des deux
+  const garde=[];
+  t=String(t).replace(PART_DES,(m,n1,mil,n2,fin)=>{const a=numVal(n1)*f,b=numVal(n2)*f,net=x=>x>=1&&Math.abs(x-Math.round(x))<.01;
+    garde.push(net(a)&&net(b)&&b>=2?fmtQ(Math.round(a),"")+mil+fmtQ(Math.round(b),"")+fin:m);return "\u0001"+String.fromCharCode(96+garde.length)+"\u0002"});
+  t=t.replace(STEP_RX,(m,n1,sep,n2,sp,mots,at,str)=>{
     const a=numVal(n1),v=n2?numVal(n2):a,suite=str.slice(at+m.length-mots.length);
     if(!a||!v||USE_UNIT.test(str.slice(at))||USE_NON.test(suite.split(/\s/)[0])||STEP_AV.test(str.slice(0,at))||STEP_AP.test(suite)||a<1&&USE_PART.test(suite))return m;
     const h=nomTete(mots);
     if(!h||![...ings,...tags].some(([q,x])=>x===h&&(Math.abs(q-v)<.01||Math.abs(q-a)<.01)))return m;
     const u=useUnit(suite,r),y=scaleQ(v,u,f),X=n2?fmtQ(scaleQ(a,u,f),u):"",Y=fmtQ(y,u);
     return (n2&&X!==Y?X+sep:"")+Y+sp+accord(mots,y)});
-  return scaleText(t,f);
+  return scaleText(t,f).replace(/\u0001([a-z])\u0002/g,(m,k)=>garde[k.charCodeAt(0)-97]??m);
 }
 // le nom tel qu'on le lit une fois les quantités recalculées
 const ingNom=(i,f)=>f===1?i.nom:scaleNote(i.q!=null&&i.q!==""&&!i.unite?accord(i.nom,scaleQ(i.q,i.unite,f)):i.nom,f,i);
@@ -2866,7 +2890,8 @@ function homeView(){
   // nouvel appareil : le carnet arrive du compte, on ne le dit pas vide avant d'avoir la réponse
   if(!plats.length&&window.MJ?.arrivee)return `${top}<p class="muted" style="margin:1rem 0 0">${L("On récupère tes recettes…","Getting your recipes…")}</p>${skelHTML(4,L("On récupère tes recettes…","Getting your recipes…"))}`;
   // carnet vide : pas de barre « Envie » (rien à chercher) ; un nouveau venu voit d'abord comment ajouter sa première recette (22/12/2026)
-  if(loaded&&!plats.length)return `${top}${noDbNote()}${arriveeKoHTML()}<h1 class="lux-hello">${esc(greeting("."))}<span>${esc(question())}</span></h1>${typeof demandesHTML==="function"?demandesHTML()+recusHTML()+famShelfHTML():""}<div class="empty bookhero"><span class="emo">📚</span><h2>${L("Ton carnet commence par tes livres","Your notebook starts with your books")}</h2>
+  if(loaded&&!plats.length&&window.MJ?.arriveeKo)return `${top}${noDbNote()}${arriveeKoHTML()}`; // le carnet n'est peut-être pas vide : on ne propose pas de tout recommencer
+  if(loaded&&!plats.length)return `${top}${noDbNote()}<h1 class="lux-hello">${esc(greeting("."))}<span>${esc(question())}</span></h1>${typeof demandesHTML==="function"?demandesHTML()+recusHTML()+famShelfHTML():""}<div class="empty bookhero"><span class="emo">📚</span><h2>${L("Ton carnet commence par tes livres","Your notebook starts with your books")}</h2>
     <p>${L("Photographie tes livres de cuisine et les recettes écrites à la main de tes proches. Mijonote les lit, même l'écriture de mamie, et les range ici, en étapes claires.","Photograph your cookbooks and your family's handwritten recipes. Mijonote reads them, even grandma's handwriting, and files them here in clear steps.")}</p>
     <div class="row" style="gap:.5rem"><button class="btn" data-act="addbook">${emo("📖")} ${L("Un livre de cuisine","A cookbook")}</button><button class="btn soft" data-act="addfam">${emo("✍️")} ${L("Une recette de cœur","A heart recipe")}</button></div>
     <div class="filrouge" style="margin-top:1rem"><span>${emo("📷")} ${L("Tu photographies","You photograph")}</span><span>${emo("📚")} ${L("Mijonote range","Mijonote files")}</span><span>${emo("🎁")} ${L("Tu en fais un livre","You make a real book")}</span></div>
@@ -3043,7 +3068,9 @@ function burstHTML(s){
   const morePage=`<label for="camP" class="bpage">${emo("📄")} ${L(`Page ${pg+1} de la recette ${recs}`,`Page ${pg+1} of recipe ${recs}`)}</label>`;
   return `<div class="burst">
     <div class="bhead"><span>${last?.role==="image"?L("✓ Image prise","✓ Picture taken"):recs?L(`✓ Recette ${recs}${pg>1?` · page ${pg}`:""} prise`,`✓ Recipe ${recs}${pg>1?` · page ${pg}`:""} taken`):L("✓ Photo prise","✓ Photo taken")}</span><small>${L(`${recs} recette${recs>1?"s":""} · ${imgs} image${imgs>1?"s":""}`,`${recs} recipe${recs>1?"s":""} · ${imgs} picture${imgs>1?"s":""}`)}</small></div>
-    ${img?`<label for="camI" class="bnext img">${emo("🍽️")} ${L("Maintenant, son image","Now its picture")}</label>${morePage}
+    ${s.fam&&img?`<label for="camR" class="bnext">${emo("📖")} ${L("Recette suivante","Next recipe")}</label>${morePage}
+      <div class="bmore"><label for="camI">${L("Photo du plat","Dish photo")}</label><button data-act="burstdone">${L("Terminé","Done")}</button></div>`
+    :img?`<label for="camI" class="bnext img">${emo("🍽️")} ${L("Maintenant, son image","Now its picture")}</label>${morePage}
       <div class="bmore"><label for="camR">${L("Pas d'image › recette suivante","No picture › next recipe")}</label><button data-act="burstdone">${L("Terminé","Done")}</button></div>`
     :`<label for="camR" class="bnext">${emo("📖")} ${L("Recette suivante","Next recipe")}</label>${recs?morePage:""}
       <div class="bmore"><button data-act="burstdone">${L("Terminé","Done")}</button></div>`}
@@ -3215,7 +3242,7 @@ function viewScan(){
     <div class="drop">
       <strong>${s.fam?emo("✍️")+" "+L("Une recette de cœur","A heart recipe"):emo("📖")+" "+L("Une page de livre de cuisine","A cookbook page")}</strong>
       <span class="muted" style="font-size:.875rem">${s.fam?L("Une fiche ou un cahier écrit à la main, même ancien : Mijonote déchiffre l'écriture.","A handwritten card or notebook, even an old one: Mijonote deciphers it."):L("Une page, ou un livre entier : la recette, son image, puis la suivante.","One page, or a whole book: the recipe, its picture, then the next one.")}</span>
-      <label class="btn" for="camStart">${emo("📸")} ${L("Mode rafale","Burst mode")}</label>${camIn("camStart","recette")}
+      <label class="btn" for="camStart">${emo("📸")} ${L("Prendre en photo","Take a photo")}</label>${camIn("camStart","recette")}
       <span class="muted" style="font-size:.8125rem">${L("Astuce : recette et image côte à côte ? Prends les deux pages en une seule photo.","Tip: recipe and picture side by side? Shoot both pages in one photo.")}</span>
       <label class="btn ghost" for="scanfile">${L("Choisir dans mes photos","Choose from my photos")}</label>
       <input id="scanfile" type="file" accept="image/*" multiple hidden>
@@ -4102,10 +4129,11 @@ function dtIng(r,d){const q=phrase(d.lu+" x");if(!d.ingredient||q.q==null)return
 function dtUni(i){if(i.unite)return {unite:i.unite,nom:String(i.nom||"")};const p=phrase("1 "+String(i.nom||""));return p.unite?{unite:p.unite,nom:p.nom}:{unite:"",nom:String(i.nom||"")}}
 const dtTextes=r=>[r.titre,r.resume,...arr(r.miseEnPlace),...arr(r.materiel),...arr(r.astuces).filter(a=>!CHK_RX.test(a)),...arr(r.secrets),r.histoire,
   ...arr(r.ingredients).flatMap(g=>[g&&g.groupe,...arr(g&&g.items).flatMap(i=>[i&&i.nom,i&&i.note])]),...arr(r.etapes).flatMap(e=>e?[e.titre,e.texte,...arr(e.ingredients)]:[])];
-function cleanDoutes(l){const t=(x,n)=>typeof x==="string"||typeof x==="number"?String(x).replace(/\s+/g," ").trim().slice(0,n):"";
-  return arr(l).filter(d=>d&&typeof d==="object").map(d=>{const lu=t(d.lu,60),ill=/illisible|unreadable|illegible/i.test(lu),vus=new Set([norm(lu)]);
+const dtDoublon=l=>{const vus=new Set();return l.filter(d=>{const k=norm(d.lu)+"|"+norm(d.ingredient||"");return !vus.has(k)&&vus.add(k)})};
+function cleanDoutes(l,seuls){const t=(x,n)=>typeof x==="string"||typeof x==="number"?String(x).replace(/\s+/g," ").trim().slice(0,n):"";
+  return dtDoublon(arr(l).filter(d=>d&&typeof d==="object").map(d=>{const lu=t(d.lu,60),ill=/illisible|unreadable|illegible/i.test(lu),vus=new Set([norm(lu)]);
     return {lu,choix:[...(ill?[]:[lu]),...arr(d.choix).map(x=>t(x,60)).filter(x=>x&&!vus.has(norm(x))&&vus.add(norm(x)))].slice(0,3),...(t(d.ingredient,80)?{ingredient:t(d.ingredient,80)}:{}),...(t(d.ou,90)?{ou:t(d.ou,90)}:{})}})
-    .filter(d=>d.lu&&(d.choix.length!==1)).slice(0,5)}
+    .filter(d=>d.lu&&(seuls?d.choix.length===1:d.choix.length!==1))).slice(0,5)}
 // une quantité seule (« 10 g ») sans son ingrédient, ou un mot écrit dans plusieurs ingrédients (« sucre »), ne se remplace pas partout :
 // l'autre endroit était peut-être bien lu
 function dtActif(r,d){if(dtIng(r,d))return true;
@@ -4115,11 +4143,40 @@ function dtActif(r,d){if(dtIng(r,d))return true;
 // les questions encore ouvertes : un mot déjà corrigé à la main n'est plus dans la recette, sa question s'éteint
 const doutesDe=r=>cleanDoutes(r&&r.doutes).filter(d=>dtActif(r,d));
 // à la lecture : un doute qu'on ne saurait pas remplacer tout seul reste un « point à vérifier »
-function poseDoutes(o,l){const ok=[],non=[];cleanDoutes(l).forEach(d=>(dtActif(o,d)?ok:non).push(d));
+function poseDoutes(o,l){const ok=[],non=[];cleanDoutes(l).forEach(d=>{
+    // une quantité sans son ingrédient : si un seul ingrédient a cette quantité, c'est lui ; si plusieurs l'ont, un point à vérifier
+    const q=phrase(d.lu+" x");
+    if(!d.ingredient&&q.q!=null&&q.nom==="x"){const m=arr(o.ingredients).flatMap(g=>arr(g&&g.items)).filter(i=>i&&i.nom&&i.q===q.q&&dtUni(i).unite===q.unite);
+      if(m.length===1)d={...d,ingredient:m[0].nom};else if(m.length>1){non.push(d);return}}
+    (dtActif(o,d)?ok:non).push(d)});
+  // un doute sans autre lecture proposée : rien à choisir, mais on le dit
+  cleanDoutes(l,true).forEach(d=>{if(!ok.concat(non).some(x=>norm(x.lu)===norm(d.lu)))non.push(d)});
   if(ok.length)o.doutes=ok;
-  const a=non.filter(d=>d.choix.length).map(d=>L(`À vérifier : ${d.ingredient?d.ingredient+", ":""}j'ai lu « ${d.lu} » (peut-être « ${d.choix.slice(1).join(" » ou « ")} »)`,`To check: ${d.ingredient?d.ingredient+", ":""}I read “${d.lu}” (maybe “${d.choix.slice(1).join("” or “")}”)`));
+  const a=non.filter(d=>d.choix.length).map(d=>L(`À vérifier : ${d.ingredient?d.ingredient+", ":""}j'ai lu « ${d.lu} »${d.choix[1]?` (peut-être « ${d.choix.slice(1).join(" » ou « ")} »)`:""}`,`To check: ${d.ingredient?d.ingredient+", ":""}I read “${d.lu}”${d.choix[1]?` (maybe “${d.choix.slice(1).join("” or “")}”)`:""}`));
   if(a.length)o.astuces=[...arr(o.astuces),...a];
   return o}
+// durée écrite : « 9 min », « 1 h 30 », « 40 à 45 min » → [40,45] ; [] si ce n'est pas une durée
+function dtDurees(x){const h=(a,b)=>+a*60+(+b||0),t=String(x).trim();let m;
+  if(m=t.match(/^(\d+)\s*h(?:eures?)?\s*(\d+)?\s*(?:min|mn|minutes?)?$/i))return [h(m[1],m[2])];
+  if(m=t.match(/^(\d+)\s*(?:à|a|-|–|ou|to)\s*(\d+)\s*(?:min|mn|minutes?)$/i))return [+m[1],+m[2]];
+  return (m=t.match(/^(\d+)\s*(?:min|mn|minutes?)$/i))?[+m[1]]:[]}
+// l'article devant un mot corrigé : « le beurre » → « l'huile », « de la noix » → « des amandes ». Genre inconnu : on garde celui d'avant.
+const DT_F=/^(?:eau|noix|fleurs?|chair|peau|moutarde|farine|crème|huile|levure|vanille|cannelle|confiture|gelée|pâte|sauce|menthe|coriandre|ciboulette|sauge|muscade|poudre|fécule|maïzena|semoule|viande|dinde|truite|morue|lotte|sole|crevettes?|moules?|courges?|salade|roquette|laitue|noisettes?|amandes?|pistaches?|cacahuètes?|olives?|cerises?|fraises?|framboises?|mûres?|myrtilles?|groseilles?|châtaignes?|dattes?|lentilles?|fèves?|feta|mozzarella|ricotta|pommes?|tomates?|carottes?|courgettes?|aubergines?|oranges?|bananes?|échalotes?|poires?|pêches?|endives?|clémentines?|mandarines?|mangues?|figues?|prunes?|betteraves?|saucisses?|cuisses?|escalopes?|gousses?|tranches?|feuilles?|branches?|bière|liqueur|vodka)$/i;
+const DT_M=/^(?:beurre|sucre|sel|poivre|vinaigre|lait|miel|chocolat|cacao|fromage|concombres?|gingembre|céleri|persil|basilic|thym|laurier|romarin|cumin|curry|safran|paprika|sésame|pavot|riz|blé|seigle|vin|rhum|cognac|calvados|kirsch|jus|zeste|citrons?|oignons?|œufs?|oeufs?|ail|poireaux?|poivrons?|piments?|navets?|radis|fenouils?|champignons?|haricots?|pois|maïs|abricots?|raisins?|ananas|melons?|poulets?|canards?|lapins?|veau|porc|bœuf|agneau|jambon|lard|lardons?|saumon|thon|cabillaud|poissons?|gruyère|comté|parmesan|yaourts?|mascarpone|sirop|caramel|bicarbonate|pain|vermicelles?|couscous|bouillon)$/i;
+const DT_INV=/^(?:noix|ananas|maïs|anis|couscous|cassis|radis|pois|jus|riz|anchois|cacahouètes)$/i;
+const dtVoy=x=>/^(?:[aeiouàâéèêëîïôûœæ]|h(?:ui|erb|uî))/i.test(x);
+function dtArticle(art,lu,v){
+  if(!/^[a-zà-ÿœ]/i.test(v))return art;
+  const a=art.toLowerCase().replace(/’/g,"'").trim(),M=String(v).match(/^[a-zà-ÿœ]+/i)[0],L0=(String(lu).match(/^[a-zà-ÿœ]+/i)||[""])[0];
+  const maj=x=>/^[A-ZÀ-Þ]/.test(art)?x.charAt(0).toUpperCase()+x.slice(1):x,vo=dtVoy(v);
+  if(a==="de"||a==="d'")return maj(vo?"d'":"de ");
+  const avantPl=/^(?:les|des|aux)$/.test(a),plur=DT_INV.test(M)?avantPl:/[sx]$/i.test(M);
+  const avantF=/la$|^une$/.test(a)?true:/^(?:le|du|au|un)$/.test(a)?false:DT_F.test(L0),fem=DT_F.test(M)?true:DT_M.test(M)?false:avantF;
+  const quoi=/^(?:un|une)$/.test(a)?"un":/^(?:du|de la|de l'|des)$/.test(a)?"du":/^(?:au|aux|à la|à l')$/.test(a)?"au":"le";
+  if(quoi==="un")return maj(plur?"des ":fem?"une ":"un ");
+  if(plur)return maj({le:"les ",du:"des ",au:"aux "}[quoi]);
+  if(vo)return maj({le:"l'",du:"de l'",au:"à l'"}[quoi]);
+  return maj(fem?{le:"la ",du:"de la ",au:"à la "}[quoi]:{le:"le ",du:"du ",au:"au "}[quoi])}
 // la recette avec la réponse à sa place ; null si la quantité tapée ne se comprend pas. aVoir : des étapes citent peut-être encore l'ancienne quantité
 function repondDoute(r,d,rep){
   const out={doutes:cleanDoutes(r.doutes).filter(x=>!(x.lu===d.lu&&(x.ingredient||"")===(d.ingredient||"")))},v=String(rep).replace(/\s+/g," ").trim();
@@ -4128,7 +4185,7 @@ function repondDoute(r,d,rep){
   if(it){
     const u0=dtUni(it);let n=phrase(v+" x");
     {const m=n.q!=null&&!n.unite&&String(n.nom).match(/^([a-zà-ÿœ][a-zà-ÿœ .]{1,20}) x$/i);if(m)n={...n,unite:m[1],nom:"x"}} // « 1 cuillère » : une unité qu'on ne connaît pas
-    if(n.q==null||n.nom!=="x")return null;
+    if(n.q==null||n.nom!=="x"||n.q<=0||/^\s*[-–−]/.test(v))return null;
     if(!n.unite&&/^[\d\s.,/½¼¾⅓⅔⅛]+$/.test(v))n={...n,unite:u0.unite}; // « 500 » tout seul : la même unité qu'avant
     const neuf={...it,q:n.q,unite:n.unite,nom:n.unite?u0.nom:it.nom},pairs=[[it,neuf]],all=arr(r.ingredients).flatMap(g=>arr(g.items));let aVoir=false;
     out.ingredients=r.ingredients.map(g=>({...g,items:arr(g.items).map(i=>i===it?neuf:i)}));
@@ -4136,21 +4193,26 @@ function repondDoute(r,d,rep){
     const rx=new RegExp(dtRx(d.lu).source+"(?=\\s+(?:de\\s+|d['’]\\s*|of\\s+)?"+u0.nom.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")","gi"),dit=editQ(n.q,n.unite)+(n.unite?" "+uL(n.unite):"");
     out.etapes=arr(r.etapes).map(e=>{const x={...e};if(x.texte)x.texte=String(x.texte).replace(rx,()=>dit);
       if(arr(x.ingredients).length)x.ingredients=fixUse(x.ingredients,pairs);
-      if(x.texte&&fixTexte(String(x.texte),pairs,all)!==x.texte)aVoir=true;return x});
+      if(x.texte&&fixTexte(String(x.texte),pairs,all)!==x.texte)aVoir=true;
+      // « 1 cuillère à café de levure » écrit autrement que « 1 c. à c. » : pas remplacé, on demande de relire
+      else if(x.texte===e.texte&&u0.unite!==n.unite&&/^c\. à/.test(u0.unite)&&new RegExp("cuill[^.;]{0,30}"+u0.nom.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"i").test(x.texte||""))aVoir=true;
+      return x});
     if(arr(r.miseEnPlace).length)out.miseEnPlace=r.miseEnPlace.map(t=>String(t).replace(rx,()=>dit));
     return {data:out,aVoir}}
   // un mot : partout où il est écrit, avec sa majuscule en début de phrase
   // « d'amandes » devient « de noix », et l'inverse
-  const voy=/^(?:[aeiouàâéèêëîïôûœæ]|h(?:ui|erb))/i,rx=new RegExp("((?<![A-Za-zÀ-ÿœŒ])d(?:e\\s+|['’]))?"+dtRx(d.lu).source,"gi");
+  const rx=new RegExp("((?<![A-Za-zÀ-ÿœŒ])(?:de l['’]|de la\\s+|du\\s+|des\\s+|de\\s+|d['’]|à l['’]|à la\\s+|aux?\\s+|l['’]|l[ea]s?\\s+|une?\\s+))?"+dtRx(d.lu).source,"gi");
   const mot=m=>/^[A-ZÀ-ÞŒ]/.test(m)&&/^[a-zà-ÿœ]/.test(d.lu)?v.charAt(0).toUpperCase()+v.slice(1):v;
-  const f=t=>typeof t==="string"?t.replace(rx,(m,de)=>!de?mot(m):(voy.test(d.lu)!==voy.test(v)?de.charAt(0)+(voy.test(v)?"'":"e "):de)+mot(m.slice(de.length))):t;
+  const f=t=>typeof t==="string"?t.replace(rx,(m,de)=>!de?mot(m):(EN()||!/^[a-zà-ÿœ]/i.test(d.lu)?de:dtArticle(de,d.lu,v))+mot(m.slice(de.length))):t;
   out.doutes=out.doutes.map(x=>x.ingredient?{...x,ingredient:f(x.ingredient)}:x);
-  const min=x=>{const m=String(x).match(/^(\d+)\s*(?:min|mn|minutes?)$/i);return m?+m[1]:null},a=min(d.lu),b=min(v);
+  // « 45 » tout seul compte comme une durée si le texte dit « 45 min »
+  const nu=/^\d+$/.test(d.lu)&&/^\d+$/.test(v)&&arr(r.etapes).some(e=>e&&new RegExp("(?<![\\d.,])"+d.lu+"\\s*(?:min|mn)","i").test(e.texte||""));
+  const A=nu?[+d.lu]:dtDurees(d.lu),B=nu?[+v]:dtDurees(v),dur=x=>{const k=x==null?-1:A.indexOf(Number(x));return k<0||!B.length?null:B[Math.min(k,B.length-1)]};
   Object.assign(out,{titre:f(r.titre),resume:f(r.resume),miseEnPlace:arr(r.miseEnPlace).map(f),materiel:arr(r.materiel).map(f),astuces:arr(r.astuces).map(f),
     ...(arr(r.secrets).length?{secrets:r.secrets.map(f)}:{}),...(r.histoire?{histoire:f(r.histoire)}:{}),
     ingredients:arr(r.ingredients).map(g=>({...g,groupe:f(g.groupe),items:arr(g.items).map(i=>({...i,nom:f(i.nom),note:f(i.note)}))})),
-    etapes:arr(r.etapes).map(e=>({...e,titre:f(e.titre),texte:f(e.texte),...(e.partie?{partie:f(e.partie)}:{}),...(arr(e.ingredients).length?{ingredients:e.ingredients.map(f)}:{}),...(a&&b&&e.duree_min===a&&dtVu(e.texte,d.lu)?{duree_min:b}:{})}))});
-  if(a&&b&&r.cuisson_min===a)out.cuisson_min=b;
+    etapes:arr(r.etapes).map(e=>({...e,titre:f(e.titre),texte:f(e.texte),...(e.partie?{partie:f(e.partie)}:{}),...(arr(e.ingredients).length?{ingredients:e.ingredients.map(f)}:{}),...(dur(e.duree_min)&&dtVu(e.texte,d.lu)?{duree_min:dur(e.duree_min)}:{})}))});
+  if(dur(r.cuisson_min))out.cuisson_min=dur(r.cuisson_min);
   return {data:out};
 }
 function doutesHTML(r){
@@ -5036,7 +5098,7 @@ function bind(root){
   root.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>openRecipe(b.dataset.open));
   root.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
   root.querySelectorAll("[data-book]").forEach(b=>b.onclick=()=>{st.livre=b.dataset.book;render();window.scrollTo(0,0)});
-  root.querySelectorAll('[data-act="addbook"]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const s=st.scan;s.fam=false;s.social.fam=false;if(s.pdf){try{s.pdf.doc?.destroy()}catch{};s.pdf=null}s.mode="photo";ls.set("scanmode","photo");go("scan")});
+  root.querySelectorAll('[data-act="addbook"]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const s=st.scan;s.fam=false;ls.set("scanfam",false);s.social.fam=false;if(s.pdf){try{s.pdf.doc?.destroy()}catch{};s.pdf=null}s.mode="photo";ls.set("scanmode","photo");go("scan")});
   root.querySelectorAll("[data-idea]").forEach(b=>b.onclick=()=>{st.ask.q=b.dataset.idea;render();act("ask")});
   root.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{if(b.dataset.rm==="scan"&&isBatch(st.scan)){removeShots(new Set([+b.dataset.i]));render();return}const L=st[b.dataset.rm].files;URL.revokeObjectURL(L[b.dataset.i].url);L.splice(b.dataset.i,1);render()});
   root.querySelectorAll("[data-save]").forEach(b=>b.onclick=()=>saveFound(+b.dataset.save,b));
@@ -5287,9 +5349,9 @@ async function act(a,b){
   else if(a==="sharesetup")shareSetup(b);
   else if(a==="sharecopy"){navigator.clipboard?.writeText(st.shareUrl||"").then(()=>toast(L("Lien copié ✓ Colle-le dans le raccourci","Link copied ✓")),()=>toast(L("Sélectionne le lien et copie-le","Select the link and copy it")))}
   else if(a==="rmvid"){clearFrames();render()}
-  else if(a==="kind"){st.scan.fam=b.dataset.k==="fam";render()}
+  else if(a==="kind"){st.scan.fam=b.dataset.k==="fam";ls.set("scanfam",st.scan.fam);render()}
   else if(a==="exoff"){ls.set("mj_exemples_off",true);render();toast(L("Exemples masqués","Examples hidden"))}
-  else if(a==="addfam"){const s=st.scan;s.fam=true;s.social.fam=false;s.mode="photo";ls.set("scanmode","photo");go("scan")}
+  else if(a==="addfam"){const s=st.scan;s.fam=true;ls.set("scanfam",true);s.social.fam=false;s.mode="photo";ls.set("scanmode","photo");go("scan")}
   else if(a==="famvoice"){extractVoice()}
   else if(a==="askproche"){b.disabled=true;askProche().finally(()=>{b.disabled=false})}
   else if(a==="famvid"){st.scan.mode="social";st.scan.social.fam=true;render();window.scrollTo(0,0)}
@@ -5319,7 +5381,7 @@ const RULES=`1. Recopie fidèlement les quantités et ingrédients, sans rien in
 6. Seulement si la page donne en plus une base classique qu'on refait souvent seule, sous son nom habituel (béchamel, mayonnaise, vinaigrette, pâte brisée ou sucrée, crème pâtissière), ajoute-la AUSSI comme recette séparée, avec seulement ses ingrédients et ses étapes, "base": true et "origine": titre de la recette principale. Jamais pour une partie propre à ce dessert ou ce plat (ganache, crème au fromage, biscuit, garniture, glaçage…). Dans le doute, ne l'ajoute pas.
 7. RELIS-TOI avant de répondre, ligne par ligne contre la page : chaque quantité, chaque température (avec le mode : chaleur tournante, sole, gril…), chaque durée, chaque taille de moule, chaque repère et chaque étape du livre doit se retrouver dans ta recette. Reformuler ne doit jamais faire perdre une information.`;
 // Photos de pages (souvent écrites à la main) : un mot douteux devient une question à la personne, jamais un mot inventé (Tullio, 30/12/2026).
-const RULES_PHOTO=RULES.replace(/Pour chaque mot ou quantité dont tu n'es pas sûr[^\n]*/,()=>`Sois pragmatique : n'écris JAMAIS un mot qui n'existe pas, ne recopie pas des lettres au hasard.
+const RULES_PHOTO=RULES.replace("Si le texte est coupé ou illisible, fais au mieux","Si le texte est coupé (bord de la photo), fais au mieux").replace(/Pour chaque mot ou quantité dont tu n'es pas sûr[^\n]*/,()=>`Sois pragmatique : n'écris JAMAIS un mot qui n'existe pas, ne recopie pas des lettres au hasard.
    - Un seul vrai mot ressemble à ce qui est écrit et a du sens dans cette recette (type de plat, autres ingrédients, étape où il sert) : écris ce mot, sans le signaler.
    - Plusieurs vrais mots sont possibles, ou une quantité, une durée ou une température est douteuse (rature, chiffre ambigu) : écris la lecture la plus probable et pose la question dans "doutes".
    - Aucun mot plausible : écris « (mot illisible) » à sa place (« (mot illisible 2) » pour le suivant) et mets-le dans "doutes".
@@ -5364,6 +5426,11 @@ const BTN_LIRE=["extract","extractlink","extractsocial","keeplink"].map(a=>`#app
 // Un double appui sur « Lire » lançait 2 lectures IA : « busy » n'était posé qu'après la vérification de la formule (2e jugement du 23/12/2026).
 let lectLock=false;
 async function lectOk(){if(st.scan.busy||lectLock)return false;lectLock=true;const fin=enCours(BTN_LIRE);try{return !(window.MJ&&MJ.formule)||!!(await MJ.formule.lecture())}finally{fin();setTimeout(()=>{lectLock=false},0)}}
+// la lecture se termine alors qu'on est dans un autre onglet : on le dit, avec un bouton pour y aller
+function luAilleurs(){const s=st.scan;if(st.view==="scan"||window.MJ_FENETRE)return;const n=arr(s.found).length,voir={label:L("Voir","See"),ms:9000,fn:()=>{if(!$("#cook").hidden)stopCook();if(!$("#sheet").hidden)closeSheet();if($("#sheet").hidden)go("scan")}};
+  if(n)toast(n>1?L(`${n} recettes lues, à enregistrer`,`${n} recipes read, ready to save`):L("Recette lue, à enregistrer","Recipe read, ready to save"),voir);
+  else if(s.saved?.length)toast(L("Lecture terminée","Reading finished"),voir);
+  else if(s.err)toast(L("La lecture n'a pas marché","The reading didn't work"),voir)}
 async function extract(){
   if(!(await lectOk()))return; mq("lecture_lancee",{type:"photo"});
   const s=st.scan;s.busy=true;s.etape="";s.err="";s.report="";s.saved=null;render();
@@ -5405,7 +5472,7 @@ ${L("Tout en français.","Free text in English; fixed-list values stay in French
       s.err=n>1?L("Aucune recette trouvée sur ces photos (floues ou mal cadrées ?). Elles sont gardées : retire (×) les ratées, reprends-les, puis relance la lecture.","No recipe found in these photos (blurry or badly framed?). They are kept: remove (×) the bad ones, retake them, then read again."):L("Aucune recette trouvée sur cette photo (floue ou mal cadrée ?). Je l'ai retirée : reprends-la bien nette.","No recipe found in this photo (blurry or badly framed?). I removed it: take it again, nice and sharp.")}
     else if(fresh.length)s.found=ajouteLues(fresh,s.found);
   }catch(e){s.err=errText(e);if(reessayable(e))s.retry={err:s.err,run:()=>isBatch(s)?extractPdf("photos"):extract()}}
-  s.busy=false;render();
+  s.busy=false;render();luAilleurs();
 }
 
 /* ---------- PDF ---------- */
@@ -5824,7 +5891,7 @@ ${L("Tout en français.","Free text in English; fixed-list values stay in French
     // « Réessayer » relance la même lecture ; l'import d'un lien vide le texte (et parfois le lien) après un échec : on les remet
     const texte=s.text,lien=s.url;
     if(reessayable(e))s.retry={err:s.err,run:()=>{if(!s.text&&(!s.url||s.url===lien)){s.text=texte;s.url=lien}return extractLink(web)}}}
-  s.busy=false;render();
+  s.busy=false;render();luAilleurs();
 }
 const MAX_FRAMES=36,MAX_VIDEO=19*1024*1024;
 async function uploadVideo(file,dur){
@@ -5965,7 +6032,7 @@ ${L("Tout en français.","Free text in English; fixed-list values stay in French
     if(!list.length)s.err=L("Aucune recette trouvée. Colle bien toute la légende, ou ajoute la vidéo.","No recipe found. Paste the whole caption, or add the video.");
     else s.found=ajouteLues(list,s.found);
   }catch(e){s.err=errLecture(e);s.failed=true;if(reessayable(e))s.retry={err:s.err,run:extractSocial}}
-  s.busy=false;render();
+  s.busy=false;render();luAilleurs();
 }
 async function saveFound(i,btn){
   if(st.scan.found?.[i]?._fen){fenGarder(btn);return}
@@ -6070,7 +6137,7 @@ function showRecipe(r,opt={}){
   <div class="cover ${fam(r)}"><div class="inner">
     <div class="bar"><button class="iconbtn" id="closeSh">‹ Retour</button>
       ${opt.temp?((opt.idea||opt.fam||opt.lien||opt.cat)&&db?`<button class="btn" id="saveIdea" style="padding:.5rem 1rem">${L("Ajouter au carnet","Add to cookbook")}</button>`:"<span></span>"):`<span class="row" style="gap:.4rem"><button class="iconbtn" id="shareR">${L("Partager","Share")}</button><button class="iconbtn" id="moreR" aria-haspopup="true" aria-expanded="false" aria-label="${L("Plus","More")}">⋯</button></span>
-      <div class="moremenu" id="moreMenu" role="menu" hidden><button id="editR">${emo("✏️")} ${L("Modifier (photos et astuces des étapes)","Edit (step photos and tips)")}</button>${db&&assets?`<label class="stepadd">${emo("📷")} ${r.photo?L("Changer la photo","Change photo"):L("Ajouter une photo","Add a photo")}<input type="file" accept="image/*" id="coverIn" hidden></label>${!r.photo&&sample&&!imgAvail()?`<button class="stepadd tip" id="coverIllu">${emo("🎨")} ${L("Illustration créée par IA","AI illustration")}</button>`:""}`:""}${!isBase(r)?albAddBtn(r):""}</div>`}</div>
+      <div class="moremenu" id="moreMenu" role="menu" hidden><button id="editR">${emo("✏️")} ${L("Modifier la recette","Edit the recipe")}</button>${db&&assets?`<label class="stepadd">${emo("📷")} ${r.photo?L("Changer la photo","Change photo"):L("Ajouter une photo","Add a photo")}<input type="file" accept="image/*" id="coverIn" hidden></label>${!r.photo&&sample&&!imgAvail()?`<button class="stepadd tip" id="coverIllu">${emo("🎨")} ${L("Illustration créée par IA","AI illustration")}</button>`:""}`:""}${!isBase(r)?albAddBtn(r):""}</div>`}</div>
     ${r.photo||r._preview?`<div class="coverphoto"><img src="${esc(r.photo?pic(r.photo):r._preview)}" alt="${esc(r.titre)}"></div>`:`<div class="bigart">${icoOf(r)}</div>`}
     <div class="hero">
       <div class="row" style="gap:.4rem"><span class="tag ${isBase(r)?"base":esc(r.type)}">${isBase(r)?"sauce & base":esc(r.type)}</span><span class="tag plain" style="background:var(--surface)">${esc(r.categorie)}</span>${r.difficulte?`<span class="tag plain" style="background:var(--surface)">${esc(r.difficulte)}</span>`:""}</div>
@@ -7050,7 +7117,7 @@ function renderShop(){
       h+=`<button class="btn block" data-sh="cart" ${S.busy||!chosen.length?"disabled":""} style="margin-top:.7rem">${S.busy==="cart"?"Ajout au panier…":S.busy==="search"?"Recherche des produits…":`Ajouter au panier Carrefour${tot?" · "+euro(tot):""}`}</button>`;
     }
   }
-  h+=`<button class="btn ghost block" data-sh="copy" style="margin-top:.5rem">Copier la liste</button>
+  h+=`<button class="btn ghost block" data-sh="copy" style="margin-top:.5rem">${navigator.share?L("Envoyer la liste","Send the list"):L("Copier la liste","Copy the list")}</button>
   <p class="note" style="margin:.8rem 0 .3rem">${mcp?L("Ailleurs qu'à Carrefour : ta liste est copiée, tu la colles dans la recherche du site.","Somewhere other than Carrefour: your list is copied, you paste it into the store's search."):L("Ton magasin :","Your store:")}</p>
   <div class="favs shopext">${shopList().map((R,k)=>`<a class="qf" href="${R[1]}" target="_blank" rel="noopener" data-sh="ext" data-i="${k}">${esc(R[0])}</a>`).join("")}</div>
   <p class="note" style="margin:.3rem 0 0">${L("Lidl ne fait pas de courses en ligne : la liste te sert en magasin.","Lidl has no online grocery shopping: use the list in store.")}</p></div>`;
@@ -7076,7 +7143,8 @@ function renderShop(){
 async function shopAct(a,i,el){
   const S=shop;if(!S)return;S.err="";
   if(a==="close"){if(S.r)crsSet(S.r.id||S.r.titre,{open:false});shop=null;$("#shopZone").innerHTML="";$("#shopGo")?.focus({preventScroll:true});return}
-  if(a==="copy"){try{await navigator.clipboard.writeText(shopListText());toast("Liste copiée")}catch{toast("Copie impossible ici")}return}
+  if(a==="copy"){if(navigator.share)try{await navigator.share({text:shopListText()});return}catch(e){if(e?.name==="AbortError")return}
+    try{await navigator.clipboard.writeText(shopListText());toast("Liste copiée")}catch{toast("Copie impossible ici")}return}
   if(a==="copylink"){const u=S.done?.link||"https://www.carrefour.fr/mon-panier";try{await navigator.clipboard.writeText(u);toast("Lien copié : colle-le dans ton navigateur")}catch{prompt("Copie ce lien :",u)}return}
   if(a==="mode"){S.mode=el.dataset.m;S.stores=null;return renderShop()}
   if(a==="fav"&&favs()[i]&&!favs()[i].fsid){const f=favs()[i];S.mode="LAD";S.where=f.where||"";S.pendingFav=i;return shopAct("find")}
@@ -7294,7 +7362,16 @@ function closeSheet(fromHistory){
   const was=!$("#sheet").hidden;mjSortToast($("#sheet"));$("#sheet").hidden=true;$("#sheet").innerHTML="";openId=null;cur=null;document.body.style.overflow="";mjInert();
   if(was&&sheetFrom&&sheetFrom.isConnected)try{sheetFrom.focus({preventScroll:true})}catch{};sheetFrom=null;
   if(was&&fromHistory!==true&&!window.MJ_NATIVE){try{if(history.state&&history.state.mjSheet)history.back()}catch(e){}}}
-window.addEventListener("popstate",()=>{if(!$("#sheet").hidden)closeSheet(true)});
+// « retour » du navigateur (l'appli native a son propre ordre, native.js) : ce qui est par-dessus la fiche se ferme d'abord,
+// et une correction pas enregistrée pose la même question que « ‹ Retour »
+window.addEventListener("popstate",()=>{
+  if($("#sheet").hidden)return;const reste=()=>{try{history.pushState({mjSheet:1},"")}catch{}};
+  const ck=$("#cook");if(ck&&!ck.hidden){reste();stopCook();return}
+  const ov=[...document.querySelectorAll(".recov,.picov")].pop();
+  if(ov){reste();const x=ov.querySelector('[data-x],[data-r="x"]');if(x)x.click();else ov.remove();return}
+  const z=$("#editZone");
+  if(z&&z.dataset.dirty==="1"&&$("#sheet").classList.contains("editing")&&!confirm(L("Quitter sans enregistrer tes modifications ?","Leave without saving your changes?"))){reste();return}
+  closeSheet(true)});
 
 /* ---------- corriger les ingrédients et les étapes : une ligne par ingrédient, comme sur un papier ---------- */
 const EDIT_FRAC={"½":.5,"¼":.25,"¾":.75,"⅓":1/3,"⅔":2/3,"⅛":.125};
@@ -7335,6 +7412,7 @@ function fixUse(list,pairs){
       const qa=[[editQ(a.q,a.unite),a.unite],[fmtQ(a.q,a.unite),a.unite]].map(z=>z.filter(Boolean).join(" ")).find(z=>z&&t.startsWith(z+" ")),qb=[editQ(b.q,b.unite),b.unite].filter(Boolean).join(" ");
       let head=t.slice(0,k),tail=t.slice(k+a.nom.length);
       if(qa)head=(qb+head.slice(qa.length)).trimStart();
+      if(dtVoy(a.nom)!==dtVoy(b.nom))head=head.replace(/(^|\s)d(?:e\s+|['’])$/i,(m,x)=>x+(dtVoy(b.nom)?"d'":"de "));
       t=head+b.nom+tail;break;
     }
     return t;
@@ -7442,11 +7520,12 @@ function readEditContent(was,raw){etapesAVoir=false;
   return out;
 }
 
-// « Modifier » : ce qui est tapé est gardé dans l'onglet ; page rechargée (appli mise de côté par le téléphone), on le propose à la réouverture
+// « Modifier » : ce qui est tapé est gardé sur le téléphone ; appli fermée ou rechargée, on le propose à la réouverture
 const BR="mj.edit",brEmpreinte=r=>hstr(JSON.stringify([r.titre,r.livre,r.page,r.auteur,r.lien,r.portions,r.categorie,r.themes,r.envies,r.ingredients,r.etapes]));
-const brLire=id=>{try{return JSON.parse(sessionStorage.getItem(BR+"."+id)||"null")}catch{return null}};
-const brOublier=id=>{try{sessionStorage.removeItem(BR+"."+id)}catch{}};
-function brGarder(id,h){const z=$("#editZone");if(!z||!z.dataset.open)return;try{sessionStorage.setItem(BR+"."+id,JSON.stringify({id,h,
+const brLire=id=>{try{return JSON.parse(localStorage.getItem(BR+"."+id)||"null")}catch{return null}};
+const brOublier=id=>{try{localStorage.removeItem(BR+"."+id)}catch{}};
+function brGarder(id,h){const z=$("#editZone");if(!z||!z.dataset.open)return;try{for(const k of Object.keys(localStorage))if(k.startsWith(BR+".")&&k!==BR+"."+id)localStorage.removeItem(k); // un seul brouillon à la fois
+  localStorage.setItem(BR+"."+id,JSON.stringify({id,h,
   champs:[...z.querySelectorAll("input[id],select[id]")].map(e=>[e.id,e.type==="checkbox"?e.checked:e.value]),
   ing:[...z.querySelectorAll("#e-ing .egrp")].map(g=>({n:g.querySelector(".eg-n")?.value??null,t:g.querySelector(".eg-t").value})),
   etapes:[...z.querySelectorAll("#e-steps .estep")].map(c=>({i:c.dataset.i,t:c.querySelector(".es-t").value,x:c.querySelector(".es-x").value,d:c.querySelector(".es-d").value}))}))}catch{}}
@@ -7706,7 +7785,7 @@ ${L("Tout en français.","Free text in English; fixed-list values stay in French
     for(const raw of arr(out?.recettes)){const r={...clean(raw),page:""};if(!r.ingredients.length&&!r.etapes.length)continue;hide(r,"_voice",got);list.push(r)}
     if(!list.length)s.err=L("Je n'ai pas trouvé de recette dans cet enregistrement. Réessaie en parlant près du téléphone.","No recipe found in this recording. Try again closer to the phone.");else s.found=ajouteLues(list,s.found);
   }catch(e){s.err=errText(e);if(reessayable(e))s.retry={err:s.err,voix:got,run:()=>extractVoice(got)}} // l'enregistrement est gardé pour le nouvel essai
-  s.busy=false;render();
+  s.busy=false;render();luAilleurs();
 }
 /* QR codes in the printed book: the voice is put online (public link) only when the book asks for it */
 let qrLib=null;const QRS={};
@@ -7977,6 +8056,8 @@ function bindFam(root){
   root.querySelectorAll("[data-fam]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{await famAct(b.dataset.fam)}finally{b.disabled=false}});
   root.querySelectorAll("[data-famx]").forEach(b=>b.onclick=async()=>{const sb=SB();if(!sb||!famille)return;const m=famille.membres.find(x=>x.membre===b.dataset.famx);
     if(!confirm(L(`Retirer ${m?.prenom||"cette personne"} du carnet de famille ? Ses recettes partagées en seront retirées (elles restent dans son carnet à elle).`,`Remove ${m?.prenom||"this person"}? Their shared recipes leave the family cookbook.`)))return;
+    // ses photos aussi (droit donné au propriétaire par supabase/famille-photos-2026-12.sql ; sans ce droit, rien ne casse)
+    try{const d=`${famille.id}/${b.dataset.famx}`,{data:ph}=await sb.storage.from("mj-famille").list(d,{limit:1000});if(arr(ph).length)await sb.storage.from("mj-famille").remove(ph.map(x=>d+"/"+x.name))}catch{}
     const {data,error}=await sb.rpc("mj_exclure",{p_famille:famille.id,p_membre:b.dataset.famx});if(error||!data){toast(errReseau(error,L("Impossible pour le moment. Réessaie plus tard.","Not possible right now. Try again later.")));return}
     await famLoad(true);toast(L("C'est fait","Done"))});
   root.querySelectorAll("[data-famq]").forEach(b=>b.onclick=async()=>{const sb=SB();if(!sb||!famille)return;const k=b.dataset.famq;famChoixIci=true;ls.set("famquoi."+famille.id,k);famille.partage=k!=="rien";render();
@@ -8378,7 +8459,7 @@ function shareHelpHTML(){
   // appli des stores : « Partager › Mijonote » est déjà dans le menu Partager du téléphone (extension iPhone, filtre Android) : pas de Raccourci à créer
   if(window.MJ_NATIVE)return `<p class="muted" style="font-size:.875rem;margin:0">${emo("📲")} ${L("Plus rapide : sur Instagram, TikTok, Facebook ou un site, touche <b>Partager</b> › <b>Mijonote</b>. La recette s'ajoute toute seule.","Faster: on Instagram, TikTok, Facebook or a website, tap <b>Share</b> › <b>Mijonote</b>. The recipe is added on its own.")}</p>`;
   const ios=/iPhone|iPad|iPod/.test(navigator.userAgent),u=st.shareUrl;
-  const iph=`<p class="muted" style="font-size:.875rem;margin:.4rem 0 0"><b>iPhone</b> (une seule fois, 2 minutes) :</p>
+  const iph=`<p class="muted" style="font-size:.875rem;margin:.4rem 0 0"><b>iPhone</b> ${L("(une seule fois, 2 minutes) :","(only once, 2 minutes):")}</p>
     ${u?`<div class="stack" style="gap:.35rem"><span class="muted" style="font-size:.8125rem">${L("Ton lien personnel (garde-le pour toi) :","Your personal link (keep it private):")}</span><input readonly value="${esc(u)}" onfocus="this.select()" style="font-size:.75rem"><button class="btn soft" data-act="sharecopy" style="align-self:flex-start">${emo("📋")} ${L("Copier mon lien","Copy my link")}</button></div>`
       :`<button class="btn soft" data-act="sharesetup" style="align-self:flex-start">${emo("🔗")} ${L("Préparer mon lien iPhone","Prepare my iPhone link")}</button>`}
     <ol class="muted" style="font-size:.875rem;margin:.3rem 0 0;padding-left:1.2rem;display:grid;gap:.25rem">
@@ -8731,12 +8812,12 @@ async function shareApp(custom){if(!isOwner())return;if(window.Gate){window.Gate
 function toast(m,act){
   // Le message laisse passer les touchers vers ce qu'il recouvre (sauf son bouton « Annuler ») : il cachait « Je l'ai faite aujourd'hui » (22/12/2026).
   let t=$("#toast");if(!t){t=document.createElement("div");t.id="toast";t.setAttribute("role","status");
-    t.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 104px);background:var(--ink);color:var(--bg);padding:.6rem 1.1rem;border-radius:999px;font-weight:600;z-index:60;font-size:.875rem;max-width:90vw;display:flex;align-items:center;gap:.9rem;pointer-events:none"}
+    t.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 104px);background:var(--ink);color:var(--bg);padding:.6rem 1.1rem;border-radius:999px;font-weight:600;z-index:60;font-size:.875rem;width:max-content;max-width:90vw;box-sizing:border-box;display:flex;align-items:center;gap:.9rem;pointer-events:none"}
   // dans la fenêtre ouverte, pour que le lecteur d'écran l'atteigne
   const hote=mjHote()||document.body,retour=t.contains(document.activeElement)?t._retour:document.activeElement;
   if(t.parentNode!==hote)hote.appendChild(t);
   t.textContent=m;t.hidden=false;clearTimeout(t._h);t._retour=retour;
-  if(act&&act.fn){const b=document.createElement("button");b.id="toastUndo";b.type="button";b.textContent=act.label||L("Annuler","Undo");b.style.cssText="pointer-events:auto;border:0;background:none;color:inherit;font:inherit;font-weight:800;padding:.1rem 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px";
+  if(act&&act.fn){const b=document.createElement("button");b.id="toastUndo";b.type="button";b.textContent=act.label||L("Annuler","Undo");b.style.cssText="pointer-events:auto;border:0;background:none;color:inherit;font:inherit;font-weight:800;min-height:44px;min-width:44px;margin:-.6rem -.5rem -.6rem 0;padding:0 .5rem;flex:none;cursor:pointer;text-decoration:underline;text-underline-offset:3px";
     b.onclick=()=>{mjFermeToast();act.fn()};t.appendChild(b);
     // action faite au clavier : le focus va sur « Annuler » (Tab ou Échap pour repartir)
     if(mjClavier)setTimeout(()=>{if(b.isConnected&&!t.hidden&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||"")){if(!t.contains(document.activeElement)&&document.activeElement!==document.body)t._retour=document.activeElement;b.focus({preventScroll:true})}},100)}

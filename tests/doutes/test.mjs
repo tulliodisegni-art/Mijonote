@@ -68,4 +68,26 @@ essai("« c'est ça » ferme la question sans rien changer ; un mot corrigé à 
 essai("réponse d'IA de travers : rien ne casse", () => {
   assert.deepEqual(M.cleanDoutes([null, "x", { lu: 3 }, { lu: "a", choix: "b" }, { lu: "a", choix: ["a", "a"] }]), []); assert.deepEqual(M.doutesDe({ doutes: "oui" }), []); assert.deepEqual(M.doutesDe(null), []);
 });
+essai("l'article suit le mot corrigé", () => {
+  const mot = (texte, lu, v) => { const r = { titre: "", ingredients: [{ groupe: "", items: [ing(1, "", lu)] }], etapes: [{ titre: "", texte }] };
+    M.poseDoutes(r, [{ lu, choix: [lu, v], ingredient: lu }]); return M.repondDoute(r, M.doutesDe(r)[0], v).data.etapes[0].texte; };
+  for (const [a, lu, v, b] of [["Fondre le beurre.", "beurre", "huile", "Fondre l'huile."], ["Ajouter du beurre.", "beurre", "huile", "Ajouter de l'huile."], ["L'huile chauffe.", "huile", "beurre", "Le beurre chauffe."],
+    ["Broyer la noix.", "noix", "amandes", "Broyer les amandes."], ["Broyer les noix.", "noix", "amandes", "Broyer les amandes."], ["Presser le citron vert.", "citron vert", "orange", "Presser l'orange."], ["Ajouter de la crème au sucre.", "crème", "lait", "Ajouter du lait au sucre."],
+    ["Mêler au beurre.", "beurre", "crème", "Mêler à la crème."], ["100 g d'amandes.", "amandes", "noix", "100 g de noix."], ["Prendre un citron.", "citron", "orange", "Prendre une orange."], ["Mettre le zorglub.", "zorglub", "plic", "Mettre le plic."]]) assert.equal(mot(a, lu, v), b);
+});
+essai("durées écrites « 45 », « 40 à 45 min », « 1 h 30 » : le minuteur suit", () => {
+  const dur = (texte, duree_min, lu, v) => { const r = { titre: "", ingredients: [], cuisson_min: duree_min, etapes: [{ titre: "", texte, duree_min }] };
+    M.poseDoutes(r, [{ lu, choix: [lu, v] }]); const x = M.repondDoute(r, M.doutesDe(r)[0], v).data; return [x.etapes[0].duree_min ?? null, x.cuisson_min]; };
+  assert.deepEqual(dur("Cuire 45 min.", 45, "45", "35"), [35, 35]); assert.deepEqual(dur("Cuire 40 à 45 min.", 45, "40 à 45 min", "20 à 25 min"), [25, 25]);
+  assert.deepEqual(dur("Cuire 1 h 30.", 90, "1 h 30", "1 h"), [60, 60]); assert.equal(dur("Cuire à 180 °C 20 min.", 180, "180", "160")[1], undefined);
+});
+essai("une quantité sans son ingrédient : trouvé s'il est seul, sinon à vérifier", () => {
+  assert.equal(pose({ lu: "800 g", choix: ["800 g", "500 g"] }).doutes[0].ingredient, "farine");
+  const r = pose({ lu: "10 g", choix: ["10 g", "40 g"] }); assert.equal(r.doutes, undefined); assert.match(r.astuces[0], /^À vérifier/);
+});
+essai("zéro et moins refusés, question en double posée une fois, doute sans choix gardé à vérifier", () => {
+  const r = pose({ lu: "10 g", choix: ["10 g", "40 g"], ingredient: "levure" }, { lu: "10 g", choix: ["10 g", "50 g"], ingredient: "levure" }), d = M.doutesDe(r);
+  assert.equal(d.length, 1); for (const v of ["0", "-3", "0 g"]) assert.equal(M.repondDoute(r, d[0], v), null);
+  assert.match(pose({ lu: "sel", choix: ["sel"] }).astuces[0], /^À vérifier : j'ai lu « sel »$/);
+});
 console.log("OK");

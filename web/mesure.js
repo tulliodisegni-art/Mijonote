@@ -30,6 +30,11 @@
     mask_all_element_attributes: true,
     person_profiles: "never",
     capture_exceptions: true,
+    // l'adresse de la page sans ses paramètres : un code d'invitation (?famille=…) ou un lien de partage n'a rien à faire ici
+    before_send: function (ev) {
+      try { [ev.properties, ev.$set, ev.$set_once].forEach(function (o) { for (var k in o || {}) if (typeof o[k] === "string" && /url|referrer|href/i.test(k)) o[k] = o[k].replace(/[?#].*$/, ""); }); } catch (e) {}
+      return ev;
+    },
     loaded: function (ph) { ph.register({ app: APP }); }
   });
   posthog.register({ app: APP });
