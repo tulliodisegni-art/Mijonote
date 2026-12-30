@@ -44,7 +44,7 @@ export async function chargeLectureAppli() {
     if (a < 0 || b < 0) throw new Error("appli : « " + debut.trim() + " » introuvable");
     return src.slice(a, inclus ? b + fin.length : b);
   };
-  const constantes = [["const CATS={", "};"], ["const ENVIES=", "];"], ["const PESEE_REGLE=`", "`;"], ["const PESEE_FMT=`", "`;"], ["const SCHEMA=`", "}`;"], ["const RULES=`", "`;"]]
+  const constantes = [["const CATS={", "};"], ["const ENVIES=", "];"], ["const PESEE_REGLE=`", "`;"], ["const PESEE_FMT=`", "`;"], ["const SCHEMA=`", "}`;"], ["const RULES=`", "`;"], ["const RULES_PHOTO=", "`);"]]
     .map(([a, b]) => bloc(html, a, b, true)).join("\n");
   const code = [
     constantes,
@@ -62,6 +62,7 @@ export async function chargeLectureAppli() {
     const L=(fr,en)=>EN()?en:fr, arr=a=>Array.isArray(a)?a:[], recettes=[], ls={set(){}};
     const lectOk=async()=>true, mq=()=>{}, render=()=>{}, attachPhoto=async()=>{}, hide=()=>{}, cropBlob=async()=>null;
     const norm=s=>String(s||"").toLowerCase(), sameDish=()=>false, errText=e=>e.message, errLecture=e=>e.message, openLien=undefined;
+    const reessayable=()=>false, lectEtape=()=>{}, onStep=()=>{}, ajouteLues=n=>n, removeShots=()=>{}, poseDoutes=o=>o;
     let ctl=null;
     ${code}
     return { extract, extractLink, JSON_NOTE, LANG_NOTE, parseJSON };`);

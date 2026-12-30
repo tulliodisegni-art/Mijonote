@@ -43,6 +43,9 @@ import Anthropic from "npm:@anthropic-ai/sdk@1";
 // 30/12/2026 (version 26) : abonnement « Coach » de Jobolino (CV et lettres soignés). Le contrôle existait dans l'appli seulement ; il est
 //   maintenant aussi ici, en demandant à la base Jobolino (coach_etat, avec la session de la personne). ÉTEINT tant que
 //   coachplus.config.coach_payant = false dans cette base : la réponse est alors toujours oui. Rien ne change pour les autres applis.
+// 30/12/2026 (version 27) : les versions de l'appli iPhone d'avant le 26/12 (groupe « Testeurs ») n'envoient pas « photo: true » : leurs pages
+//   manuscrites étaient lues par Haiku. On reconnaît leur consigne de lecture de photos ; mêmes plafonds, donc même dépense au pire.
+const photoAncienne = (p: string) => /^Tu es un chef qui transcrit des recettes[^\n]*\nLes \d+ image\(s\) sont (?:des photos de page|les photos \d)/.test(p);
 const cors = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "apikey, authorization, content-type, x-client-info",
@@ -297,7 +300,7 @@ Deno.serve(async (req) => {
       // Modèle soigné (Opus, plus cher) : plafond à part par compte (ou adresse IP) ; au-delà, Haiku répond
       const soigne = qualite === true && rapide !== true && (await garde(req, "ia-qualite", QUALITE_JOUR, qui, true)) === null;
       // Photo de recette (Sonnet) : même principe, plafond à part ; au-delà, Haiku répond
-      const lirePhoto = !soigne && photo === true && rapide !== true && images.length > 0 && qui?.appli === "jobello" &&
+      const lirePhoto = !soigne && (photo === true || photoAncienne(prompt)) && rapide !== true && images.length > 0 && qui?.appli === "jobello" &&
         (await garde(req, "ia-photo", PHOTO_JOUR, qui, true)) === null;
       const debut = Date.now();
       let t = await claude(prompt, images, rapide === true, soigne ? QUALITE : lirePhoto ? PHOTO : HAIKU);

@@ -355,6 +355,7 @@ body.mjmin-on,body.mjmin-on .sheet .wrap{padding-bottom:calc(env(safe-area-inset
 .thumbs i{position:absolute;left:5px;bottom:5px;font-style:normal;font-size:.75rem;font-weight:600;background:rgba(0,0,0,.6);color:#fff;border-radius:8px;padding:.05rem .4rem}
 .dish{display:flex;gap:.9rem;align-items:center;background:var(--surface);border:1.5px dashed var(--line);border-radius:var(--r);padding:.9rem 1rem}.dish.on{border-style:solid;border-color:var(--saffron)}.dish-ico{font-size:1.9rem;flex:none}.dish-t{display:flex;flex-direction:column;gap:.35rem;min-width:0;font-size:.875rem}.dish-t .btn{align-self:flex-start;padding:.5rem .95rem;margin-top:.15rem}.dish-img{position:relative;flex:none;width:76px;height:76px;border-radius:12px;overflow:hidden}.dish-img img{width:100%;height:100%;object-fit:cover;display:block}.dish-img button{position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:15px;line-height:1;cursor:pointer}
 .notice.chk{margin-top:12px;display:flex;flex-direction:column;gap:.4rem;font-size:.875rem}.notice.chk ul{margin:0;padding-left:1.1rem}.notice.chk .btn{align-self:flex-start;padding:.45rem .95rem}.notice.chk li{margin-bottom:.35rem}.notice.chk .btn.chkok{padding:.25rem .8rem;font-size:.8125rem;vertical-align:middle}.sheet.editing .notice.chk{display:none}
+.notice.dts{gap:.7rem;margin-top:0}.sheet .notice.dts{margin-top:12px}.notice.dts p{margin:0 0 .4rem;overflow-wrap:anywhere}.notice.dts .dtc{display:flex;flex-wrap:wrap;gap:.4rem}.notice.dts .chip{white-space:normal;min-height:44px;font-weight:600;overflow-wrap:anywhere;text-align:left}.notice.dts .chip:disabled{opacity:.5}
 .notice.chkrec{position:sticky;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:3;box-shadow:var(--shadow)}.notice.chkrec ul{margin:.3rem 0;max-height:18vh;overflow:auto;color:var(--ink)}.notice.chkrec label{display:flex;gap:.5rem;align-items:center;cursor:pointer}.notice.chkrec input{width:18px;height:18px;flex:none;margin:0;accent-color:var(--basil)}
 .preview .chkmini{border:0;font:inherit;color:inherit;text-align:left;width:100%;cursor:pointer;margin:0;padding:.4rem .7rem;border-radius:10px;background:var(--saffron-soft);font-size:.875rem;font-weight:600}
 .sstep{display:flex;gap:.75rem;align-items:flex-start}.snum{flex:none;width:28px;height:28px;border-radius:50%;background:var(--basil);color:var(--bg);display:grid;place-items:center;font-weight:600;font-size:.875rem;margin-top:1px}.shots{display:flex;gap:.5rem;flex-wrap:wrap}.shot{position:relative;width:72px}.shot img{width:72px;height:128px;object-fit:cover;border-radius:12px;display:block;border:1px solid var(--line)}.shot .iconbtn{position:absolute;top:-8px;right:-8px;padding:.1rem .45rem;background:var(--bg)}.pastealt summary{cursor:pointer}.frames{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;border-radius:12px;overflow:hidden}.frames img{width:100%;aspect-ratio:9/16;object-fit:cover;display:block}
@@ -1762,7 +1763,7 @@ function cleanBase(r){
     ...(arr(r.composants).length?{composants:cleanComp(r.composants)}:{}),
     origine:typeof r.origine==="string"&&r.origine.trim()?{titre:r.origine.trim()}:(r.origine&&r.origine.titre?{titre:String(r.origine.titre)}:null)};
 }
-function clean(r){return applyCiqual(cleanBase(r))
+function clean(r){const o=cleanBase(r);return applyCiqual(arr(r.doutes).length?poseDoutes(o,r.doutes):o)
 }
 // Une recette venue d'ailleurs (sauvegarde, carnet de famille) : les champs chiffrés redeviennent des nombres, pour qu'aucun texte
 // caché dedans ne puisse s'afficher comme du code (2e jugement du 23/12/2026). Le reste de la recette est gardé tel quel.
@@ -3202,6 +3203,7 @@ function viewScan(){
       <h2>${esc(r.titre)}</h2>${r.lien?`<span class="muted" style="font-size:.875rem">${esc(host(r.lien))}</span>`:r._src?`<span class="muted" style="font-size:.875rem">${esc(r._src)}</span>`:r.page?`<span class="muted" style="font-size:.875rem">Page ${esc(r.page)}</span>`:""}<p class="muted" style="margin:0">${esc(r.resume)}</p>
       ${gwarnHTML(r)}
       <ul><li>${(n=>`${n} ingrédient${n>1?"s":""}`)(r.ingredients.reduce((n,g)=>n+g.items.length,0))} · ${r.etapes.length} étape${r.etapes.length>1?"s":""} · ${mins(total(r))}</li>${arr(r.composants).length?`<li>${L("Avec","With")} ${r.composants.map(c=>esc(c.nom)+(c.id?L(" (déjà dans ton carnet)"," (already in your book)"):c.recette?L(" (recette ajoutée)"," (recipe added)"):c.achat?L(" (à acheter)"," (to buy)"):"")).join(", ")}</li>`:""}${r.themes.length||arr(r.envies).length?`<li>${esc([...r.themes,...arr(r.envies).map(tr)].join(", "))}</li>`:""}</ul>
+      <div data-dtz="${i}">${doutesHTML(r)}</div>
       ${(n=>n?`<button type="button" class="chkmini" data-peek="${i}">${emo("✍️")} ${chkTitre(n)} · ${L("« Voir le détail »","“See details”")}</button>`:"")(chkListe(r).length)}
       <div class="row"><button class="btn" data-save="${i}" ${!db?"disabled":""}>Enregistrer</button><button class="btn ghost" data-peek="${i}">Voir le détail</button><button class="btn danger" data-drop="${i}">Ignorer</button></div>
     </div>`).join(""):""}
@@ -4043,6 +4045,95 @@ function sansAstuces(raw,out){
   const astuces=arr(raw.astuces).filter((a,i)=>!out.has(i)),data={astuces};
   for(const k of ["tr_fr","tr_en"]){const t=raw[k];if(t&&t.h===trKey(raw))data[k]={...t,astuces:arr(t.astuces).filter((a,i)=>!out.has(i)),h:trKey({...raw,astuces})}}
   return data;
+}
+/* ---------- mots difficiles à lire sur une photo : une question par mot, la réponse est écrite dans la recette ----------
+   doutes : [{lu (écrit dans la recette), choix (le 1er = lu), ingredient (doute sur sa quantité), ou (où sur la page)}] */
+const dtRx=t=>new RegExp("(?<![0-9A-Za-zÀ-ÿœŒ]|\\d[.,/])"+String(t).replace(/[.*+?^${}()|[\]\\]/g,"\\$&").replace(/\s+/g,"\\s+")+"(?![0-9A-Za-zÀ-ÿœŒ]|[.,/]\\d)","gi");
+const dtVu=(t,x)=>dtRx(x).test(String(t||""));
+// l'ingrédient visé par un doute de quantité : un seul doit correspondre, sinon on ne devine pas
+function dtIng(r,d){const q=phrase(d.lu+" x");if(!d.ingredient||q.q==null)return null;
+  const n=norm(d.ingredient),l=arr(r.ingredients).flatMap(g=>arr(g&&g.items)).filter(i=>i&&norm(i.nom||"")===n&&i.q===q.q&&dtUni(i).unite===q.unite);return l.length===1?l[0]:null}
+// « 1 » + « sachet de levure » se lit aussi « 1 sachet » + « levure »
+function dtUni(i){if(i.unite)return {unite:i.unite,nom:String(i.nom||"")};const p=phrase("1 "+String(i.nom||""));return p.unite?{unite:p.unite,nom:p.nom}:{unite:"",nom:String(i.nom||"")}}
+const dtTextes=r=>[r.titre,r.resume,...arr(r.miseEnPlace),...arr(r.materiel),...arr(r.astuces).filter(a=>!CHK_RX.test(a)),...arr(r.secrets),r.histoire,
+  ...arr(r.ingredients).flatMap(g=>[g&&g.groupe,...arr(g&&g.items).flatMap(i=>[i&&i.nom,i&&i.note])]),...arr(r.etapes).flatMap(e=>e?[e.titre,e.texte,...arr(e.ingredients)]:[])];
+function cleanDoutes(l){const t=(x,n)=>typeof x==="string"||typeof x==="number"?String(x).replace(/\s+/g," ").trim().slice(0,n):"";
+  return arr(l).filter(d=>d&&typeof d==="object").map(d=>{const lu=t(d.lu,60),ill=/illisible|unreadable|illegible/i.test(lu),vus=new Set([norm(lu)]);
+    return {lu,choix:[...(ill?[]:[lu]),...arr(d.choix).map(x=>t(x,60)).filter(x=>x&&!vus.has(norm(x))&&vus.add(norm(x)))].slice(0,3),...(t(d.ingredient,80)?{ingredient:t(d.ingredient,80)}:{}),...(t(d.ou,90)?{ou:t(d.ou,90)}:{})}})
+    .filter(d=>d.lu&&(d.choix.length!==1)).slice(0,5)}
+// une quantité seule (« 10 g ») sans son ingrédient, ou un mot écrit dans plusieurs ingrédients (« sucre »), ne se remplace pas partout :
+// l'autre endroit était peut-être bien lu
+function dtActif(r,d){if(dtIng(r,d))return true;
+  const q=phrase(d.lu+" x");if(d.ingredient&&q.q!=null&&q.nom==="x")return false;
+  const n=arr(r.ingredients).flatMap(g=>arr(g&&g.items)).filter(i=>i&&(dtVu(i.nom,d.lu)||dtVu(i.note,d.lu))).length;
+  return n>1||n===1&&!d.ingredient?false:dtTextes(r).some(t=>dtVu(t,d.lu))}
+// les questions encore ouvertes : un mot déjà corrigé à la main n'est plus dans la recette, sa question s'éteint
+const doutesDe=r=>cleanDoutes(r&&r.doutes).filter(d=>dtActif(r,d));
+// à la lecture : un doute qu'on ne saurait pas remplacer tout seul reste un « point à vérifier »
+function poseDoutes(o,l){const ok=[],non=[];cleanDoutes(l).forEach(d=>(dtActif(o,d)?ok:non).push(d));
+  if(ok.length)o.doutes=ok;
+  const a=non.filter(d=>d.choix.length).map(d=>L(`À vérifier : ${d.ingredient?d.ingredient+", ":""}j'ai lu « ${d.lu} » (peut-être « ${d.choix.slice(1).join(" » ou « ")} »)`,`To check: ${d.ingredient?d.ingredient+", ":""}I read “${d.lu}” (maybe “${d.choix.slice(1).join("” or “")}”)`));
+  if(a.length)o.astuces=[...arr(o.astuces),...a];
+  return o}
+// la recette avec la réponse à sa place ; null si la quantité tapée ne se comprend pas. aVoir : des étapes citent peut-être encore l'ancienne quantité
+function repondDoute(r,d,rep){
+  const out={doutes:cleanDoutes(r.doutes).filter(x=>!(x.lu===d.lu&&(x.ingredient||"")===(d.ingredient||"")))},v=String(rep).replace(/\s+/g," ").trim();
+  if(v===d.lu)return {data:out};
+  const it=dtIng(r,d);
+  if(it){
+    const u0=dtUni(it);let n=phrase(v+" x");
+    {const m=n.q!=null&&!n.unite&&String(n.nom).match(/^([a-zà-ÿœ][a-zà-ÿœ .]{1,20}) x$/i);if(m)n={...n,unite:m[1],nom:"x"}} // « 1 cuillère » : une unité qu'on ne connaît pas
+    if(n.q==null||n.nom!=="x")return null;
+    if(!n.unite&&/^[\d\s.,/½¼¾⅓⅔⅛]+$/.test(v))n={...n,unite:u0.unite}; // « 500 » tout seul : la même unité qu'avant
+    const neuf={...it,q:n.q,unite:n.unite,nom:n.unite?u0.nom:it.nom},pairs=[[it,neuf]],all=arr(r.ingredients).flatMap(g=>arr(g.items));let aVoir=false;
+    out.ingredients=r.ingredients.map(g=>({...g,items:arr(g.items).map(i=>i===it?neuf:i)}));
+    // dans les étapes, on ne remplace que « 800 g de farine » en entier ; le reste est signalé
+    const rx=new RegExp(dtRx(d.lu).source+"(?=\\s+(?:de\\s+|d['’]\\s*|of\\s+)?"+u0.nom.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")","gi"),dit=editQ(n.q,n.unite)+(n.unite?" "+uL(n.unite):"");
+    out.etapes=arr(r.etapes).map(e=>{const x={...e};if(x.texte)x.texte=String(x.texte).replace(rx,()=>dit);
+      if(arr(x.ingredients).length)x.ingredients=fixUse(x.ingredients,pairs);
+      if(x.texte&&fixTexte(String(x.texte),pairs,all)!==x.texte)aVoir=true;return x});
+    if(arr(r.miseEnPlace).length)out.miseEnPlace=r.miseEnPlace.map(t=>String(t).replace(rx,()=>dit));
+    return {data:out,aVoir}}
+  // un mot : partout où il est écrit, avec sa majuscule en début de phrase
+  // « d'amandes » devient « de noix », et l'inverse
+  const voy=/^(?:[aeiouàâéèêëîïôûœæ]|h(?:ui|erb))/i,rx=new RegExp("((?<![A-Za-zÀ-ÿœŒ])d(?:e\\s+|['’]))?"+dtRx(d.lu).source,"gi");
+  const mot=m=>/^[A-ZÀ-ÞŒ]/.test(m)&&/^[a-zà-ÿœ]/.test(d.lu)?v.charAt(0).toUpperCase()+v.slice(1):v;
+  const f=t=>typeof t==="string"?t.replace(rx,(m,de)=>!de?mot(m):(voy.test(d.lu)!==voy.test(v)?de.charAt(0)+(voy.test(v)?"'":"e "):de)+mot(m.slice(de.length))):t;
+  out.doutes=out.doutes.map(x=>x.ingredient?{...x,ingredient:f(x.ingredient)}:x);
+  const min=x=>{const m=String(x).match(/^(\d+)\s*(?:min|mn|minutes?)$/i);return m?+m[1]:null},a=min(d.lu),b=min(v);
+  Object.assign(out,{titre:f(r.titre),resume:f(r.resume),miseEnPlace:arr(r.miseEnPlace).map(f),materiel:arr(r.materiel).map(f),astuces:arr(r.astuces).map(f),
+    ...(arr(r.secrets).length?{secrets:r.secrets.map(f)}:{}),...(r.histoire?{histoire:f(r.histoire)}:{}),
+    ingredients:arr(r.ingredients).map(g=>({...g,groupe:f(g.groupe),items:arr(g.items).map(i=>({...i,nom:f(i.nom),note:f(i.note)}))})),
+    etapes:arr(r.etapes).map(e=>({...e,titre:f(e.titre),texte:f(e.texte),...(e.partie?{partie:f(e.partie)}:{}),...(arr(e.ingredients).length?{ingredients:e.ingredients.map(f)}:{}),...(a&&b&&e.duree_min===a&&dtVu(e.texte,d.lu)?{duree_min:b}:{})}))});
+  if(a&&b&&r.cuisson_min===a)out.cuisson_min=b;
+  return {data:out};
+}
+function doutesHTML(r){
+  const l=doutesDe(r);if(!l.length)return "";
+  return `<div class="notice chk dts" data-notr><strong tabindex="-1">${emo("✍️")} ${L(l.length>1?`J'ai eu du mal à lire ${l.length} mots`:"J'ai eu du mal à lire un mot",l.length>1?`${l.length} words were hard to read`:"One word was hard to read")}</strong>
+    ${l.map((d,k)=>{const de=dtIng(r,d)?L(`Quantité : ${d.ingredient}`,`Amount: ${d.ingredient}`):"",ou=[de,d.ou||""].filter(Boolean).join(" · ");
+      return `<div class="dt" role="group" aria-labelledby="dt${k}"><p id="dt${k}">${ou?`<b>${esc(ou.charAt(0).toUpperCase()+ou.slice(1))}</b><br>`:""}${d.choix.length?L("Est-ce que c'est écrit :","Does it say:"):L("Je n'ai pas réussi à lire ce mot. Tu sais ce que c'est ?","I couldn't read this word. Do you know what it is?")}</p>
+      <div class="dtc">${d.choix.map((c,i)=>`<button type="button" class="chip" data-dt="${k}" data-c="${i}">${esc(c)}</button>`).join("")}<button type="button" class="chip" data-dt="${k}" data-c="autre">${d.choix.length?L("Autre…","Other…"):L("Écrire le mot","Type the word")}</button></div></div>`}).join("")}</div>`;
+}
+// applique(data, avant) : range la réponse (carte lue ou recette enregistrée)
+function bindDoutes(z,r,applique){
+  const l=doutesDe(r);
+  z.querySelectorAll("[data-dt]").forEach(b=>b.onclick=async ev=>{ev.stopPropagation();
+    const d=l[+b.dataset.dt];if(!d)return;let v=d.choix[+b.dataset.c];
+    if(b.dataset.c==="autre"){v=prompt(dtIng(r,d)?L(`Quelle quantité pour « ${d.ingredient} » ? (ex. 500 g)`,`What amount for “${d.ingredient}”? (e.g. 500 g)`):L("Qu'est-ce qui est écrit ?","What does it say?"),"");if(v===null)return;v=v.trim().slice(0,60);if(!v)return}
+    const x=repondDoute(r,d,v);
+    if(!x){toast(L("Je n'ai pas compris cette quantité. Écris par exemple « 500 g ».","I didn't get that amount. Type for example “500 g”."));return}
+    z.querySelectorAll("[data-dt]").forEach(y=>y.disabled=true);
+    const avant={};for(const k of Object.keys(x.data))avant[k]=r[k]??null;
+    try{await applique(x.data,avant);
+      toast(x.aVoir?L("C'est noté. Des étapes citent peut-être encore l'ancienne quantité : relis-les.","Noted. Some steps may still mention the old amount: check them."):L(`C'est noté : ${v}`,`Noted: ${v}`),{...(x.aVoir?{ms:9000}:{}),label:L("Annuler","Undo"),fn:()=>Promise.resolve(applique(avant)).catch(()=>toast(L("Pas enregistré. Réessaie.","Not saved. Try again.")))})}
+    catch{z.querySelectorAll("[data-dt]").forEach(y=>y.disabled=false);toast(L("Pas enregistré. Réessaie.","Not saved. Try again."))}});
+}
+// recette enregistrée
+async function rangeDoute(id,data){
+  const raw=recRaw.find(x=>x.id===id);if(!raw||!db)throw 0;
+  await db.collection("recettes").doc(id).update(data);Object.assign(raw,data);
+  if(openId===id&&!$("#sheet").hidden&&cur){showRecipe(loc(recRaw.find(x=>x.id===id)||raw),{...cur.opt,refresh:true});mjVers(document.querySelector("#sheet .dts strong")||document.querySelector("#sheet h1"))}
 }
 // « C'est bon » sur un point : il quitte la recette (avec « Annuler »)
 async function chkOk(id,ti,btn){
@@ -4904,6 +4995,7 @@ function bind(root){
   root.querySelectorAll("[data-idea]").forEach(b=>b.onclick=()=>{st.ask.q=b.dataset.idea;render();act("ask")});
   root.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{if(b.dataset.rm==="scan"&&isBatch(st.scan)){removeShots(new Set([+b.dataset.i]));render();return}const L=st[b.dataset.rm].files;URL.revokeObjectURL(L[b.dataset.i].url);L.splice(b.dataset.i,1);render()});
   root.querySelectorAll("[data-save]").forEach(b=>b.onclick=()=>saveFound(+b.dataset.save,b));
+  root.querySelectorAll("[data-dtz]").forEach(z=>{const f=arr(st.scan.found)[+z.dataset.dtz];if(f)bindDoutes(z,f,data=>{Object.assign(f,data);const i=arr(st.scan.found).indexOf(f);if(st.view==="scan"&&i>=0){render();mjVers(document.querySelector(`#app [data-dtz="${i}"] strong`)||document.querySelector(`#app [data-save="${i}"]`)?.closest(".preview").querySelector("h2"))}})});
   root.querySelectorAll("[data-drop]").forEach(b=>b.onclick=()=>{if(st.scan.found[+b.dataset.drop]?._fen){fenIgnorer(+b.dataset.drop,b);return}const i=+b.dataset.drop,[f]=st.scan.found.splice(i,1);if(!st.scan.found.length)st.scan.found=null;render();
     {const c=document.querySelector(`#app [data-save="${Math.min(i,arr(st.scan.found).length-1)}"]`);if(c)mjVers(c.closest(".preview").querySelector("h2"));else mjTitre()}
     toast(L("Recette ignorée","Recipe skipped"),{label:L("Annuler","Undo"),fn:()=>{const l=st.scan.found||(st.scan.found=[]);if(!l.includes(f))l.splice(i,0,f);if(st.view==="scan")render();else go("scan")}})});
@@ -5181,6 +5273,14 @@ const RULES=`1. Recopie fidèlement les quantités et ingrédients, sans rien in
 5. Une recette en plusieurs parties (ex. « La ganache », « Le biscuit », « La crème », « Montage ») est UNE SEULE recette : chaque partie devient un groupe d'ingrédients (le "groupe" porte son nom) et les étapes suivent l'ordre réel de réalisation. Ne la découpe JAMAIS en plusieurs recettes.
 6. Seulement si la page donne en plus une base classique qu'on refait souvent seule, sous son nom habituel (béchamel, mayonnaise, vinaigrette, pâte brisée ou sucrée, crème pâtissière), ajoute-la AUSSI comme recette séparée, avec seulement ses ingrédients et ses étapes, "base": true et "origine": titre de la recette principale. Jamais pour une partie propre à ce dessert ou ce plat (ganache, crème au fromage, biscuit, garniture, glaçage…). Dans le doute, ne l'ajoute pas.
 7. RELIS-TOI avant de répondre, ligne par ligne contre la page : chaque quantité, chaque température (avec le mode : chaleur tournante, sole, gril…), chaque durée, chaque taille de moule, chaque repère et chaque étape du livre doit se retrouver dans ta recette. Reformuler ne doit jamais faire perdre une information.`;
+// Photos de pages (souvent écrites à la main) : un mot douteux devient une question à la personne, jamais un mot inventé (Tullio, 30/12/2026).
+const RULES_PHOTO=RULES.replace(/Pour chaque mot ou quantité dont tu n'es pas sûr[^\n]*/,()=>`Sois pragmatique : n'écris JAMAIS un mot qui n'existe pas, ne recopie pas des lettres au hasard.
+   - Un seul vrai mot ressemble à ce qui est écrit et a du sens dans cette recette (type de plat, autres ingrédients, étape où il sert) : écris ce mot, sans le signaler.
+   - Plusieurs vrais mots sont possibles, ou une quantité, une durée ou une température est douteuse (rature, chiffre ambigu) : écris la lecture la plus probable et pose la question dans "doutes".
+   - Aucun mot plausible : écris « (mot illisible) » à sa place (« (mot illisible 2) » pour le suivant) et mets-le dans "doutes".
+   Les noms propres et les plats de famille ou d'ailleurs (Didi, matbucha) restent tels qu'ils sont écrits.
+   Ajoute à chaque recette "doutes": [ { "lu": ce que tu as écrit dans la recette, recopié exactement et sans rien autour (« noix », « 800 g », « 9 min »), "ingredient": si le doute porte sur un ingrédient de la liste (son nom ou sa quantité), son "nom" exact, sinon null, "choix": 2 ou 3 réponses possibles, la plus probable en premier (identique à "lu") ; [] si c'est illisible, "ou": où c'est sur la page, en quelques mots simples (« dans la garniture, après les raisins ») } ]. 5 doutes au plus, les plus importants pour réussir la recette ; [] si tout est bien lu. Chaque choix est crédible dans cette recette. Si le mot douteux est aussi écrit ailleurs dans la recette et bien lu là-bas, prends les mots autour dans "lu" et dans chaque choix (« un peu de sucre », « un peu de farine »), pour ne viser que cet endroit. N'y mets pas ce qui n'est pas écrit sur la page (température absente, taille du moule).
+   Ne répète jamais un doute dans les astuces : « À vérifier : » sert seulement à ce que la page ne dit pas ou dit de façon contradictoire, 2 au plus.`);
 // Page de livre sans nom de livre : on le demande une fois avant de lire, sinon la recette n'est rangée dans aucun livre (22/12/2026).
 // Le nom reste ensuite pour les pages suivantes (comme quand on le tape dans le champ « Livre »). « Passer » lit quand même.
 function askBook(){
@@ -5229,7 +5329,7 @@ Si ce sont des captures d'écran d'un réseau social (interface de l'appli visib
 ${roleLines(s.files,1,s.files.length).replace(/photo (\d+)/g,"image $1")}
 Lis TOUTES les recettes complètes ou presque visibles (souvent une seule). Ignore les textes d'introduction sans recette.
 ${s.dish?`IMPORTANT : l'image n° ${s.files.length+1} (la dernière) n'est PAS une page à lire : c'est la photo du plat terminé, prise à côté de la recette. Utilise-la pour "photo" de la recette qu'elle montre (la recette principale s'il y en a plusieurs), avec "image": ${s.files.length+1} et "box" = le cadre du plat dans cette image ([0,0,1,1] si le plat remplit la photo, et enlève les bords de page ou le texte autour). Ne la mets jamais sur une étape.
-`:""}${RULES}
+`:""}${RULES_PHOTO}
 
 Réponds UNIQUEMENT avec ce JSON : {"recettes":[ RECETTE, ... ]} où chaque RECETTE suit ce schéma, plus "page": numéro imprimé sur la page s'il est visible, sinon null :
 ${SCHEMA}
@@ -5399,7 +5499,7 @@ Règles, très importantes :
 - Pour chaque recette, "photo" = l'image du plat qui lui correspond (celle qui montre CE plat : même titre, mêmes ingrédients visibles), avec son numéro d'image dans ce lot (1 à ${pages.length}) et le cadre du plat. Une image ne va qu'à une seule recette. Si son image n'est pas dans ce lot, null.
 ${oa>a||ob<b?`- Ne transcris QUE les recettes dont le TITRE est sur ${oa===ob?`la photo ${oa}`:`les photos ${oa} à ${ob}`}. Les autres photos du lot servent seulement à trouver l'image du plat ou la suite d'une recette : leurs recettes sont lues dans un autre lot, ne les écris pas (sinon elles seraient en double).\n`:""}- "page" = numéro imprimé sur la page de la recette s'il est visible, sinon null.
 - Les recettes de base (sauces, crèmes, pâtes…) sont des recettes à part entière.
-${RULES}
+${RULES_PHOTO}
 
 Réponds UNIQUEMENT avec ce JSON : {"recettes":[ RECETTE, ... ]} (liste vide si aucune recette) où chaque RECETTE suit ce schéma, plus "page": nombre ou null :
 ${SCHEMA}
@@ -5440,7 +5540,7 @@ ${L("Tout en français.","Free text in English; fixed-list values stay in French
         // image de la recette laissée de côté (trop de pages pour une lecture) : elle sert de photo telle quelle
         if(!r._preview&&wins[i][2]){const n=Array.from({length:b-a+1},(_,j)=>a+j).find(n=>s.files[n-1].role==="image"&&!wins[i][2].includes(n));const cb=n&&await cropBlob(s.files[n-1].file,[0,0,1,1],true);if(cb){hide(r,"_photo",cb);r._preview=URL.createObjectURL(cb)}}
         if(s.auto&&db){
-          try{const ref=await db.collection("recettes").add(await withPhoto(r,{livre,...(!fam&&authorOf(livre)?{auteur:authorOf(livre)}:{}),...(fam?{page:""}:{}),provenance:fam?"manuscrit":shots?"livre":"pdf",ajoute:Date.now()}));s.prog.saved++;(s.saved=s.saved||[]).push({id:ref?.id,titre:r.titre,prev:r._preview||"",info:`${r.etapes.length} étapes${total(r)?" · "+mins(total(r)):""}`})}
+          try{const ref=await db.collection("recettes").add(await withPhoto(r,{livre,...(!fam&&authorOf(livre)?{auteur:authorOf(livre)}:{}),...(fam?{page:""}:{}),provenance:fam?"manuscrit":shots?"livre":"pdf",ajoute:Date.now()}));s.prog.saved++;(s.saved=s.saved||[]).push({id:ref?.id,titre:r.titre,prev:r._preview||"",info:`${r.etapes.length} étapes${total(r)?" · "+mins(total(r)):""}${(n=>n?L(` · ${n} question${n>1?"s":""} sur l'écriture`,` · ${n} question${n>1?"s":""} about the handwriting`):"")(doutesDe(r).length)}`})}
           catch{saveFail=true;(s.found=s.found||[]).push(r)}
         }else{hide(r,"_ctx",lu);(s.found=s.found||[]).push(r)}
       }
@@ -5939,6 +6039,7 @@ function showRecipe(r,opt={}){
   </div></div>
   <div class="wrap" style="padding-bottom:20px;padding-top:4px">
     ${opt.cmp?`<p class="notice" data-notr><strong>${esc(opt.cmp)}</strong></p>`:""}
+    ${!opt.temp&&db?doutesHTML(r._raw||r):doutesDe(r).length?`<div class="notice">${emo("✍️")} ${L("Des mots étaient difficiles à lire : réponds aux questions sur la carte de la recette.","Some words were hard to read: answer the questions on the recipe card.")}</div>`:""}
     ${(()=>{const c=chkListe(r),ok=!opt.temp&&!!db;return c.length?`<div class="notice chk"><strong>${emo("✍️")} ${chkTitre(c.length)}</strong><ul>${c.map(({a,ti})=>`<li><span>${esc(a.replace(CHK_RX,""))}</span>${ok?` <button class="btn ghost chkok" data-chkok="${ti}" aria-label="${L("C'est bon : ","OK: ")}${esc(a.replace(CHK_RX,""))}">${L("C'est bon","OK")}</button>`:""}</li>`).join("")}</ul>${ok?`<button class="btn soft" id="chkEdit">${L("Corriger","Fix it")}</button>`:opt.temp?`<span class="muted">${L("Tu pourras les corriger une fois la recette enregistrée.","You can fix them once the recipe is saved.")}</span>`:""}</div>`:""})()}
     ${arr(r.themes).length||arr(r.envies).length?`<div class="row" style="gap:.35rem;margin-top:12px">${[...arr(r.envies),...arr(r.themes).filter(t=>t!=="recette de base")].map(t=>`<span class="tag plain">${esc(t)}</span>`).join("")}</div>`:""}
     <div class="facts">
@@ -6059,6 +6160,7 @@ function showRecipe(r,opt={}){
   const ab=$("#albAdd");if(ab)ab.onclick=async()=>{ab.disabled=true;await albumAddRecipe(r.id);showRecipe(full,{...opt,refresh:true})};
   const ag=$("#albGo");if(ag)ag.onclick=()=>{closeSheet();st.album.cur=null;go("album")};
   const ce=$("#chkEdit");if(ce)ce.onclick=()=>editForm(r,true);
+  if(!opt.temp&&db)sh.querySelectorAll(".dts").forEach(z=>bindDoutes(z,r._raw||r,data=>rangeDoute(r.id,data)));
   sh.querySelectorAll("[data-chkok]").forEach(b=>b.onclick=()=>chkOk(r.id,+b.dataset.chkok,b));
   bindJournal(r);if(!opt.temp&&db&&isPerso(r))bindVoix(r);
   sh.querySelectorAll("[data-variant]").forEach(b=>b.onclick=()=>proteinVersion(r,b,b.dataset.variant));
@@ -7715,7 +7817,7 @@ async function famSync(){
     for(const r of famille.partage?recRaw.filter(famOk):[]){
       if(!famille||famille.id!==fam0||famQuoi()!==quoi0){famAgain=true;break}
       seen.add(r.id);
-      const {id,photo,voix,videoAsset,videoCut,videoDur,faite,maNote,composants,imgIA,imgNon,imgGen,...rec}=r;
+      const {id,photo,voix,videoAsset,videoCut,videoDur,faite,maNote,composants,imgIA,imgNon,imgGen,doutes,...rec}=r;
       rec.etapes=arr(rec.etapes).map(({image,images,...e})=>e);
       if(arr(composants).length)rec.composants=compPart(composants);
       {const out=chkRangs(rec);if(out.size)Object.assign(rec,sansAstuces(rec,out))} // nos points à vérifier restent chez nous
@@ -7829,7 +7931,7 @@ const compPart=list=>arr(list).map(c=>{const y=!c?.achat&&(c?.id&&recettes.find(
     ...(libre?{etapes:arr(x.etapes).map(({image,images,...e})=>e),miseEnPlace:x.miseEnPlace}:{})}}});
 // la recette telle qu'elle part : jamais les notes perso, le journal, les voix ni les vidéos
 function packShare(r){
-  const {id,photo,voix,videoAsset,videoCut,videoDur,faite,maNote,composants,partageePar,ajoute,origine,imgIA,imgNon,imgGen,_raw,_preview,...rec}=r;
+  const {id,photo,voix,videoAsset,videoCut,videoDur,faite,maNote,composants,partageePar,ajoute,origine,imgIA,imgNon,imgGen,doutes,_raw,_preview,...rec}=r;
   rec.etapes=arr(rec.etapes).map(({image,images,...e})=>e);
   if(arr(composants).length)rec.composants=compPart(composants);
   if(_raw)rec.lang=LANG; // recette partagée traduite : la page de partage suit la langue du texte envoyé
