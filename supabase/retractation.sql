@@ -20,9 +20,11 @@ create table if not exists public.mj_retractations (
   email text not null,
   demande_le timestamptz not null default now(),
   accuse text not null,                             -- texte exact de l'accusé de réception
-  mail_le timestamptz,                              -- e-mail confié à Brevo (null : pas envoyé)
-  traite_le timestamptz                             -- remboursement vérifié par Tullio
+  mail_le timestamptz,                              -- e-mail confié à Brevo (null : pas envoyé) ; ne prouve pas qu'il est arrivé
+  traite_le timestamptz,                            -- remboursement vérifié par Tullio
+  cle text                                          -- qui demande (compte, sinon empreinte de l'adresse IP), effacée une fois la demande traitée
 );
+alter table public.mj_retractations add column if not exists cle text;
 create index if not exists mj_retractations_le on public.mj_retractations (demande_le desc);
 alter table public.mj_retractations enable row level security;
 revoke all on public.mj_retractations from public, anon, authenticated;
@@ -56,7 +58,7 @@ revoke all on function public.mj_fin_retractation(timestamptz), public.mj_retrac
 -- Une demande ne donne aucun droit et n'enlève rien : elle s'enregistre et s'accuse, c'est tout.
 create or replace function public.mj_retracter(p_produit text, p_store text, p_achete_le timestamptz, p_nom text, p_email text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare o uuid := (select auth.uid()); r public.mj_retractations; quand text; contrat text; n int; m boolean := false;
+declare o uuid := (select auth.uid()); r public.mj_retractations; quand text; contrat text; n int; m boolean := false; h json; ip text; k text;
 begin
   contrat := case p_produit when 'mijonoteplus_mensuel' then 'Mijonote+, abonnement d''un mois' when 'mijonoteplus_annuel' then 'Mijonote+, abonnement d''un an' end;
   if contrat is null then raise exception 'cet achat est inconnu'; end if;
@@ -74,6 +76,16 @@ begin
   if not found then
     select count(*) into n from public.mj_retractations x where x.demande_le > now() - interval '1 day';
     if n >= 500 then raise exception 'trop de demandes en ce moment'; end if;
+    -- 3 demandes par jour et par personne : une seule ne peut pas épuiser les e-mails de tout le monde
+    k := o::text;
+    if k is null then
+      -- en-tête posé par le serveur d'abord ; sinon la DERNIÈRE valeur de x-forwarded-for (la 1re est écrite par le visiteur)
+      h := coalesce(nullif(current_setting('request.headers', true), ''), '{}')::json;
+      ip := coalesce(nullif(h ->> 'cf-connecting-ip', ''), nullif(h ->> 'x-real-ip', ''), nullif(trim(reverse(split_part(reverse(coalesce(h ->> 'x-forwarded-for', '')), ',', 1))), ''), '');
+      k := md5(current_date::text || '|' || ip);
+    end if;
+    update public.mj_retractations set cle = null where cle is not null and demande_le < now() - interval '1 day';
+    if (select count(*) from public.mj_retractations x where x.cle = k) >= 3 then raise exception 'tu as déjà fait 3 demandes aujourd''hui'; end if;
     r.reference := 'R-' || to_char(now() at time zone 'Europe/Paris', 'YYYYMMDD') || '-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8));
     quand := to_char(now() at time zone 'Europe/Paris', 'DD/MM/YYYY "à" HH24:MI:SS') || ' (heure de Paris)';
     r.accuse := concat_ws(E'\n',
@@ -92,13 +104,17 @@ begin
         || case when p_store = 'PLAY_STORE' then 'https://play.google.com/store/account/subscriptions' else 'https://apps.apple.com/account/subscriptions' end, '',
       'Vendeur : Tullio Disegni, Officina Disegni, 29 avenue Paul-Déroulède, 94300 Vincennes.',
       'Une question : contact@officinadisegni.fr');
-    -- au-delà de 50 demandes par jour, plus de mails (personne ne se sert de ce formulaire pour en envoyer en masse)
+    -- L'accusé ne part jamais à l'adresse d'un tiers choisie au hasard : avec un compte, seulement à l'e-mail du compte ;
+    -- sans compte, un seul e-mail par adresse et par jour. 50 demandes par jour au plus envoient des e-mails.
     if n < 50 then
-      m := public.mj_retractation_mail(p_email, 'Ta rétractation est bien reçue (' || r.reference || ')', r.accuse);
+      if (o is not null and lower(p_email) = lower(coalesce((select auth.jwt()) ->> 'email', '')))
+         or (o is null and not exists (select 1 from public.mj_retractations x where lower(x.email) = lower(p_email) and x.mail_le > now() - interval '1 day')) then
+        m := public.mj_retractation_mail(p_email, 'Ta rétractation est bien reçue (' || r.reference || ')', r.accuse);
+      end if;
       perform public.mj_retractation_mail('contact@officinadisegni.fr', 'Rétractation Mijonote+ à traiter (' || r.reference || ')', r.accuse);
     end if;
-    insert into public.mj_retractations (reference, owner, produit, store, achete_le, nom, email, accuse, mail_le)
-    values (r.reference, o, p_produit, p_store, p_achete_le, p_nom, p_email, r.accuse, case when m then now() end) returning * into r;
+    insert into public.mj_retractations (reference, owner, produit, store, achete_le, nom, email, accuse, mail_le, cle)
+    values (r.reference, o, p_produit, p_store, p_achete_le, p_nom, p_email, r.accuse, case when m then now() end, k) returning * into r;
   end if;
   return jsonb_build_object('reference', r.reference, 'demande_le', r.demande_le, 'accuse', r.accuse, 'mail', r.mail_le is not null);
 end $$;
@@ -106,4 +122,4 @@ revoke all on function public.mj_retracter(text, text, timestamptz, text, text) 
 grant execute on function public.mj_retracter(text, text, timestamptz, text, text) to authenticated;
 
 -- Demandes à traiter : select reference, produit, store, achete_le, nom, email, demande_le from public.mj_retractations where traite_le is null order by demande_le;
--- Une fois le remboursement vérifié : update public.mj_retractations set traite_le = now() where reference = 'R-…';
+-- Une fois le remboursement vérifié : update public.mj_retractations set traite_le = now(), cle = null where reference = 'R-…';

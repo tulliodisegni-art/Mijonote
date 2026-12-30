@@ -11,6 +11,7 @@
   const ecrire = (k, v) => { try { localStorage.setItem(CLE + k, JSON.stringify(v)); } catch (e) {} };
   const E = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const compte = () => window.Account || {};
+  const uid = () => String((compte().user || {}).id || "");
   const jour = (d) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 
   // Dernier jour : le 14e après l'achat, repoussé au lundi s'il tombe un week-end (la base garde 3 jours de marge de plus).
@@ -19,14 +20,23 @@
     if (d.getDay() === 6) d.setDate(d.getDate() + 2); else if (d.getDay() === 0) d.setDate(d.getDate() + 1);
     return d;
   }
-  // Appelé à chaque lecture de RevenueCat. Les renouvellements n'ouvrent pas de nouveau délai : on part du premier achat.
+  // Appelé à chaque lecture de RevenueCat. Un renouvellement n'ouvre pas de nouveau délai ; un nouvel abonnement, si : autre
+  // formule, ou reprise après la fin du précédent (RevenueCat garde alors la date du tout premier achat, d'où « suite »).
+  // À vérifier avec un vrai achat de test avant d'ouvrir la vente.
   function noter(info) {
     const e = info && info.entitlements && ((info.entitlements.all || {})[DROIT] || (info.entitlements.active || {})[DROIT]);
-    const le = e && Date.parse(e.originalPurchaseDate || "");
-    if (!le) { if (info && info.entitlements) ecrire("achat", null); return; }   // autre compte sur ce téléphone, sans achat
-    ecrire("achat", { produit: String(e.productIdentifier || "").split(":")[0], store: String(e.store || ""), le: new Date(le).toISOString() });
+    const premier = e && Date.parse(e.originalPurchaseDate || "");
+    if (!premier) { if (info && info.entitlements) ecrire("achat", null); return; }   // autre compte sur ce téléphone, sans achat
+    const produit = String(e.productIdentifier || "").split(":")[0], dernier = Date.parse(e.latestPurchaseDate || "") || premier;
+    const s = lire("suite", null), suivi = s && s.compte === uid() ? s : null;
+    const nouveau = suivi && dernier > suivi.le && (suivi.produit !== produit || (suivi.fin && dernier > suivi.fin + 36e5));
+    const le = nouveau ? dernier : suivi ? suivi.le : premier;
+    ecrire("suite", { compte: uid(), produit, le, fin: Date.parse(e.expirationDate || "") || 0 });
+    ecrire("achat", { produit, store: String(e.store || ""), le: new Date(le).toISOString() });
   }
-  const demandes = () => lire("demandes", []);
+  // Chacun ne voit que ses demandes (nom et e-mail dedans) ; une demande faite sans compte reste sur le téléphone.
+  const toutes = () => lire("demandes", []);
+  const demandes = () => toutes().filter((d) => !d.compte || d.compte === uid());
   function achat() {
     const a = lire("achat", null);
     if (!a || !PRODUITS[a.produit] || Date.now() > fin(a.le).getTime() + 3 * 864e5) return null;
@@ -68,7 +78,7 @@
     const f = feuille("Renoncer au contrat", `<p>Tu as 14 jours après l'achat pour changer d'avis, sans donner de raison. Pour cet achat, c'est jusqu'au ${jour(fin(a.le))}.</p>
 <p><b>${E(PRODUITS[a.produit])}</b>, pris le ${jour(a.le)}.</p>
 <label>Tes prénom et nom<input data-nom type="text" autocomplete="name" maxlength="120"></label>
-<label>E-mail pour l'accusé de réception<input data-mail type="email" autocomplete="email" autocapitalize="off" maxlength="200" value="${E(u.email || "")}"></label>
+<label>${u.email ? "E-mail de ton compte, pour l'accusé de réception" : "E-mail pour l'accusé de réception"}<input data-mail type="email" autocomplete="email" autocapitalize="off" maxlength="200" value="${E(u.email || "")}"${u.email ? " readonly" : ""}></label>
 <p>${b === "apple" ? "Apple a encaissé ton paiement et fait les remboursements : après avoir confirmé, tu auras le lien pour lui faire ta demande." : b === "google" ? "Google a encaissé ton paiement : le remboursement passe par Google Play." : "Le remboursement passe par le magasin où tu as payé."} Pense aussi à couper le renouvellement dans les abonnements de ton compte ${b === "google" ? "Google" : "Apple"}.</p>
 <button type="button" class="go" data-ok>Confirmer la rétractation</button><p data-msg role="status"></p>`);
     const ok = f.$("[data-ok]"), msg = f.$("[data-msg]");
@@ -85,8 +95,8 @@
         const m = r.error && r.error.code === "P0001" ? r.error.message : navigator.onLine === false ? "tu es hors connexion" : "réessaie dans un moment";
         msg.textContent = `Ta demande n'est pas enregistrée : ${m}. Tu peux aussi écrire à ${MAIL}, ça compte pareil.`; return;
       }
-      const d = { achat: a.produit + a.le, reference: r.data.reference, accuse: r.data.accuse, mail: r.data.mail === true, email: mail, store: a.store };
-      ecrire("demandes", [d].concat(demandes()).slice(0, 5));
+      const d = { compte: uid(), achat: a.produit + a.le, reference: r.data.reference, accuse: r.data.accuse, mail: r.data.mail === true, email: mail, store: a.store };
+      ecrire("demandes", [d].concat(toutes()).slice(0, 10));
       f.fermer(); accuse(d);
       try { document.dispatchEvent(new CustomEvent("retractation")); } catch (e) {}
     });
@@ -95,7 +105,7 @@
   function accuse(d) {
     d = d || demandes()[0]; if (!d) return;
     const f = feuille("Rétractation bien reçue", `<pre>${E(d.accuse)}</pre>
-<p>${d.mail ? `Une copie part à ${E(d.email)}.` : "Garde cet accusé de réception : il prouve ta demande."} Tu le retrouves aussi ici, sur cet appareil.</p>
+<p>${d.mail ? `Une copie doit arriver à ${E(d.email)}. Si tu ne la reçois pas, enregistre cet accusé : il prouve ta demande.` : "Garde cet accusé de réception : il prouve ta demande."} Tu le retrouves aussi ici, sur cet appareil.</p>
 ${boutique(d.store) === "apple" ? `<a class="b go" href="https://reportaproblem.apple.com" target="_blank" rel="noopener">Demander le remboursement à Apple</a>` : ""}
 <button type="button" data-garder>${navigator.share ? "Enregistrer ou envoyer l'accusé" : "Copier l'accusé"}</button><p data-msg role="status"></p>`);
     f.$("[data-garder]").addEventListener("click", async () => {
