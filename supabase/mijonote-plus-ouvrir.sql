@@ -1,3 +1,5 @@
+-- AVANT D'OUVRIR : lancer supabase/retractation.sql (obligatoire, droit de rétractation), poser « brevo_cle » dans le coffre (Vault),
+-- et écrire le nom du médiateur de la consommation dans web/conditions.html.
 -- OUVRIR MIJONOTE+ : à lancer seulement le jour où Tullio dit oui (base vvxkkqcmjrwytagbxdfg). NE PAS lancer avant.
 -- Avant : abonnements acceptés par Apple avec une version de l'appli, formules de base activées chez Google,
 -- clés publiques RevenueCat posées dans mj_reglages, essai réussi avec un compte de mj_reglages.essai.
