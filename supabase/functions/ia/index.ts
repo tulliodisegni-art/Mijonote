@@ -40,6 +40,9 @@ import Anthropic from "npm:@anthropic-ai/sdk@1";
 //   recette à lire (Mijonote) -> Claude Sonnet 5.6 (97/100 contre 88 pour Haiku, ~0,06 $ la photo). Réservé aux comptes de la base Jobello.
 //   Plafonds à part : IA_PHOTO_JOUR par compte (10) et IA_PHOTO_TOTAL pour tous (30, soit ~1,80 $ par jour). Au-delà, Haiku répond.
 //   Liens et textes : Haiku, comme avant.
+// 30/12/2026 (version 26) : abonnement « Coach » de Jobolino (CV et lettres soignés). Le contrôle existait dans l'appli seulement ; il est
+//   maintenant aussi ici, en demandant à la base Jobolino (coach_etat, avec la session de la personne). ÉTEINT tant que
+//   coachplus.config.coach_payant = false dans cette base : la réponse est alors toujours oui. Rien ne change pour les autres applis.
 const cors = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "apikey, authorization, content-type, x-client-info",
@@ -108,6 +111,21 @@ async function compte(req: Request): Promise<Qui | null> {
     if (typeof u?.id !== "string" || !u.id) return null;
     return jobolino ? { id: `j:${u.id}`, appli: "jobolino" } : { id: `u:${u.id}`, appli: "jobello" };
   } catch { return null; }
+}
+// Vrai seulement si la base Jobolino dit clairement « Coach est payant et ce compte ne l'a pas ». Base muette ou en panne : on laisse
+// passer, un abonné ne doit pas être bloqué (la dépense reste bornée par IA_QUALITE_JOBOLINO).
+async function sansCoach(req: Request): Promise<boolean> {
+  try {
+    const r = await fetch(`${JOBOLINO_URL}/rest/v1/rpc/coach_etat`, {
+      method: "POST",
+      headers: { apikey: JOBOLINO_KEY, authorization: req.headers.get("authorization") || "", "content-type": "application/json" },
+      body: "{}",
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!r.ok) return false;
+    const e = await r.json();
+    return e?.payant === true && e?.actif === false;
+  } catch { return false; }
 }
 async function garde(req: Request, fn: string, max: number, qui: Qui | null, sansOrigine = false): Promise<"origine" | "quota" | null> {
   const origine = req.headers.get("origin") || "";
@@ -273,6 +291,9 @@ Deno.serve(async (req) => {
       if (!audio) return json({ error: "enregistrement illisible ou trop long" }, 400);
     }
     if (web !== true && !audio) {
+      if (qualite === true && qui?.appli === "jobolino" && (await sansCoach(req))) {
+        return json({ error: "Cette partie fait partie de Coach.", code: "coach", status: 402 }, 402);
+      }
       // Modèle soigné (Opus, plus cher) : plafond à part par compte (ou adresse IP) ; au-delà, Haiku répond
       const soigne = qualite === true && rapide !== true && (await garde(req, "ia-qualite", QUALITE_JOUR, qui, true)) === null;
       // Photo de recette (Sonnet) : même principe, plafond à part ; au-delà, Haiku répond
