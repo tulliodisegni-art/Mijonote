@@ -238,7 +238,7 @@ textarea{resize:vertical;min-height:4.5rem}
 .bcat span{min-width:0}
 body.mjmin-on,body.mjmin-on .sheet .wrap{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 200px)}#mjMin span{max-width:30vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #mjMin{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 148px);z-index:45;display:flex;align-items:center;gap:.45rem;max-width:min(52vw,260px);min-height:44px;background:var(--ink);color:var(--bg);border:0;border-radius:999px;padding:.5rem .95rem;font:inherit;font-size:.875rem;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.18)}
-body:has(.albbar) #mjMin{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 12px)}
+body:has(.albbar) #mjMin{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 76px)}
 #mjMin span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}#mjMin b{white-space:nowrap}
 #tour .tour-bub{max-height:calc(100% - 24px);overflow-y:auto;overscroll-behavior:contain}
 .sheet h1,.sheet h2,.preview h2,.card .t{overflow-wrap:anywhere}
@@ -1393,7 +1393,7 @@ const acMot=(w,plur)=>{
 };
 // « gros oignons » → « gros oignon » : seulement si la tête du groupe est un mot connu, sinon on ne touche à rien
 // en anglais : « 1 eggs » → « 1 egg », « 2 egg » → « 2 eggs », pour les noms courants qui se comptent
-const EN_NOM=/^((?:(?:small|medium|large|big|baby|fresh|ripe|whole|red|white|yellow|green|sweet)\s+)*)(egg yolk|egg white|egg|onion|shallot|lemon|lime|orange|apple|pear|peach|banana|tomato|potato|carrot|leek|courgette|zucchini|aubergine|eggplant|cucumber|avocado|bell pepper|pepper|steak|fillet|sausage|clove|cinnamon stick|bay leaf)(e?s)?(?![a-z])/i;
+const EN_NOM=/^((?:(?:small|medium|large|big|baby|fresh|ripe|whole|red|white|yellow|green|sweet)\s+)*)(egg yolk|egg white|egg|onion|shallot|lemon|lime|orange|apple|pear|peach|banana|tomato|potato|carrot|leek|courgette|zucchini|aubergine|eggplant|cucumber|avocado|bell pepper|pepper|steak|fillet|sausage|clove|cinnamon stick|bay leaf)(e?s)?(?![a-z]|\s+(?:juice|zest|peel|rind|flower|blossom|cider|vinegar|starch|flour|wash|noodles?|paste|sauce|ketchup|pur[ée]e|powder|soup|salt|skins?|slices?|wedges?|halves|essence|extract|oil|curd|shells?|mayonnaise|gravy|jam)(?![a-z]))/i;
 const EN_PL={tomato:"tomatoes",potato:"potatoes",peach:"peaches","bay leaf":"bay leaves"};
 const enPl=(w,n)=>n>1?EN_PL[w.toLowerCase()]&&w===w.toLowerCase()?EN_PL[w]:w+(EN_PL[w.toLowerCase()]&&!/leaf$/i.test(w)?"es":"s"):w;
 function accord(p,n){
@@ -1423,7 +1423,9 @@ const RECIPIENT_AP=/^\s*(?:-\s*)?(?:dish|pan|tin|saucepan|pot|bowl|jar|casserole
 // « pommes de terre de 150 g », « boulettes de 30 g » : le poids d'une pièce (mais « 500 g de tomates », « les restes de 200 g de riz » suivent)
 const POIDS_PIECE=/(?<![a-zà-ÿœ])(?!(?:plus|moins|près|fois|restes?|les|des|dans|kilos|grammes|litres)(?![a-zà-ÿœ]))(?:pommes? de terre|entrecôtes?|gigots?|rôtis?|magrets?|[a-zà-ÿœ]{3,}[sx])\s+(?:de|d['’]environ|d['’]env\.)\s*$/i;
 // « 10 g de sel par litre d'eau » : une dose, la même pour 4 ou pour 12
-const PAR_MESURE=/^[^.;:!?,\d]{0,40}?(?<![a-zà-ÿœ])(?:par|per)\s+(?:litres?|liters?|l|kilos?|kg|cl|100\s?g|tasse|cup)(?![a-zà-ÿœ])/i;
+const PAR_MESURE=/^[^.;:!?,\d]{0,40}?(?<![a-zà-ÿœ])(?:par|per)\s+(?:litres?|liters?|l|kilos?|kg|cl|100\s?g)(?![a-zà-ÿœ'’])/i;
+// « cut into 8 slices », « each tin with 2 tbsp », « 1 cup at a time », « couper en 8 tranches » : une façon de faire, pas une quantité
+const PAS_QTE_AV=/(?<![a-zà-ÿœ])(?:per|each(?:\s+[a-z]+){1,2}\s+with)\s*$/i,EN_TRANCHES=/(?<![a-zà-ÿœ])(?:en|into|in)\s*$/i,PAS_QTE_AP=/^(?:\s+[a-z]+){0,4}?\s+(?:at a time|each|apiece|per\s+[a-z]+)(?![a-z])/i;
 const EN_UNIT=/^(?:tbsp\.?|tsp\.?|cloves?|cups?|cans?|slices?|sprigs?|pinch(?:es)?|handfuls?|sticks?)$/i;
 const enUnit=(u,q)=>/^t[bs]/i.test(u)?u:/^pinch/i.test(u)?(q>1?"pinches":"pinch"):u.replace(/s$/i,"")+(q>1?"s":"");
 const DANS_POELE=/^\s*de\s+(?:la\s+)?pâte\b[^.;]*?(?:\bretourn|\bdans (?:la|une) poêle|\bpar (?:blini|crêpe|galette))/i;
@@ -1432,7 +1434,7 @@ function scaleText(t,f,note){
   let out=String(t).replace(note?QTY_NOTE_RX:QTY_RX,(m,num,sp,unit,at,str)=>{
     // a per-piece amount (fill each mould with ~90 g, 120 g per ball) stays the same when making more pieces
     const before=str.slice(Math.max(0,at-60),at),after=str.slice(at+m.length,at+m.length+90);
-    if(PAR_PIECE.test(after)||DANS_POELE.test(after)||PAR_MESURE.test(after))return m;
+    if(PAR_PIECE.test(after)||DANS_POELE.test(after)||PAR_MESURE.test(after)||!/^(kg|g|mg|cl|ml|dl|l|litres?|œufs?|oeufs?)$/i.test(unit)&&PAS_QTE_AV.test(before)||/^(slices?|tranches?|sticks?|sprigs?|bouquets?|handfuls?|poignées?|cloves?|gousses?)$/i.test(unit)&&EN_TRANCHES.test(before)||PAS_QTE_AP.test(after))return m;
     if(/^(kg|g|mg|cl|ml|dl|l|litres?)$/i.test(unit)&&(RECIPIENT_AP.test(after)||(RECIPIENT.test(before)||POIDS_PIECE.test(before))&&!/^\s*(?:de\s|d['’])/i.test(after)))return m;
     if(/(remplis|remplir|garnis|garnir|chaque|chacun|chacune|pièce|moule|boule|part)[^.;]*\(?\s*(environ|env\.|≈)?\s*$/i.test(before)&&/^\s*\)|^\s*(par|chacun|chacune|chaque)\b/i.test(after)||/^\s*(par (moule|pièce|boule|part|portion|cookie|cannelé|biscuit|tartelette|ramequin|verrine|personne)|chacun|chacune)\b/i.test(after)||/(?<![a-zà-ÿœ])(boules?|pâtons?|pièces?|portions?|morceaux?|disques?|galettes?|bo[iî]tes?|sachets?|pots?|paquets?|briques?|tablettes?|barquettes?|bocaux|bocal|cubes?|escalopes?|filets?|pavés?|steaks?|tranches?|cuisses?|œufs?|oeufs?|poulets?|coqs?|canards?|lapins?|pintades?|chapons?|dindes?|cans?|jars?|packs?)\s+(d['’]environ|de)\s*$/i.test(before)||/\b(chaque|chacun|chacune)\s+[a-zà-ÿœ]+\s+(avec|de)\s*(environ\s*)?$/i.test(before))return m;
     const mass=/^(kg|g|mg|cl|ml|dl|l|litres?)$/i.test(unit),U=mass?unit.toLowerCase():"";
@@ -1449,6 +1451,7 @@ function scaleText(t,f,note){
     const [qc,uc]=qU(q,U);
     return fmtQ(qc,uc)+s2+(uc===U?acc(unit,q):uc);
   });
+  out=out.replace(/(?<![a-zà-ÿ])(bouquets?) garnis?(?![a-zà-ÿ])/gi,(m,b)=>b+(/s$/i.test(b)?" garnis":" garni"));
   // « 1 œuf entiers » → « 1 œuf entier », « les 1 blancs » → « le blanc »
   out=out.replace(/(^|[^\d½¼¾⅓⅔.,\/])((?:1[½¼¾⅓⅔]?|[½¼¾⅓⅔]) (?:œuf|oeuf|jaune|blanc|oignon) )(entiers|crus|durs|battus)(?![a-zà-ÿ])/g,(m,a,b,c)=>a+b+c.slice(0,-1));
   out=out.replace(/(?<![a-zà-ÿ])([Ll])es (?=[½¼¾] [a-zà-ÿœ]+)/g,(m,l,at,str)=>{const w=str.slice(at+m.length+2).match(/^[a-zà-ÿœ]+/i)[0];return AC_NOM.test(w)?l+(AC_FEM.test(w.replace(/s$/,""))?"a ":"e "):m});
@@ -1542,7 +1545,7 @@ function useText(t,r,f){
 const STEP_RX=new RegExp("(?<![\\d.,/½¼¾⅓⅔°×a-zà-ÿœ-]|\\d\\s)("+NUM_SRC+")(?:(\\s*(?:à|-|–|ou|to|or)\\s*)("+NUM_SRC+"))?(\\s+)((?:[a-zà-ÿœæ]+(?:[-'’][a-zà-ÿœæ]+)*(?:\\s+|$|(?=[^a-zà-ÿœæ]))){1,5})","gi");
 const STEP_AV=/(?:étape|step|n°|numéro|thermostat|th\.?|position|niveau|vitesse|puissance|page|chaque|chacune?|each|every|par|en|into|toutes les|tous les|\d\s*(?:à|-|–|ou|et|x|×|to|or))\s*$/i;
 const STEP_AP=/^[^.;!?]*?(?<![a-zà-ÿœ])(?:par|chacune?|chaque|each|per|apiece|à la fois|at a time|au centre|autour|in the (?:middle|cent(?:er|re))|around)(?![a-zà-ÿœ])/i;
-const PART_DES=new RegExp("(?<![\\d.,/½¼¾⅓⅔])("+NUM_SRC+")(\\s+(?:des|of the)\\s+)("+NUM_SRC+")(\\s+[a-zà-ÿœ]+)","gi");
+const PART_DES=new RegExp("(?<![\\d.,/½¼¾⅓⅔])("+NUM_SRC+")(\\s+(?:des|of the)\\s+)("+NUM_SRC+")(\\s+(?!(?:cm|mm|m|min|minutes?|h|heures?|hours?|fois|times|parts?|étapes?|steps?|moules?|tins?)(?![a-zà-ÿœ]))[a-zà-ÿœ]+)","gi");
 function phraseText(e,r,f){
   let t=e&&e.texte;if(!t||f===1)return t;
   const ings=arr(r&&r.ingredients).flatMap(g=>arr(g&&g.items)).filter(i=>i&&i.nom&&Number(i.q)>0&&!i.unite).map(i=>[Number(i.q),nomTete(i.nom)]);
@@ -2443,6 +2446,7 @@ function viewAccount(){
   <section class="acc"><h2>Aide</h2>
     <button class="btn ghost block" data-go="album">${emo("🎁")} ${L("Mon livre de recettes (PDF)","My recipe book (PDF)")}</button>
     <button class="btn ghost block" data-acc="tuto">${emo("🧭")} ${L("Revoir le tutoriel","Replay the tutorial")}</button>
+    <a class="btn ghost block" href="mailto:contact@officinadisegni.fr?subject=Mijonote">${emo("💬")} ${L("Nous écrire","Contact us")}</a>
   </section>
   ${window.MJ&&window.MJ.ia?`<section class="acc"><h2>${L("Intelligence artificielle","Artificial intelligence")}</h2>
     <p class="note" style="margin:0 0 .4rem">${L("Pour lire tes recettes, te proposer des idées et illustrer les étapes, Mijonote envoie tes photos et tes textes à Anthropic Claude, tes messages vocaux et ses recherches sur le web à Google Gemini (aussi en secours si Claude ne répond pas), et le texte des étapes à Cloudflare pour les images. Pour « Créer une image », les photos que tu choisis et ta phrase sont envoyées à Google Gemini. Ton e-mail et ton nom ne sont jamais envoyés.","To read your recipes, suggest ideas and illustrate the steps, Mijonote sends your photos and texts to Anthropic Claude, your voice messages and its web searches to Google Gemini (also as a backup if Claude doesn't answer), and the step text to Cloudflare for the pictures. For “Create an image”, the photos you pick and your sentence are sent to Google Gemini. Your email and name are never sent.")}</p>
@@ -2491,7 +2495,7 @@ function bindAccount(root){
     else if(a==="saveaddr"){const w=(st.addr.where||"").trim();if(!/\d{5}/.test(w)){toast("Ajoute le code postal à l'adresse");return}
       const F=favs();F.push({label:(st.addr.label||"").trim()||L("Maison","Home"),mode:"LAD",where:w,fsid:null,name:"",city:"",min:"",cartId:null});ls.set("shopfavs",F.slice(-8));st.addr=null;toast("Adresse enregistrée")}
     else if(a==="rmaddr"){const F=favs();F.splice(i,1);ls.set("shopfavs",F)}
-    else if(a==="tuto"){tutoMark("tuto_recette",0);for(const v of Object.keys(TOUR_TABS))tutoMark("tuto_tab_"+v,0);ls.set("tuto_v1",0);st.view="lib";render();startTour(TOUR_MAIN,"tuto_v1");return}
+    else if(a==="tuto"){tutoMark("tuto_recette",0);for(const v of Object.keys(TOUR_TABS))tutoMark("tuto_tab_"+v,0);tutoMark("tuto_v1",0);st.view="lib";render();startTour(TOUR_MAIN,"tuto_v1");return}
     else if(a==="export"){exportCarnet();return}
     else if(a==="shareapp"){inviteSheet();return}
     else if(a==="sharelink"){st.shareOpen=false;render();shareApp();return}
@@ -4163,15 +4167,17 @@ function dtDurees(x){const h=(a,b)=>+a*60+(+b||0),t=String(x).trim();let m;
 // l'article devant un mot corrigé : « le beurre » → « l'huile », « de la noix » → « des amandes ». Genre inconnu : on garde celui d'avant.
 const DT_F=/^(?:eau|noix|fleurs?|chair|peau|moutarde|farine|crème|huile|levure|vanille|cannelle|confiture|gelée|pâte|sauce|menthe|coriandre|ciboulette|sauge|muscade|poudre|fécule|maïzena|semoule|viande|dinde|truite|morue|lotte|sole|crevettes?|moules?|courges?|salade|roquette|laitue|noisettes?|amandes?|pistaches?|cacahuètes?|olives?|cerises?|fraises?|framboises?|mûres?|myrtilles?|groseilles?|châtaignes?|dattes?|lentilles?|fèves?|feta|mozzarella|ricotta|pommes?|tomates?|carottes?|courgettes?|aubergines?|oranges?|bananes?|échalotes?|poires?|pêches?|endives?|clémentines?|mandarines?|mangues?|figues?|prunes?|betteraves?|saucisses?|cuisses?|escalopes?|gousses?|tranches?|feuilles?|branches?|bière|liqueur|vodka)$/i;
 const DT_M=/^(?:beurre|sucre|sel|poivre|vinaigre|lait|miel|chocolat|cacao|fromage|concombres?|gingembre|céleri|persil|basilic|thym|laurier|romarin|cumin|curry|safran|paprika|sésame|pavot|riz|blé|seigle|vin|rhum|cognac|calvados|kirsch|jus|zeste|citrons?|oignons?|œufs?|oeufs?|ail|poireaux?|poivrons?|piments?|navets?|radis|fenouils?|champignons?|haricots?|pois|maïs|abricots?|raisins?|ananas|melons?|poulets?|canards?|lapins?|veau|porc|bœuf|agneau|jambon|lard|lardons?|saumon|thon|cabillaud|poissons?|gruyère|comté|parmesan|yaourts?|mascarpone|sirop|caramel|bicarbonate|pain|vermicelles?|couscous|bouillon)$/i;
-const DT_INV=/^(?:noix|ananas|maïs|anis|couscous|cassis|radis|pois|jus|riz|anchois|cacahouètes)$/i;
+const DT_INV=/^(?:noix|ananas|maïs|anis|couscous|cassis|radis|pois|jus|riz|anchois|coulis|hachis|saindoux|macis|panais|cabas|ris|tournedos|salsifis|houmous|gros)$/i;
 const dtVoy=x=>/^(?:[aeiouàâéèêëîïôûœæ]|h(?:ui|erb|uî))/i.test(x);
+// le mot qui commande l'article : « gros sel » → « sel », « double crème » → « crème »
+const dtTete=x=>{const W=String(x||"").match(/[a-zà-ÿœ]+/gi)||[""];let k=0;while(k<W.length-1&&/^(?:gros|grosses?|petite?s?|grande?s?|belles?|beaux?|bonne?s?|double|triple|demi|vieux|vieille|jeunes?|nouvelles?|nouveaux?)$/i.test(W[k]))k++;return W[k]};
 function dtArticle(art,lu,v){
   if(!/^[a-zà-ÿœ]/i.test(v))return art;
-  const a=art.toLowerCase().replace(/’/g,"'").trim(),M=String(v).match(/^[a-zà-ÿœ]+/i)[0],L0=(String(lu).match(/^[a-zà-ÿœ]+/i)||[""])[0];
+  const a=art.toLowerCase().replace(/’/g,"'").trim(),M=dtTete(v),L0=dtTete(lu);
   const maj=x=>/^[A-ZÀ-Þ]/.test(art)?x.charAt(0).toUpperCase()+x.slice(1):x,vo=dtVoy(v);
   if(a==="de"||a==="d'")return maj(vo?"d'":"de ");
   const avantPl=/^(?:les|des|aux)$/.test(a),plur=DT_INV.test(M)?avantPl:/[sx]$/i.test(M);
-  const avantF=/la$|^une$/.test(a)?true:/^(?:le|du|au|un)$/.test(a)?false:DT_F.test(L0),fem=DT_F.test(M)?true:DT_M.test(M)?false:avantF;
+  const avantF=/la$|^une$/.test(a)?true:/^(?:le|du|au|un)$/.test(a)?false:DT_F.test(L0),fem=DT_F.test(M)||/(?:ade|ette|tion|esse|aille|ouille)$/i.test(M)?true:DT_M.test(M)?false:avantF;
   const quoi=/^(?:un|une)$/.test(a)?"un":/^(?:du|de la|de l'|des)$/.test(a)?"du":/^(?:au|aux|à la|à l')$/.test(a)?"au":"le";
   if(quoi==="un")return maj(plur?"des ":fem?"une ":"un ");
   if(plur)return maj({le:"les ",du:"des ",au:"aux "}[quoi]);
@@ -6138,7 +6144,7 @@ function showRecipe(r,opt={}){
     <div class="bar"><button class="iconbtn" id="closeSh">‹ Retour</button>
       ${opt.temp?((opt.idea||opt.fam||opt.lien||opt.cat)&&db?`<button class="btn" id="saveIdea" style="padding:.5rem 1rem">${L("Ajouter au carnet","Add to cookbook")}</button>`:"<span></span>"):`<span class="row" style="gap:.4rem"><button class="iconbtn" id="shareR">${L("Partager","Share")}</button><button class="iconbtn" id="moreR" aria-haspopup="true" aria-expanded="false" aria-label="${L("Plus","More")}">⋯</button></span>
       <div class="moremenu" id="moreMenu" role="menu" hidden><button id="editR">${emo("✏️")} ${L("Modifier la recette","Edit the recipe")}</button>${db&&assets?`<label class="stepadd">${emo("📷")} ${r.photo?L("Changer la photo","Change photo"):L("Ajouter une photo","Add a photo")}<input type="file" accept="image/*" id="coverIn" hidden></label>${!r.photo&&sample&&!imgAvail()?`<button class="stepadd tip" id="coverIllu">${emo("🎨")} ${L("Illustration créée par IA","AI illustration")}</button>`:""}`:""}${!isBase(r)?albAddBtn(r):""}</div>`}</div>
-    ${r.photo||r._preview?`<div class="coverphoto"><img src="${esc(r.photo?pic(r.photo):r._preview)}" alt="${esc(r.titre)}"></div>`:`<div class="bigart">${icoOf(r)}</div>`}
+    ${r.photo||r._preview?`<div class="coverphoto"><img src="${esc(r.photo?pic(r.photo):r._preview)}" alt="${esc(r.titre)}"></div>${r.photo&&r.photo===(r._raw||r).photoIA?`<p class="note" style="margin:.4rem 0 0;text-align:right">${L("Image créée par l'IA.","Image created by AI.")} ${signalerIA(L("Photo de plat créée par l'IA","AI dish picture"),r.titre)}</p>`:""}`:`<div class="bigart">${icoOf(r)}</div>`}
     <div class="hero">
       <div class="row" style="gap:.4rem"><span class="tag ${isBase(r)?"base":esc(r.type)}">${isBase(r)?"sauce & base":esc(r.type)}</span><span class="tag plain" style="background:var(--surface)">${esc(r.categorie)}</span>${r.difficulte?`<span class="tag plain" style="background:var(--surface)">${esc(r.difficulte)}</span>`:""}</div>
       <h1>${esc(r.titre)}</h1>
@@ -6200,6 +6206,7 @@ function showRecipe(r,opt={}){
     ${!opt.temp&&db?journalHTML(r):""}
     ${opt.cat?`<p class="note" style="text-align:center">${L("Une recette classique proposée par Mijonote, écrite par une IA, pas testée : vérifie les allergènes. Ajoute-la à ton carnet pour la modifier à ton goût.","A classic recipe from Mijonote, written by AI, not tested: check the allergens. Add it to your cookbook to adjust it to your taste.")}</p>`:""}
     ${opt.idea?`<p class="note" style="text-align:center">${L("Idée imaginée par l'IA, sans être testée : vérifie les allergènes.","Idea made up by AI, not tested: check the allergens.")} ${signalerIA(L("Idée de Mijonote","Mijonote idea"),r.titre)}</p>`:""}
+    ${(opt.fam||opt.lien)&&!opt.idea?`<p class="note" style="text-align:center">${L("Recette envoyée par quelqu'un d'autre.","Recipe sent by someone else.")} ${signalerIA(L("Recette reçue d'un proche","Recipe received from someone"),r.titre)}</p>`:""}
     <div id="editZone"></div>
     <div class="cookbar"><button class="btn block" id="cookGo" ${!arr(r.etapes).length?"disabled":""}>${r.videoAsset?L("▶ La recette en vidéo, étape par étape","▶ Step-by-step video recipe"):"Lancer le mode cuisine"}</button></div>
   </div>`;
