@@ -154,14 +154,14 @@
         const del = !!op.del;
         if (!del && Array.isArray(op.f)) {
           // modification : on repart de la version en ligne et on n'y change que nos champs
-          const g = await sb.from("docs").select("data").eq("path", path).maybeSingle();
+          const g = await sb.from("docs").select("data").eq("path", path).abortSignal(delai(45000)).maybeSingle();
           if (g.error) { flush.again = false; return; }
           if (!g.data) { const cur = LS.get(okey(), {}); if (JSON.stringify(cur[key]) === JSON.stringify(op)) { delete cur[key]; LS.set(okey(), cur); } continue; } // supprimée ailleurs : on ne la recrée pas
           const base = g.data.data && typeof g.data.data === "object" ? { ...g.data.data } : {};
           for (const k of op.f) { if (val[k] === undefined) delete base[k]; else base[k] = val[k]; }
           val = base;
         }
-        const r = del ? await sb.from("docs").delete().eq("path", path) : await sb.from("docs").upsert({ owner: user.id, path, col, data: val, updated_at: new Date().toISOString() });
+        const r = del ? await sb.from("docs").delete().eq("path", path).abortSignal(delai(45000)) : await sb.from("docs").upsert({ owner: user.id, path, col, data: val, updated_at: new Date().toISOString() }).abortSignal(delai(45000));
         if (r.error) { flush.again = false; return; }
         if (!del) try { document.dispatchEvent(new CustomEvent("acct-envoye", { detail: key })); } catch (e) {}
         const cur = LS.get(okey(), {}); if (JSON.stringify(cur[key]) === JSON.stringify(op)) { delete cur[key]; LS.set(okey(), cur); } else if (cur[key]) encore = true;

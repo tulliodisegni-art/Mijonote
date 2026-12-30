@@ -1358,8 +1358,8 @@ function qU(q,u){
 function fmtQ(q,u){
   if(q==null||q===""||isNaN(q))return "";
   q=Number(q);
-  if(/^(kg|l|litres?)$/i.test(u||""))return String(Math.max(q>0?.01:0,Math.round(q*(q<20?100:10))/(q<20?100:10))).replace(".",",");
-  if(/^(g|kg|ml|cl|l)$/.test(u||"")&&q<20)return String(Math.max(q>0?.1:0,Math.round(q*10)/10)).replace(".",",");
+  if(/^(kg|l|litres?)$/i.test(u||""))return String(Math.max(q>0?.01:0,Math.round(q*(q<20?100:10))/(q<20?100:10))).replace(".",EN()?".":",");
+  if(/^(g|kg|ml|cl|l)$/.test(u||"")&&q<20)return String(Math.max(q>0?.1:0,Math.round(q*10)/10)).replace(".",EN()?".":",");
   if(q>=20)return String(Math.round(q/ (q>=200?5:1))*(q>=200?5:1));
   if(q>=5)return String(Math.round(q*2)/2).replace(".5","½");
   const w=Math.floor(q),f=q-w,fr=[[0,""],[.25,"¼"],[1/3,"⅓"],[.5,"½"],[2/3,"⅔"],[.75,"¾"],[1,""]];
@@ -1381,19 +1381,22 @@ function scaleQ(q,u,f){
 }
 const FRAC={"½":.5,"¼":.25,"¾":.75,"⅓":1/3,"⅔":2/3};
 // une quantité : une fourchette (« 4 à 5 », « 10-12 »), « 2 1/2 », « 1/2 », « 1,5 », « 1 ½ » ou « ½ »
-const QTY_RX=/(\d+(?:[.,]\d+)?\s*(?:à|-|–|ou(?=\s))\s*\d+(?:[.,]\d+)?|\d+\s\d\/\d|\d\/\d|\d+(?:[.,]\d+)?(?:\s?[½¼¾⅓⅔])?|[½¼¾⅓⅔])(\s*(?:de\s+|d['’])?)(kg|g|mg|cl|ml|dl|l|litres?|paquets?|jus|c\.\s?à\s?[sc]\.?|cuill(?:ères?|\.)\s?à\s?(?:soupe|café)|pincées?|gousses?|tranches?|œufs?|oeufs?|jaunes?|blancs?|feuilles?|sachets?|pots?|boîtes?|verres?|tasses?|brins?|clous?|bouquets?|tbsp\.?|tsp\.?|cloves?|cups?|cans?|slices?|sprigs?|pinch(?:es)?|handfuls?|sticks?)(?![a-zà-ÿœ'’])/gi;
+const QTY_RX=/(\d+(?:[.,]\d+)?\s*(?:à|-|–|ou(?=\s))\s*\d+(?:[.,]\d+)?|\d+\s\d\/\d|\d\/\d|\d+(?:[.,]\d+)?(?:\s?[½¼¾⅓⅔])?|[½¼¾⅓⅔])(\s*(?:de\s+|d['’])?)(kg|g|mg|cl|ml|dl|l|litres?|paquets?|jus|c\.\s?à\s?[sc]\.?|cuill(?:ères?|\.)\s?à\s?(?:soupe|café)|pincées?|gousses?|tranches?|œufs?|oeufs?|jaunes?|blancs?|feuilles?|sachets?|pots?|boîtes?|verres?|tasses?|brins?|clous?|bouquets?|tbsp\.?|tsp\.?|cloves?|cups?|cans?|slices?|sprigs?|pinch(?:es)?|handfuls?|sticks?|tablespoons?|teaspoons?|grammes?|grams?|kilos?|kilogram(?:me)?s?|pounds?|lbs?|ounces?|oz|pints?|quarts?)(?![a-zà-ÿœ'’])/gi;
+// les unités de poids et de volume, écrites en court ou en long ; TAILLE : avec les livres et les onces
+const MASSE=/^(kg|g|mg|cl|ml|dl|l|litres?|grammes?|grams?|kilos?|kilogram(?:me)?s?)$/i,TAILLE=/^(kg|g|mg|cl|ml|dl|l|litres?|grammes?|grams?|kilos?|kilogram(?:me)?s?|pounds?|lbs?|ounces?|oz|pints?|quarts?)$/i;
+const masseU=u=>/^gram/i.test(u)?"g":/^kilo/i.test(u)?"kg":/^litre/i.test(u)?"l":u.toLowerCase();
 // accords après calcul (français) : pluriel à partir de 2, singulier en dessous (« 1½ œuf », « 2½ œufs »)
 const AC_ADJ=/^(gros|grosses?|petit|petite|petits|petites|grands?|grandes?|beaux?|belles?|bons?|bonnes?|entiers?|entières?|séparés?|crus?|durs?|battus?|moyens?|moyennes?|mûres?|mûrs?|rouges?|verts?|vertes?|jaunes?|râpée?s?|coupée?s?|hachée?s?|pressée?s?|émincée?s?)$/i;
-const AC_NOM=/^(œufs?|oeufs?|oignons?|concombres?|citrons?|tomates?|carottes?|pommes?|courgettes?|aubergines?|poivrons?|oranges?|bananes?|échalotes?|blancs?|jaunes?|gousses?|poignées?|pots?|verres?|bols?|pincées?|tranches?|feuilles?|sachets?|boîtes?|tasses?|brins?|bottes?|branches?|cuillères?|cuill\.|paquets?|tablettes?|louches?|poireaux?|navets?|pêches?|poires?|endives?|artichauts?|avocats?|galettes?|escalopes?|cuisses?|coqs?|poulets?|canards?|lapins?|pintades?|cailles?|clémentines?|mandarines?|mangues?|figues?|abricots?|prunes?|betteraves?|fenouils?|piments?|saucisses?|filets?|pavés?|steaks?|têtes?|bâtons?|cubes?|boules?|croûtes?|pressions?|clous?|bouquets?|entrecôtes?|boulettes?|gigots?|rôtis?|magrets?|côtelettes?|côtes?|radis|choux?|entiers?|séparés?)$/i;
+const AC_NOM=/^(œufs?|oeufs?|oignons?|concombres?|citrons?|tomates?|carottes?|pommes?|courgettes?|aubergines?|poivrons?|oranges?|bananes?|échalotes?|blancs?|jaunes?|gousses?|poignées?|pots?|verres?|bols?|pincées?|tranches?|feuilles?|sachets?|boîtes?|tasses?|brins?|bottes?|branches?|cuillères?|cuill\.|c\.|paquets?|tablettes?|louches?|poireaux?|navets?|pêches?|poires?|endives?|artichauts?|avocats?|galettes?|escalopes?|cuisses?|coqs?|poulets?|canards?|lapins?|pintades?|cailles?|clémentines?|mandarines?|mangues?|figues?|abricots?|prunes?|betteraves?|fenouils?|piments?|saucisses?|filets?|pavés?|steaks?|têtes?|bâtons?|cubes?|boules?|croûtes?|pressions?|clous?|bouquets?|entrecôtes?|boulettes?|gigots?|rôtis?|magrets?|côtelettes?|côtes?|radis|choux?|entiers?|séparés?)$/i;
 const acMot=(w,plur)=>{
-  if(/^(gros|cuill\.)$/i.test(w))return w;
+  if(/^(gros|cuill\.|c\.)$/i.test(w))return w;
   if(/^radis$/i.test(w))return w;
   if(plur)return /[sx]$/i.test(w)?w:/(eau|^chou)$/i.test(w)?w+"x":w+"s";
   return /(eau|^chou)x$/i.test(w)?w.slice(0,-1):/s$/i.test(w)?w.slice(0,-1):w;
 };
 // « gros oignons » → « gros oignon » : seulement si la tête du groupe est un mot connu, sinon on ne touche à rien
 // en anglais : « 1 eggs » → « 1 egg », « 2 egg » → « 2 eggs », pour les noms courants qui se comptent
-const EN_NOM=/^((?:(?:small|medium|large|big|baby|fresh|ripe|whole|red|white|yellow|green|sweet)\s+)*)(egg yolk|egg white|egg|onion|shallot|lemon|lime|orange|apple|pear|peach|banana|tomato|potato|carrot|leek|courgette|zucchini|aubergine|eggplant|cucumber|avocado|bell pepper|pepper|steak|fillet|sausage|clove|cinnamon stick|bay leaf)(e?s)?(?![a-z]|\s+(?:juice|zest|peel|rind|flower|blossom|cider|vinegar|starch|flour|wash|noodles?|paste|sauce|ketchup|pur[ée]e|powder|soup|salt|skins?|slices?|wedges?|halves|essence|extract|oil|curd|shells?|mayonnaise|gravy|jam)(?![a-z]))/i;
+const EN_NOM=/^((?:(?:small|medium|large|big|baby|fresh|ripe|whole|red|white|yellow|green|sweet)\s+)*)(egg yolk|egg white|egg|onion|shallot|lemon|lime|orange|apple|pear|peach|banana|tomato|potato|carrot|leek|courgette|zucchini|aubergine|eggplant|cucumber|avocado|bell pepper|pepper|steak|fillet|sausage|garlic clove|clove|cinnamon stick|bay leaf)(e?s)?(?![a-z]|\s+(?:juice|zest|peel|rind|flower|blossom|cider|vinegar|starch|flour|wash|noodles?|paste|sauce|ketchup|pur[ée]e|powder|soup|salt|skins?|slices?|wedges?|halves|essence|extract|oil|curd|shells?|mayonnaise|gravy|jam)(?![a-z]))/i;
 const EN_PL={tomato:"tomatoes",potato:"potatoes",peach:"peaches","bay leaf":"bay leaves"};
 const enPl=(w,n)=>n>1?EN_PL[w.toLowerCase()]&&w===w.toLowerCase()?EN_PL[w]:w+(EN_PL[w.toLowerCase()]&&!/leaf$/i.test(w)?"es":"s"):w;
 function accord(p,n){
@@ -1416,29 +1419,29 @@ function numVal(num){
 // dans les précisions et les noms d'ingrédients, on compte aussi « 3 entiers », « 3 citrons », « 4 ou 5 galettes »
 const QTY_NOTE_RX=new RegExp(QTY_RX.source.replace("|brins?|","|brins?|entiers?|séparés?|citrons?|galettes?|oranges?|bananes?|"),"gi");
 // une dose donnée pour UNE pièce (une alvéole, un blini dans la poêle) ne change pas avec le nombre de convives
-const PAR_PIECE=/^\s*(?:de\s+(?:la\s+)?[a-zà-ÿœ'’]+\s+)?(?:(?:par|dans chaque|pour chaque)\s+(?:alvéole|empreinte|caissette|blini|crêpe|galette|gaufre|pancake|beignet|chou|moule|pièce|boule|cookie|biscuit|ramequin|verrine|tartelette)s?\b)/i;
+const PAR_PIECE=/^\s*(?:(?:de\s+(?:la\s+)?|d['’])(?:[a-zà-ÿœ'’-]+\s+){1,4}?)?(?:(?:par|dans chaque|pour chaque)\s+(?:alvéole|empreinte|caissette|blini|crêpe|galette|gaufre|pancake|beignet|chou|moule|pièce|boule|cookie|biscuit|ramequin|verrine|tartelette|personne|convive|invité|assiette|portion|part|bol|verre|bocal)s?(?![a-zà-ÿœ]))/i;
 // « moule à cake de 1 l », « cocotte de 4 litres » : la taille d'un récipient ne suit pas le nombre de personnes
 const RECIPIENT=/(?<![a-zà-ÿœ])(?:moules?|cocottes?|casseroles?|marmites?|faitouts?|autocuiseurs?|plats?|bocal|bocaux|terrines?|saladiers?|ramequins?|verrines?|jattes?|poêles?|sauteuses?|récipients?|boîtes?|bacs?|contenance|capacité|dish|pan|tin|saucepan|bowl|jar)(?:\s+(?:à|en|au|aux|allant|rond|ronde|carrée?|rectangulaire|beurrée?|huilée?|d['’]une?|une?)(?:\s+[a-zà-ÿœ'’]+){0,2})*\s+(?:de|d['’]environ|d['’]une (?:contenance|capacité) de|of)\s*$/i;
-const RECIPIENT_AP=/^\s*(?:-\s*)?(?:dish|pan|tin|saucepan|pot|bowl|jar|casserole)(?![a-z])/i;
+const RECIPIENT_AP=/^\s*(?:-\s*)?(?:dish|pan|tin|saucepan|pot|bowl|casserole|cans?(?!\s+be\b)|tins|cartons?|packs?|packets?|jars?|bottles?|blocks?)(?![a-z])/i;
 // « pommes de terre de 150 g », « boulettes de 30 g » : le poids d'une pièce (mais « 500 g de tomates », « les restes de 200 g de riz » suivent)
 const POIDS_PIECE=/(?<![a-zà-ÿœ])(?!(?:plus|moins|près|fois|restes?|les|des|dans|kilos|grammes|litres)(?![a-zà-ÿœ]))(?:pommes? de terre|entrecôtes?|gigots?|rôtis?|magrets?|[a-zà-ÿœ]{3,}[sx])\s+(?:de|d['’]environ|d['’]env\.)\s*$/i;
 // « 10 g de sel par litre d'eau » : une dose, la même pour 4 ou pour 12
 const PAR_MESURE=/^[^.;:!?,\d]{0,40}?(?<![a-zà-ÿœ])(?:par|per)\s+(?:litres?|liters?|l|kilos?|kg|cl|100\s?g)(?![a-zà-ÿœ'’])/i;
 // « cut into 8 slices », « each tin with 2 tbsp », « 1 cup at a time », « couper en 8 tranches » : une façon de faire, pas une quantité
 const PAS_QTE_AV=/(?<![a-zà-ÿœ])(?:per|each(?:\s+[a-z]+){1,2}\s+with)\s*$/i,EN_TRANCHES=/(?<![a-zà-ÿœ])(?:en|into|in)\s*$/i,PAS_QTE_AP=/^(?:\s+[a-z]+){0,4}?\s+(?:at a time|each|apiece|per\s+[a-z]+)(?![a-z])/i;
-const EN_UNIT=/^(?:tbsp\.?|tsp\.?|cloves?|cups?|cans?|slices?|sprigs?|pinch(?:es)?|handfuls?|sticks?)$/i;
-const enUnit=(u,q)=>/^t[bs]/i.test(u)?u:/^pinch/i.test(u)?(q>1?"pinches":"pinch"):u.replace(/s$/i,"")+(q>1?"s":"");
+const EN_UNIT=/^(?:tbsp\.?|tsp\.?|cloves?|cups?|cans?|slices?|sprigs?|pinch(?:es)?|handfuls?|sticks?|tablespoons?|teaspoons?|pounds?|lbs?|ounces?|oz|pints?|quarts?)$/i;
+const enUnit=(u,q)=>/^(t[bs]|oz|lb)/i.test(u)?u:/^pinch/i.test(u)?(q>1?"pinches":"pinch"):u.replace(/s$/i,"")+(q>1?"s":"");
 const DANS_POELE=/^\s*de\s+(?:la\s+)?pâte\b[^.;]*?(?:\bretourn|\bdans (?:la|une) poêle|\bpar (?:blini|crêpe|galette))/i;
 function scaleText(t,f,note){
   if(!t||f===1)return t;
   let out=String(t).replace(note?QTY_NOTE_RX:QTY_RX,(m,num,sp,unit,at,str)=>{
     // a per-piece amount (fill each mould with ~90 g, 120 g per ball) stays the same when making more pieces
     const before=str.slice(Math.max(0,at-60),at),after=str.slice(at+m.length,at+m.length+90);
-    if(PAR_PIECE.test(after)||DANS_POELE.test(after)||PAR_MESURE.test(after)||!/^(kg|g|mg|cl|ml|dl|l|litres?|œufs?|oeufs?)$/i.test(unit)&&PAS_QTE_AV.test(before)||/^(slices?|tranches?|sticks?|sprigs?|bouquets?|handfuls?|poignées?|cloves?|gousses?)$/i.test(unit)&&EN_TRANCHES.test(before)||PAS_QTE_AP.test(after))return m;
-    if(/^(kg|g|mg|cl|ml|dl|l|litres?)$/i.test(unit)&&(RECIPIENT_AP.test(after)||(RECIPIENT.test(before)||POIDS_PIECE.test(before))&&!/^\s*(?:de\s|d['’])/i.test(after)))return m;
+    if(PAR_PIECE.test(after)||DANS_POELE.test(after)||PAR_MESURE.test(after)||!MASSE.test(unit)&&!/^(œufs?|oeufs?)$/i.test(unit)&&PAS_QTE_AV.test(before)||/^(slices?|tranches?|sticks?|sprigs?|bouquets?|handfuls?|poignées?|cloves?|gousses?)$/i.test(unit)&&EN_TRANCHES.test(before)||PAS_QTE_AP.test(after))return m;
+    if(TAILLE.test(unit)&&(RECIPIENT_AP.test(after)||(RECIPIENT.test(before)||POIDS_PIECE.test(before))&&!/^\s*(?:de\s|d['’])/i.test(after)))return m;
     if(/(remplis|remplir|garnis|garnir|chaque|chacun|chacune|pièce|moule|boule|part)[^.;]*\(?\s*(environ|env\.|≈)?\s*$/i.test(before)&&/^\s*\)|^\s*(par|chacun|chacune|chaque)\b/i.test(after)||/^\s*(par (moule|pièce|boule|part|portion|cookie|cannelé|biscuit|tartelette|ramequin|verrine|personne)|chacun|chacune)\b/i.test(after)||/(?<![a-zà-ÿœ])(boules?|pâtons?|pièces?|portions?|morceaux?|disques?|galettes?|bo[iî]tes?|sachets?|pots?|paquets?|briques?|tablettes?|barquettes?|bocaux|bocal|cubes?|escalopes?|filets?|pavés?|steaks?|tranches?|cuisses?|œufs?|oeufs?|poulets?|coqs?|canards?|lapins?|pintades?|chapons?|dindes?|cans?|jars?|packs?)\s+(d['’]environ|de)\s*$/i.test(before)||/\b(chaque|chacun|chacune)\s+[a-zà-ÿœ]+\s+(avec|de)\s*(environ\s*)?$/i.test(before))return m;
-    const mass=/^(kg|g|mg|cl|ml|dl|l|litres?)$/i.test(unit),U=mass?unit.toLowerCase():"";
-    const acc=(u,q)=>mass||/^(jus|c\.)/i.test(u)?u:EN_UNIT.test(u)?enUnit(u,q):u.split(" ").length>1?u.replace(/^cuill(ères?|\.)/i,x=>acMot(x,q>=2)):acMot(u,q>=2);
+    const mass=MASSE.test(unit),U=mass?masseU(unit):"";
+    const acc=(u,q)=>mass&&u.length>2?u.replace(/s$/i,"")+((EN()?q>1:q>=2)?"s":""):mass||/^(jus|c\.)/i.test(u)?u:EN_UNIT.test(u)?enUnit(u,q):u.split(" ").length>1?u.replace(/^cuill(ères?|\.)/i,x=>acMot(x,q>=2)):acMot(u,q>=2);
     const rg=num.match(/^(\d+(?:[.,]\d+)?)(\s*(?:à|-|–|ou)\s*)(\d+(?:[.,]\d+)?)$/);
     if(rg){const a=parseFloat(rg[1].replace(",",".")),b=parseFloat(rg[3].replace(",","."));if(!a||!b)return m;
       const x=scaleQ(a,U,f),y=scaleQ(b,U,f),[yc,uc]=qU(y,U),X=fmtQ(uc===U?x:x*yc/y,uc),Y=fmtQ(yc,uc),sep=/à/.test(rg[2])?" à ":/ou/.test(rg[2])?" ou ":"-";
@@ -1451,25 +1454,34 @@ function scaleText(t,f,note){
     const [qc,uc]=qU(q,U);
     return fmtQ(qc,uc)+s2+(uc===U?acc(unit,q):uc);
   });
-  out=out.replace(/(?<![a-zà-ÿ])(bouquets?) garnis?(?![a-zà-ÿ])/gi,(m,b)=>b+(/s$/i.test(b)?" garnis":" garni"));
-  // « 1 œuf entiers » → « 1 œuf entier », « les 1 blancs » → « le blanc »
-  out=out.replace(/(^|[^\d½¼¾⅓⅔.,\/])((?:1[½¼¾⅓⅔]?|[½¼¾⅓⅔]) (?:œuf|oeuf|jaune|blanc|oignon) )(entiers|crus|durs|battus)(?![a-zà-ÿ])/g,(m,a,b,c)=>a+b+c.slice(0,-1));
-  // « les 3 gousses » devient « 1½ gousse », jamais « les 1½ gousse » ; « the 1 egg » → « the egg »
-  out=out.replace(/(?<![a-zà-ÿ])[Ll]es (?=1[½¼¾⅓⅔] [a-zà-ÿœ])/g,"").replace(/\b([Tt]he) 1 (?=[a-z]{3})(?!(?:cups?|tbsp|tsp|can|clove|slice|sprig|pinch|handful|stick|pound|ounce|inch|minute|hour|to|and)(?![a-z]))/g,"$1 ");
-  out=out.replace(/(?<![a-zà-ÿ])([Ll])es (?=[½¼¾] [a-zà-ÿœ]+)/g,(m,l,at,str)=>{const w=str.slice(at+m.length+2).match(/^[a-zà-ÿœ]+/i)[0];return AC_NOM.test(w)?l+(AC_FEM.test(w.replace(/s$/,""))?"a ":"e "):m});
-  out=out.replace(/(?<![a-zà-ÿ])([Ll])es 1 (?![½¼¾⅓⅔\d])(?=([a-zà-ÿœ]+))/g,(m,l,w,at,str)=>{
-    if(/^(à|ou|et)$/i.test(w))return m;
-    const nom=/^(gros|grosses?|petits?|petites?)$/i.test(w)?(str.slice(at+m.length+w.length).match(/^\s+([a-zà-ÿœ]+)/)||[])[1]||w:w;
-    return /^[aàâeéèêiîoôuûhœ]/i.test(w)?l+"’":l+(AC_FEM.test(nom.replace(/s$/,""))?"a ":"e ");
-  });
+  out=articles(out);
   // « le jus d'une orange », « une demi-cuillère », « jus de citron (1/2) » : les quantités en lettres suivent aussi
-  out=out.replace(/(?<![a-zà-ÿ])jus d['’]une? (demi[- ])?(orange|citron)(?![a-zà-ÿ])/gi,(m,demi,x)=>{
+  out=out.replace(/(?<![a-zà-ÿ])jus d['’](?:une?|1) (demi[- ])?(orange|citron)(?![a-zà-ÿ])/gi,(m,demi,x)=>{
     const q=scaleQ(demi?.5:1,"",f),o=/orange/i.test(x);
     if(q===1)return "jus d’"+(o?"une ":"un ")+x;
     if(q===.5)return "jus d’"+(o?"une demi-":"un demi-")+x;
     return "jus de "+fmtQ(q,"")+(q<1?(o?" d’":" de "):" ")+acMot(x,q>=2)});
   out=out.replace(/(?<![a-zà-ÿ])une demi[- ](cuillère)/gi,(m,c)=>{const q=scaleQ(.5,"",f);return q===.5?m:fmtQ(q,"")+" "+acMot(c,q>=2)});
   out=out.replace(/(jus de (?:citron|orange) )\((\d\/\d|[½¼¾]|\d+)\)/gi,(m,a,n)=>a+"("+fmtQ(scaleQ(numVal(n),"",f),"")+")");
+  return out;
+}
+// une fois les nombres recalculés : l'article et l'accord qui vont avec (« les 1 œuf » → « l'œuf »)
+function articles(out){
+  out=out.replace(/(?<![a-zà-ÿ])(bouquets?) garnis?(?![a-zà-ÿ])/gi,(m,b)=>b+(/s$/i.test(b)?" garnis":" garni"));
+  // « 1 œuf entiers » → « 1 œuf entier », « les 1 blancs » → « le blanc »
+  out=out.replace(/(^|[^\d½¼¾⅓⅔.,\/])((?:1[½¼¾⅓⅔]?|[½¼¾⅓⅔]) (?:œuf|oeuf|jaune|blanc|oignon) )(entiers|crus|durs|battus)(?![a-zà-ÿ])/g,(m,a,b,c)=>a+b+c.slice(0,-1));
+  // « les 3 gousses » devient « 1½ gousse », jamais « les 1½ gousse » ; « the 1 egg » → « the egg »
+  out=out.replace(/(?<![a-zà-ÿ])[Ll]es (?=1[½¼¾⅓⅔] [a-zà-ÿœ])/g,"").replace(/\b([Tt]he) 1 (?=[a-z]{3})(?!(?:cups?|tbsp|tsp|can|clove|slice|sprig|pinch|handful|stick|pound|ounce|inch|minute|hour|to|and)(?![a-z]))/g,"$1 ");
+  out=out.replace(/(?<![a-zà-ÿ])([Ll])es (?=[½¼¾] [a-zà-ÿœ]+)/g,(m,l,at,str)=>{const w=str.slice(at+m.length+2).replace(/^(?:gros|grosse|petite?|grande?|belle|beau) /i,"").match(/^[a-zà-ÿœ]+/i)[0];return AC_NOM.test(w)?l+(AC_FEM.test(w.replace(/s$/,""))?"a ":"e "):m});
+  out=out.replace(/(?<![a-zà-ÿ])([Ll])es 1 (?![½¼¾⅓⅔\d])(?=([a-zà-ÿœ]+))/g,(m,l,w,at,str)=>{
+    if(/^(à|ou|et)$/i.test(w))return m;
+    const nom=/^(gros|grosses?|petits?|petites?)$/i.test(w)?(str.slice(at+m.length+w.length).match(/^\s+([a-zà-ÿœ]+)/)||[])[1]||w:w;
+    return /^[aàâeéèêiîoôuûhœ]/i.test(w)?l+"’":l+(AC_FEM.test(nom.replace(/s$/,""))?"a ":"e ");
+  });
+  // « la moitié des 1 œuf » → « de l'œuf », « des 1½ œuf » → « de 1½ œuf »
+  out=out.replace(/(?<![a-zà-ÿ])([Dd])es (?=(?:1[½¼¾⅓⅔]|[½¼¾⅓⅔]) [a-zà-ÿœ])/g,"$1e ").replace(/(?<![a-zà-ÿ])([Dd])es 1 (?![½¼¾⅓⅔\d])(?=((?:gros |grosse |petit |petite )?)([a-zà-ÿœ]+))/g,(m,d,adj,w)=>AC_NOM.test(w)?!adj&&/^[aeiouàâéèêîôœ]/i.test(w)?d+"e l’":AC_FEM.test(w)?d+"e la ":d+"u ":m);
+  // « ½ gousse d'ail écrasées », « 3 oignons piqué »
+  out=out.replace(/((?:^|[^\d½¼¾⅓⅔.,\/])(?:1[½¼¾⅓⅔]?|[½¼¾⅓⅔]) gousse d['’]ail [a-zà-ÿ]+ée)s(?![a-zà-ÿ])/g,"$1").replace(/((?:[2-9]|\d\d)[½¼¾⅓⅔]? (?:œufs|oignons|citrons|blancs|jaunes) [a-zà-ÿ]{2,}é)(?![a-zà-ÿ])/g,"$1s");
   return out;
 }
 /* précision ou nom d'ingrédient qui porte une quantité (« 300 g », « 3 entiers et 3 séparés », « ou 250 ml », « voire 4 »,
@@ -1518,7 +1530,7 @@ function mepText(t,r,f){
     const u2=!unit?"":U?(uc===U?unit:uc):/^(c\.|cuill|tbsp|tsp)/i.test(unit)?unit:acMot(unit,q>=2);
     return fmtQ(U?qc:q,U?uc:"")+sp+u2+de+(unit?adj+nom:accord(adj+nom,q));
   });
-  return coupe?t:out;
+  return coupe?t:articles(out);
 }
 /* étiquette d'ingrédient d'une étape (« 200 g de lardons », « 12 petits oignons », « 1 coq ») : scaleText ne connaît que les
    nombres suivis d'une unité ; ici un nombre en tête compte aussi, arrondi comme dans la liste des ingrédients. */
@@ -4187,12 +4199,13 @@ function dtArticle(art,lu,v){
   return maj(fem?{le:"la ",du:"de la ",au:"à la "}[quoi]:{le:"le ",du:"du ",au:"au "}[quoi])}
 // la recette avec la réponse à sa place ; null si la quantité tapée ne se comprend pas. aVoir : des étapes citent peut-être encore l'ancienne quantité
 function repondDoute(r,d,rep){
-  const out={doutes:cleanDoutes(r.doutes).filter(x=>!(x.lu===d.lu&&(x.ingredient||"")===(d.ingredient||"")))},v=String(rep).replace(/\s+/g," ").trim();
+  const out={doutes:cleanDoutes(r.doutes).filter(x=>!(x.lu===d.lu&&(x.ingredient||"")===(d.ingredient||"")))};let v=String(rep).replace(/\s+/g," ").trim();
   if(v===d.lu)return {data:out};
   const it=dtIng(r,d);
   if(it){
     const u0=dtUni(it);let n=phrase(v+" x");
     {const m=n.q!=null&&!n.unite&&String(n.nom).match(/^([a-zà-ÿœ][a-zà-ÿœ .]{1,20}) x$/i);if(m)n={...n,unite:m[1],nom:"x"}} // « 1 cuillère » : une unité qu'on ne connaît pas
+    if(n.unite&&nomTete(n.unite)===nomTete(it.nom))n={...n,unite:""}; // « 4 œufs » pour des œufs : le nom, pas une unité
     if(n.q==null||n.nom!=="x"||n.q<=0||/^\s*[-–−]/.test(v))return null;
     if(!n.unite&&/^[\d\s.,/½¼¾⅓⅔⅛]+$/.test(v))n={...n,unite:u0.unite}; // « 500 » tout seul : la même unité qu'avant
     const neuf={...it,q:n.q,unite:n.unite,nom:n.unite?u0.nom:it.nom},pairs=[[it,neuf]],all=arr(r.ingredients).flatMap(g=>arr(g.items));let aVoir=false;
@@ -4200,13 +4213,16 @@ function repondDoute(r,d,rep){
     // dans les étapes, on ne remplace que « 800 g de farine » en entier ; le reste est signalé
     const rx=new RegExp(dtRx(d.lu).source+"(?=\\s+(?:de\\s+|d['’]\\s*|of\\s+)?"+u0.nom.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")","gi"),dit=editQ(n.q,n.unite)+(n.unite?" "+uL(n.unite):"");
     out.etapes=arr(r.etapes).map(e=>{const x={...e};if(x.texte)x.texte=String(x.texte).replace(rx,()=>dit);
-      if(arr(x.ingredients).length)x.ingredients=fixUse(x.ingredients,pairs);
+      if(arr(x.ingredients).length)x.ingredients=fixUse(x.ingredients,pairs,all);
       if(x.texte&&fixTexte(String(x.texte),pairs,all)!==x.texte)aVoir=true;
       // « 1 cuillère à café de levure » écrit autrement que « 1 c. à c. » : pas remplacé, on demande de relire
       else if(x.texte===e.texte&&u0.unite!==n.unite&&/^c\. à/.test(u0.unite)&&new RegExp("cuill[^.;]{0,30}"+u0.nom.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"i").test(x.texte||""))aVoir=true;
       return x});
     if(arr(r.miseEnPlace).length)out.miseEnPlace=r.miseEnPlace.map(t=>String(t).replace(rx,()=>dit));
     return {data:out,aVoir}}
+  // « 35 » à la place de « 45 min », « 160 » à la place de « 180 °C » : l'unité reste ; « de l'huile » à la place de « beurre » : l'article vient de la phrase
+  if(/^\d+(?:[.,]\d+)?$/.test(v)){const u=d.lu.match(/^\d+(?:[.,]\d+)?(?:\s*(?:à|-|–|ou|to)\s*\d+)?(\s*(?:min|mn|minutes?|h|heures?|hours?|°\s?[CF]?|degrés?|cm|mm))$/i);if(u)v+=u[1];else if(/^\d+\s*h/i.test(d.lu))v+=" min"}
+  else if(!/^(?:de l['’]|de la |du |des |les? |la |l['’]|d['’]|une? )/i.test(d.lu))v=v.replace(/^(?:de l['’]\s*|de la |du |des |les? |la |l['’]\s*|d['’]\s*|une? )(?=[a-zà-ÿœ])/i,"");
   // un mot : partout où il est écrit, avec sa majuscule en début de phrase
   // « d'amandes » devient « de noix », et l'inverse
   const rx=new RegExp("((?<![A-Za-zÀ-ÿœŒ])(?:de l['’]|de la\\s+|du\\s+|des\\s+|de\\s+|d['’]|à l['’]|à la\\s+|aux?\\s+|l['’]|l[ea]s?\\s+|une?\\s+))?"+dtRx(d.lu).source,"gi");
@@ -7413,12 +7429,14 @@ function parseLine(line,units){
   return {q,unite,...cut(rest)};
 }
 // une ligne corrigée est aussi corrigée dans le petit rappel « ingrédients » sous chaque étape
-function fixUse(list,pairs){
+function fixUse(list,pairs,all=[]){
   return arr(list).map(x=>{let t=String(x);
     for(const [a,b] of pairs){
       if(!a.nom||!b.nom)continue;
       const k=t.toLowerCase().indexOf(a.nom.toLowerCase());
       if(k<0||/[a-zà-ÿœ]/i.test(t[k-1]||"")||/[a-zà-ÿœ]/i.test(t[k+a.nom.length]||""))continue;
+      // « 1 sachet de sucre vanillé » n'est pas « sucre », « 3 pommes de terre » n'est pas « pommes »
+      if(all.some(i=>i!==a&&i.nom&&i.nom.length>a.nom.length&&i.nom.toLowerCase().includes(a.nom.toLowerCase())&&t.toLowerCase().includes(i.nom.toLowerCase())))continue;
       const qa=[[editQ(a.q,a.unite),a.unite],[fmtQ(a.q,a.unite),a.unite]].map(z=>z.filter(Boolean).join(" ")).find(z=>z&&t.startsWith(z+" ")),qb=[editQ(b.q,b.unite),b.unite].filter(Boolean).join(" ");
       let head=t.slice(0,k),tail=t.slice(k+a.nom.length);
       if(qa)head=(qb+head.slice(qa.length)).trimStart();
@@ -7455,6 +7473,18 @@ function bindEditContent(){
 // quantité d'un ingrédient corrigée : l'ancienne (« 120 g de sucre », « 120 g ») est aussi remplacée dans le texte des étapes qui nomment l'ingrédient.
 // Prudent : au moindre doute (même quantité pour deux ingrédients, intervalle « 100 à 120 g », autre nom derrière), on ne touche à rien.
 let etapesAVoir=false;
+// l'ingrédient a est devenu b (ou a été retiré) : l'étape dit-elle encore l'ancien nom ? « sucre vanillé » ne compte pas pour « sucre »
+function motReste(texte,a,b,all){
+  const net=n=>norm(n).replace(/’/g,"'"),nom=n=>net(n).split(/[,(]/)[0].trim(),
+    a1=(t,n)=>!!n&&rx(n).test(t),rx=n=>new RegExp("(?<![a-z0-9œ])"+n.split(/\s+/).map(w=>w.replace(/(?<=..)[sx]$/,"").replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"[sx]?").join("\\s+")+"(?![a-z0-9œ])","g");
+  const A=nom(a.nom),B=b?nom(b.nom):"";if(A.length<3||a1(B,A))return false;
+  const autres=all.filter(i=>i&&i!==a&&i.nom).map(i=>nom(i.nom));let T=net(texte);
+  if(autres.some(n=>a1(n,A)&&a1(A,n)))return false; // le même ingrédient, dans une autre partie
+  autres.filter(n=>a1(n,A)).sort((x,y)=>y.length-x.length).forEach(n=>{T=T.replace(rx(n)," ")});
+  if(a1(T,A))return true;
+  const w=EN()?A.split(/\s+/).pop():nomTete(A);
+  return w.length>2&&w!==A&&!a1(B,w)&&!autres.some(n=>a1(n,w))&&a1(T,w);
+}
 function fixTexte(texte,pairs,all){
   const rx=x=>String(x).replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),tete=i=>String(i.nom||"").toLowerCase().split(/[\s,(]+/)[0].replace(/(?<=..)s$/,""),
     qte=i=>editQ(i.q,i.unite)+"|"+String(i.unite||""),L0="[a-zà-ÿœ]",hits=[];
@@ -7517,12 +7547,11 @@ function readEditContent(was,raw){etapesAVoir=false;
     if(titre!==String(o.titre||"").trim())e.titre=titre;
     if(texte!==String(o.texte||"").trim())e.texte=texte;
     if(duree!==(Number(o.duree_min)||null))e.duree_min=duree;
-    if(pairs.length&&arr(o.ingredients).length)e.ingredients=fixUse(o.ingredients,pairs);
+    if(pairs.length&&arr(o.ingredients).length)e.ingredients=fixUse(o.ingredients,pairs,all);
     // le texte des étapes n'est jamais réécrit tout seul (il pouvait abîmer « 30 g de beurre ») : on prévient seulement
     if(pairs.length&&e.texte&&fixTexte(String(e.texte),pairs,all)!==e.texte)etapesAVoir=true;
     // « noix » devenu « noisettes » dans la liste, mais l'étape dit encore « les noix »
-    if(!etapesAVoir&&e.texte){const mot=n=>norm(n).split(/[^a-zœ]+/).find(w=>w.length>3)||"",dit=(t,w)=>new RegExp("(?<![a-zœ])"+w.replace(/[sx]$/,"")+"[sx]?(?![a-zœ])").test(norm(t)),
-      v=pairs.find(([a,b])=>{const w=mot(a.nom);return w&&b.nom&&!dit(b.nom,w)&&!all.some(i=>i!==a&&dit(i.nom,w))&&dit(e.texte,w)});if(v)etapesAVoir=v[0].nom}
+    if(!etapesAVoir&&e.texte){const v=[...pairs,...gone.map(i=>[i,null])].find(([a,b])=>motReste(e.texte,a,b,all));if(v)etapesAVoir=v[0].nom}
     if(gone.length&&arr(e.ingredients).length){const l=arr(e.ingredients).filter(t=>!gone.some(i=>hasNom(t,i)));if(l.length!==arr(e.ingredients).length)e.ingredients=l}
     if(o.partie&&ren.has(o.partie))e.partie=ren.get(o.partie);
     if(!e.titre&&!e.texte)return null;
@@ -7625,7 +7654,10 @@ function editForm(r,verif){
     $("#e-save").disabled=true;delete z.dataset.open;$("#sheet").classList.remove("editing");
     if(r._raw&&("titre" in upd||"themes" in upd)){const k="tr_"+LANG,o={...(upd[k]||r._raw[k]||{})};if("titre" in upd)o.titre=upd.titre;if("themes" in upd)o.themes=upd.themes;delete upd.titre;delete upd.themes;upd[k]=o}
     try{if(Object.keys(upd).length)await db.collection("recettes").doc(r.id).update(upd);brOublier(r.id);toast(typeof etapesAVoir==="string"?L(`Modifications enregistrées. Les étapes citent encore « ${etapesAVoir} » : relis-les.`,`Changes saved. The steps still mention “${etapesAVoir}”: check them.`):etapesAVoir?L("Modifications enregistrées. Les étapes citent encore l'ancienne quantité : relis-les.","Changes saved. The steps still mention the old amount: check them."):"Modifications enregistrées",etapesAVoir?{ms:9000}:undefined);etapesAVoir=false;if(z.isConnected&&openId===r.id&&z.innerHTML)openRecipe(r.id,true);
-      setTimeout(()=>{const a=document.activeElement;if(openId===r.id&&(!a||a===document.body))mjVers($("#sheet h1"))},150)}catch(e){z.dataset.open="1";$("#e-save").disabled=false;toast(e&&e.name==="QuotaExceededError"?L("Plus de place sur le téléphone : libère de l'espace puis réessaie","No space left on the phone: free some space and try again"):L("Échec de l'enregistrement","Saving failed"))}
+      setTimeout(()=>{const a=document.activeElement;if(openId===r.id&&(!a||a===document.body))mjVers($("#sheet h1"))},150)}catch(e){z.dataset.open="1";$("#e-save").disabled=false;
+      if(!recRaw.some(x=>x.id===r.id)){if(!confirm(L("Cette recette a été supprimée sur un autre appareil. La remettre dans ton carnet avec tes changements ?","This recipe was deleted on another device. Put it back in your cookbook with your changes?")))return;
+        const {id,...d}=was;try{await db.collection("recettes").add({...d,...upd});brOublier(r.id);closeSheet();toast(L("Recette remise dans ton carnet","Recipe back in your cookbook"))}catch{toast(L("Échec de l'enregistrement","Saving failed"))}return}
+      toast(e&&e.name==="QuotaExceededError"?L("Plus de place sur le téléphone : libère de l'espace puis réessaie","No space left on the phone: free some space and try again"):L("Échec de l'enregistrement","Saving failed"))}
   };
   $("#e-del").onclick=async()=>{
     const raw=recRaw.find(x=>x.id===r.id);if(!raw)return;const {id,...data}=raw;

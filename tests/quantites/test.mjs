@@ -94,4 +94,14 @@ essai("ce que la passe du 30/12 avait failli casser", () => {
   assert.equal(phrase("Garder 2 des 3 cm de pâte.", 3), "Garder 2 des 3 cm de pâte.");
   assert.equal(phrase("Ajouter 1 bouquet garni.", 3), "Ajouter 3 bouquets garnis.");
 });
+essai("2e tour du 30/12 : par personne, unités anglaises en toutes lettres, tailles de boîte, articles", () => {
+  const r = { ingredients: [{ groupe: "", items: [ing(4, "", "œufs"), ing(2, "", "oignons")] }] }, p = (x, f) => MEN.phraseText({ texte: x, ingredients: [] }, r, f), q = (x, f) => M.phraseText({ texte: x, ingredients: [] }, r, f);
+  for (const x of ["Compter 100 g de pâtes par personne.", "Verser 25 cl de soupe par convive.", "Verser 10 cl dans chaque assiette.", "Servir 150 g de riz cuit par assiette."]) assert.equal(q(x, 3), x);
+  assert.equal(p("Add 2 tablespoons of oil and 1 teaspoon salt.", 3), "Add 6 tablespoons of oil and 3 teaspoons salt.");
+  assert.equal(p("Brown 2 pounds of beef and 4 oz bacon, then 400 grams of rice.", 3), "Brown 6 pounds of beef and 12 oz bacon, then 1.2 kg of rice.");
+  assert.equal(p("Add a 400 g can of tomatoes.", 3), "Add a 400 g can of tomatoes.");
+  assert.equal(M.mepText("Sortir les 4 œufs du frigo.", r, .25), "Sortir l’œuf du frigo.".replace("’", M.mepText("les 4 œufs", r, .25)[1]));
+  assert.equal(M.mepText("Émincer les 2 oignons.", r, .25), "Émincer le ½ oignon.");
+  assert.equal(q("La moitié des 4 œufs.", .25), "La moitié de l’œuf."); assert.equal(q("Le jus d'1 citron.", 3), "Le jus de 3 citrons.");
+});
 console.log(`${n} essais réussis`);

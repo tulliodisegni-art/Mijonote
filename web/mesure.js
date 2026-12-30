@@ -29,6 +29,7 @@
     mask_all_text: true,
     mask_all_element_attributes: true,
     person_profiles: "never",
+    advanced_disable_flags: true, // cette demande-là envoyait l'adresse complète (code d'invitation compris), sans passer par before_send
     capture_exceptions: true,
     // l'adresse de la page sans ses paramètres : un code d'invitation (?famille=…) ou un lien de partage n'a rien à faire ici
     before_send: function (ev) {
