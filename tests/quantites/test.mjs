@@ -124,4 +124,15 @@ essai("2e tour, suite : même arrondi que la liste, taille des boîtes, « with 
     for (let n = 1; n <= 20; n++) { const t = MEN.scaleText(`${q} ${u} x`, n / 6) || `${q} ${u} x`, w = l({ q, unite: u }, n / 6); assert.ok(t.startsWith(w + " "), `${q} ${u}, ${n} pers. : liste ${w}, phrase ${t}`); }
   assert.equal(MEN.unitEN("cups", 1.04), "cup"); assert.equal(MEN.unitEN("pint", 2), "pints");
 });
+essai("3e tour : lbs, « 2 to 3 », « 3 garlic cloves », « 1 can (400 g) », jus de 2 citrons", () => {
+  const r = { ingredients: [{ groupe: "", items: [ing(2, "lbs", "beef"), ing(3, "cloves", "garlic"), ing(1, "can", "tomatoes"), ing(2, "", "onions")] }] }, p = (x, f) => MEN.phraseText({ texte: x, ingredients: [] }, r, f);
+  assert.equal(p("Brown the 2 lbs beef.", .5), "Brown the 1 lb beef."); assert.equal(p("Add 2 to 3 tbsp oil.", 3), "Add 6 to 9 tbsp oil."); assert.equal(p("Add 2 or 3 tbsp oil.", .5), "Add 1 or 1½ tbsp oil.");
+  assert.equal(p("Add 3 garlic cloves.", 3), "Add 9 garlic cloves."); assert.equal(p("Add 1 can (400 g) tomatoes.", 3), "Add 3 cans (400 g) tomatoes."); assert.equal(p("Add 2 cans (800 g) tomatoes.", 2), "Add 4 cans (1.6 kg) tomatoes.");
+  assert.equal(MEN.mepText("Chop the 2 large onions", r, 2), "Chop the 4 large onions"); assert.equal(MEN.useText("juice of 1 lime", r, 3), "juice of 3 limes");
+  const q = { ingredients: [{ groupe: "", items: [ing(3, "gousses", "ail"), ing(2, "c. à s.", "farine"), ing(3, "cs", "sucre")] }] };
+  assert.equal(phrase("Hacher 3 grosses gousses d'ail.", 2, q), "Hacher 6 grosses gousses d'ail."); assert.equal(phrase("Ajouter 2 grosses cuillères à soupe de farine.", 2, q), "Ajouter 4 grosses cuillères à soupe de farine.");
+  assert.equal(phrase("Ajouter 1 boîte de tomates (400 g).", 3, q), "Ajouter 3 boîtes de tomates (400 g)."); assert.equal(M.useText("jus de 2 citrons", q, 3), "jus de 6 citrons"); assert.equal(M.useText("zeste d'1 citron", q, 3), "zeste de 3 citrons");
+  assert.equal(M.mepText("Peser les 2 c. à s. de farine", q, .5), "Peser la c. à s. de farine");
+  for (const x of ["Poser 3 gousses par assiette.", "Couper en 2 grosses parts.", "Mélanger 3 petites minutes.", "Laisser 2 bonnes heures."]) assert.equal(phrase(x, 2, q), x);
+});
 console.log(`${n} essais réussis`);

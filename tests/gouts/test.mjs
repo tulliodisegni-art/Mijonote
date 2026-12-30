@@ -84,6 +84,9 @@ for (const x of ["chopped nuts", "nuts", "nut butter", "Brazil nuts", "filberts"
 for (const x of ["coconut", "nutmeg", "doughnuts", "peanuts", "butternut squash", "pine nuts", "tiger nuts", "corn nuts", "nut-free chocolate", "water chestnut"]) vu(x, A("fruitsacoque"), false);
 vr("nuts en étape", { etapes: [{ texte: "Fold in the nuts." }] }, A("fruitsacoque"), true); vr("nutmeg en étape", { etapes: [{ texte: "Grate the nutmeg and the coconut." }] }, A("fruitsacoque"), false);
 for (const x of ["half-and-half", "half & half", "Monterey Jack", "pepper jack", "Velveeta", "Cool Whip"]) vu(x, A("lactose"), true);
+for (const x of ["butter beans", "sunflower seed butter", "apple butter", "peanut butter", "hemp milk", "haricots beurre"]) vu(x, A("lactose"), false);
+for (const x of ["quark", "casein", "caséine", "dulce de leche", "butter", "butter beans and butter"]) vu(x, A("lactose"), true);
+vu("scampi", A("crustaces"), true); vu("crab apples", A("crustaces"), false); vu("coques de meringue", A("crustaces"), false); vu("glass noodles", A("gluten"), false); vu("egg noodles", A("gluten"), true); vu("Snickers", A("arachide"), true); vu("hoisin sauce", A("soja"), true);
 for (const x of ["noix de coco", "lait de coco", "beurre de cacao", "pâtes de fruits", "noix de muscade", "moules à financiers", "cuissot de daim"]) vu(x, A("fruitsacoque"), false);
 for (const x of ["beurre de cacahouète", "beurre de cacao", "lait de coco"]) vu(x, A("lactose"), false);
 for (const x of ["crackers de riz", "pâtes de fruits", "pâte de coing", "épices à fajitas"]) vu(x, G, false);
