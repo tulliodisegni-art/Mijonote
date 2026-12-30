@@ -80,6 +80,7 @@
   // Dernier état connu, gardé sur le téléphone (hors ligne) ; il ne vaut que pour le compte qui l'a obtenu.
   const noter = (info) => {
     if (!info || !info.entitlements) return false;
+    if (window.Retractation) window.Retractation.noter(info);   // date d'achat, pour « Renoncer au contrat ici »
     const actif = !!(info.entitlements.active && info.entitlements.active[DROIT]);
     try { localStorage.setItem("mj_plus_store", JSON.stringify({ actif, uid: uidRC })); } catch (e) {}
     return actif;
@@ -323,9 +324,11 @@ ${store ? `<button class="go" data-f="mois">S'abonner au mois</button>
     bandeau(e);   // abonné : pas de rappel d'essai
   }
   // Mon compte : la formule en cours, et de quoi s'abonner, restaurer ou gérer. "" tant que Mijonote+ est éteint.
+  // Droit de rétractation (retractation.js) : vide sans achat récent, et gardé si la vente ferme.
+  const renoncer = () => (window.Retractation ? window.Retractation.html("btn ghost block") : "");
   function ligne() {
     const e = dernier;
-    if (proprio() || !e || !["gratuit", "essai", "plus"].includes(e.formule) || (natif() && !iap())) return "";
+    if (proprio() || !e || !["gratuit", "essai", "plus"].includes(e.formule) || (natif() && !iap())) return renoncer() ? `<section class="acc"><h2>Mijonote+</h2>${renoncer()}</section>` : "";
     const actif = e.formule === "plus" || (iap() && connu());
     const gerer = natif() && iap() && connu()
       ? (window.Capacitor.getPlatform() === "ios" ? "https://apps.apple.com/account/subscriptions" : "https://play.google.com/store/account/subscriptions?package=fr.officinadisegni.mijonote") : "";
@@ -333,8 +336,8 @@ ${store ? `<button class="go" data-f="mois">S'abonner au mois</button>
     return `<section class="acc"><h2>Mijonote+</h2><p class="note" style="margin:0 0 .5rem">${actif ? "Mijonote+ est actif. Merci !"
       : e.formule === "essai" ? `Lectures par l'IA sans compter (300 par mois au plus) pendant encore ${joursRestants(e.fin_essai)} jour${joursRestants(e.fin_essai) > 1 ? "s" : ""}. Ensuite, ${e.par_mois || 5} par mois.`
         : `Il te reste ${n} lecture${n > 1 ? "s" : ""} ce mois-ci.`}</p>${actif
-      ? (gerer ? `<a class="btn ghost block" href="${gerer}" target="_blank" rel="noopener">Gérer mon abonnement</a>` : "")
-      : `<button class="btn block" data-mjplus>Découvrir Mijonote+</button>`}</section>`;
+      ? (gerer ? `<a class="btn ghost block" href="${gerer}" target="_blank" rel="noopener">Résilier ou gérer mon abonnement</a>` : "")
+      : `<button class="btn block" data-mjplus>Découvrir Mijonote+</button>`}${renoncer()}</section>`;
   }
   document.addEventListener("click", (ev) => {
     if (ev.target.closest && ev.target.closest("[data-mjplus]")) ecran(Object.assign({}, dernier, { formule: "gratuit" }), "compte");
