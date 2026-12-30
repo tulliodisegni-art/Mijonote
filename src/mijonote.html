@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:.875rem -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
-label.btn.block{box-sizing:border-box;width:100%;max-width:100%}.famgest{margin:.3rem 0 .5rem}.famgest>summary{cursor:pointer;list-style:none;padding:.45rem 0;min-height:38px}.famgest>summary::-webkit-details-marker{display:none}
+label.btn.block,a.btn.block{box-sizing:border-box;width:100%;max-width:100%}.famgest{margin:.3rem 0 .5rem}.famgest>summary{cursor:pointer;list-style:none;padding:.45rem 0;min-height:38px}.famgest>summary::-webkit-details-marker{display:none}
 /* jugement du 23/12/2026 : contrastes du mode clair, zones à toucher, liens dans la palette */
 html[data-theme=light] section.block>h2 .hand,html[data-theme=light] .sauce-head .hand{color:#96600a}
 .backlink{min-height:44px;display:inline-flex;align-items:center}
@@ -610,6 +610,7 @@ section.block>h2 .hand{color:var(--saffron);font-size:1.125rem}
 .variants .btn{padding:.75rem .6rem;font-size:.875rem}
 .tag.sport{background:var(--basil-soft);color:var(--basil)}
 .confirm{background:var(--berry-soft);border-radius:var(--r);padding:.9rem;display:flex;flex-direction:column;gap:.6rem}
+@media (max-width:350px){#saveIdea .pt{display:none}}
 @media (max-width:380px){.heroband h1{font-size:1.75rem}.tile{width:142px}}
 
 /* Mon livre à offrir */
@@ -808,6 +809,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .famcard{flex:none;width:150px;scroll-snap-align:start;display:flex;flex-direction:column;gap:.25rem;border:0;background:var(--surface);border-radius:18px;padding:0 0 .7rem;box-shadow:var(--shadow);text-align:left;font:inherit;color:var(--ink);cursor:pointer;overflow:hidden}
 .famcard img,.famcard .fi{width:100%;height:110px;object-fit:cover;display:grid;place-items:center;background:var(--bg);font-size:2.2rem}
 .famcard b{font-family:var(--display);font-weight:400;font-size:1rem;line-height:1.2;padding:0 .7rem}
+.famqui{display:flex;flex-direction:column;margin:.8rem 0 .2rem}.famqui b{font-family:var(--display);font-weight:400;font-size:1.125rem}.famqui small{color:var(--muted);font-size:.8125rem}.famrow{border:0;font:inherit;color:var(--ink);text-align:left;width:100%}.famrow img,.famrow i{width:44px;height:44px;border-radius:10px;object-fit:cover;flex:none;display:grid;place-items:center;background:var(--bg);font-style:normal}
 .famcard small{color:var(--muted);font-size:.75rem;padding:0 .7rem;line-height:1.25}
 
 .ic{width:1.15em;height:1.15em;flex:none;display:inline-block;vertical-align:-.2em}
@@ -1323,7 +1325,7 @@ let foundSeen=null;
       recRaw=s.docs.map(d=>fixTxt({id:d.id,...d.data()}));
       for(const r of recRaw)if(typeof r.origine==="string"){const v=r.origine;r.origine=null;if(v&&!r.provenance)r.provenance=v;try{db.collection("recettes").doc(r.id).update({origine:null,...(v?{provenance:v}:{})}).catch(()=>{})}catch{}}
       relocalize();
-      loaded=true;famSyncSoon();render();
+      loaded=true;famSyncSoon();render();famCibleVoir();famIdee();
       if(openId){const now=recRaw.find(r=>r.id===openId);if(JSON.stringify(now)!==was){if(now&&noPics(now)===wasP)stepPicsSync(recettes.find(r=>r.id===openId));else if(!editOpen()){
         // une note en train d'être tapée n'est pas effacée quand la fiche se redessine (3e jugement du 24/12/2026)
         const n=document.activeElement&&document.activeElement.id==="maNote"?document.activeElement.value:null;openRecipe(openId,true);
@@ -3245,7 +3247,7 @@ function viewScan(){
   const segBtns=MODES.map(([k,l])=>`<button data-act="mode" data-m="${k}" aria-pressed="${(s.social.fam&&mode==="social"?"photo":mode)===k}" ${s.busy?"disabled":""}>${l}</button>`).join("");
   return `
   <div class="pagehead"><span class="emo pemo" aria-hidden="true">📖</span><h1>${L("Ajouter","Add")}</h1><p>${L("Tes livres, les recettes de tes proches et celles vues sur les réseaux : Mijonote les lit et les range pour toi.","Your books, your family's recipes and the ones you see on social media: Mijonote reads and files them for you.")}</p></div>
-  ${noAiNote()}${noDbNote()}
+  ${noAiNote()}${noDbNote()}${famCibleHTML()}
   <div class="stack">
     ${window.MJ_FENETRE&&s.err?`<div class="err">${esc(s.err)}</div>`:""}
     ${fj?fenSourceHTML(s):`<div class="seg" role="group" aria-label="Source de la recette" style="grid-template-columns:repeat(auto-fit,minmax(3.2rem,1fr));border-radius:28px">${segBtns}</div>`}
@@ -5311,8 +5313,6 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{const v=b.da
   if(v==="album"&&st.view==="album"&&st.album.cur){albumSave();st.album.cur=null;st.album.link="";render();window.scrollTo(0,0);return}
   go(v)});
 function go(v){st.view=v;render();window.scrollTo(0,0);imgSoon()}
-// « Commencer » du bandeau famille : jusqu'à la carte du carnet de famille, pas seulement en haut de Mon compte
-document.addEventListener("click",ev=>{if(ev.target.closest("[data-gofam]"))setTimeout(()=>$("#accFam")?.scrollIntoView({block:"start"}),80)});
 // après un appui qui fait disparaître un écran, un 2e appui rapproché ne doit pas traverser jusqu'à ce qui est dessous
 let avaleJusqua=0;const avaler=()=>{avaleJusqua=Date.now()+450};
 window.addEventListener("click",ev=>{if(Date.now()<avaleJusqua&&!ev.target.closest("#toast")){ev.stopPropagation();ev.preventDefault()}},true);
@@ -6146,8 +6146,8 @@ function showRecipe(r,opt={}){
   const full=r,parts=partsOf(full);if(partSel!=null&&!parts.some(p=>p.i===partSel))partSel=null;
   const R=onlyPart(full,partSel);
   // fiche redessinée pendant « Modifier » (photo ou astuce d'étape ajoutée) : le formulaire en cours est gardé tel quel (tour 13)
-  const ez0=opt.refresh&&!opt.temp&&openId===r.id?document.getElementById("editZone"):null,keepEdit=ez0&&ez0.dataset.open&&ez0.innerHTML?ez0:null;
-  if(opt.refresh&&openId!==r.id)$("#sheet").classList.remove("editing");
+  const memeF=!!(opt.refresh&&opt.fam&&cur&&cur.opt.fam&&cur.r.id===r.id),ez0=opt.refresh&&(!opt.temp&&openId===r.id||memeF)?document.getElementById("editZone"):null,keepEdit=ez0&&ez0.dataset.open&&ez0.innerHTML?ez0:null;
+  if(opt.refresh&&openId!==r.id&&!memeF)$("#sheet").classList.remove("editing");
   const fid0=opt.refresh&&document.activeElement&&$("#sheet").contains(document.activeElement)?document.activeElement.id:"";
   if(!opt.refresh&&$("#sheet").hidden)sheetFrom=document.activeElement;
   cur={r,opt};openId=opt.temp?null:r.id;
@@ -6160,7 +6160,8 @@ function showRecipe(r,opt={}){
   sh.innerHTML=`
   <div class="cover ${fam(r)}"><div class="inner">
     <div class="bar"><button class="iconbtn" id="closeSh">‹ Retour</button>
-      ${opt.temp?((opt.idea||opt.fam||opt.lien||opt.cat)&&db?`<button class="btn" id="saveIdea" style="padding:.5rem 1rem">${L("Ajouter au carnet","Add to cookbook")}</button>`:"<span></span>"):`<span class="row" style="gap:.4rem"><button class="iconbtn" id="shareR">${L("Partager","Share")}</button><button class="iconbtn" id="moreR" aria-haspopup="true" aria-expanded="false" aria-label="${L("Plus","More")}">⋯</button></span>
+      ${opt.temp?((opt.idea||opt.fam||opt.lien||opt.cat)&&db?`<span class="row" style="gap:.4rem"><button class="btn" id="saveIdea" style="padding:.5rem 1rem">${opt.fam?`<span>${L("Copier","Copy")}<span class="pt"> ${L("dans mon carnet","to my cookbook")}</span></span>`:L("Ajouter au carnet","Add to cookbook")}</button>${opt.fam&&famPeut(opt.fam.auteur)?`<button class="iconbtn" id="moreR" aria-haspopup="true" aria-expanded="false" aria-label="${L("Plus","More")}">⋯</button></span>
+      <div class="moremenu" id="moreMenu" role="menu" hidden><button id="editR">${emo("✏️")} ${L("Modifier la recette","Edit the recipe")}</button><label class="stepadd">${emo("📷")} ${r._preview?L("Changer la photo","Change photo"):L("Ajouter une photo","Add a photo")}<input type="file" accept="image/*" id="coverIn" hidden></label></div>`:"</span>"}`:"<span></span>"):`<span class="row" style="gap:.4rem"><button class="iconbtn" id="shareR">${L("Partager","Share")}</button><button class="iconbtn" id="moreR" aria-haspopup="true" aria-expanded="false" aria-label="${L("Plus","More")}">⋯</button></span>
       <div class="moremenu" id="moreMenu" role="menu" hidden><button id="editR">${emo("✏️")} ${L("Modifier la recette","Edit the recipe")}</button>${db&&assets?`<label class="stepadd">${emo("📷")} ${r.photo?L("Changer la photo","Change photo"):L("Ajouter une photo","Add a photo")}<input type="file" accept="image/*" id="coverIn" hidden></label>${!r.photo&&sample&&!imgAvail()?`<button class="stepadd tip" id="coverIllu">${emo("🎨")} ${L("Illustration créée par IA","AI illustration")}</button>`:""}`:""}${!isBase(r)?albAddBtn(r):""}</div>`}</div>
     ${r.photo||r._preview?`<div class="coverphoto"><img src="${esc(r.photo?pic(r.photo):r._preview)}" alt="${esc(r.titre)}"></div>${r.photo&&r.photo===(r._raw||r).photoIA?`<p class="note" style="margin:.4rem 0 0;text-align:right">${L("Image créée par l'IA.","Image created by AI.")} ${signalerIA(L("Photo de plat créée par l'IA","AI dish picture"),r.titre)}</p>`:""}`:`<div class="bigart">${icoOf(r)}</div>`}
     <div class="hero">
@@ -6170,6 +6171,7 @@ function showRecipe(r,opt={}){
       ${r.resume?`<p style="margin:0">${esc(r.resume)}</p>`:""}
       ${gwarnHTML(r)}
       ${(()=>{const x=srcOf(r);return x?`<div class="srcfrom">${emo(x[0])}<span><span class="srclbl">${L("Source","Source")}</span> ${esc(x[1])}</span></div>`:""})()}
+      ${opt.fam?`<div class="srcfrom">${emo("👪")}<span>${L(`Carnet ${esc(DE(opt.fam.auteur_nom||"?"))}`,`${esc(opt.fam.auteur_nom||"?")}'s cookbook`)}${famPeut(opt.fam.auteur)?L(" · tu peux la modifier"," · you can edit it"):""}</span></div>`:""}
       ${r.lien&&/^https?:\/\//i.test(String(r.lien).trim())?`<a class="srclink" href="${esc(r.lien)}" target="_blank" rel="noopener">${r.video||platformOf(r.lien)?L(`▶ Voir la vidéo sur ${platformOf(r.lien)||host(r.lien)}`,`▶ Watch the video on ${platformOf(r.lien)||host(r.lien)}`)+" ↗":`Voir la recette sur ${esc(host(r.lien)||"le site")} ↗`}</a>`:""}
       ${!opt.temp&&vers.length>1?`<div><div class="eyebrow" style="color:var(--ink);opacity:.7;margin-top:.4rem">${vers.length} versions dans tes livres</div><div class="versions">${vers.map(v=>`<button data-ver="${esc(v.id)}" aria-pressed="${v.id===r.id}">${esc(v.livre||"Sans livre")}${v.page?" · p. "+esc(v.page):""}</button>`).join("")}</div></div>`:""}
     </div>
@@ -6225,7 +6227,7 @@ function showRecipe(r,opt={}){
     ${!opt.temp&&db?journalHTML(r):""}
     ${opt.cat?`<p class="note" style="text-align:center">${L("Une recette classique proposée par Mijonote, écrite par une IA, pas testée : vérifie les allergènes. Ajoute-la à ton carnet pour la modifier à ton goût.","A classic recipe from Mijonote, written by AI, not tested: check the allergens. Add it to your cookbook to adjust it to your taste.")}</p>`:""}
     ${opt.idea?`<p class="note" style="text-align:center">${L("Idée imaginée par l'IA, sans être testée : vérifie les allergènes.","Idea made up by AI, not tested: check the allergens.")} ${signalerIA(L("Idée de Mijonote","Mijonote idea"),r.titre)}</p>`:""}
-    ${(opt.fam||opt.lien)&&!opt.idea?`<p class="note" style="text-align:center">${L("Recette envoyée par quelqu'un d'autre.","Recipe sent by someone else.")} ${signalerIA(L("Recette reçue d'un proche","Recipe received from someone"),r.titre)}</p>`:""}
+    ${opt.lien&&!opt.idea||opt.fam?`<p class="note" style="text-align:center">${opt.fam?L("Recette partagée par un proche.","Recipe shared by a loved one."):L("Recette envoyée par quelqu'un d'autre.","Recipe sent by someone else.")} ${signalerIA(L("Recette reçue d'un proche","Recipe received from someone"),r.titre)}</p>`:""}
     <div id="editZone"></div>
     <div class="cookbar"><button class="btn block" id="cookGo" ${!arr(r.etapes).length?"disabled":""}>${r.videoAsset?L("▶ La recette en vidéo, étape par étape","▶ Step-by-step video recipe"):"Lancer le mode cuisine"}</button></div>
   </div>`;
@@ -6277,7 +6279,7 @@ function showRecipe(r,opt={}){
     i.onblur=()=>valider(false);i.focus();i.select();
   };
   $("#cookGo").onclick=()=>{if(Date.now()<(window.mjSaveT||0))return;startCook(R)}; // 2e appui sur « Enregistrer » qui tombe ici : ignoré
-  const er=$("#editR");if(er)er.onclick=()=>editForm(r);
+  const er=$("#editR");if(er)er.onclick=()=>editForm(r,false,opt.fam);
   const ns=$("#nutriSrc");if(ns)ns.onclick=async()=>{const z=$("#nutriDet"),ouvrir=z.hidden;if(ouvrir){if(!await nutriLoad())return;z.innerHTML=nutriDetHTML(r)}z.hidden=!ouvrir;ns.setAttribute("aria-expanded",String(ouvrir))};
   if(!opt.temp&&r.id)setTimeout(()=>nutriMaj(r.id),0);
   if(!opt.temp&&r.id&&db&&!keepEdit)brProposer(r);
@@ -6291,7 +6293,7 @@ function showRecipe(r,opt={}){
     const data={provenance:"manuscrit",perso:true,livre:who.trim()||L("Mes proches","My loved ones"),auteur:null,page:""};
     try{await db.collection("recettes").doc(r.id).update(data);Object.assign(r._raw||r,data);showRecipe(loc(r._raw||r),{refresh:true});toast(L("Rangée dans tes recettes de cœur","Moved to your family recipes"))}catch{toast(L("Pas enregistré. Réessaie.","Not saved. Try again."))}};
   const sa=$("#secAdd");if(sa)sa.onclick=()=>editSecret(r);
-  const ci=$("#coverIn");if(ci)ci.onchange=async()=>{const f=ci.files&&ci.files[0];if(!f)return;toast(L("Envoi de la photo…","Uploading photo…"));try{const sm=await shrinkPhoto(f,1600);const id=(await assets.upload(sm,{type:"image/jpeg"})).id;await albumSetPhoto(r.id,id);showRecipe(loc((r._raw||r)),{...opt,refresh:true});toast(L("Photo ajoutée","Photo added"))}catch{toast(L("Pas enregistré. Réessaie.","Not saved. Try again."))}};
+  const ci=$("#coverIn");if(ci)ci.onchange=async()=>{const f=ci.files&&ci.files[0];if(!f)return;if(opt.fam)return famPhoto(opt.fam,f);toast(L("Envoi de la photo…","Uploading photo…"));try{const sm=await shrinkPhoto(f,1600);const id=(await assets.upload(sm,{type:"image/jpeg"})).id;await albumSetPhoto(r.id,id);showRecipe(loc((r._raw||r)),{...opt,refresh:true});toast(L("Photo ajoutée","Photo added"))}catch{toast(L("Pas enregistré. Réessaie.","Not saved. Try again."))}};
   const cil=$("#coverIllu");if(cil)cil.onclick=async()=>{cil.disabled=true;await albumIllu(r.id,cil);const x=recettes.find(y=>y.id===r.id);if(x)showRecipe(x,{...opt,refresh:true})};
   sh.querySelectorAll("[data-tip]").forEach(b=>b.onclick=()=>editTip(r,null,b.dataset.tip));
   sh.querySelectorAll("[data-stip]").forEach(b=>b.onclick=()=>{const [si,ti]=b.dataset.stip.split(":");editTip(r,+si,ti)});
@@ -7588,15 +7590,16 @@ function brProposer(r){
 }
 
 // verif : ouvert par « Corriger » ; les points à vérifier restent rappelés en haut, et le formulaire va au champ concerné
-function editForm(r,verif){
-  const z=$("#editZone"),was=freshRaw(r),pts=verif?chkListe(r):[];const h=brEmpreinte(was),garde=()=>brGarder(r.id,h);z.dataset.dirty="";z.oninput=z.onchange=()=>{z.dataset.dirty="1";garde()};
+// pf : la recette d'un proche (mj_partages) qui m'a donné le droit de la modifier
+function editForm(r,verif,pf){
+  const z=$("#editZone"),was=freshRaw(r),pts=verif?chkListe(r):[];const h=brEmpreinte(was),garde=()=>{if(!pf)brGarder(r.id,h)};z.dataset.dirty="";z.oninput=z.onchange=()=>{z.dataset.dirty="1";garde()};
   // « Retirer », « Monter », « Ajouter » : pas de saisie, mais un changement à garder aussi
   z.onclick=ev=>{if(ev.target.closest(".es-del,.es-up,#e-sadd,#e-gadd")){z.dataset.dirty="1";setTimeout(garde)}};
   $("#brouillon")?.remove();
   $("#sheet").classList.add("editing"); // les photos et astuces de chaque étape apparaissent
   z.innerHTML=`<section class="block preview"><h2>Modifier</h2>
     ${pts.length?`<div class="notice chkrec" id="e-chk"><strong>${emo("✍️")} ${chkTitre(pts.length)}</strong><ul>${pts.map(x=>`<li>${esc(x.a.replace(CHK_RX,""))}</li>`).join("")}</ul><label><input type="checkbox" id="e-chkok"> ${L("C'est relu : retirer ces points en enregistrant","Checked: remove these points when saving")}</label></div>`:""}
-    ${arr(r.etapes).length?`<p class="note" style="margin:0 0 .6rem">${L("Les photos et les astuces se mettent sous chaque étape, plus haut.","Photos and tips go under each step, further up.")} <button type="button" class="linkbtn" id="e-toSteps">${L("Y aller","Go there")}</button></p>`:""}
+    ${pf?`<p class="note" style="margin:0 0 .6rem">${L(`Tu modifies le carnet ${esc(DE(pf.auteur_nom||"?"))}. Tout le monde verra ta version.`,`You are editing ${esc(pf.auteur_nom||"?")}'s cookbook. Everyone will see your version.`)}</p>`:arr(r.etapes).length?`<p class="note" style="margin:0 0 .6rem">${L("Les photos et les astuces se mettent sous chaque étape, plus haut.","Photos and tips go under each step, further up.")} <button type="button" class="linkbtn" id="e-toSteps">${L("Y aller","Go there")}</button></p>`:""}
     <div class="field"><label for="e-titre">Titre</label><input id="e-titre" value="${esc(r.titre)}"></div>
     <div class="two"><div class="field"><label for="e-livre">${r.provenance==="texte"?L("De qui ?","From whom?"):L("Livre","Book")}</label><input id="e-livre" value="${esc(r.livre||"")}"></div>
       <div class="field"><label for="e-page">Page</label><input id="e-page" value="${esc(r.page||"")}"></div></div>
@@ -7651,6 +7654,10 @@ function editForm(r,verif){
       const nh=new Set(),used=new Set();arr(was.ingredients).forEach((g,gi)=>arr(g.items).forEach((it,ii)=>{if(!h.has(gi+"-"+ii))return;let nk=pos.get(it);if(!nk&&it&&it.nom){const c=byNom.get(gN(g)+"\u0001"+it.nom)||byNom.get(it.nom);if(c&&!used.has(c))nk=c}if(nk){nh.add(nk);used.add(nk)}}));
       h.clear();nh.forEach(x=>h.add(x));crsSet(r.id,{have:[...nh]})}}catch{}}
     if($("#e-chkok")?.checked){const now=recRaw.find(x=>x.id===r.id)||was,out=chkRangs(now,loc(now));if(out.size)Object.assign(upd,sansAstuces(now,out))}
+    if(pf){const b=$("#e-save");b.disabled=true;const rep=await famEnregistre(pf,upd);if(!z.isConnected)return;
+      if(rep!=="ok"){b.disabled=false;return}
+      delete z.dataset.open;z.dataset.dirty="";$("#sheet").classList.remove("editing");await famLoad(true);
+      if(cur&&cur.opt.fam&&famCle(cur.opt.fam)===famCle(pf)){openFamRecipe(famCle(pf),true);mjVers($("#sheet h1"))}toast(L("Modifications enregistrées","Changes saved"));return}
     $("#e-save").disabled=true;delete z.dataset.open;$("#sheet").classList.remove("editing");
     if(r._raw&&("titre" in upd||"themes" in upd)){const k="tr_"+LANG,o={...(upd[k]||r._raw[k]||{})};if("titre" in upd)o.titre=upd.titre;if("themes" in upd)o.themes=upd.themes;delete upd.titre;delete upd.themes;upd[k]=o}
     try{if(Object.keys(upd).length)await db.collection("recettes").doc(r.id).update(upd);brOublier(r.id);toast(typeof etapesAVoir==="string"?L(`Modifications enregistrées. Les étapes citent encore « ${etapesAVoir} » : relis-les.`,`Changes saved. The steps still mention “${etapesAVoir}”: check them.`):etapesAVoir?L("Modifications enregistrées. Les étapes citent encore l'ancienne quantité : relis-les.","Changes saved. The steps still mention the old amount: check them."):"Modifications enregistrées",etapesAVoir?{ms:9000}:undefined);etapesAVoir=false;if(z.isConnected&&openId===r.id&&z.innerHTML)openRecipe(r.id,true);
@@ -7660,6 +7667,9 @@ function editForm(r,verif){
       toast(e&&e.name==="QuotaExceededError"?L("Plus de place sur le téléphone : libère de l'espace puis réessaie","No space left on the phone: free some space and try again"):L("Échec de l'enregistrement","Saving failed"))}
   };
   $("#e-del").onclick=async()=>{
+    if(pf){if(!confirm(L(`Supprimer « ${r.titre} » du carnet ${DE(pf.auteur_nom||"?")} ? ${pf.auteur_nom||"?"} pourra la remettre pendant ${FAM_JOURS} jours.`,`Delete “${r.titre}” from ${pf.auteur_nom||"?"}'s cookbook? ${pf.auteur_nom||"?"} can bring it back for ${FAM_JOURS} days.`)))return;
+      const b=$("#e-del");b.disabled=true;if(await famChanger(pf.auteur,pf.id,"suppr")!=="ok"){if(b.isConnected)b.disabled=false;return}
+      z.dataset.dirty="";$("#sheet").classList.remove("editing");closeSheet();await famLoad(true);toast(L("Recette supprimée","Recipe deleted"));return}
     const raw=recRaw.find(x=>x.id===r.id);if(!raw)return;const {id,...data}=raw;
     if(arr(data.voix).some(v=>v&&v.pub)&&!confirm(L("Supprimer cette recette et sa voix ? Le QR code déjà imprimé ne marchera plus.","Delete this recipe and its voice? The QR code already printed will stop working.")))return;
     try{await delWithUndo("recettes",r.id,data,L("Recette supprimée","Recipe deleted"),()=>{let k=0;const t=setInterval(()=>{if(recettes.some(x=>x.id===r.id)||++k>20){clearInterval(t);openRecipe(r.id)}},150)});voixAEffacer(data.voix);avaler();brOublier(r.id);z.dataset.dirty="";$("#sheet").classList.remove("editing");closeSheet();setTimeout(()=>{const a=document.activeElement;if(!a||a===document.body||!a.getClientRects().length)mjTitre()},200)}catch(e){toast("Suppression impossible")}
@@ -7870,7 +7880,7 @@ async function albumQr(a,rs){
 }
 
 /* ---------- demander une recette à un proche + carnet de famille (appli en ligne uniquement) ---------- */
-let envois=[],famille=null,famRecs=[],famBusy=false,famAgain=false,famSyncT=null,famLast=0;const famPhotos={};
+let envois=[],famille=null,famRecs=[],famChg=[],famCible=null,famBusy=false,famAgain=false,famSyncT=null,famLast=0;const famPhotos={};
 const prenomMoi=()=>(profile().prenom||"").trim();
 /* Sur iPhone, la feuille de partage et le presse-papiers ne s'ouvrent que juste après un toucher.
    Quand la préparation a été longue (clé, recettes, photos), le toucher est « périmé » et Safari refuse :
@@ -7978,26 +7988,175 @@ async function openEnvoi(id,btn){
   else if(e.texte){s.mode="texte";s.text=(e.titre?e.titre+"\n":"")+e.texte;s.source=e.qui;go("scan");await extractLink()}
   else{toast(L("Cet envoi est vide","This is empty"));envoiDrop(e.id,false)}
 }
-/* 👪 le carnet de famille : chacun garde son carnet, et voit les recettes de cœur des autres */
+/* 👪 le carnet de famille : chacun garde son carnet et le partage avec les autres, comme une note Apple (30/12/2026, Tullio).
+   Chacun choisit ce que ses proches peuvent faire avec SES recettes : « consulter », ou « modifier » (corriger, ajouter, supprimer). */
 async function famLoad(force){
   const sb=SB(),uid=UID();if(!sb||!uid)return;
   if(!force&&Date.now()-famLast<60000)return;famLast=Date.now();
-  const {data:m,error}=await sb.from("mj_membres").select("famille,prenom,partage").eq("membre",uid).limit(1).maybeSingle();if(error)return;
+  const {data:m,error}=await sb.from("mj_membres").select("famille,prenom,partage,droit").eq("membre",uid).limit(1).maybeSingle();if(error)return;
   if(!m){famille=null;famRecs=[]}
   else{
-    const [{data:f},{data:mem},{data:ps}]=await Promise.all([sb.from("mj_familles").select("id,nom,code,owner").eq("id",m.famille).maybeSingle(),sb.from("mj_membres").select("membre,prenom,partage").eq("famille",m.famille),sb.from("mj_partages").select("*").eq("famille",m.famille).neq("auteur",uid).order("maj",{ascending:false})]);
-    famille={id:m.famille,nom:f?.nom||L("Ma famille","My family"),code:f?.code||"",chef:!!f&&f.owner===uid,partage:m.partage!==false,prenom:m.prenom||"",membres:mem||[]};famRecs=ps||[];
+    const [{data:f},{data:mem},{data:ps}]=await Promise.all([sb.from("mj_familles").select("id,nom,code,owner").eq("id",m.famille).maybeSingle(),sb.from("mj_membres").select("membre,prenom,partage,droit").eq("famille",m.famille),sb.from("mj_partages").select("*").eq("famille",m.famille).neq("auteur",uid).order("maj",{ascending:false})]);
+    famille={id:m.famille,nom:f?.nom||L("Ma famille","My family"),code:f?.code||"",chef:!!f&&f.owner===uid,partage:m.partage!==false,droit:m.droit==="modifier"?"modifier":"lire",prenom:m.prenom||"",membres:mem||[]};famRecs=ps||[];
     const paths=famRecs.map(p=>p.photo).filter(p=>p&&!famPhotos[p]);
     if(paths.length){const {data:su}=await sb.storage.from("mj-famille").createSignedUrls(paths,60*60*12);arr(su).forEach(x=>{if(x.signedUrl&&x.path)famPhotos[x.path]=x.signedUrl})}
   }
   if(st.view==="lib"||st.view==="compte")render();
-  famSync();
+  if(famille)famSync();else famRecevoir(); // carnet quitté : les derniers changements des proches sont quand même repris
 }
 function famSyncSoon(){if(!famille)return;clearTimeout(famSyncT);famSyncT=setTimeout(famSync,4000)}
 let famChoixIci=false; // « cœur / tout » choisi sur cet appareil pendant cette ouverture : seul cas où l'écart est retiré en ligne
 const famQuoi=()=>!famille||!famille.partage?"rien":ls.get("famquoi."+famille.id,"coeur");
-const famOk=r=>!r.partageePar&&(famQuoi()==="tout"||(isPerso(r)&&!["claude","suggestion"].includes(provOf(r))));
+const famOk=r=>!r.partageePar&&(!!r.ajouteePar&&famQuoi()!=="rien"||famQuoi()==="tout"||(isPerso(r)&&!["claude","suggestion"].includes(provOf(r))));
+const famForce=new Set(); // recettes changées ou remises : renvoyées même si elles ressemblent au dernier envoi
+/* Les changements faits par mes proches dans mon carnet (table mj_changes, supabase/carnet-partage-2026-12.sql) : c'est cette appli,
+   jamais celle du proche, qui les enregistre dans mon carnet, après nettoyage. « avant » est gardé 30 jours pour « Annuler ».
+   Renvoie false tant qu'il en reste à reprendre : famSync attend, sinon il remettrait en ligne la version d'avant. */
+const FAM_JOURS=30,FAM_PRIVE=["id","photo","voix","videoAsset","videoCut","videoDur","faite","maNote","imgIA","imgNon","imgGen","photoIA","doutes","partageePar","ajouteePar"];
+let famRecoit=null;
+function famRecevoir(){return famRecoit||(famRecoit=famRecevoir1().catch(()=>false).finally(()=>{famRecoit=null}))}
+// étapes corrigées par un proche : il ne voit pas mes photos d'étape, elles restent avec leur étape
+function famEtapes(anc,neuf){
+  const libres=arr(anc).map((e,i)=>({e,i})),prend=f=>{const k=libres.findIndex(f);return k<0?null:libres.splice(k,1)[0].e};
+  return arr(neuf).filter(e=>e&&typeof e==="object").map(({image,images,...e})=>({e,o:prend(x=>stepKey(x.e)===stepKey(e))}))
+    .map(({e,o},i)=>{o=o||prend(x=>x.i===i&&(x.e.titre===e.titre||x.e.texte===e.texte));return {...e,...(o?.image?{image:o.image}:{}),...(o?.images?{images:o.images}:{})}});
+}
+const famAvantPhotos=()=>ls.set("famavant",[...new Set(famChg.filter(c=>c.avant&&!c.annule).flatMap(c=>JSON.stringify(c.avant).match(/[0-9a-f]{32}/g)||[]))]); // cité ici = pas effacé par le ménage des photos
+function famOublieEnvoi(id){famForce.add(id);if(!famille)return;const k="famsync."+famille.id,c=ls.get(k,{})||{};delete c[id];ls.set(k,c)}
+async function famRecevoir1(){
+  const sb=SB(),uid=UID();if(!sb||!uid||!db||!loaded||window.MJ_FENETRE)return false;
+  const {data,error}=await sb.from("mj_changes").select("*").eq("auteur",uid).order("cree",{ascending:true}).limit(1000);if(error)return false;
+  const tous=data||[],aFaire=tous.filter(c=>!c.applique);
+  // carnet pas encore à jour sur cet appareil : on attend la fin de la 1re synchro
+  if(aFaire.length&&!window.MJ?.syncedAt){famSyncSoon();return false}
+  const col=db.collection("recettes"),faits=[];
+  for(const c of aFaire){
+    const ref=col.doc(c.recette),g=await ref.get(),cur=g.exists?g.data():null;
+    if(cur&&!c.avant){const {error}=await sb.from("mj_changes").update({avant:cur}).eq("id",c.id).is("avant",null);if(error)return false;c.avant=cur}
+    let ph=null;
+    if(c.photo&&c.quoi!=="suppr"){const {data:b,error:pe}=await sb.storage.from("mj-famille").download(c.photo);
+      if(pe&&pasReseau(pe))return false;
+      if(b&&b.size&&assets)ph=(await assets.upload(b,{type:"image/jpeg"})).id}
+    if(c.quoi==="suppr"){if(cur)await ref.delete()}
+    else if(c.quoi==="ajout"){if(!cur){const r=harden(c.champs)||{};for(const k of FAM_PRIVE)delete r[k];
+      await ref.set({...r,etapes:famEtapes([],r.etapes),...(ph?{photo:ph}:{}),ajouteePar:String(c.par_nom||"").slice(0,40)||L("Un proche","A loved one"),ajoute:Date.now()})}}
+    else if(cur){const d=harden(c.champs||{});for(const k of FAM_PRIVE)delete d[k];if(d.etapes)d.etapes=famEtapes(cur.etapes,d.etapes);if(ph)d.photo=ph;if(Object.keys(d).length)await ref.update(d)}
+    famOublieEnvoi(c.recette);
+    const t=new Date().toISOString(),{error:ue}=await sb.from("mj_changes").update({applique:t}).eq("id",c.id);if(ue)return false;
+    c.applique=t;faits.push(c);
+  }
+  // plus de 30 jours : on n'annule plus, la version d'avant est effacée (et la voix en ligne d'une recette supprimée)
+  const vieux=tous.filter(c=>c.applique&&Date.now()-new Date(c.cree).getTime()>FAM_JOURS*864e5);
+  if(vieux.length){const {error}=await sb.from("mj_changes").delete().in("id",vieux.map(c=>c.id));if(!error)for(const c of vieux)if(c.quoi==="suppr"&&!c.annule&&c.avant)voixAEffacer(c.avant.voix)}
+  const avant=famChg.length;famChg=tous.filter(c=>!vieux.includes(c)).reverse();famAvantPhotos();
+  if(faits.length){const n=faits.length,c=faits[0];
+    toast(n>1?L(`${n} changements de tes proches dans ton carnet`,`${n} changes by your loved ones in your cookbook`):famChgTxt(c),{label:L("Voir","See"),ms:8000,fn:famChgListe})}
+  if(faits.length||avant!==famChg.length)if(st.view==="compte")render();
+  return true;
+}
+const famChgTxt=c=>{const q=c.par_nom||L("Un proche","A loved one"),t=c.titre||L("une recette","a recipe");
+  return c.quoi==="ajout"?L(`${q} a ajouté « ${t} »`,`${q} added “${t}”`):c.quoi==="suppr"?L(`${q} a supprimé « ${t} »`,`${q} deleted “${t}”`):c.photo&&!Object.keys(c.champs||{}).length?L(`${q} a changé la photo de « ${t} »`,`${q} changed the photo of “${t}”`):L(`${q} a modifié « ${t} »`,`${q} edited “${t}”`)};
+async function famChgAnnule(c){
+  const sb=SB(),ref=db.collection("recettes").doc(c.recette),cur=await ref.get();
+  if(c.quoi==="ajout"){if(cur.exists)await ref.delete()}
+  else if(c.avant){
+    if(!cur.exists)await ref.set(c.avant);
+    else if(c.quoi==="modif"){const d={};for(const k of [...Object.keys(c.champs||{}),...(c.photo?["photo"]:[])])d[k]=c.avant[k];await ref.update(d)}}
+  famOublieEnvoi(c.recette);c.annule=new Date().toISOString();famAvantPhotos();
+  await sb.from("mj_changes").update({annule:c.annule}).eq("id",c.id);famSyncSoon();
+}
+function famChgListe(){
+  const {o}=overlay(`<span class="hand">${L("Carnet de famille","Family cookbook")}</span><h2>${L("Ce que tes proches ont changé","What your loved ones changed")}</h2>
+    <p class="note">${L(`Tu peux annuler un changement pendant ${FAM_JOURS} jours.`,`You can undo a change for ${FAM_JOURS} days.`)}</p><div class="shlist famchg" style="max-height:none"></div>`);
+  const box=o.querySelector(".famchg"),L0=famChg.filter(c=>c.applique);
+  const draw=()=>{box.innerHTML=L0.map((c,i)=>`<div class="shrow"><span style="flex:1"><b>${esc(famChgTxt(c))}</b><small>${esc(whenTxt(new Date(c.cree).getTime()))}</small></span>${c.annule?`<small class="muted">${L("Annulé","Undone")}</small>`:c.quoi==="ajout"||c.avant?`<button class="btn soft" data-un="${i}">${L("Annuler","Undo")}</button>`:""}</div>`).join("")||`<p class="note">${L("Rien pour l'instant.","Nothing yet.")}</p>`;
+    box.querySelectorAll("[data-un]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{await famChgAnnule(L0[+b.dataset.un]);draw();toast(L("Changement annulé","Change undone"))}catch{b.disabled=false;toast(L("Pas enregistré. Réessaie.","Not saved. Try again."))}})};
+  draw();
+}
+/* — chez un proche qui m'a donné le droit de modifier — */
+const famPeut=a=>{const m=famille&&a!==UID()&&famille.membres.find(x=>x.membre===a);return !!m&&m.partage!==false&&m.droit==="modifier"};
+const famNom=a=>famille?.membres.find(x=>x.membre===a)?.prenom||L("Un proche","A loved one");
+const DE=n=>(/^[aeiouyhàâéèêëîïôûœ]/i.test(n)?"d'":"de ")+n;
+// renvoie "ok", "conflit", ou null (message déjà affiché)
+async function famChanger(auteur,id,quoi,{champs=null,avant=null,photo=null}={}){
+  const sb=SB();if(!sb||!famille)return null;
+  const {data,error}=await sb.rpc("mj_changer",{p_famille:famille.id,p_auteur:auteur,p_id:id,p_quoi:quoi,p_champs:champs,p_avant:avant,p_photo:photo});
+  if(error){toast(errReseau(error,L("Pas enregistré. Réessaie.","Not saved. Try again.")));return null}
+  if(data==="ok"||data==="conflit")return data;
+  toast(data==="droit"?L(`${famNom(auteur)} ne laisse plus modifier son carnet`,`${famNom(auteur)} no longer allows changes`):data==="absent"?L("Cette recette n'est plus dans son carnet","This recipe is no longer there"):L("Trop de changements d'un coup. Réessaie plus tard.","Too many changes at once. Try again later."),{ms:5000});
+  if(data!=="trop")famLoad(true);
+  return null;
+}
+async function famDeposePhoto(blob){
+  const path=`${famille.id}/${UID()}/recu-${newToken()}.jpg`,{error}=await SB().storage.from("mj-famille").upload(path,blob,{contentType:"image/jpeg",upsert:false});
+  if(error)throw error;return path;
+}
+const famCle=p=>p.auteur+"|"+p.id;
+async function famEnregistre(p,upd){
+  const now=famRecs.find(x=>famCle(x)===famCle(p))||p,avant={},champs={...upd};delete champs.imgNon;
+  for(const k of Object.keys(champs))avant[k]=p.recette?.[k]??null;
+  if(!Object.keys(champs).length)return "ok";
+  const rep=await famChanger(p.auteur,p.id,"modif",{champs,avant});
+  if(rep==="conflit"){await famLoad(true);const x=famRecs.find(y=>famCle(y)===famCle(p));if(x)p.recette=x.recette;else Object.assign(p,now);
+    toast(L("Cette recette vient de changer. Touche encore « Enregistrer » pour garder ta version.","This recipe just changed. Tap “Save” again to keep your version."),{ms:8000})}
+  return rep;
+}
+async function famPhoto(p,f){
+  if(!f||!famille)return;toast(L("Envoi de la photo…","Uploading photo…"));
+  try{const path=await famDeposePhoto(await shrinkPhoto(f,1600));if(await famChanger(p.auteur,p.id,"modif",{champs:{},avant:{},photo:path})!=="ok")return;
+    await famLoad(true);if(cur&&cur.opt.fam&&famCle(cur.opt.fam)===famCle(p))openFamRecipe(famCle(p),true);toast(L("Photo changée","Photo changed"))}
+  catch(e){toast(errReseau(e,L("La photo n'a pas pu être envoyée","The photo could not be uploaded")))}
+}
+// mes recettes copiées dans le carnet d'un proche ; renvoie le nombre d'ajoutées
+async function famAjouter(auteur,list,step){
+  let n=0,deja=0;
+  for(const r of list){
+    if(famRecs.some(p=>p.auteur===auteur&&norm(p.recette?.titre)===norm(r.titre)&&norm(p.recette?.livre)===norm(r.livre))){deja++;continue}
+    step&&list.length>1&&step(`${n+deja+1} / ${list.length}`);
+    let ph=null;if(r.photo)try{const b=await (await fetch(pic(r.photo))).blob();if(b.size)ph=await famDeposePhoto(await shrinkPhoto(new File([b],"p.jpg",{type:b.type||"image/jpeg"}),1600))}catch{}
+    const rep=await famChanger(auteur,newToken(),"ajout",{champs:packShare(r),photo:ph});if(rep!=="ok")return n;
+    n++;
+  }
+  await famLoad(true);const q=famNom(auteur);
+  toast(n?L(`${n>1?n+" recettes ajoutées":"Ajoutée"} au carnet ${DE(q)}`,`${n>1?n+" recipes added":"Added"} to ${q}'s cookbook`):deja?L(`Déjà dans le carnet ${DE(q)}`,`Already in ${q}'s cookbook`):L("Rien n'a été ajouté","Nothing was added"),{ms:4000});
+  return n;
+}
+// « Nouvelle recette » pour un proche : on passe par « Ajouter » ; ce qui est enregistré va dans mon carnet ET dans le sien
+function famCibleVoir(){
+  const c=famCible;if(!c||c.occupe)return;
+  const neuves=recRaw.filter(r=>(r.ajoute||0)>=c.t&&!c.faits.has(r.id)&&!r.partageePar&&!r.ajouteePar);if(!neuves.length)return;
+  c.occupe=true;neuves.forEach(r=>c.faits.add(r.id));
+  setTimeout(async()=>{try{await famAjouter(c.auteur,neuves.map(r=>recRaw.find(x=>x.id===r.id)||r))}finally{c.occupe=false;famCibleVoir()}},2500); // la photo du plat a le temps d'arriver
+}
+const famCibleHTML=()=>famCible?`<div class="notice row" style="gap:.6rem;flex-wrap:nowrap;align-items:center"><span style="flex:1">${emo("👪")} ${L(`Ce que tu ajoutes ira aussi dans le carnet ${esc(DE(famNom(famCible.auteur)))}.`,`What you add will also go to ${esc(famNom(famCible.auteur))}'s cookbook.`)}</span><button class="linkbtn" data-famstop>${L("Arrêter","Stop")}</button></div>`:"";
+// onglet « Ajouter » quitté sans lecture en cours : la suite ne concerne plus que mon carnet
+function famCibleFin(){if(famCible&&st.view!=="scan"&&!st.scan.busy&&!arr(st.scan.found).length&&!famCible.occupe&&Date.now()-famCible.vu>4000)famCible=null;else if(famCible&&st.view==="scan")famCible.vu=Date.now()}
+setInterval(famCibleFin,2000);
+document.addEventListener("click",ev=>{if(ev.target.closest("[data-famstop]")){famCible=null;render()}});
+// tout le carnet partagé, par personne, avec une recherche
+function famListe(){
+  if(!famille)return;let qy="";
+  const {o,close}=overlay(`<span class="hand">${esc(famille.nom)}</span><h2>${L("Le carnet de famille","The family cookbook")}</h2>
+    <input class="shq" type="search" placeholder="${L("Chercher une recette…","Search a recipe…")}"><div class="shlist" style="max-height:none"></div>`);
+  const box=o.querySelector(".shlist"),qui=famille.membres.filter(m=>m.membre!==UID());
+  const draw=()=>{const n=norm(qy);box.innerHTML=qui.map(m=>{const R=famRecs.filter(p=>p.auteur===m.membre&&(!n||norm((p.recette?.titre||"")+" "+(p.recette?.livre||"")).includes(n))),ok=famPeut(m.membre);
+      if(!R.length&&(n||!ok))return n?"":`<p class="note" style="margin:.6rem 0 0"><b>${esc(m.prenom||"?")}</b> : ${L("rien de partagé pour l'instant","nothing shared yet")}</p>`;
+      return `<div class="famqui"><b>${L(`Carnet ${esc(DE(m.prenom||"?"))}`,`${esc(m.prenom||"?")}'s cookbook`)}</b><small>${R.length} ${R.length>1?L("recettes","recipes"):L("recette","recipe")} · ${ok?L("tu peux le modifier","you can edit it"):L("consultation","view only")}</small></div>
+        ${ok&&!n?`<button class="btn soft block" data-fadd="${esc(m.membre)}">+ ${L("Ajouter une recette","Add a recipe")}</button>`:""}
+        ${R.map(p=>`<button class="shrow famrow" data-fo="${esc(famCle(p))}">${p.photo&&famPhotos[p.photo]?`<img src="${esc(famPhotos[p.photo])}" alt="" loading="lazy">`:`<i>${icoOf(p.recette||{})}</i>`}<span><b>${esc(p.recette?.titre||"")}</b><small>${esc(p.recette?.livre||"")}</small></span></button>`).join("")}`}).join("")||`<p class="note">${L("Rien trouvé","Nothing found")}</p>`;
+    box.querySelectorAll("[data-fo]").forEach(b=>b.onclick=()=>{close();openFamRecipe(b.dataset.fo)});
+    box.querySelectorAll("[data-fadd]").forEach(b=>b.onclick=()=>{close();famAjoutChoix(b.dataset.fadd)})};
+  o.querySelector(".shq").oninput=e=>{qy=e.target.value;draw()};draw();
+}
+function famAjoutChoix(auteur){
+  const q=famNom(auteur),{o,close}=overlay(`<span class="hand">${L(`Carnet ${esc(DE(q))}`,`${esc(q)}'s cookbook`)}</span><h2>${L("Ajouter une recette","Add a recipe")}</h2><div class="sharewhat" style="width:100%">
+    <button class="swopt" data-c="neuve"><b>${emo("📷")} ${L("Une nouvelle recette","A new recipe")}</b><small>${L("Photo, lien, texte… Elle ira dans ton carnet et dans le sien.","Photo, link, text… It goes to your cookbook and theirs.")}</small></button>
+    ${recRaw.length?`<button class="swopt" data-c="mienne"><b>${emo("📖")} ${L("Une recette de mon carnet","One from my cookbook")}</b><small>${L("Une copie sera rangée dans le sien.","A copy goes to theirs.")}</small></button>`:""}</div>`);
+  o.querySelector('[data-c="neuve"]').onclick=()=>{close();famCible={auteur,t:Date.now(),vu:Date.now(),faits:new Set(recRaw.map(r=>r.id))};go("scan")};
+  const m=o.querySelector('[data-c="mienne"]');if(m)m.onclick=()=>{close();sharePicker(auteur)};
+}
 async function famSync(){
+  if(!famille||!loaded||!(await famRecevoir()))return; // d'abord ce que mes proches ont changé chez moi
   const sb=SB(),uid=UID();if(!sb||!uid||!famille||!loaded)return;
   if(famBusy){famAgain=true;return} // un choix fait pendant un envoi est appliqué juste après (6e tour)
   famBusy=true;famAgain=false;const quoi0=famQuoi(),fam0=famille.id;
@@ -8010,13 +8169,13 @@ async function famSync(){
       rec.etapes=arr(rec.etapes).map(({image,images,...e})=>e);
       if(arr(composants).length)rec.composants=compPart(composants);
       {const out=chkRangs(rec);if(out.size)Object.assign(rec,sansAstuces(rec,out))} // nos points à vérifier restent chez nous
-      const h=hstr(JSON.stringify(rec)+"|"+(photo||"")+"|"+prenomMoi());if(cache[id]===h)continue;
+      const h=hstr(JSON.stringify(rec)+"|"+(photo||"")+"|"+prenomMoi());if(cache[id]===h&&!famForce.has(id))continue;
       let ph=null;
       // photo pas encore téléchargée sur cet appareil (réponse vide) : on n'envoie rien et on réessaie plus tard (5e tour)
       if(photo){let b=null;try{const rp=await fetch(pic(photo));if(rp.ok)b=await rp.blob()}catch{}if(!b||!b.size)continue;
         try{ph=`${famille.id}/${uid}/${id}.jpg`;const up=await sb.storage.from("mj-famille").upload(ph,b,{contentType:/^image\//.test(b.type)?b.type:"image/jpeg",upsert:true});if(up.error)ph=null}catch{ph=null}}
       const {error}=await sb.from("mj_partages").upsert({famille:famille.id,auteur:uid,id,auteur_nom:prenomMoi()||famille.prenom||"",recette:rec,photo:ph,maj:new Date().toISOString()});
-      if(!error)cache[id]=h;
+      if(!error){cache[id]=h;famForce.delete(id)}
     }
     if(famAgain)return; // envoi arrêté en route : « seen » est incomplet, le ménage attend l'envoi relancé (7e tour)
     // retirer aussi ce qui est en ligne mais plus partagé, même si la mémoire locale a été vidée (reconnexion, 2e appareil).
@@ -8029,28 +8188,36 @@ async function famSync(){
     }
     if(gone.length){const {error}=await sb.from("mj_partages").delete().eq("famille",famille.id).eq("auteur",uid).in("id",gone);
       if(!error){await sb.storage.from("mj-famille").remove(gone.map(id=>`${famille.id}/${uid}/${id}.jpg`)).catch(()=>{});gone.forEach(id=>delete cache[id])}}
+    // les photos déposées pour un proche, une fois reprises dans son carnet (30 jours de marge)
+    if(Date.now()-ls.get("famrecu.at",0)>864e5){ls.set("famrecu.at",Date.now());const d=`${famille.id}/${uid}`,{data:mesF}=await sb.storage.from("mj-famille").list(d,{limit:1000,search:"recu-"});
+      const vieilles=arr(mesF).filter(x=>/^recu-/.test(x.name)&&Date.now()-new Date(x.created_at||Date.now()).getTime()>FAM_JOURS*864e5&&!famRecs.some(p=>p.photo===d+"/"+x.name));
+      if(vieilles.length)await sb.storage.from("mj-famille").remove(vieilles.map(x=>d+"/"+x.name))}
   }catch{}finally{ls.set(key,cache);famBusy=false;if(famAgain&&famille){famAgain=false;setTimeout(famSync,300)}}
 }
 function famShelfHTML(){
-  if(!famille||!famRecs.length)return "";
-  return `<section class="lux-sec"><div class="lux-h"><h2>${L("Le carnet de famille","The family cookbook")}</h2><span class="lux-n">${famRecs.length}</span></div>
+  if(!famille||!famRecs.length&&!famille.membres.some(m=>famPeut(m.membre)))return "";
+  return `<section class="lux-sec"><div class="lux-h"><h2>${L("Le carnet de famille","The family cookbook")}</h2><button class="linkbtn" data-famtout>${L("Tout voir","See all")} (${famRecs.length})</button></div>
     <p class="note" style="margin:-.3rem 0 .7rem">${esc(famille.nom)} · ${L("les recettes partagées par les tiens","the recipes your family shares")}</p>
-    <div class="famrail">${famRecs.map(p=>{const r=p.recette||{},u=p.photo&&famPhotos[p.photo];return `<button class="famcard" data-famr="${esc(p.auteur+"|"+p.id)}">${u?`<img src="${esc(u)}" alt="" loading="lazy">`:`<span class="fi">${icoOf(r)}</span>`}<b>${esc(r.titre||"")}</b><small>${esc([r.livre,p.auteur_nom&&p.auteur_nom!==r.livre?L("par ","from ")+p.auteur_nom:""].filter(Boolean).join(" · "))}</small></button>`}).join("")}</div></section>`;
+    <div class="famrail">${famRecs.slice(0,12).map(p=>{const r=p.recette||{},u=p.photo&&famPhotos[p.photo];return `<button class="famcard" data-famr="${esc(p.auteur+"|"+p.id)}">${u?`<img src="${esc(u)}" alt="" loading="lazy">`:`<span class="fi">${icoOf(r)}</span>`}<b>${esc(r.titre||"")}</b><small>${esc([r.livre,p.auteur_nom&&p.auteur_nom!==r.livre?L("par ","from ")+p.auteur_nom:""].filter(Boolean).join(" · "))}</small></button>`}).join("")}</div></section>`;
 }
-function openFamRecipe(k){
+function openFamRecipe(k,refresh){
   const p=famRecs.find(x=>x.auteur+"|"+x.id===k);if(!p)return;
   const r={...harden(p.recette),id:"fam_"+p.id,...(p.photo&&famPhotos[p.photo]?{_preview:famPhotos[p.photo]}:{})};
-  showRecipe(r,{temp:true,fam:p});
+  showRecipe(r,{temp:true,fam:p,...(refresh?{refresh:true}:{})});
 }
 async function saveFamRecipe(r,p){
   let ph=null;if(r._preview&&assets){try{ph=(await assets.upload(await (await fetch(r._preview)).blob(),{type:"image/jpeg"})).id}catch{}}
   await db.collection("recettes").add({lang:LANG,...clean(r),...(ph?{photo:ph}:{}),livre:r.livre||p.auteur_nom||L("Ma famille","My family"),page:r.page||"",...(r.auteur?{auteur:r.auteur}:{}),provenance:r.provenance||"famille",...(isPerso(r)?{perso:true}:{}),partageePar:p.auteur_nom||"",ajoute:Date.now()});
 }
+const famSegHTML=(attr,cur,l)=>`<div class="seg" role="group" style="grid-template-columns:repeat(${l.length},1fr)">${l.map(([k,t])=>`<button ${attr}="${k}" aria-pressed="${cur===k}">${t}</button>`).join("")}</div>`;
+const FAM_DROITS=()=>[["lire","👀",L("Consulter","View"),L("Ils regardent et cuisinent tes recettes, sans rien changer.","They read and cook your recipes, without changing anything.")],
+  ["modifier","✏️",L("Modifier","Edit"),L("Ils peuvent aussi corriger, ajouter et supprimer des recettes. Tu vois chaque changement et tu peux l'annuler pendant 30 jours.","They can also edit, add and delete recipes. You see every change and can undo it for 30 days.")]];
 function famAccHTML(){
   if(!ONLINE())return "";
-  if(!famille)return `<section class="acc" id="accFam" style="scroll-margin-top:calc(env(safe-area-inset-top,0px) + 8px)"><h2>${L("Le carnet de famille","The family cookbook")}</h2>
-    <p class="note" style="margin:0 0 .6rem">${L("Réunissez vos recettes de cœur : chacun garde son carnet, et retrouve celles des autres sur son accueil.","Gather your heart recipes: everyone keeps their own cookbook and sees the others' on their home screen.")}</p>
-    <div class="row" style="gap:.5rem"><button class="btn" data-fam="creer">${L("Créer le nôtre","Create ours")}</button><button class="btn ghost" data-fam="rejoindre">${L("J'ai un code","I have a code")}</button></div></section>`;
+  const chg=famChg.filter(c=>c.applique).length,chgB=chg?`<button class="btn ghost block" data-famchg>${L("Ce que tes proches ont changé","What your loved ones changed")} (${chg})</button>`:"";
+  if(!famille)return `<section class="acc" id="accFam" style="scroll-margin-top:calc(env(safe-area-inset-top,0px) + 8px)"><h2>${L("Partager mon carnet","Share my cookbook")}</h2>
+    <p class="note" style="margin:0 0 .6rem">${L("Garde ton carnet et partage-le avec tes proches. Tu choisis : ils peuvent seulement le consulter, ou aussi le modifier.","Keep your cookbook and share it with your loved ones. You choose: they can only view it, or edit it too.")}</p>
+    <div class="row" style="gap:.5rem"><button class="btn" data-fam="creer">${L("Partager mon carnet","Share my cookbook")}</button><button class="btn ghost" data-fam="rejoindre">${L("J'ai un code","I have a code")}</button></div>${chgB}</section>`;
   return `<section class="acc" id="accFam" style="scroll-margin-top:calc(env(safe-area-inset-top,0px) + 8px)"><h2>${L("Le carnet de famille","The family cookbook")}</h2>
     <div class="kv"><span>${L("Nom","Name")}</span><b>${esc(famille.nom)}</b></div>
     <div class="kv"><span>${L("Code","Code")}</span><b style="letter-spacing:.12em">${esc(famille.code)}</b></div>
@@ -8060,19 +8227,49 @@ function famAccHTML(){
       <button class="linkbtn" data-fam="code">${L("Changer le code d'invitation","Change the invite code")}</button>
       <p class="note" style="margin:.2rem 0 0">${L("L'ancien code ne marchera plus. Ceux qui sont déjà dans le carnet y restent.","The old code stops working. Current members stay.")}</p></details>`:""}
     <div class="eyebrow">${L("Ce que je partage avec eux","What I share with them")}</div>
-    <div class="seg" role="group" style="grid-template-columns:repeat(3,1fr)">${[["rien",L("Rien","Nothing")],["coeur",L("Recettes de cœur","Heart recipes")],["tout",L("Tout mon carnet","Everything")]].map(([k,l])=>`<button data-famq="${k}" aria-pressed="${famQuoi()===k}">${l}</button>`).join("")}</div>
+    ${famSegHTML("data-famq",famQuoi(),[["rien",L("Rien","Nothing")],["coeur",L("Recettes de cœur","Heart recipes")],["tout",L("Tout mon carnet","Everything")]])}
     <p class="note" style="margin:0">${famQuoi()==="tout"?L("100 % de tes recettes : livres de chefs, réseaux, sites, famille… À garder en famille : les recettes de chefs sont pour un usage privé.","100% of your recipes, cookbooks included. Keep it in the family."):famQuoi()==="coeur"?L("Celles de tes proches et les tiennes, pas celles des livres de chefs.","Your family's and your own, not cookbook ones."):L("Tu vois leurs recettes, ils ne voient pas les tiennes.","You see theirs, they don't see yours.")} ${L("Tes notes, ton journal et les voix restent à toi.","Your notes, journal and voices stay private.")}</p>
+    ${famille.partage?`<div class="eyebrow">${L("Ce qu'ils peuvent faire avec mes recettes","What they can do with my recipes")}</div>
+    ${famSegHTML("data-famd",famille.droit,FAM_DROITS().map(d=>[d[0],d[2]]))}
+    <p class="note" style="margin:0">${FAM_DROITS().find(d=>d[0]===famille.droit)[3]}</p>`:""}
+    ${chgB}
     <button class="btn block" data-fam="inviter">${emo("📲")} ${L("Inviter quelqu'un","Invite someone")}</button>
     <button class="linkbtn" data-fam="quitter" style="margin-top:.4rem">${L("Quitter le carnet de famille","Leave the family cookbook")}</button></section>`;
 }
+// l'invitation, comme pour une note partagée : ce qu'ils voient, ce qu'ils peuvent faire, puis l'envoi. Crée le carnet de famille la 1re fois.
+function famPartager(){
+  if(!ONLINE())return;
+  let quoi=famille?(famille.partage?famQuoi():"coeur"):"coeur",droit=famille?famille.droit:"lire";const neuf=!famille,moi=prenomMoi();
+  const {o,close}=overlay(`<span class="hand">${L("Avec tes proches","With your loved ones")}</span><h2>${L("Partager mon carnet","Share my cookbook")}</h2>
+    ${neuf&&!moi?`<div class="field" style="width:100%;text-align:left"><label for="fpP">${L("Ton prénom (ils le verront)","Your first name (they will see it)")}</label><input id="fpP" autocomplete="given-name" maxlength="40"></div>`:""}
+    <div style="width:100%;text-align:left;display:flex;flex-direction:column;gap:.5rem"><div class="eyebrow">${L("Ce qu'ils voient","What they see")}</div><div data-z="q"></div>
+    <div class="eyebrow">${L("Ce qu'ils peuvent faire","What they can do")}</div><div class="sharewhat" data-z="d" role="group"></div></div>
+    <button class="btn block" data-go1>${emo("📲")} ${L("Envoyer l'invitation","Send the invitation")}</button>`);
+  const draw=()=>{o.querySelector('[data-z="q"]').innerHTML=famSegHTML("data-pq",quoi,[["coeur",L("Recettes de cœur","Heart recipes")],["tout",L("Tout mon carnet","Everything")]])+`<p class="note" style="margin:.4rem 0 0">${quoi==="tout"?L("Toutes tes recettes, livres de chefs et réseaux compris.","All your recipes, cookbooks and social posts included."):L("Celles de tes proches et les tiennes, pas celles des livres de chefs.","Your loved ones' and your own, not the cookbook ones.")}</p>`;
+    o.querySelector('[data-z="d"]').innerHTML=FAM_DROITS().map(d=>`<button class="swopt" data-pd="${d[0]}" aria-pressed="${droit===d[0]}"><b>${emo(d[1])} ${d[2]}</b><small>${d[3]}</small></button>`).join("");
+    const foc=(sel,fn)=>o.querySelectorAll(sel).forEach(b=>b.onclick=()=>{fn(b);draw();o.querySelector(`${sel.slice(0,-1)}="${b.getAttribute(sel.slice(1,-1))}"]`)?.focus({preventScroll:true})});
+    foc("[data-pq]",b=>{quoi=b.dataset.pq});foc("[data-pd]",b=>{droit=b.dataset.pd})};
+  draw();
+  const g=o.querySelector("[data-go1]");
+  g.onclick=async()=>{
+    const sb=SB(),i=o.querySelector("#fpP");if(!sb)return;
+    if(i){const v=i.value.trim();if(!v){toast(L("Écris ton prénom : ils sauront que ça vient de toi","Type your first name so they know it's you"));i.focus();return}const pr=profile();pr.prenom=v.slice(0,40);ls.set("profil",pr)}
+    g.disabled=true;
+    try{
+      if(!famille){const p=prenomMoi();const {error}=await sb.rpc("mj_creer_famille",{p_nom:L(`Carnet ${DE(p)}`,`${p}'s cookbook`).slice(0,60),p_prenom:p.slice(0,40)});if(error)throw error;await famLoad(true);if(!famille)throw new Error("famille")}
+      if(quoi!==famQuoi()||droit!==famille.droit||!famille.partage){
+        const {error}=await sb.from("mj_membres").update({partage:true,droit}).eq("famille",famille.id).eq("membre",UID());if(error)throw error;
+        if(quoi!==famQuoi()){famChoixIci=true;ls.set("famquoi."+famille.id,quoi)}famille.partage=true;famille.droit=droit;famSync()}
+    }catch(e){g.disabled=false;toast(errReseau(e,L("Le partage n'a pas marché. Réessaie.","Sharing failed. Try again.")));return}
+    close();render();famInviter()};
+}
+const famInviter=()=>shareLink(APP_URL+"?famille="+famille.code,L("Notre carnet de recettes","Our cookbook"),famille.droit==="modifier"&&famille.partage
+  ?L(`Je partage mon carnet de recettes avec toi sur Mijonote : tu peux le lire, le corriger et y ajouter les tiennes. Dans Mijonote, touche « J'ai un code » dans Mon compte, et entre : ${famille.code}`,`I'm sharing my cookbook with you on Mijonote: you can read it, edit it and add yours. In Mijonote, tap “I have a code” in My account and enter: ${famille.code}`)
+  :L(`Je partage mon carnet de recettes avec toi sur Mijonote. Dans Mijonote, touche « J'ai un code » dans Mon compte, et entre : ${famille.code}`,`I'm sharing my cookbook with you on Mijonote. In Mijonote, tap “I have a code” in My account and enter: ${famille.code}`));
 async function famAct(k){
   const sb=SB();if(!sb)return;
-  const nomMoi=()=>{let p=prenomMoi();if(!p){p=(prompt(L("Ton prénom (les autres le verront)","Your first name (others will see it)"))||"").trim();if(p){const pr=profile();pr.prenom=p;ls.set("profil",pr)}}return p};
-  if(k==="creer"){const n=prompt(L("Le nom de votre carnet (ex. Famille Martin)","Your cookbook's name"),"");if(!n||!n.trim())return;const p=nomMoi();if(!p)return;
-    const {error}=await sb.rpc("mj_creer_famille",{p_nom:n.trim().slice(0,60),p_prenom:p.slice(0,40)});if(error){toast(errReseau(error,L("Le carnet de famille n'a pas été créé. Réessaie.","Could not create it. Try again.")));return}
-    await famLoad(true);toast(L("Carnet de famille créé : invite les tiens","Family cookbook created: invite your family"))}
+  if(k==="creer"||k==="inviter")famPartager();
   else if(k==="rejoindre"){const c=prompt(L("Le code qu'on t'a envoyé (6 ou 10 caractères)","The code you got (6 or 10 characters)"),"");if(!c||!c.trim())return;famJoin(c)}
-  else if(k==="inviter"&&famille)shareLink(APP_URL+"?famille="+famille.code,L("Notre carnet de famille","Our family cookbook"),L(`Rejoins « ${famille.nom} » sur Mijonote : on y met toutes nos recettes de famille. Dans Mijonote, touche « J'ai un code » dans le carnet de famille, et entre : ${famille.code}`,`Join “${famille.nom}” on Mijonote, our family recipes. In Mijonote, tap “I have a code” in the family cookbook and enter: ${famille.code}`));
   else if(k==="code"&&famille){if(!confirm(L("Changer le code ? L'ancien ne marchera plus pour rejoindre le carnet.","Change the code? The old one stops working.")))return;
     const {data,error}=await sb.rpc("mj_nouveau_code",{p_famille:famille.id});if(error||!data){toast(errReseau(error,L("Impossible pour le moment. Réessaie plus tard.","Not possible right now. Try again later.")));return}
     famille.code=data;render();toast(L("Nouveau code : ","New code: ")+data)}
@@ -8082,8 +8279,9 @@ async function famAct(k){
     {const f=famille.id,u=UID();for(let i=0;famBusy&&i<150;i++)await new Promise(ok=>setTimeout(ok,200)); // l'envoi en cours s'arrête au prochain tour de boucle
       const {data:mine,error:se}=await sb.from("mj_partages").select("id").eq("famille",f).eq("auteur",u);
       const {error:de}=se?{error:se}:mine&&mine.length?await sb.from("mj_partages").delete().eq("famille",f).eq("auteur",u).in("id",mine.map(x=>x.id)):{error:null};if(de){famille.partage=true;toast(L("Impossible pour le moment. Réessaie avec du réseau.","Not possible right now."));return}
-      if(mine&&mine.length)await sb.storage.from("mj-famille").remove(mine.map(x=>`${f}/${u}/${x.id}.jpg`)).catch(()=>{});ls.set("famsync."+f,{})}
-    await sb.from("mj_membres").delete().eq("famille",famille.id).eq("membre",UID());famille=null;famRecs=[];render();toast(L("Tu as quitté le carnet de famille","You left the family cookbook"))}
+      if(mine&&mine.length)await sb.storage.from("mj-famille").remove(mine.map(x=>`${f}/${u}/${x.id}.jpg`)).catch(()=>{});ls.set("famsync."+f,{});
+      try{const {data:dep}=await sb.storage.from("mj-famille").list(`${f}/${u}`,{limit:1000,search:"recu-"});if(arr(dep).length)await sb.storage.from("mj-famille").remove(dep.map(x=>`${f}/${u}/${x.name}`))}catch{}}
+    await sb.from("mj_membres").delete().eq("famille",famille.id).eq("membre",UID());famille=null;famRecs=[];famCible=null;render();toast(L("Tu as quitté le carnet de famille","You left the family cookbook"))}
 }
 async function famJoin(code){
   const sb=SB();if(!sb)return;const p=prenomMoi()||(prompt(L("Ton prénom (les autres le verront)","Your first name (others will see it)"))||"").trim();if(!p)return;
@@ -8097,6 +8295,12 @@ async function famJoin(code){
 function bindFam(root){
   root.querySelectorAll("[data-envoi]").forEach(b=>b.onclick=()=>openEnvoi(b.dataset.envoi,b));
   root.querySelectorAll("[data-envoix]").forEach(b=>b.onclick=()=>envoiDrop(b.dataset.envoix,true));
+  root.querySelectorAll("[data-famtout]").forEach(b=>b.onclick=()=>famListe());
+  root.querySelectorAll("[data-famchg]").forEach(b=>b.onclick=()=>famChgListe());
+  root.querySelectorAll("[data-famd]").forEach(b=>b.onclick=async()=>{const sb=SB(),k=b.dataset.famd,old=famille?.droit;if(!sb||!famille||k===old)return;famille.droit=k;render();
+    const {error}=await sb.from("mj_membres").update({droit:k}).eq("famille",famille.id).eq("membre",UID());
+    if(error){if(famille)famille.droit=old;render();toast(errReseau(error,L("Pas enregistré. Réessaie.","Not saved. Try again.")));return}
+    toast(k==="modifier"?L("Tes proches peuvent modifier tes recettes","Your loved ones can edit your recipes"):L("Tes proches peuvent seulement consulter","Your loved ones can only view"))});
   root.querySelectorAll("[data-famr]").forEach(b=>b.onclick=()=>openFamRecipe(b.dataset.famr));
   root.querySelectorAll("[data-fam]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{await famAct(b.dataset.fam)}finally{b.disabled=false}});
   root.querySelectorAll("[data-famx]").forEach(b=>b.onclick=async()=>{const sb=SB();if(!sb||!famille)return;const m=famille.membres.find(x=>x.membre===b.dataset.famx);
@@ -8156,9 +8360,9 @@ function shareSheet(list){
     <h2>${one?"« "+esc(list[0].titre)+" »":L(`${list.length} recettes`,`${list.length} recipes`)}</h2>
     <div class="sharewhat" style="width:100%">
       ${on&&pub.length?`<button class="swopt" data-s="lien"><b>${emo("🔗")} ${L("Envoyer un lien","Send a link")}</b><small>${L("Par WhatsApp, SMS, mail… La personne voit la recette même sans l'appli, et l'ajoute à son carnet en un geste si elle a Mijonote.","By WhatsApp, text, email… They can read it without the app, and add it to their cookbook in one tap if they have Mijonote.")}${priv?`<br>${L(`Seules tes Recettes de cœur partent par lien (${pub.length} sur ${list.length}).`,`Only your heart recipes go by link (${pub.length} of ${list.length}).`)}`:""}</small></button>`:on?`<p class="note" style="margin:0">${L("Les recettes de livres de chefs et des réseaux ne partent pas par lien public (droit d'auteur) : envoie-les à un proche du carnet de famille.","Cookbook and social media recipes can't go by public link (copyright): send them to a family member instead.")}</p>`:""}
-      ${proches.map(m=>`<button class="swopt" data-s="pour" data-m="${esc(m.membre)}"><b>${emo("📥")} ${L("Envoyer à ","Send to ")}${esc(m.prenom||"?")}</b><small>${L("Ça arrive directement dans son appli, sur son accueil.","It lands straight in their app, on their home screen.")}</small></button>`).join("")}
+      ${proches.map(m=>famPeut(m.membre)?`<button class="swopt" data-s="chez" data-m="${esc(m.membre)}"><b>${emo("👪")} ${L(`Ajouter au carnet ${esc(DE(m.prenom||"?"))}`,`Add to ${esc(m.prenom||"?")}'s cookbook`)}</b><small>${L("Une copie est rangée directement dans son carnet.","A copy goes straight into their cookbook.")}</small></button>`:`<button class="swopt" data-s="pour" data-m="${esc(m.membre)}"><b>${emo("📥")} ${L("Envoyer à ","Send to ")}${esc(m.prenom||"?")}</b><small>${L("Ça arrive directement dans son appli, sur son accueil.","It lands straight in their app, on their home screen.")}</small></button>`).join("")}
       ${one?`<button class="swopt" data-s="texte"><b>${emo("📋")} ${L("Envoyer le texte","Send as text")}</b><small>${L("La recette écrite, à coller dans n'importe quel message.","The written recipe, to paste in any message.")}</small></button>`:""}
-      ${on&&!famille?`<button class="swopt" data-s="fam"><b>${emo("👪")} ${L("Me relier à mes proches","Connect with my loved ones")}</b><small>${L("Avec le carnet de famille, vous voyez automatiquement les recettes des uns et des autres, et vous pouvez vous en envoyer d'un bouton.","With the family cookbook you automatically see each other's recipes, and can send them with one tap.")}</small></button>`:""}
+      ${on&&!famille?`<button class="swopt" data-s="fam"><b>${emo("👪")} ${L("Partager mon carnet avec mes proches","Share my cookbook with my loved ones")}</b><small>${L("Ils le consultent dans leur appli, ou le modifient avec toi : tu choisis.","They view it in their app, or edit it with you: you choose.")}</small></button>`:""}
       ${!on?`<p class="note" style="margin:0">${L("Le partage par lien marche dans l'appli installée (Mijonote sur ton écran d'accueil), connectée à ton compte.","Link sharing works in the installed app, signed in to your account.")}</p>`:""}
     </div>
     ${list.some(r=>!isPerso(r))?`<p class="note" style="margin:0">${L("Les recettes de livres de chefs sont pour un usage privé : partage-les seulement avec tes proches.","Cookbook recipes are for private use: only share them with your loved ones.")}</p>`:""}`);
@@ -8167,8 +8371,9 @@ function shareSheet(list){
     if(k==="texte"){close();const r=list[0];const t=recipeText(r,cur&&cur.r.id===r.id&&!$("#sheet").hidden?Math.max(1,Math.round((r.portions||4)*factor)):0);
       if(navigator.share){try{await navigator.share({title:r.titre,text:t});return}catch(e){if(e&&e.name==="AbortError")return}}
       try{await navigator.clipboard.writeText(t);toast(L("Recette copiée : colle-la où tu veux","Recipe copied: paste it anywhere"))}catch{toast(L("Copie impossible ici","Can't copy here"))}return}
-    if(k==="fam"){close();closeSheet();go("compte");setTimeout(()=>document.querySelector("[data-fam]")?.scrollIntoView({behavior:"smooth",block:"center"}),200);return}
+    if(k==="fam"){close();famPartager();return}
     o.querySelectorAll("button").forEach(x=>x.disabled=true);b.querySelector("small").textContent=L("Préparation…","Preparing…");
+    if(k==="chez"){const s=b.querySelector("small");await famAjouter(b.dataset.m,list,t=>{s.textContent=t});close();return}
     const m=k==="pour"?proches.find(x=>x.membre===b.dataset.m):null;
     const tok=await sendRecipes(m?list:pub,m?m.membre:null,t=>{const s=b.querySelector("small");if(s)s.textContent=t});
     close();if(!tok)return;
@@ -8199,7 +8404,8 @@ async function sendRecipes(list,pour,step,invite){
   return tok;
 }
 // choisir plusieurs recettes (ou toutes) à partager
-function sharePicker(){
+// chez : le proche dont on remplit le carnet (sinon, la feuille « Partager »)
+function sharePicker(chez){
   const all=recRaw.slice().sort((a,b)=>String(a.titre).localeCompare(String(b.titre),"fr"));
   const sel=new Set();let qy="";
   const {o,close}=overlay(`<span class="hand">${L("Partager des recettes","Share recipes")}</span><h2>${L("Lesquelles ?","Which ones?")}</h2>
@@ -8210,10 +8416,10 @@ function sharePicker(){
   const box=o.querySelector(".shlist"),gb=o.querySelector("[data-pgo]");
   const draw=()=>{const n=norm(qy);box.innerHTML=all.filter(r=>!n||norm(r.titre+" "+(r.livre||"")).includes(n)).slice(0,400).map(r=>`<label class="shrow"><input type="checkbox" data-id="${esc(r.id)}" ${sel.has(r.id)?"checked":""}><span><b>${esc(r.titre)}</b><small>${esc(r.livre||"")}</small></span></label>`).join("")||`<p class="note">${L("Rien trouvé","Nothing found")}</p>`;
     box.querySelectorAll("input").forEach(c=>c.onchange=()=>{c.checked?sel.add(c.dataset.id):sel.delete(c.dataset.id);cnt()})};
-  const cnt=()=>{gb.disabled=!sel.size;gb.textContent=sel.size?L(`Partager ${sel.size} recette${sel.size>1?"s":""}`,`Share ${sel.size} recipe${sel.size>1?"s":""}`):L("Partager","Share")};
+  const cnt=()=>{gb.disabled=!sel.size;gb.textContent=sel.size&&chez?L(`Ajouter ${sel.size} recette${sel.size>1?"s":""}`,`Add ${sel.size} recipe${sel.size>1?"s":""}`):sel.size?L(`Partager ${sel.size} recette${sel.size>1?"s":""}`,`Share ${sel.size} recipe${sel.size>1?"s":""}`):L("Partager","Share")};
   o.querySelector(".shq").oninput=e=>{qy=e.target.value;draw()};
   o.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{sel.clear();if(b.dataset.q==="tout")all.forEach(r=>sel.add(r.id));if(b.dataset.q==="coeur")all.filter(isPerso).forEach(r=>sel.add(r.id));draw();cnt()});
-  gb.onclick=()=>{const list=all.filter(r=>sel.has(r.id));close();shareSheet(list)};
+  gb.onclick=async()=>{const list=all.filter(r=>sel.has(r.id));if(chez){gb.disabled=true;await famAjouter(chez,list,t=>{gb.textContent=t});close();return}close();shareSheet(list)};
   draw();
 }
 // recevoir : par lien (?recette=…) ou dans l'appli (envoyé par un proche)
@@ -8259,9 +8465,17 @@ async function loadRecus(){
   const k=JSON.stringify((data||[]).map(x=>x.token));if(k!==JSON.stringify(recus.map(x=>x.token))){recus=data||[];if(st.view==="lib")render()}
 }
 // en bas de l'accueil, plus en haut (26/12/2026)
+// juste après la 1re recette de famille enregistrée : le bon moment pour parler du partage, une seule fois
+function famIdee(){
+  if(!ONLINE()||window.MJ_FENETRE||famille||ls.get("famidee",false)||!famLast)return;
+  if(!recRaw.some(r=>isPerso(r)&&provOf(r)!=="claude"&&!r.partageePar&&Date.now()-(r.ajoute||0)<60e3))return;
+  ls.set("famidee",true);let n=0;const t=setInterval(()=>{if(famille||++n>40)return clearInterval(t);
+    if(tour||mjHote()||st.scan.busy||$("#toast")&&!$("#toast").hidden)return;clearInterval(t);
+    toast(L("Partage ton carnet avec tes proches ?","Share your cookbook with your loved ones?"),{label:L("Partager","Share"),ms:9000,fn:famPartager})},1500);
+}
 function famNudgeHTML(){
-  return ONLINE()&&!famille&&recRaw.length&&!ls.get("famnudge",false)?`<section class="envois"><div class="envoi" style="border-left-color:var(--basil)"><span class="ee">${emo("👪")}</span><span class="et"><b>${L("Partage tes recettes avec tes proches","Share recipes with your loved ones")}</b><small>${L("Crée ton carnet de famille et invite ton frère, ta sœur, tes amis : vous voyez les recettes des uns et des autres, et vous vous en envoyez d'un bouton.","Create your family cookbook and invite your loved ones: you see each other's recipes and send them with one tap.")}</small>
-    <span class="row" style="gap:.4rem;margin-top:.45rem"><button class="btn" data-go="compte" data-gofam>${L("Commencer","Start")}</button><button class="linkbtn" data-famnudge>${L("Plus tard","Later")}</button></span></span></div></section>`:"";
+  return ONLINE()&&!famille&&recRaw.length&&!ls.get("famnudge",false)?`<section class="envois"><div class="envoi" style="border-left-color:var(--basil)"><span class="ee">${emo("👪")}</span><span class="et"><b>${L("Partage ton carnet avec tes proches","Share your cookbook with your loved ones")}</b><small>${L("Ils le consultent dans leur appli, ou le modifient avec toi : tu choisis.","They view it in their app, or edit it with you: you choose.")}</small>
+    <span class="row" style="gap:.4rem;margin-top:.45rem"><button class="btn" data-fam="creer">${L("Partager","Share")}</button><button class="linkbtn" data-famnudge>${L("Plus tard","Later")}</button></span></span></div></section>`:"";
 }
 function recusHTML(){
   if(!recus.length)return "";
@@ -8735,7 +8949,7 @@ const hasPlats=()=>recettes.some(r=>!isBase(r));
 const TOUR_MAIN=[
   {tab:"lib",sel:null,k:["Bienvenue sur Mijonote","Welcome to Mijonote"],t:["Le carnet de tes livres et de tes proches","The notebook of your books and your family"],d:["Photographie tes livres de cuisine et les recettes de tes proches : Mijonote les lit, les range, et tu en fais un livre à offrir.\n\nTu gardes aussi les recettes vues sur Insta, TikTok ou Facebook.\n\nOn fait le tour en 1 minute ?","Photograph your cookbooks and your family's recipes: Mijonote reads and files them, and you turn them into a book to give.\n\nYou can also keep the recipes you see on Insta, TikTok or Facebook.\n\nShall we take a 1-minute tour?"],go:["C'est parti","Let's go"]},
   {tab:"scan",sel:"#tabs [data-v='scan']",t:["Ajouter : livre, réseaux, lien, texte ou PDF","Add: book, social, link, text or PDF"],d:["On commence ici : une page de livre, une vidéo Insta, un site… Mijonote lit et range tout.","Start here: a book page, an Insta video, a website… Mijonote reads and files it all."]},
-  {tab:"lib",sel:"#tabs [data-v='lib']",t:["Carnet : tes recettes et l'idée du jour","Cookbook: your recipes and today's idea"],d:["Tes recettes de cœur, tes livres de cuisine, et une idée selon la saison.","Your heart recipes, your cookbooks, and an idea for the season."]},
+  {tab:"lib",sel:"#tabs [data-v='lib']",t:["Carnet : tes recettes et l'idée du jour","Cookbook: your recipes and today's idea"],d:["Tes recettes de cœur, tes livres de cuisine, et une idée selon la saison.\n\nTu peux aussi partager ton carnet avec tes proches : ils le consultent, ou le modifient avec toi.","Your heart recipes, your cookbooks, and an idea for the season.\n\nYou can also share your cookbook with your loved ones: they view it, or edit it with you."]},
   {tab:"lib",sel:".lux-top .row",t:["Réglages","Settings"],d:["Ton compte, la langue (FR ou EN) et le mode sombre.","Your account, the language (FR or EN) and dark mode."],go:["C'est parti","Let's go"]}
 ];
 // Plus tard, une seule bulle la 1re fois qu'on ouvre ces onglets (choix de Tullio du 24/12/2026 : 12 bulles d'affilée → 4)
