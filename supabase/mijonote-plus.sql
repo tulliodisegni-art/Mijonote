@@ -148,7 +148,10 @@ create trigger mj_envois_limite_compte after update of etat on public.mj_envois 
 
 -- 2. Photo d'une recette (fonction « ia », modèle Sonnet, la seule lecture qui coûte vraiment) : le compteur « ia-photo » du compte
 --    ne dit oui que si une lecture vient d'être comptée (30 minutes). Sinon « ia » lit avec Haiku, sans rien bloquer.
---    Le reste de fn_quota_hit est inchangé (partagée par toutes les applis de cette base).
+--    Seule Mijonote demande ce modèle (« photo: true ») : les autres applis de la base n'ont jamais de compteur « ia-photo ».
+--    Au pire, une lecture comptée ouvre 30 minutes de photos : 10 par jour et par compte, 30 pour tous (IA_PHOTO_JOUR, IA_PHOTO_TOTAL).
+--    fn_quota_hit est partagée par toutes les applis. Comparée le 30/12/2026 à celle de la base (pg_get_functiondef) :
+--    seule la première ligne (« ia-photo ») est ajoutée, le reste et les droits sont identiques. Elle n'était pas dans le dépôt.
 create or replace function public.mj_photo_permise(p_qui text)
 returns boolean language plpgsql stable security definer set search_path = '' as $$
 declare u uuid;
