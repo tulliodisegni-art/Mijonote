@@ -472,7 +472,7 @@ async function travail(sb: SB, lire: Lecteur, job: { id: string; owner: string; 
       for (const c of arr(r.composants)) {
         if (!c.recette) { comps.push({ nom: c.nom, achat: !!c.achat, id: c.id || null }); continue; }
         const { proposee, ...sub } = c.recette;
-        const k = ecrire({ lang, ...sub, astuces: [...(proposee ? [L(`Recette classique proposée par Mijonote pour « ${r.titre} » : la vidéo ne la détaille pas. Adapte-la à ton goût.`, `Classic recipe suggested by Mijonote for “${r.titre}”: the video doesn't show it. Adjust it to your taste.`)] : []), ...arr(sub.astuces)], origine: { titre: r.titre }, livre, page: "", provenance: proposee ? "suggestion" : (plat ? "reseau" : "site"), ajoute: Date.now() });
+        const k = ecrire({ lang, ...sub, astuces: [...(proposee ? [L(`Recette classique proposée par Mijonote pour « ${r.titre} » : la vidéo ne la détaille pas. Elle est écrite par une IA, pas testée : vérifie les allergènes. Adapte-la à ton goût.`, `Classic recipe suggested by Mijonote for “${r.titre}”: the video doesn't show it. It is written by AI, not tested: check the allergens. Adjust it to your taste.`)] : []), ...arr(sub.astuces)], origine: { titre: r.titre }, livre, page: "", provenance: proposee ? "suggestion" : (plat ? "reseau" : "site"), ajoute: Date.now() });
         comps.push({ nom: c.nom, achat: false, id: k });
       }
       const { composants: _c, ...base } = r;

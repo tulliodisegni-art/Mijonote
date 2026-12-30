@@ -218,11 +218,11 @@
 #mjplus .garde{font-size:.875rem;opacity:.8}
 </style><div class="b">
 ${quoi === "compte" ? `<h2 id="mjplusT">Mijonote+</h2>
-<p>Tout ce qui est dans ton carnet reste à toi. Avec Mijonote+, tu lis tes recettes sans compter.</p>` : quoi ? `<h2 id="mjplusT">${quoi === "livre" ? "Le livre fait partie de Mijonote+" : "Les idées font partie de Mijonote+"}</h2>
-<p>Tout ce qui est dans ton carnet reste à toi. Avec Mijonote+, tu débloques aussi les lectures sans limite.</p>` : `<h2 id="mjplusT">Tes ${e && e.par_mois || 5} lectures du mois sont utilisées</h2>
+<p>Tout ce qui est dans ton carnet reste à toi. Avec Mijonote+, tu lis tes recettes sans compter (300 par mois au plus).</p>` : quoi ? `<h2 id="mjplusT">${quoi === "livre" ? "Le livre fait partie de Mijonote+" : "Les idées font partie de Mijonote+"}</h2>
+<p>Tout ce qui est dans ton carnet reste à toi. Avec Mijonote+, tu débloques aussi les lectures par l'IA sans compter (300 par mois au plus).</p>` : `<h2 id="mjplusT">Tes ${e && e.par_mois || 5} lectures du mois sont utilisées</h2>
 <p>Elles reviennent le ${moisSuivant()}. Tout ce qui est déjà dans ton carnet reste à toi, et tu peux toujours ajouter une recette à la main.</p>`}
 <p><b>Mijonote+</b> : <span class="prix">${PRIX}</span></p>
-<ul><li>Lis toutes tes recettes en photo, PDF, lien ou vidéo, sans compter</li><li>Les idées de Mijonote</li><li>Ton livre de famille à offrir, en PDF ou imprimé</li></ul>
+<ul><li>Lis tes recettes en photo, PDF, lien ou vidéo : lectures par l'IA sans compter (300 par mois au plus)</li><li>Les idées de Mijonote</li><li>Ton livre de famille à offrir, en PDF ou imprimé</li></ul>
 <p class="garde">Si tu arrêtes Mijonote+, tu gardes tout : tes recettes, tes photos et tes livres restent dans ton carnet. Tu reviens seulement à ${e && e.par_mois || 5} lectures par mois.</p>
 ${store ? `<button class="go" data-f="mois">S'abonner au mois</button>
 <button class="go" data-f="an">S'abonner à l'année</button>
@@ -302,11 +302,11 @@ ${store ? `<button class="go" data-f="mois">S'abonner au mois</button>
 #mjessai button{position:absolute;top:.35rem;right:.35rem;width:2.2rem;height:2.2rem;border:0;background:transparent;color:#3b2a22;font-size:1.25rem;cursor:pointer;border-radius:50%}
 </style>${en
       ? (premier
-        ? `<b>Make the most of it:</b> unlimited readings for ${j} day${j > 1 ? "s" : ""} to fill your cookbook. Then 5 a month, or unlimited with Mijonote+.`
-        : `<b>${j} day${j > 1 ? "s" : ""}</b> of unlimited readings left. Then 5 a month, or unlimited with Mijonote+.`)
+        ? `<b>Make the most of it:</b> no counting your AI readings for ${j} day${j > 1 ? "s" : ""} (300 a month at most). Then 5 a month, or 300 at most with Mijonote+.`
+        : `<b>${j} day${j > 1 ? "s" : ""}</b> left without counting (300 readings a month at most). Then 5 a month, or 300 at most with Mijonote+.`)
       : (premier
-        ? `<b>Profites-en :</b> lectures illimitées pendant ${j} jour${j > 1 ? "s" : ""} pour remplir ton carnet. Ensuite, 5 par mois, ou illimité avec Mijonote+.`
-        : `Encore <b>${j} jour${j > 1 ? "s" : ""}</b> de lectures illimitées. Ensuite, 5 par mois, ou illimité avec Mijonote+.`)}
+        ? `<b>Profites-en :</b> lectures par l'IA sans compter pendant ${j} jour${j > 1 ? "s" : ""} (300 par mois au plus). Ensuite, 5 par mois, ou 300 au plus avec Mijonote+.`
+        : `Encore <b>${j} jour${j > 1 ? "s" : ""}</b> de lectures sans compter (300 par mois au plus). Ensuite, 5 par mois, ou 300 au plus avec Mijonote+.`)}
 <button type="button" aria-label="${en ? "Close" : "Fermer"}">×</button>`;
     const fermer = () => d.remove();
     d.querySelector("button").onclick = fermer;
@@ -331,7 +331,7 @@ ${store ? `<button class="go" data-f="mois">S'abonner au mois</button>
       ? (window.Capacitor.getPlatform() === "ios" ? "https://apps.apple.com/account/subscriptions" : "https://play.google.com/store/account/subscriptions?package=fr.officinadisegni.mijonote") : "";
     const n = Math.max(0, +e.restant || 0);
     return `<section class="acc"><h2>Mijonote+</h2><p class="note" style="margin:0 0 .5rem">${actif ? "Mijonote+ est actif. Merci !"
-      : e.formule === "essai" ? `Lectures illimitées pendant encore ${joursRestants(e.fin_essai)} jour${joursRestants(e.fin_essai) > 1 ? "s" : ""}. Ensuite, ${e.par_mois || 5} par mois.`
+      : e.formule === "essai" ? `Lectures par l'IA sans compter (300 par mois au plus) pendant encore ${joursRestants(e.fin_essai)} jour${joursRestants(e.fin_essai) > 1 ? "s" : ""}. Ensuite, ${e.par_mois || 5} par mois.`
         : `Il te reste ${n} lecture${n > 1 ? "s" : ""} ce mois-ci.`}</p>${actif
       ? (gerer ? `<a class="btn ghost block" href="${gerer}" target="_blank" rel="noopener">Gérer mon abonnement</a>` : "")
       : `<button class="btn block" data-mjplus>Découvrir Mijonote+</button>`}</section>`;

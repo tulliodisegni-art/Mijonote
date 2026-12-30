@@ -157,7 +157,7 @@ await cas("(j) semaine d'essai", async (n) => {
   const p = await ouvrir("ios", { formule: "essai", fin_essai: new Date(Date.now() + 3 * 864e5 - 6e4).toISOString() });
   await p.waitForSelector("#mjessai", { timeout: 3000 });
   const b = await p.locator("#mjessai").innerText(), l = await ligne(p);
-  verifie(`${n} : bandeau « illimitées pendant 3 jours »`, b.includes("illimitées pendant 3 jours") && b.includes("5 par mois"), b);
+  verifie(`${n} : bandeau « sans compter pendant 3 jours »`, b.includes("sans compter pendant 3 jours") && b.includes("5 par mois"), b);
   verifie(`${n} : ligne de Mon compte (3 jours, Découvrir)`, l.includes("encore 3 jours") && l.includes("Découvrir Mijonote+"), l);
   verifie(`${n} : lecture et livre permis`, (await lecture(p)) === true && (await appel(p, 'MJ.formule.plus("livre")')) === true && (await ecran(p)) === 0);
 });

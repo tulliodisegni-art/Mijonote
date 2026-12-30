@@ -5710,7 +5710,7 @@ async function saveOne(r){
     for(const c of arr(r.composants)){
       if(!c.recette){comps.push({nom:c.nom,achat:!!c.achat,id:c.id||null});continue}
       const {proposee,...sub}=c.recette;
-      const ref=await db.collection("recettes").add({lang:LANG,...sub,astuces:[...(proposee?[L(`Recette classique proposée par Mijonote pour « ${r.titre} » : la vidéo ne la détaille pas. Adapte-la à ton goût.`,`Classic recipe suggested by Mijonote for “${r.titre}”: the video doesn't show it. Adjust it to your taste.`)]:[]),...arr(sub.astuces)],origine:{titre:r.titre},livre:r._social.plat,page:"",provenance:proposee?"suggestion":(r._social.fam?"famille":"reseau"),ajoute:Date.now()});
+      const ref=await db.collection("recettes").add({lang:LANG,...sub,astuces:[...(proposee?[L(`Recette classique proposée par Mijonote pour « ${r.titre} » : la vidéo ne la détaille pas. Elle est écrite par une IA, pas testée : vérifie les allergènes. Adapte-la à ton goût.`,`Classic recipe suggested by Mijonote for “${r.titre}”: the video doesn't show it. It is written by AI, not tested: check the allergens. Adjust it to your taste.`)]:[]),...arr(sub.astuces)],origine:{titre:r.titre},livre:r._social.plat,page:"",provenance:proposee?"suggestion":(r._social.fam?"famille":"reseau"),ajoute:Date.now()});
       comps.push({nom:c.nom,achat:false,id:ref?.id||null});
     }
     await db.collection("recettes").add(await withPhoto(r,{...(comps.length?{composants:comps}:{}),livre:r._social.plat,...(r._social.createur?{auteur:r._social.createur}:{}),...(vid?{videoAsset:vid,videoDur:Math.round(r._dur*10)/10,...(r._cut?.length?{videoCut:r._cut}:{})}:{}),page:"",video:true,provenance:r._social.fam?"famille":"reseau",ajoute:Date.now()}));
@@ -6099,7 +6099,7 @@ function showRecipe(r,opt={}){
     ${r.nutrition&&!isBase(r)?`<section class="nutri">${(()=>{const n=r.nutrition,g=(x,m)=>Math.round((+x||0)*m),grid=(m,cl)=>`<div class="macros${cl}"><div class="pro"><b>${g(n.proteines,m)} g</b><span>${L("Protéines","Protein")}</span></div><div><b>${g(n.kcal,m)}</b><span>kcal</span></div><div><b>${g(n.glucides,m)} g</b><span>${L("Glucides","Carbs")}</span></div><div><b>${g(n.lipides,m)} g</b><span>${L("Lipides","Fat")}</span></div></div>`;
         return `<div class="nh"><b>${L(`Tout le plat (${portions} pers.)`,`Whole dish (${portions})`)}</b><span class="muted">${n.src==="ciqual"?L("d'après les ingrédients","from the ingredients"):L("estimation d'après les ingrédients","estimated from the ingredients")}</span></div>${grid(portions,"")}
         <div class="nh"><b>${L("Par personne","Per person")}</b><button class="btn soft npcopy" id="nutriCopy">${L("Copier","Copy")}</button></div>${grid(1," small")}${nutriSrcHTML(r)}`})()}
-      ${(()=>{const hn=healthNotes(r);return hn.length?`<ul class="health">${hn.map(([k,t])=>`<li class="${k>0?"ok":k<0?"warn":""}">${esc(t)}</li>`).join("")}</ul><p class="note" style="margin:0;font-size:.75rem">${L("Valeurs estimées à partir des ingrédients (marge d'environ 20 %). Repères ANSES, OMS, règlements européens 1924/2006 et 1169/2011, ISSN et ACSM.","Estimated from the ingredients (about 20% margin). Benchmarks: ANSES, WHO, EU regulations 1924/2006 and 1169/2011, ISSN and ACSM.")}</p>`:""})()}
+      ${(()=>{const hn=healthNotes(r);return hn.length?`<ul class="health">${hn.map(([k,t])=>`<li class="${k>0?"ok":k<0?"warn":""}">${esc(t)}</li>`).join("")}</ul><p class="note" style="margin:0;font-size:.75rem">${L("Valeurs estimées à partir des ingrédients (marge d'environ 20 %). Repères ANSES, OMS, règlements européens 1924/2006 et 1169/2011, ISSN et ACSM. Ce n'est pas un avis médical.","Estimated from the ingredients (about 20% margin). Benchmarks: ANSES, WHO, EU regulations 1924/2006 and 1169/2011, ISSN and ACSM. This is not medical advice.")}</p>`:""})()}
       ${GOALS.some(g=>fits(r,g.k))?`<div class="row" style="gap:.35rem">${GOALS.filter(g=>fits(r,g.k)).map(g=>`<span class="tag sport">${esc(g.label)}</span>`).join("")}</div>`:""}
       ${sample&&!opt.temp?`<div class="variants"><button class="btn soft" data-variant="prot">Version plus protéinée</button><button class="btn soft" data-variant="healthy">Version plus healthy</button></div><div id="protZone"></div>`:""}
     </section>`:""}
@@ -6128,11 +6128,11 @@ function showRecipe(r,opt={}){
 
     ${(arr(r.secrets).length||r.histoire||!opt.temp)&&!motCombo(r,opt)?secretHTML(r):""}
     ${!opt.temp&&db&&isPerso(r)?voixHTML(r,motCombo(r,opt)):""}
-    ${arr(r.astuces).some(a=>!CHK_RX.test(a))||(!opt.temp&&db)?`<section class="block"><h2>Astuces</h2>${arr(r.astuces).some(a=>!CHK_RX.test(a))?`<ul class="tips">${r.astuces.map((a,ti)=>CHK_RX.test(a)?"":`<li ${!opt.temp&&db?`data-tip="${ti}"`:""}>${esc(a)}</li>`).join("")}</ul>`:`<p class="note" style="margin:0">${L("Un geste du chef, le truc de mamie, ce que tu changerais la prochaine fois…","A chef's trick, grandma's secret, what you'd change next time…")}</p>`}${!opt.temp&&db?`<button class="btn soft tipadd" data-tip="new">${emo("💡")} ${L("Ajouter une astuce","Add a tip")}</button>`:""}</section>`:""}
+    ${arr(r.astuces).some(a=>!CHK_RX.test(a))||(!opt.temp&&db)?`<section class="block"><h2>Astuces</h2>${arr(r.astuces).some(a=>!CHK_RX.test(a))?`<ul class="tips">${r.astuces.map((a,ti)=>CHK_RX.test(a)?"":`<li ${!opt.temp&&db?`data-tip="${ti}"`:""}>${esc(a)}</li>`).join("")}</ul>`:`<p class="note" style="margin:0">${L("Un geste du chef, le truc de mamie, ce que tu changerais la prochaine fois…","A chef's trick, grandma's secret, what you'd change next time…")}</p>`}${opt.cat&&arr(r.astuces).some(a=>/\d\s*(h\b|heures|jours?|semaines?|mois|hours?|days?|weeks?|months?)|le jour même|the same day/i.test(a))?`<p class="note" style="margin:.5rem 0 0">${L("Durées indicatives : au moindre doute (odeur, aspect), jette.","Storage times are a guide: if in any doubt (smell, look), throw it away.")}</p>`:""}${!opt.temp&&db?`<button class="btn soft tipadd" data-tip="new">${emo("💡")} ${L("Ajouter une astuce","Add a tip")}</button>`:""}</section>`:""}
 
     ${!opt.temp&&db?journalHTML(r):""}
-    ${opt.cat?`<p class="note" style="text-align:center">${L("Une recette classique proposée par Mijonote. Ajoute-la à ton carnet pour la modifier à ton goût.","A classic recipe from Mijonote. Add it to your cookbook to adjust it to your taste.")}</p>`:""}
-    ${opt.idea?`<p class="note" style="text-align:center">${L("Idée imaginée par l'IA, sans être testée.","Idea made up by AI, not tested.")} ${signalerIA(L("Idée de Mijonote","Mijonote idea"),r.titre)}</p>`:""}
+    ${opt.cat?`<p class="note" style="text-align:center">${L("Une recette classique proposée par Mijonote, écrite par une IA, pas testée : vérifie les allergènes. Ajoute-la à ton carnet pour la modifier à ton goût.","A classic recipe from Mijonote, written by AI, not tested: check the allergens. Add it to your cookbook to adjust it to your taste.")}</p>`:""}
+    ${opt.idea?`<p class="note" style="text-align:center">${L("Idée imaginée par l'IA, sans être testée : vérifie les allergènes.","Idea made up by AI, not tested: check the allergens.")} ${signalerIA(L("Idée de Mijonote","Mijonote idea"),r.titre)}</p>`:""}
     <div id="editZone"></div>
     <div class="cookbar"><button class="btn block" id="cookGo" ${!arr(r.etapes).length?"disabled":""}>${r.videoAsset?L("▶ La recette en vidéo, étape par étape","▶ Step-by-step video recipe"):"Lancer le mode cuisine"}</button></div>
   </div>`;
@@ -7537,7 +7537,8 @@ function editForm(r,verif){
   };
   $("#e-del").onclick=async()=>{
     const raw=recRaw.find(x=>x.id===r.id);if(!raw)return;const {id,...data}=raw;
-    try{await delWithUndo("recettes",r.id,data,L("Recette supprimée","Recipe deleted"),()=>{let k=0;const t=setInterval(()=>{if(recettes.some(x=>x.id===r.id)||++k>20){clearInterval(t);openRecipe(r.id)}},150)});avaler();brOublier(r.id);z.dataset.dirty="";$("#sheet").classList.remove("editing");closeSheet();setTimeout(()=>{const a=document.activeElement;if(!a||a===document.body||!a.getClientRects().length)mjTitre()},200)}catch(e){toast("Suppression impossible")}
+    if(arr(data.voix).some(v=>v&&v.pub)&&!confirm(L("Supprimer cette recette et sa voix ? Le QR code déjà imprimé ne marchera plus.","Delete this recipe and its voice? The QR code already printed will stop working.")))return;
+    try{await delWithUndo("recettes",r.id,data,L("Recette supprimée","Recipe deleted"),()=>{let k=0;const t=setInterval(()=>{if(recettes.some(x=>x.id===r.id)||++k>20){clearInterval(t);openRecipe(r.id)}},150)});voixAEffacer(data.voix);avaler();brOublier(r.id);z.dataset.dirty="";$("#sheet").classList.remove("editing");closeSheet();setTimeout(()=>{const a=document.activeElement;if(!a||a===document.body||!a.getClientRects().length)mjTitre()},200)}catch(e){toast("Suppression impossible")}
   };
 }
 
@@ -7681,8 +7682,9 @@ function bindVoix(r){
       await db.collection("recettes").doc(r.id).update({voix:V});if(raw)raw.voix=V;toast(L("Sa voix est gardée","Their voice is saved"));showRecipe(loc(raw||r),{refresh:true})}
     catch{toast(L("L'enregistrement n'a pas pu être gardé","The recording could not be saved"))}};
   sh.querySelectorAll("[data-vdel]").forEach(b=>b.onclick=async()=>{
-    const raw=recRaw.find(x=>x.id===r.id);if(!raw)return;const old=arr(raw.voix),V=old.filter((_,i)=>i!==+b.dataset.vdel);
-    try{voixAu?.pause();await db.collection("recettes").doc(r.id).update({voix:V});raw.voix=V;showRecipe(loc(raw),{refresh:true});
+    const raw=recRaw.find(x=>x.id===r.id);if(!raw)return;const old=arr(raw.voix),V=old.filter((_,i)=>i!==+b.dataset.vdel),parti=old[+b.dataset.vdel];
+    if(parti?.pub&&!confirm(L("Retirer cet enregistrement ? Le QR code déjà imprimé ne marchera plus.","Remove this recording? The QR code already printed will stop working.")))return;
+    try{voixAu?.pause();await db.collection("recettes").doc(r.id).update({voix:V});raw.voix=V;voixAEffacer([parti]);showRecipe(loc(raw),{refresh:true});
       toast(L("Enregistrement retiré","Recording removed"),{fn:async()=>{await db.collection("recettes").doc(r.id).update({voix:old});raw.voix=old;showRecipe(loc(raw),{refresh:true})}})}catch{toast(L("Pas enregistré. Réessaie.","Not saved. Try again."))}});
 }
 /* « Elle me la raconte » : la recette dictée à voix haute devient une recette écrite, avec sa voix */
@@ -7716,6 +7718,24 @@ async function voixPublic(r,v){
   const up=await sb.storage.from("mj-public").upload(path,b,{contentType:type,upsert:false});if(up.error)throw up.error;
   const raw=recRaw.find(x=>x.id===r.id);if(raw){const V=arr(raw.voix).map(x=>x.id===v.id?{...x,pub:path}:x);await db.collection("recettes").doc(r.id).update({voix:V});raw.voix=V}
   return path;
+}
+// La voix mise en ligne pour un QR code est effacée quand on la retire (ou la recette). La liste des chemins reste sur
+// l'appareil tant que l'effacement n'a pas réussi (hors connexion : nouvel essai à la prochaine ouverture, avec cleanLiens).
+const voixCle=()=>"acct.mijonote."+UID()+".voixdel";
+function voixAEffacer(voix){
+  const p=arr(voix).map(v=>v&&v.pub).filter(Boolean);if(!p.length||!UID())return;
+  ls.set(voixCle(),[...new Set([...arr(ls.get(voixCle(),[])),...p])]);setTimeout(voixMenage,8000);
+}
+async function voixMenage(){
+  const sb=SB(),uid=UID();if(!sb||!uid||!loaded||!window.MJ?.syncedAt)return;
+  if($("#toastUndo")&&!$("#toast").hidden){setTimeout(voixMenage,3000);return} // « Annuler » est encore possible
+  const cle=voixCle();
+  for(const p of arr(ls.get(cle,[]))){
+    // seulement un fichier de voix à la racine de mon dossier (jamais les photos de « l/ »), et plus cité par aucune recette
+    const utile=recRaw.some(r=>arr(r.voix).some(v=>v&&v.pub===p)),mien=p.startsWith(uid+"/")&&p.split("/").length===2&&/\.(m4a|webm|ogg|mp3|wav)$/.test(p);
+    if(!utile&&mien){try{const {error}=await sb.storage.from("mj-public").remove([p]);if(error)continue}catch{continue}}
+    ls.set(cle,arr(ls.get(cle,[])).filter(x=>x!==p));
+  }
 }
 async function albumQr(a,rs){
   if(!a.qrOk){for(const k in QRS)delete QRS[k];return}const todo=rs.filter(r=>arr((r._raw||r).voix).length);if(!todo.length)return;
@@ -8131,6 +8151,7 @@ async function recuDrop(tok,quiet){
 // le ménage : les photos des liens expirés ou supprimés (par moi ou par le destinataire)
 async function cleanLiens(){
   const sb=SB(),uid=UID();if(!sb||!uid)return;
+  voixMenage().catch(()=>{});
   try{
     const {data:mine}=await sb.from("mj_liens").select("token,expire").eq("owner",uid);if(!mine)return;
     const now=Date.now(),old=mine.filter(x=>new Date(x.expire).getTime()<now).map(x=>x.token);
