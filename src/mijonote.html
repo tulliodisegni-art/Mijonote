@@ -120,7 +120,8 @@ textarea{resize:vertical;min-height:4.5rem}
 #trpill{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 104px);pointer-events:none;z-index:70;display:flex;align-items:center;gap:.5rem;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:.4rem .9rem;font-size:.875rem;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.08);white-space:nowrap;max-width:calc(100vw - 24px)}
 #tour{position:fixed;inset:0;z-index:90}
 #tour .tour-hole{position:fixed;box-sizing:border-box;border-radius:18px;box-shadow:0 0 0 9999px rgba(24,14,8,.62);transition:all .32s cubic-bezier(.2,.8,.2,1);pointer-events:none;outline:2px solid rgba(255,255,255,.85);outline-offset:2px}
-#tour .tour-bub{position:fixed;box-sizing:border-box;background:var(--surface);color:var(--ink);border-radius:18px;padding:18px 18px 14px;box-shadow:0 18px 50px rgba(0,0,0,.28);transition:top .32s cubic-bezier(.2,.8,.2,1);animation:tourIn .28s ease}
+#tour .tour-bub{position:fixed;box-sizing:border-box;background:var(--surface);color:var(--ink);border-radius:18px;padding:18px 18px 14px;box-shadow:0 18px 50px rgba(0,0,0,.28);transition:top .32s cubic-bezier(.2,.8,.2,1);animation:tourIn .28s ease;max-height:calc(100dvh - 24px);overflow-y:auto}
+@media (max-height:480px){#tour .tour-f{position:sticky;bottom:-14px;background:var(--surface);padding:8px 0 14px;margin-bottom:-14px}#tour .tour-bub.center .tour-f{bottom:-16px;padding-bottom:16px;margin-bottom:-16px}}
 #tour .tour-bub.center{padding:24px 22px 16px}
 #tour .tour-k{font-family:var(--hand);font-size:1.125rem;color:var(--tomato-ink);line-height:1}
 #tour h2{font-family:var(--display);font-weight:400;font-size:1.375rem;margin:.3rem 0 .35rem;line-height:1.2}
@@ -130,7 +131,7 @@ textarea{resize:vertical;min-height:4.5rem}
 #tour .tour-prog{flex:1;max-width:90px;height:4px;border-radius:4px;background:var(--line);overflow:hidden;margin-right:auto}
 #tour .tour-prog i{display:block;height:100%;background:var(--tomato);border-radius:4px;transition:width .3s}
 #tour button{font:inherit;border:0;cursor:pointer;border-radius:999px}
-#tour .tour-lang{display:flex;gap:4px;justify-content:flex-end;margin:-4px 0 4px}#tour .tour-lang button{min-width:40px;min-height:32px;border-radius:999px;border:1px solid var(--line);background:none;color:inherit;font:700 .75rem/1 "Figtree",sans-serif;cursor:pointer}#tour .tour-lang button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#tour .tour-lang{display:flex;gap:4px;justify-content:flex-end;margin:-4px 0 4px}#tour .tour-lang button{min-width:44px;min-height:44px;border-radius:999px;border:1px solid var(--line);background:none;color:inherit;font:700 .75rem/1 "Figtree",sans-serif;cursor:pointer}#tour .tour-lang button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #tour .tour-skip{background:none;color:var(--muted);font-weight:600;padding:.55rem .5rem}
 #tour .tour-next{background:var(--ink);color:var(--bg);font-weight:600;padding:.6rem 1.15rem}
 #tour .tour-hole.none{outline:none}
@@ -361,14 +362,14 @@ body:has(.albbar) #mjMin{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 8px
 .notice.chkrec{position:sticky;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:3;box-shadow:var(--shadow)}.notice.chkrec ul{margin:.3rem 0;max-height:18vh;overflow:auto;color:var(--ink)}.notice.chkrec label{display:flex;gap:.5rem;align-items:center;cursor:pointer}.notice.chkrec input{width:18px;height:18px;flex:none;margin:0;accent-color:var(--basil)}
 .preview .chkmini{border:0;font:inherit;color:inherit;text-align:left;width:100%;cursor:pointer;margin:0;padding:.4rem .7rem;border-radius:10px;background:var(--saffron-soft);font-size:.875rem;font-weight:600}
 .sstep{display:flex;gap:.75rem;align-items:flex-start}.snum{flex:none;width:28px;height:28px;border-radius:50%;background:var(--basil);color:var(--bg);display:grid;place-items:center;font-weight:600;font-size:.875rem;margin-top:1px}.shots{display:flex;gap:.5rem;flex-wrap:wrap}.shot{position:relative;width:72px}.shot img{width:72px;height:128px;object-fit:cover;border-radius:12px;display:block;border:1px solid var(--line)}.shot .iconbtn{position:absolute;top:-8px;right:-8px;padding:.1rem .45rem;background:var(--bg)}.pastealt summary{cursor:pointer}.frames{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;border-radius:12px;overflow:hidden}.frames img{width:100%;aspect-ratio:9/16;object-fit:cover;display:block}
-.burst{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 92px);z-index:40;background:var(--ink);color:var(--bg);border-radius:18px;padding:.8rem;box-shadow:0 12px 34px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:.6rem}.burst .bhead{display:flex;justify-content:space-between;align-items:baseline;padding:0 .3rem;font-weight:600}.burst .bhead small{opacity:.7;font-weight:600}.burst .bnext{display:flex;align-items:center;justify-content:center;gap:.5rem;background:var(--basil);color:#fff;border-radius:999px;padding:1rem;font-weight:600;font-size:1.125rem;cursor:pointer}.burst .bnext.img{background:var(--tomato)}.burst .bpage{display:flex;align-items:center;justify-content:center;gap:.5rem;border:1.5px solid rgba(255,255,255,.55);color:var(--bg);border-radius:999px;padding:.75rem 1rem;font-weight:600;font-size:1rem;cursor:pointer}.burst .bmore{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center}.burst .bmore label,.burst .bmore button{border:1px solid rgba(255,255,255,.25);background:transparent;color:var(--bg);border-radius:999px;padding:.45rem .8rem;font-size:.875rem;font-weight:600;cursor:pointer}
+.burst{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 92px);z-index:40;background:var(--ink);color:var(--bg);border-radius:18px;padding:.8rem;box-shadow:0 12px 34px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:.6rem}.burst .bhead{display:flex;justify-content:space-between;align-items:baseline;padding:0 .3rem;font-weight:600}.burst .bhead small{opacity:.7;font-weight:600}.burst .bnext{display:flex;align-items:center;justify-content:center;gap:.5rem;background:var(--basil);color:#fff;border-radius:999px;padding:1rem;font-weight:600;font-size:1.125rem;cursor:pointer}.burst .bnext.img{background:var(--tomato)}.burst .bpage{display:flex;align-items:center;justify-content:center;gap:.5rem;border:1.5px solid color-mix(in srgb,var(--bg) 55%,transparent);color:var(--bg);border-radius:999px;padding:.75rem 1rem;font-weight:600;font-size:1rem;cursor:pointer}.burst .bmore{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center}.burst .bmore label,.burst .bmore button{border:1px solid color-mix(in srgb,var(--bg) 35%,transparent);background:transparent;color:var(--bg);border-radius:999px;min-height:44px;display:inline-flex;align-items:center;padding:.45rem .8rem;font-size:.875rem;font-weight:600;cursor:pointer}
 .burstbar{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 92px);z-index:40;display:flex;gap:.5rem;padding:.5rem;background:var(--ink);border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.3)}.burstbar .bnext{flex:1;display:flex;align-items:center;justify-content:center;gap:.5rem;background:var(--tomato);color:#fff;border-radius:999px;padding:.85rem 1rem;font-weight:600;font-size:1rem;cursor:pointer}.burstbar small{font-weight:600;opacity:.85;font-size:.8125rem}.burstbar .bdone{border:0;background:transparent;color:var(--bg);font-weight:600;padding:0 1rem;font-size:1rem}
 .shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:.4rem;max-height:300px;overflow:auto}.shots div{position:relative;aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:var(--line)}.shots img{width:100%;height:100%;object-fit:cover;display:block}.shots i{position:absolute;left:4px;bottom:4px;font-style:normal;font-size:.75rem;font-weight:600;background:rgba(0,0,0,.6);color:#fff;border-radius:8px;padding:0 .35rem}.shots button{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:.8125rem;line-height:1}
 #cam{position:fixed;inset:0;z-index:90;background:#000;display:flex;flex-direction:column;color:#fff}#cam video{flex:1;min-height:0;width:100%;object-fit:cover}#cam .ctop{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;background:linear-gradient(rgba(0,0,0,.55),transparent)}#cam .cnt{font-weight:600;font-size:1rem}#cam .chint{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 132px);text-align:center;font-size:.875rem;text-shadow:0 1px 4px #000}#cam .cbar{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:space-between;padding:18px 28px calc(env(safe-area-inset-bottom) + 22px);background:linear-gradient(transparent,rgba(0,0,0,.6))}#cam .shut{width:78px;height:78px;border-radius:50%;border:5px solid #fff;background:rgba(255,255,255,.25);cursor:pointer}#cam .shut:active{background:#fff}#cam .last{width:52px;height:52px;border-radius:12px;object-fit:cover;border:2px solid #fff;background:#222}#cam .done{background:#fff;color:#000;border:0;border-radius:999px;padding:.6rem 1.1rem;font-weight:600;font-size:1rem}#cam .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}#cam .flash.on{opacity:.7;transition:none}
 .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:.5rem}
 .thumbs div{position:relative;aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:var(--line);max-width:100%}
 .thumbs img{width:100%;height:100%;object-fit:cover;display:block}
-.thumbs button{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);font-size:.875rem;line-height:1}
+.thumbs button{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);font-size:.875rem;line-height:1}.thumbs button::before,.shots button::before{content:"";position:absolute;inset:-4px -4px -14px -14px}
 .field{display:flex;flex-direction:column;gap:.3rem}
 .field label{font-size:.875rem;font-weight:600}
 .two{display:grid;grid-template-columns:2fr 1fr;gap:.6rem}
@@ -440,7 +441,7 @@ body:has(.albbar) #mjMin{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 8px
 .nutri .nh{align-items:center}
 .serv{display:flex;align-items:center;justify-content:space-between;background:var(--surface);border-radius:var(--r);padding:.55rem .6rem .55rem 1rem;margin-bottom:6px;box-shadow:var(--shadow)}
 .serv .ctl{display:flex;align-items:center;gap:.6rem}
-.serv button{width:38px;height:38px;border-radius:50%;border:0;background:var(--basil-soft);color:var(--basil);font-size:1.125rem;line-height:1;font-weight:600}
+.serv button{width:44px;height:44px;border-radius:50%;border:0;background:var(--basil-soft);color:var(--basil);font-size:1.125rem;line-height:1;font-weight:600}
 .serv button.portn{width:auto;min-width:44px;border-radius:999px;padding:0 .4rem;background:none;color:inherit;text-decoration:underline dotted;text-underline-offset:4px}
 .serv .ctl input{width:4.4rem;height:38px;padding:0 .3rem;text-align:center;font-size:1.125rem}
 .serv output{font-variant-numeric:tabular-nums;font-weight:600;min-width:2ch;text-align:center}
@@ -478,7 +479,7 @@ section.block>h2 .hand{color:var(--saffron);font-size:1.125rem}
 /* cook mode */
 .cook{position:fixed;inset:0;background:linear-gradient(175deg,var(--hero),var(--bg) 45%);color:var(--hero-ink);z-index:40;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 12px) 20px calc(env(safe-area-inset-bottom,0px) + 16px)}
 .cook .head{display:flex;justify-content:space-between;align-items:center;gap:1rem}
-.cook .head button{background:transparent;border:1px solid color-mix(in srgb,var(--hero-ink) 35%,transparent);color:var(--hero-ink);border-radius:999px;padding:.4rem .9rem}
+.cook .head button{min-height:44px;background:transparent;border:1px solid color-mix(in srgb,var(--hero-ink) 35%,transparent);color:var(--hero-ink);border-radius:999px;padding:.4rem .9rem}
 .cook .prog{height:5px;background:color-mix(in srgb,var(--hero-ink) 18%,transparent);border-radius:4px;margin-top:12px;overflow:hidden}
 .cook .prog i{display:block;height:100%;background:var(--saffron);transition:width .25s}
 .cook .body{flex:1;overflow-y:auto;padding-block:24px;display:flex;flex-direction:column;gap:1rem;max-width:680px;margin:0 auto;width:100%}
@@ -1370,7 +1371,7 @@ function fmtQ(q,u){
   return (whole?String(whole):"")+best[1]||(q>0?"⅛":"0");
 }
 /* Portions : les quantités comptées (œufs, gousses…) restent des nombres « achetables ». */
-const COUNTABLE=/^(|pièces?|gousses?|tranches?|pincées?|feuilles?|bottes?|branches?|sachets?|boîtes?|pots?|œufs?|oeufs?|jaunes?|blancs?|verres?|tasses?|brins?|citrons?)$/i;
+const COUNTABLE=/^(|pièces?|gousses?|tranches?|pincées?|feuilles?|bottes?|branches?|sachets?|boîtes?|pots?|œufs?|oeufs?|jaunes?|blancs?|verres?|tasses?|brins?|citrons?|cans?|tins?|jars?|cloves?|slices?|sprigs?|pinch(?:es)?|lea(?:f|ves)|packs?|packets?)$/i;
 function scaleQ(q,u,f){
   if(q==null||q===""||isNaN(q))return null;
   const x=Number(q)*f;if(f===1)return Number(q);
@@ -1383,7 +1384,7 @@ function scaleQ(q,u,f){
 }
 const FRAC={"½":.5,"¼":.25,"¾":.75,"⅓":1/3,"⅔":2/3};
 // une quantité : une fourchette (« 4 à 5 », « 10-12 »), « 2 1/2 », « 1/2 », « 1,5 », « 1 ½ » ou « ½ »
-const QTY_RX=/(\d+(?:[.,]\d+)?\s*(?:à|-|–|ou(?=\s))\s*\d+(?:[.,]\d+)?|\d+\s\d\/\d|\d\/\d|\d+(?:[.,]\d+)?(?:\s?[½¼¾⅓⅔])?|[½¼¾⅓⅔])(\s*(?:de\s+|d['’])?)(kg|g|mg|cl|ml|dl|l|litres?|paquets?|jus|c\.\s?à\s?[sc]\.?|cuill(?:ères?|\.)\s?à\s?(?:soupe|café)|pincées?|gousses?|tranches?|œufs?|oeufs?|jaunes?|blancs?|feuilles?|sachets?|pots?|boîtes?|verres?|tasses?|brins?|clous?|bouquets?|tbsp\.?|tsp\.?|cloves?|cups?|cans?|slices?|sprigs?|pinch(?:es)?|handfuls?|sticks?|tablespoons?|teaspoons?|grammes?|grams?|kilos?|kilogram(?:me)?s?|pounds?|lbs?|ounces?|oz|pints?|quarts?)(?![a-zà-ÿœ'’])/gi;
+const QTY_RX=/(\d+(?:[.,]\d+)?\s*(?:à|-|–|ou(?=\s))\s*\d+(?:[.,]\d+)?|\d+\s\d\/\d|\d\/\d|\d+(?:[.,]\d+)?(?:\s?[½¼¾⅓⅔])?|[½¼¾⅓⅔])(\s*(?:de\s+|d['’])?)(kg|g|mg|cl|ml|dl|l|litres?|paquets?|jus|c\.\s?à\s?[sc]\.?|cuill(?:ères?|\.)\s?à\s?(?:soupe|café)|pincées?|gousses?|tranches?|œufs?|oeufs?|jaunes?|blancs?|feuilles?|sachets?|pots?|boîtes?|verres?|tasses?|brins?|clous?|bouquets?|tbsp\.?|tsp\.?|cloves?|cups?|cans?|slices?|sprigs?|pinch(?:es)?|handfuls?|sticks?|tablespoons?|teaspoons?|grammes?|grams?|kilos?|kilogram(?:me)?s?|pounds?|lbs?|ounces?|oz|pints?|quarts?|blocks?)(?![a-zà-ÿœ'’])/gi;
 // les unités de poids et de volume, écrites en court ou en long ; TAILLE : avec les livres et les onces
 const MASSE=/^(kg|g|mg|cl|ml|dl|l|litres?|grammes?|grams?|kilos?|kilogram(?:me)?s?)$/i,TAILLE=/^(kg|g|mg|cl|ml|dl|l|litres?|grammes?|grams?|kilos?|kilogram(?:me)?s?|pounds?|lbs?|ounces?|oz|pints?|quarts?)$/i;
 const masseU=u=>/^gram/i.test(u)?"g":/^kilo/i.test(u)?"kg":/^litre/i.test(u)?"l":u.toLowerCase();
@@ -1398,7 +1399,7 @@ const acMot=(w,plur)=>{
 };
 // « gros oignons » → « gros oignon » : seulement si la tête du groupe est un mot connu, sinon on ne touche à rien
 // en anglais : « 1 eggs » → « 1 egg », « 2 egg » → « 2 eggs », pour les noms courants qui se comptent
-const EN_NOM=/^((?:(?:small|medium|large|big|baby|fresh|ripe|whole|red|white|yellow|green|sweet)\s+)*)(egg yolk|egg white|egg|onion|shallot|lemon|lime|orange|apple|pear|peach|banana|tomato|potato|carrot|leek|courgette|zucchini|aubergine|eggplant|cucumber|avocado|bell pepper|pepper|steak|fillet|sausage|garlic clove|clove|cinnamon stick|bay leaf)(e?s)?(?![a-z]|\s+(?:juice|zest|peel|rind|flower|blossom|cider|vinegar|starch|flour|wash|noodles?|paste|sauce|ketchup|pur[ée]e|powder|soup|salt|skins?|slices?|wedges?|halves|essence|extract|oil|curd|shells?|mayonnaise|gravy|jam)(?![a-z]))/i;
+const EN_NOM=/^((?:(?:small|medium|large|big|baby|fresh|ripe|whole|red|white|yellow|green|sweet)\s+)*)(egg yolk|egg white|egg|onion|shallot|lemon|lime|orange|apple|pear|peach|banana|tomato|potato|carrot|leek|courgette|zucchini|aubergine|eggplant|cucumber|avocado|bell pepper|pepper|steak|fillet|sausage|garlic clove|clove|cinnamon stick|bay leaf|(?:rosemary|thyme|parsley|mint|basil|dill|cilantro|coriander|sage|oregano|tarragon) sprig|celery stalk|spring onion|green onion|scallion|chicken breast|chicken thigh)(e?s)?(?![a-z]|\s+(?:juice|zest|peel|rind|flower|blossom|cider|vinegar|starch|flour|wash|noodles?|paste|sauce|ketchup|pur[ée]e|powder|soup|salt|skins?|slices?|wedges?|halves|essence|extract|oil|curd|shells?|mayonnaise|gravy|jam)(?![a-z]))/i;
 const EN_PL={tomato:"tomatoes",potato:"potatoes",peach:"peaches","bay leaf":"bay leaves"};
 const enPl=(w,n)=>n>1?EN_PL[w.toLowerCase()]&&w===w.toLowerCase()?EN_PL[w]:w+(EN_PL[w.toLowerCase()]&&!/leaf$/i.test(w)?"es":"s"):w;
 function accord(p,n){
@@ -1424,33 +1425,40 @@ const QTY_NOTE_RX=new RegExp(QTY_RX.source.replace("|brins?|","|brins?|entiers?|
 const PAR_PIECE=/^\s*(?:(?:de\s+(?:la\s+)?|d['’])(?:[a-zà-ÿœ'’-]+\s+){1,4}?)?(?:(?:par|dans chaque|pour chaque)\s+(?:alvéole|empreinte|caissette|blini|crêpe|galette|gaufre|pancake|beignet|chou|moule|pièce|boule|cookie|biscuit|ramequin|verrine|tartelette|personne|convive|invité|assiette|portion|part|bol|verre|bocal)s?(?![a-zà-ÿœ]))/i;
 // « moule à cake de 1 l », « cocotte de 4 litres » : la taille d'un récipient ne suit pas le nombre de personnes
 const RECIPIENT=/(?<![a-zà-ÿœ])(?:moules?|cocottes?|casseroles?|marmites?|faitouts?|autocuiseurs?|plats?|bocal|bocaux|terrines?|saladiers?|ramequins?|verrines?|jattes?|poêles?|sauteuses?|récipients?|boîtes?|bacs?|contenance|capacité|dish|pan|tin|saucepan|bowl|jar)(?:\s+(?:à|en|au|aux|allant|rond|ronde|carrée?|rectangulaire|beurrée?|huilée?|d['’]une?|une?)(?:\s+[a-zà-ÿœ'’]+){0,2})*\s+(?:de|d['’]environ|d['’]une (?:contenance|capacité) de|of)\s*$/i;
-const RECIPIENT_AP=/^\s*(?:-\s*)?(?:dish|pan|tin|saucepan|pot|bowl|casserole|cans?(?!\s+be\b)|tins|cartons?|packs?|packets?|jars?|bottles?|blocks?)(?![a-z])/i;
+const RECIPIENT_AP=/^\s*\)\s*(?:cans?|tins?|cartons?|packs?|packets?|jars?|bottles?|blocks?|bo[iî]tes?|briques?|sachets?|paquets?|pots?|bocaux|bocal)(?![a-z])(?!\s+be\b)|^\s*(?:-\s*)?(?:dish|pan|tin|saucepan|pot|bowl|casserole|cans?(?!\s+be\b)|tins|cartons?|packs?|packets?|jars?|bottles?|blocks?)(?![a-z])/i;
 // « pommes de terre de 150 g », « boulettes de 30 g » : le poids d'une pièce (mais « 500 g de tomates », « les restes de 200 g de riz » suivent)
 const POIDS_PIECE=/(?<![a-zà-ÿœ])(?!(?:plus|moins|près|fois|restes?|les|des|dans|kilos|grammes|litres)(?![a-zà-ÿœ]))(?:pommes? de terre|entrecôtes?|gigots?|rôtis?|magrets?|[a-zà-ÿœ]{3,}[sx])\s+(?:de|d['’]environ|d['’]env\.)\s*$/i;
 // « 10 g de sel par litre d'eau » : une dose, la même pour 4 ou pour 12
 const PAR_MESURE=/^[^.;:!?,\d]{0,40}?(?<![a-zà-ÿœ])(?:par|per)\s+(?:litres?|liters?|l|kilos?|kg|cl|100\s?g)(?![a-zà-ÿœ'’])/i;
 // « cut into 8 slices », « each tin with 2 tbsp », « 1 cup at a time », « couper en 8 tranches » : une façon de faire, pas une quantité
-const PAS_QTE_AV=/(?<![a-zà-ÿœ])(?:per|each(?:\s+[a-z]+){1,2}\s+with)\s*$/i,EN_TRANCHES=/(?<![a-zà-ÿœ])(?:en|into|in)\s*$/i,PAS_QTE_AP=/^(?:\s+[a-z]+){0,4}?\s+(?:at a time|each|apiece|per\s+[a-z]+)(?![a-z])/i;
-const EN_UNIT=/^(?:tbsp\.?|tsp\.?|cloves?|cups?|cans?|slices?|sprigs?|pinch(?:es)?|handfuls?|sticks?|tablespoons?|teaspoons?|pounds?|lbs?|ounces?|oz|pints?|quarts?)$/i;
+const PAS_QTE_AV=/(?<![a-zà-ÿœ])(?:per|each(?:\s+[a-z]+){1,2}\s+with)\s*$/i,EN_TRANCHES=/(?<![a-zà-ÿœ])(?:en|into|in)\s*$/i,PAS_QTE_AP=/^(?:\s+[a-z]+){0,4}?\s+(?:at a time|à la fois|each|apiece|per\s+[a-z]+)(?![a-z])/i;
+const EN_UNIT=/^(?:tbsp\.?|tsp\.?|cloves?|cups?|cans?|tins?|jars?|packs?|packets?|blocks?|slices?|sprigs?|pinch(?:es)?|handfuls?|sticks?|tablespoons?|teaspoons?|pounds?|lbs?|ounces?|oz|pints?|quarts?)$/i;
 const enUnit=(u,q)=>/^(t[bs]|oz|lb)/i.test(u)?u:/^pinch/i.test(u)?(q>1?"pinches":"pinch"):u.replace(/s$/i,"")+(q>1?"s":"");
 const DANS_POELE=/^\s*de\s+(?:la\s+)?pâte\b[^.;]*?(?:\bretourn|\bdans (?:la|une) poêle|\bpar (?:blini|crêpe|galette))/i;
+// « les 2 œufs un à la fois » : une façon de les ajouter, le nombre suit quand même
+const UN_A_UN=/(?<![a-zà-ÿœ])(?:one (?:at a time|by one)|une? (?:à la fois|(?:par|à) une?))(?![a-zà-ÿœ])/gi;
+const BOITES=new RegExp("(?<![\\d.,/½¼¾⅓⅔a-zà-ÿœ-]|\\d\\s)("+NUM_SRC+")(\\s*\\(\\s*(?:"+NUM_SRC+")[\\s-]*(?:g|kg|ml|cl|l|oz|ounces?|lbs?|pounds?)\\s*\\)\\s*)(cans?|tins?|jars?|packs?|packets?|cartons?|bottles?|blocks?)(?![a-z])(?!\\s+be\\b)","gi");
 function scaleText(t,f,note){
   if(!t||f===1)return t;
+  // « 2 (400 g) cans » : on compte plus de boîtes, la taille d'une boîte ne bouge pas
+  t=String(t).replace(BOITES,(m,n,mil,u)=>{const q=scaleQ(numVal(n),"can",f);return q?fmtQ(q,"")+mil+enUnit(u,q):m});
   let out=String(t).replace(note?QTY_NOTE_RX:QTY_RX,(m,num,sp,unit,at,str)=>{
     // a per-piece amount (fill each mould with ~90 g, 120 g per ball) stays the same when making more pieces
-    const before=str.slice(Math.max(0,at-60),at),after=str.slice(at+m.length,at+m.length+90);
+    const before=str.slice(Math.max(0,at-60),at),after=str.slice(at+m.length,at+m.length+90).replace(UN_A_UN,"");
     if(PAR_PIECE.test(after)||DANS_POELE.test(after)||PAR_MESURE.test(after)||!MASSE.test(unit)&&!/^(œufs?|oeufs?)$/i.test(unit)&&PAS_QTE_AV.test(before)||/^(slices?|tranches?|sticks?|sprigs?|bouquets?|handfuls?|poignées?|cloves?|gousses?)$/i.test(unit)&&EN_TRANCHES.test(before)||PAS_QTE_AP.test(after))return m;
     if(TAILLE.test(unit)&&(RECIPIENT_AP.test(after)||(RECIPIENT.test(before)||POIDS_PIECE.test(before))&&!/^\s*(?:de\s|d['’])/i.test(after)))return m;
     if(/(remplis|remplir|garnis|garnir|chaque|chacun|chacune|pièce|moule|boule|part)[^.;]*\(?\s*(environ|env\.|≈)?\s*$/i.test(before)&&/^\s*\)|^\s*(par|chacun|chacune|chaque)\b/i.test(after)||/^\s*(par (moule|pièce|boule|part|portion|cookie|cannelé|biscuit|tartelette|ramequin|verrine|personne)|chacun|chacune)\b/i.test(after)||/(?<![a-zà-ÿœ])(boules?|pâtons?|pièces?|portions?|morceaux?|disques?|galettes?|bo[iî]tes?|sachets?|pots?|paquets?|briques?|tablettes?|barquettes?|bocaux|bocal|cubes?|escalopes?|filets?|pavés?|steaks?|tranches?|cuisses?|œufs?|oeufs?|poulets?|coqs?|canards?|lapins?|pintades?|chapons?|dindes?|cans?|jars?|packs?)\s+(d['’]environ|de)\s*$/i.test(before)||/\b(chaque|chacun|chacune)\s+[a-zà-ÿœ]+\s+(avec|de)\s*(environ\s*)?$/i.test(before))return m;
-    const mass=MASSE.test(unit),U=mass?masseU(unit):"";
+    const mass=MASSE.test(unit),U=mass?masseU(unit):"",
+      // l'arrondi de la liste : une cuillère, une « cup » ou une livre se mesure (⅓), un œuf ou une boîte se compte
+      A=mass?U:/^(jus|clous?|bouquets?)$/i.test(unit)?"":unit;
     const acc=(u,q)=>mass&&u.length>2?u.replace(/s$/i,"")+((EN()?q>1:q>=2)?"s":""):mass||/^(jus|c\.)/i.test(u)?u:EN_UNIT.test(u)?enUnit(u,q):u.split(" ").length>1?u.replace(/^cuill(ères?|\.)/i,x=>acMot(x,q>=2)):acMot(u,q>=2);
     const rg=num.match(/^(\d+(?:[.,]\d+)?)(\s*(?:à|-|–|ou)\s*)(\d+(?:[.,]\d+)?)$/);
     if(rg){const a=parseFloat(rg[1].replace(",",".")),b=parseFloat(rg[3].replace(",","."));if(!a||!b)return m;
-      const x=scaleQ(a,U,f),y=scaleQ(b,U,f),[yc,uc]=qU(y,U),X=fmtQ(uc===U?x:x*yc/y,uc),Y=fmtQ(yc,uc),sep=/à/.test(rg[2])?" à ":/ou/.test(rg[2])?" ou ":"-";
+      const x=scaleQ(a,A,f),y=scaleQ(b,A,f),[yc,uc]=qU(y,U),X=fmtQ(uc===U?x:x*yc/y,uc),Y=fmtQ(yc,uc),sep=/à/.test(rg[2])?" à ":/ou/.test(rg[2])?" ou ":"-";
       return (X===Y?X:X+sep+Y)+sp+(uc===U?acc(unit,y):uc)}
     const v=numVal(num);
     if(!v)return m;
-    const q=scaleQ(v,U,f);
+    const q0=scaleQ(v,A,f),q=mass?q0:numVal(fmtQ(q0,""))||q0;
     // « ¾ de paquet » devient « 1 paquet », pas « 1 de paquet »
     const s2=q>=1&&/^\s*(de\s+|d['’])$/i.test(sp)&&!mass?" ":sp;
     const [qc,uc]=qU(q,U);
@@ -1474,7 +1482,7 @@ function articles(out){
   out=out.replace(/(^|[^\d½¼¾⅓⅔.,\/])((?:1[½¼¾⅓⅔]?|[½¼¾⅓⅔]) (?:œuf|oeuf|jaune|blanc|oignon) )(entiers|crus|durs|battus)(?![a-zà-ÿ])/g,(m,a,b,c)=>a+b+c.slice(0,-1));
   // « les 3 gousses » devient « 1½ gousse », jamais « les 1½ gousse » ; « the 1 egg » → « the egg »
   out=out.replace(/(?<![a-zà-ÿ])[Ll]es (?=1[½¼¾⅓⅔] [a-zà-ÿœ])/g,"").replace(/\b([Tt]he) 1 (?=[a-z]{3})(?!(?:cups?|tbsp|tsp|can|clove|slice|sprig|pinch|handful|stick|pound|ounce|inch|minute|hour|to|and)(?![a-z]))/g,"$1 ");
-  out=out.replace(/(?<![a-zà-ÿ])([Ll])es (?=[½¼¾] [a-zà-ÿœ]+)/g,(m,l,at,str)=>{const w=str.slice(at+m.length+2).replace(/^(?:gros|grosse|petite?|grande?|belle|beau) /i,"").match(/^[a-zà-ÿœ]+/i)[0];return AC_NOM.test(w)?l+(AC_FEM.test(w.replace(/s$/,""))?"a ":"e "):m});
+  out=out.replace(/(?<![a-zà-ÿ])([Ll])es (?=[½¼¾⅓⅔] [a-zà-ÿœ]+)/g,(m,l,at,str)=>{const w=str.slice(at+m.length+2).replace(/^(?:gros|grosse|petite?|grande?|belle|beau) /i,"").match(/^[a-zà-ÿœ]+/i)[0];return AC_NOM.test(w)?l+(AC_FEM.test(w.replace(/s$/,""))?"a ":"e "):m});
   out=out.replace(/(?<![a-zà-ÿ])([Ll])es 1 (?![½¼¾⅓⅔\d])(?=([a-zà-ÿœ]+))/g,(m,l,w,at,str)=>{
     if(/^(à|ou|et)$/i.test(w))return m;
     const nom=/^(gros|grosses?|petits?|petites?)$/i.test(w)?(str.slice(at+m.length+w.length).match(/^\s+([a-zà-ÿœ]+)/)||[])[1]||w:w;
@@ -1492,8 +1500,8 @@ function scaleNote(t,f,i){
   if(!t||f===1||/(?<![a-zà-ÿ])(par|chacun|chacune|la pièce|l['’]unité|each|apiece|per)(?![a-zà-ÿ])/i.test(t))return t;
   // ingrédient qui se compte (3 œufs, 2 boîtes, 4 escalopes ; pas les pots de yaourt, qui servent de mesure) : « de 60 g », « 400 g » disent la taille d'une pièce, pas une quantité (tour 8)
   // (« environ 400 g », « ou 200 g », « soit 1 kg », entre parenthèses : l'équivalent du tout, qui suit)
-  const PIECE=i&&i.q!=null&&i.q!==""&&Number(i.q)>0&&(!i.unite||/^(tablettes?|bo[iî]tes?|sachets?|paquets?|briques?|barquettes?|cans?|packs?)$/i.test(i.unite));
-  if(PIECE){const keep=[];t=String(t).replace(new RegExp("(?:"+NUM_SRC+")\\s*(?:kg|g|mg|ml|cl|dl|l)(?![a-zà-ÿ])","gi"),(x,off,str)=>{if(!/(^\s*|(?<![a-zà-ÿœ])(?:de|d['’]environ|d['’]env\.|à|a|calibre|poids|taille|format|gros|grosses?|petits?|petites?|x)\s*,?\s*)$/i.test(str.slice(0,off)))return x;keep.push(x);return "\u0001"+String.fromCharCode(96+keep.length)+"\u0002"});
+  const PIECE=i&&i.q!=null&&i.q!==""&&Number(i.q)>0&&(!i.unite||/^(tablettes?|bo[iî]tes?|sachets?|paquets?|briques?|barquettes?|cans?|tins?|jars?|bottles?|cartons?|blocks?|packs?|packets?)$/i.test(i.unite));
+  if(PIECE){const keep=[];t=String(t).replace(new RegExp("(?:"+NUM_SRC+")[\\s-]*(?:kg|g|mg|ml|cl|dl|l|oz|ounces?|lbs?|pounds?)(?![a-zà-ÿ])","gi"),(x,off,str)=>{if(!/(^\s*|(?<![a-zà-ÿœ])(?:de|d['’]environ|d['’]env\.|à|a|calibre|poids|taille|format|gros|grosses?|petits?|petites?|x)\s*,?\s*)$/i.test(str.slice(0,off)))return x;keep.push(x);return "\u0001"+String.fromCharCode(96+keep.length)+"\u0002"});
     return scaleNote1(t,f).replace(/\u0001([a-z])\u0002/g,(m,k)=>keep[k.charCodeAt(0)-97]??m)}
   return scaleNote1(t,f);
 }
@@ -1504,9 +1512,9 @@ function scaleNote1(t,f){
 }
 /* « Avant de commencer » : seules les quantités qui reprennent un ingrédient (même quantité et même nom, ou « 3 des œufs »)
    sont recalculées à l'écran ; au moindre doute la phrase reste telle quelle. */
-const MEP_RX=new RegExp("(?<![\\d.,/½¼¾⅓⅔a-zà-ÿœ])("+NUM_SRC+")(\\s*)((?:kg|g|mg|cl|ml|dl|litres?|l|c\\.\\s?à\\s?[sc]\\.|cuill(?:ères?|\\.)\\s?à\\s?(?:soupe|café)|gousses?|sachets?|pincées?|tranches?|feuilles?|pots?|boîtes?|verres?|tasses?|brins?|bottes?|branches?|paquets?|tablettes?|tbsp|tsp)(?![a-zà-ÿœ]))?(\\s*(?:(?:de|des|du|of)\\s+|d['’]\\s*)?)((?:(?:gros|grosses?|petits?|petites?|beaux|belles?)\\s+)?)([a-zà-ÿœæ-]+)","gi");
+const MEP_RX=new RegExp("(?<![\\d.,/½¼¾⅓⅔a-zà-ÿœ])("+NUM_SRC+")(\\s*)((?:kg|g|mg|cl|ml|dl|litres?|l|c\\.\\s?à\\s?[sc]\\.|cuill(?:ères?|\\.)\\s?à\\s?(?:soupe|café)|gousses?|sachets?|pincées?|tranches?|feuilles?|pots?|boîtes?|verres?|tasses?|brins?|bottes?|branches?|paquets?|tablettes?|tbsp|tsp|tablespoons?|teaspoons?|cups?|sticks?|oz|ounces?|lbs?|pounds?|cans?|tins?|jars?|cloves?|slices?|sprigs?|pints?|quarts?)(?![a-zà-ÿœ]))?(\\s*(?:(?:de|des|du|of(?: the)?)\\s+|d['’]\\s*)?)((?:(?:gros|grosses?|petits?|petites?|beaux|belles?)\\s+)?)([a-zà-ÿœæ-]+)","gi");
 // le mot principal d'un ingrédient, au singulier : « petits oignons » → « oignon »
-const TETE_ADJ=/^(?:small|large|medium|big|baby|fresh|ripe)$/i;
+const TETE_ADJ=/^(?:small|large|medium|big|baby|fresh|ripe|unsalted|salted|softened|melted|plain|whole)$/i;
 function nomTete(x){const W=String(x||"").trim().split(/[^A-Za-zÀ-ÿœŒæÆ0-9]+/).filter(Boolean);let k=0;
   while(k<W.length-1&&(AC_ADJ.test(W[k])&&!/^(blancs?|jaunes?)$/i.test(W[k])||TETE_ADJ.test(W[k])))k++;
   return normIng(W[k]||"").replace(/(?<=..)[sx]$/,"")}
@@ -1514,7 +1522,7 @@ function mepText(t,r,f){
   if(!t||f===1)return t;
   const ings=arr(r.ingredients).flatMap(g=>arr(g.items)).filter(i=>i.nom&&Number(i.q)>0);
   const tete=nomTete;
-  const un=u=>normIng(u||"").replace(/[\s.]/g,"").replace(/^cuill(eres?)?asoupe$/,"cas").replace(/^cuill(eres?)?acafe$/,"cac").replace(/^litres?$/,"l").replace(/(?<=..)s$/,"");
+  const un=u=>normIng(u||"").replace(/[\s.]/g,"").replace(/^cuill(eres?)?asoupe$/,"cas").replace(/^cuill(eres?)?acafe$/,"cac").replace(/^litres?$/,"l").replace(/^(tbsps?|tablespoons?)$/,"cas").replace(/^(tsps?|teaspoons?)$/,"cac").replace(/^ounces?$/,"oz").replace(/^pounds?$/,"lb").replace(/^gousses?$/,"clove").replace(/(?<=..)s$/,"");
   let coupe=false; // « ¾ des œufs » : on ne recalcule pas la phrase
   const out=String(t).replace(MEP_RX,(m,num,sp,unit,de,adj,nom,at,str)=>{
     if(/\d\s*(à|a|-|–|ou|to|or)\s*$/i.test(str.slice(0,at))||PAR_PIECE.test(str.slice(at+m.length)))return m;
@@ -1529,7 +1537,7 @@ function mepText(t,r,f){
       return (/(^|[.!?]\s*)$/.test(str.slice(0,at))?"Une partie":"une partie")+(sp||" ")+de+adj+nom}
     if(!unit&&/^(oeuf|jaune|blanc|egg|yolk)$/.test(h)&&!Number.isInteger(q)){coupe=true;return m}
     const U=unit&&/^(kg|g|mg|cl|ml|dl|l|litres?)$/i.test(unit)?unit.toLowerCase():"",[qc,uc]=qU(q,U);
-    const u2=!unit?"":U?(uc===U?unit:uc):/^(c\.|cuill|tbsp|tsp)/i.test(unit)?unit:acMot(unit,q>=2);
+    const u2=!unit?"":U?(uc===U?unit:uc):/^(c\.|cuill)/i.test(unit)?unit:EN_UNIT.test(unit)?enUnit(unit,numVal(fmtQ(q,""))):acMot(unit,q>=2);
     return fmtQ(U?qc:q,U?uc:"")+sp+u2+de+(unit?adj+nom:accord(adj+nom,q));
   });
   return coupe?t:articles(out);
@@ -1543,7 +1551,7 @@ const USE_NON=/^(?:min|minutes?|h|heures?|hours?|fois|times|personnes?|people|cm
 const USE_PART=/^(?:d(?:e|u|es)\s|d['’]|of\s)/i;
 // l'unité à prendre pour arrondir comme la liste (« bonne poignée », « c. à café »)
 function useUnit(rest,r){const R=normIng(rest),i=arr(r&&r.ingredients).flatMap(g=>arr(g&&g.items)).find(i=>{const u=normIng(i&&i.unite).trim();return u&&R.startsWith(u)&&!/^[a-z0-9]/.test(R.slice(u.length))});
-  return i?i.unite:/^(?:\S+\s+)?(?:c\.|cuill|cm(?![a-z])|tbsp|tsp|lb|oz)/i.test(rest)?"c. à s.":""}
+  return i?i.unite:/^(?:\S+\s+)?(?:c\.|cuill|cm(?![a-z])|tbsp|tsp|tablesp|teasp|cups?(?![a-z])|lb|oz|pound|ounce)/i.test(rest)?"c. à s.":""}
 function useText(t,r,f){
   if(!t||f===1)return t;
   t=String(t);const m=t.match(USE_RX);
@@ -1559,7 +1567,7 @@ function useText(t,r,f){
    suit s'il est collé à un ingrédient de la recette et qu'il dit la même quantité que la liste ou que l'étiquette de l'étape :
    « les 12 petits oignons ». Durée, température, moule, « 2 par assiette », moindre doute : la phrase reste telle quelle. */
 const STEP_RX=new RegExp("(?<![\\d.,/½¼¾⅓⅔°×a-zà-ÿœ-]|\\d\\s)("+NUM_SRC+")(?:(\\s*(?:à|-|–|ou|to|or)\\s*)("+NUM_SRC+"))?(\\s+)((?:[a-zà-ÿœæ]+(?:[-'’][a-zà-ÿœæ]+)*(?:\\s+|$|(?=[^a-zà-ÿœæ]))){1,5})","gi");
-const STEP_AV=/(?:étape|step|n°|numéro|thermostat|th\.?|position|niveau|vitesse|puissance|page|chaque|chacune?|each|every|par|en|into|toutes les|tous les|\d\s*(?:à|-|–|ou|et|x|×|to|or))\s*$/i;
+const STEP_AV=/(?:(?<![a-zà-ÿœ])(?:étape|step|n°|numéro|thermostat|th\.?|position|niveau|vitesse|puissance|page|chaque|chacune?|each|every|par|en|into|toutes les|tous les)|\d\s*(?:à|-|–|ou|et|x|×|to|or))\s*$/i;
 const STEP_AP=/^[^.;!?]*?(?<![a-zà-ÿœ])(?:par|chacune?|chaque|each|per|apiece|à la fois|at a time|au centre|autour|in the (?:middle|cent(?:er|re))|around)(?![a-zà-ÿœ])/i;
 const PART_DES=new RegExp("(?<![\\d.,/½¼¾⅓⅔])("+NUM_SRC+")(\\s+(?:des|of the)\\s+)("+NUM_SRC+")(\\s+(?!(?:cm|mm|m|min|minutes?|h|heures?|hours?|fois|times|parts?|étapes?|steps?|moules?|tins?)(?![a-zà-ÿœ]))[a-zà-ÿœ]+)","gi");
 function phraseText(e,r,f){
@@ -1572,7 +1580,7 @@ function phraseText(e,r,f){
     garde.push(net(a)&&net(b)&&b>=2?fmtQ(Math.round(a),"")+mil+fmtQ(Math.round(b),"")+fin:m);return "\u0001"+String.fromCharCode(96+garde.length)+"\u0002"});
   t=t.replace(STEP_RX,(m,n1,sep,n2,sp,mots,at,str)=>{
     const a=numVal(n1),v=n2?numVal(n2):a,suite=str.slice(at+m.length-mots.length);
-    if(!a||!v||USE_UNIT.test(str.slice(at))||USE_NON.test(suite.split(/\s/)[0])||STEP_AV.test(str.slice(0,at))||STEP_AP.test(suite)||a<1&&USE_PART.test(suite))return m;
+    if(!a||!v||USE_UNIT.test(str.slice(at))||USE_NON.test(suite.split(/\s/)[0])||STEP_AV.test(str.slice(0,at))||STEP_AP.test(suite.replace(UN_A_UN,""))||a<1&&USE_PART.test(suite))return m;
     const h=nomTete(mots);
     if(!h||![...ings,...tags].some(([q,x])=>x===h&&(Math.abs(q-v)<.01||Math.abs(q-a)<.01)))return m;
     const u=useUnit(suite,r),y=scaleQ(v,u,f),X=n2?fmtQ(scaleQ(a,u,f),u):"",Y=fmtQ(y,u);
@@ -1591,11 +1599,11 @@ const U_EN=[[/^(c\.? ?a\.? ?s\.?|cas|cs|cuill?(ere)?s?\.? ?a ?(soupe|s\.?))$/,"t
   [/^(botte|bouquet)s?$|^bunch(es)?$/,"bunch","bunches"],[/^(branche|brin)s?$|^sprigs?$/,"sprig","sprigs"],[/^cuill?eres?$/,"spoonful","spoonfuls"],[/^noix$/,"knob","knobs"],
   [/^zestes?$/,"zest","zests"],[/^batons?$|^sticks?$/,"stick","sticks"],[/^tiges?$/,"stalk","stalks"],[/^(morceau|morceaux|piece|pieces)$/,"piece","pieces"],[/^carres?$/,"square","squares"],
   [/^boules?$/,"ball","balls"],[/^rouleaux?$/,"roll","rolls"],[/^barquettes?$/,"tub","tubs"],[/^tetes?$/,"head","heads"],[/^cubes?$/,"cube","cubes"],[/^bols?$/,"bowl","bowls"],[/^louches?$/,"ladle","ladles"],
-  [/^tablettes?$/,"bar","bars"],[/^pressions?$/,"squirt","squirts"],[/^traits?$/,"dash","dashes"],[/^gouttes?$/,"drop","drops"],[/^plaques?$|^sheets?$/,"sheet","sheets"],[/^bouteilles?$/,"bottle","bottles"],[/^litres?$/,"litre","litres"]];
+  [/^tablettes?$/,"bar","bars"],[/^blocks?$/,"block","blocks"],[/^pints?$/,"pint","pints"],[/^quarts?$/,"quart","quarts"],[/^pounds?$/,"pound","pounds"],[/^ounces?$/,"ounce","ounces"],[/^tins?$/,"tin","tins"],[/^jars?$/,"jar","jars"],[/^packs?$/,"pack","packs"],[/^cartons?$/,"carton","cartons"],[/^pressions?$/,"squirt","squirts"],[/^traits?$/,"dash","dashes"],[/^gouttes?$/,"drop","drops"],[/^plaques?$|^sheets?$/,"sheet","sheets"],[/^bouteilles?$/,"bottle","bottles"],[/^litres?$/,"litre","litres"]];
 const U_ADJ={petit:"small",petite:"small",gros:"large",grosse:"large",grand:"large",grande:"large",belle:"good",beau:"good",bel:"good",bon:"good",bonne:"good"};
 function unitEN(u,q,nom){
   const raw=String(u||"").trim(),n=norm(raw).replace(/[’']/g," ");
-  const m=n.match(/^(petite?|gros(?:se)?|grande?|belle|beau|bel|bon(?:ne)?)s? +(.+)$/),adj=m?U_ADJ[m[1]]+" ":"",core=m?m[2]:n,pl=Number(q)>1;
+  const m=n.match(/^(petite?|gros(?:se)?|grande?|belle|beau|bel|bon(?:ne)?)s? +(.+)$/),adj=m?U_ADJ[m[1]]+" ":"",core=m?m[2]:n,pl=(numVal(fmtQ(q,""))||Number(q))>1;
   // « un filet d'huile » n'est pas « 2 filets de saumon »
   if(/^filets?$/.test(core))return adj+(/huile|vinaigre|citron|sirop|miel|lait|soja|oil|vinegar|lemon|syrup|honey|milk|soy/i.test(nom||"")?(pl?"drizzles":"drizzle"):(pl?"fillets":"fillet"));
   const x=U_EN.find(([rx])=>rx.test(core));
@@ -2649,11 +2657,11 @@ const RX_EN={
   poisson:/\b(fish|salmon|tuna|cod|haddock|hake|sardines?|anchov(y|ies)|trout|mackerel|herring|sea bass|sole|swordfish|fish sauce|monkfish|seabass|pollock|whiting|carp|worcestershire|caesar dressing|tapenade|anchovy paste|fish roe|caviar|eels?|sea ?bream|halibut|turbot|plaice|kippers?|whitebait|bonito|dashi)\b/,
   crustaces:/\b(shellfish|seafood|crustaceans?|shrimps?|prawns?|crabs?|lobsters?|crayfish|mussels?|oysters?|squids?|calamari|octopus|scallops?|clams?|cockles?)\b/,
   porc:/\b(pork|ham|bacon|sausages?|pepperoni|salami|prosciutto|chorizo|lard|gelatin|pancetta|guanciale|lardo|mortadella|nduja|rashers?|sausage ?meat)\b/,
-  laitier:/\b((?<!(coconut|almond|soy|oat|rice|peanut|nut|plant) )(milk|butter|cream)|cheeses?|yogh?urts?|creme fraiche|sour cream|whey|buttermilk|ghee|lactose|custard|paneer|halloumi|kefir|ice cream|pesto|parmigiano|grana padano|red leicester|white chocolate|hollandaise|bearnaise)\b/,
+  laitier:/\b(half[ -]?(?:and|&|n)[ -]?half|monterey jack|pepper ?jack|colby|velveeta|cool whip|whipped topping|queso fresco|(?<!(coconut|almond|soy|oat|rice|peanut|nut|plant) )(milk|butter|cream)|cheeses?|yogh?urts?|creme fraiche|sour cream|whey|buttermilk|ghee|lactose|custard|paneer|halloumi|kefir|ice cream|pesto|parmigiano|grana padano|red leicester|white chocolate|hollandaise|bearnaise)\b/,
   oeuf:/\b(eggs?|egg yolks?|egg whites?|yolks?|mayonnaise|meringues?|aioli|custard|brioche|lemon curd|salad cream|hollandaise|bearnaise|caesar dressing|ladyfingers|yorkshire puddings?|omelettes?)\b/,
   miel:/\bhoney\b/,
   gluten:/\b((?<!(rice|corn|almond|chickpea|coconut|buckwheat|oat|tapioca|potato|gluten-free) )flour|wheat|bread|breadcrumbs|pasta|noodles|bulgur|barley|rye|spelt|biscuits?|cookies?|crackers?(?! de (riz|mais|sarrasin))|kadayif|blinis?|(?<!epices?( (a|pour))? )fajitas?(?! (seasoning|spices?|mix))|pastry|puff pastry|beer|tortillas?|pita|couscous|semolina|ladyfingers|oats|porridge|granola|muesli|digestives?|yorkshire puddings?|soy sauce|macaroni|vermicelli|sourdough|shortbread|breadsticks|croissants?|pancakes?|waffles?|seitan|malt|bagels?|buns?|(?<!(sushi|summer|lettuce|cabbage|nori|maki|rice paper) )rolls?|pittas?|pitas|pizzas?|pie (crust|dough|shell|pastry)|toasts?|orzo|farro|freekeh|wheat ?berr(y|ies)|udon|ramen|wontons?|dumplings?|phyllo|filo|lasagn[ae]s?|muffins?|doughnuts?|donuts?|brioches?|panko|croutons?|breaded|breading|spaghetti|linguine|tagliatelle|fettuccine|penne|fusilli|rigatoni|gnocchi|ravioli|tortellini|baguettes?|ciabatta|focaccia|naan|chapati|flatbreads?|wraps?|pretzels?|biscotti|crumpets?|scones?|cakes?|tortilla wraps?)\b/,
-  fruitsacoque:/\b(almonds?|hazelnuts?|walnuts?|pistachios?|cashews?|pecans?|macadamias?|pralines?|marzipan|nougatine|nougat|pesto|mixed nuts|gianduja|nutella|frangipane|macaroons?|macarons?|financiers?|turron|kinder bueno|ferrero|granola|muesli|chocolate spread|trail mix|amaretti|orgeat|baklavas?)\b/,
+  fruitsacoque:/\b((?<!(?:pine|tiger|soy|corn)[ -])nuts?(?![ -]?free)|filberts?|almonds?|hazelnuts?|walnuts?|pistachios?|cashews?|pecans?|macadamias?|pralines?|marzipan|nougatine|nougat|pesto|mixed nuts|gianduja|nutella|frangipane|macaroons?|macarons?|financiers?|turron|kinder bueno|ferrero|granola|muesli|chocolate spread|trail mix|amaretti|orgeat|baklavas?)\b/,
   arachide:/\b(peanuts?|peanut butter|groundnuts?|satay)\b/,
   sesame:/\b(sesame|tahini|hummus|za'?atar)\b/
 };
@@ -2693,10 +2701,10 @@ RX_FREE.mollusques=RX_FREE.crustaces;
 /* Dans les étapes et « Avant de commencer », seulement des mots sans double sens : « les moules », « la pâte », « une noisette
    de beurre » ne sont ni des coquillages, ni du gluten, ni des fruits à coque. */
 const RX_TEXTE={
-  laitier:/\b(lait(?! (de coco|d'amandes?|de soja|d'avoine|de riz|vegetal))|beurre(?! (de cacah|d'amande|de cajou|de cacao))|creme(?! (de coco|de marrons?|de cassis|de soja))|yaourts?|fromages?|mascarpone|ricotta|mozzarella|parmesan|gruyere|emmental|bechamel|chantilly|milk|butter|cream|cheese|yogh?urt)\b/,
+  laitier:/\b(lait(?! (de coco|d'amandes?|de soja|d'avoine|de riz|vegetal))|beurre(?! (de cacah|d'amande|de cajou|de cacao))|creme(?! (de coco|de marrons?|de cassis|de soja))|yaourts?|fromages?|mascarpone|ricotta|mozzarella|parmesan|gruyere|emmental|bechamel|chantilly|half[ -]?(?:and|&|n)[ -]?half|monterey jack|pepper ?jack|colby|velveeta|cool whip|whipped topping|queso fresco|milk|butter|cream|cheese|yogh?urt)\b/,
   oeuf:/\b(oeufs?|blancs? en neige|mayonnaise|eggs?|yolks?)\b/,
   gluten:/\b(farine(?! de (riz|mais|chataigne|sarrasin|pois chiche|coco|amande|noisette|soja|lupin))|chapelure|ble|(?<!sucre )semoule|spaghetti|tagliatelles?|(?<!(rice|corn|almond|chickpea|coconut|buckwheat) )flour|breadcrumbs|wheat|pasta|boulgh?our|kadaif|crozets?|blinis?|ravioles?)\b/,
-  fruitsacoque:/\b(amandes?|noisettes?(?! (d'huile|de (beurre|creme|margarine|saindoux)))|noix(?! (d'huile|de (coco|muscade|beurre|creme|margarine|saint|veau|jambon)))|pistaches?|cajou|pecan|pralin(?:e|es|oises?)?|nougatines?|nougats?|gianduja|nutella|pates? a tartiner|frangipanes?|pesto|macarons?|financiers?|calissons?|turron|kinder bueno|ferrero|granola|muesli|melanges? de fruits? secs?|amaretti|orgeat|nocciolata|baklavas?|dacquoise|paris[- ]brest|pithiviers|toblerone|(?<!(cuissot|filet|gigue|civet|pave|roti) de )daims?|almonds?|hazelnuts?|walnuts?|pistachios?|cashews?|pecans?)\b/,
+  fruitsacoque:/\b(amandes?|noisettes?(?! (d'huile|de (beurre|creme|margarine|saindoux)))|noix(?! (d'huile|de (coco|muscade|beurre|creme|margarine|saint|veau|jambon)))|pistaches?|cajou|pecan|pralin(?:e|es|oises?)?|nougatines?|nougats?|gianduja|nutella|pates? a tartiner|frangipanes?|pesto|macarons?|financiers?|calissons?|turron|kinder bueno|ferrero|granola|muesli|melanges? de fruits? secs?|amaretti|orgeat|nocciolata|baklavas?|dacquoise|paris[- ]brest|pithiviers|toblerone|(?<!(cuissot|filet|gigue|civet|pave|roti) de )daims?|(?<!(?:pine|tiger|soy|corn)[ -])nuts?(?![ -]?free)|filberts?|almonds?|hazelnuts?|walnuts?|macadamias?|marzipan|pistachios?|cashews?|pecans?)\b/,
   poisson:/\b(poissons?|thon|saumon|cabillaud|anchois|sardines?|fish|salmon|tuna|anchov(y|ies))\b/};
 RX_TEXTE.lait=RX_TEXTE.laitier;
 // tournures sûres qui ne nomment pas l'aliment (« sans chapelure », « la taille d'une noix »), retirées des étapes seulement ; au moindre doute on alerte
@@ -3272,7 +3280,7 @@ function viewScan(){
     ${s.fam&&ONLINE()?`<button class="famvid" data-act="famvoice">${emo("🎙️")}<span><b>${L("Me la faire raconter","They tell it to me")}</b><small>${L("La recette racontée à voix haute : Mijonote l'écrit, et la voix reste avec la recette.","They tell the recipe out loud: Mijonote writes it, and their voice stays with it.")}</small></span><span class="muted">›</span></button>`:""}
     ${isBatch(s)?batchHTML(s):thumbsHTML(s.files,"scan")+(s.burst?"":dishHTML(s,max))}
     ${s.burst&&s.files.length&&!s.busy?burstHTML(s):""}`}
-    ${s.fam&&!s.pdf&&mode!=="pdf"?`<div class="field"><label for="famWho">${L("De qui est la recette ?","Whose recipe is it?")}</label><input id="famWho" placeholder="${L("ex. Mamie Rose","e.g. Grandma Rose")}" value="${esc(s.famWho||"")}"></div>`:`<div class="two">
+    ${s.fam&&!s.pdf&&mode!=="pdf"?`<div class="field"><label for="famWho">${s.files.filter(f=>f.role==="recette").length>1?L("De qui sont les recettes ?","Whose recipes are they?"):L("De qui est la recette ?","Whose recipe is it?")}</label><input id="famWho" placeholder="${L("ex. Mamie Rose","e.g. Grandma Rose")}" value="${esc(s.famWho||"")}"></div>`:`<div class="two">
       <div class="field"><label for="livreIn">Livre</label><input id="livreIn" list="livresDl" placeholder="ex. Simplissime" value="${esc(s.livre)}">
         ${authorOf(s.livre)?`<span class="muted" style="font-size:.875rem">${L("de ","by ")}${esc(authorOf(s.livre))}</span>`:""}
         <datalist id="livresDl">${[...new Set(recettes.map(r=>r.livre).filter(Boolean))].map(l=>`<option value="${esc(l)}">`).join("")}</datalist>
@@ -3282,7 +3290,7 @@ function viewScan(){
     ${s.busy?(s.prog?`<div class="status"><span class="spin"></span><div style="min-width:0">${s.pdf?"Pages":L("Photos","Photos")} ${s.prog.a}–${s.prog.b} sur ${s.prog.to}<br><span class="muted" style="font-size:.875rem">${EN()?`${s.prog.found} recipe${s.prog.found>1?"s":""} found${s.auto?` · ${s.prog.saved} saved`:""}${s.prog.dup?` · ${s.prog.dup} already in your cookbook`:""}`:`${s.prog.found} recette${s.prog.found>1?"s":""} trouvée${s.prog.found>1?"s":""}${s.auto?` · ${s.prog.saved} enregistrée${s.prog.saved>1?"s":""}`:""}${s.prog.dup?` · ${s.prog.dup} déjà dans le carnet`:""}`}</span></div><button class="iconbtn" data-act="stop" style="margin-left:auto">Arrêter</button></div>`
         :`<div class="status"><span class="spin"></span><div><span data-etape>${esc(etapeTxt())}</span></div><button class="iconbtn" data-act="stop" style="margin-left:auto">Arrêter</button></div>`)
       :(s.pdf?`<button class="btn block" data-act="extract" ${!sample||!s.pdf.doc?"disabled":""}>Lire les pages ${s.pdf.from} à ${s.pdf.to}</button>`
-        :mode==="pdf"?"":`<button class="btn block" data-act="extract" ${!s.files.length||!sample?"disabled":""}>${isBatch(s)?L(`Lire les ${s.files.length} photos`,`Read the ${s.files.length} photos`):L("Lire la recette","Read the recipe")}</button>`)}`}
+        :mode==="pdf"?"":`<button class="btn block" data-act="extract" ${!s.files.length||!sample?"disabled":""}>${isBatch(s)?L(`Lire les ${s.files.length} photos`,`Read the ${s.files.length} photos`):s.files.filter(f=>f.role==="recette").length>1?L("Lire les recettes","Read the recipes"):L("Lire la recette","Read the recipe")}</button>`)}`}
     ${s.err&&!window.MJ_FENETRE?`<div class="err">${esc(s.err)}</div>`:""}
     ${s.err&&!s.busy&&!window.MJ_FENETRE&&s.retry&&s.retry.err===s.err?`<button class="btn soft block" data-act="retry">${L("Réessayer","Try again")}</button>`:""}
     ${s.err&&mode==="lien"&&s.sansRecette&&s.sansRecette===normUrl(s.url)?`<button class="btn soft block" data-act="verscapture">${L("Ajouter la capture d'écran","Add the screenshot")}</button>`:""}
@@ -4481,7 +4489,7 @@ const PW=520,PH=736;
 const tint=(h,k=.13)=>"#"+[1,3,5].map(i=>Math.round(255-(255-parseInt(h.slice(i,i+2),16))*k).toString(16).padStart(2,"0")).join("");
 // « 2 gousse ail » → « 2 gousses ail » : l'unité au pluriel à partir de 2 (en français)
 const U_PLUR=/^(gousse|tranche|feuille|pincée|sachet|pot|boîte|verre|tasse|brin|botte|branche|cuillère|noix|filet|zeste|bâton|tige|poignée|morceau|carré|boule|rouleau|paquet|barquette|bouquet|tête|cube)$/i;
-const uQ=(u,q,nom)=>{if(EN())return u?unitEN(u,q,nom):u;const x=u;if(q==null||q==="")return x;
+const uQ=(u,q,nom)=>{if(EN())return u?unitEN(u,q,nom):u;const x=u;if(q==null||q==="")return x;if(EN_UNIT.test(String(x).trim()))return enUnit(String(x).trim(),numVal(fmtQ(q,""))||Number(q));
   const m=String(x||"").match(/^((?:petite?s? |grosse?s? |grande?s? |belles? |bons? |bonnes? )?)(.+?)$/i);if(!m)return x;
   const one=m[2].replace(/(?<=morceau)x$|(?<!noi)s$/i,"");if(!U_PLUR.test(one)&&!/^(bol|louche)$/i.test(one))return x;
   const plur=Number(q)>=2,w=plur?(/^morceau$/i.test(one)?one+"x":/x$/i.test(one)?one:one+"s"):one;
@@ -6076,7 +6084,7 @@ async function saveAll(btn){
     try{const r0=s.found[0];await saveOne(r0);mqRecette(r0);s.found.shift();n++;faites.push(r0)}catch(e){s.err=L("Certaines recettes ne sont pas enregistrées. Elles sont toujours là : réessaie.","Some recipes were not saved. They are still here: try again.");break}
   }
   if(s.found&&!s.found.length){if(s.busy)s.found=null;else{dropDraft();s.found=null;s.files.forEach(f=>URL.revokeObjectURL(f.url));s.files=[];setDish(null);s.page="";s.url="";s.text="";envoiDone()}}else videSources(faites);
-  render();mjTitre();if(n)toast(n+" recette"+(n>1?"s":"")+" ajoutée"+(n>1?"s":"")+(withPhoto.rate?L(` (${withPhoto.rate} sans photo : plus de place sur le téléphone ?)`,` (${withPhoto.rate} without photo: phone storage full?)`):""),withPhoto.rate?{ms:8000}:undefined);
+  render();mjTitre();if(n)toast(n+" recette"+(n>1?"s":"")+" ajoutée"+(n>1?"s":"")+(withPhoto.rate?L(` (${withPhoto.rate} sans photo : plus de place sur le téléphone ?)`,` (${withPhoto.rate} without photo: phone storage full?)`):""),{ms:8000,label:L("Voir","View"),fn:()=>{$("#sheet").hidden||closeSheet();st.view="lib";render();window.scrollTo(0,0)}});
 }
 const ETYPES=[["tout","Les deux","Both"],["salé","Salé","Savoury"],["sucré","Sucré","Sweet"]];
 async function ask(){
@@ -6293,7 +6301,7 @@ function showRecipe(r,opt={}){
     const data={provenance:"manuscrit",perso:true,livre:who.trim()||L("Mes proches","My loved ones"),auteur:null,page:""};
     try{await db.collection("recettes").doc(r.id).update(data);Object.assign(r._raw||r,data);showRecipe(loc(r._raw||r),{refresh:true});toast(L("Rangée dans tes recettes de cœur","Moved to your family recipes"))}catch{toast(L("Pas enregistré. Réessaie.","Not saved. Try again."))}};
   const sa=$("#secAdd");if(sa)sa.onclick=()=>editSecret(r);
-  const ci=$("#coverIn");if(ci)ci.onchange=async()=>{const f=ci.files&&ci.files[0];if(!f)return;if(opt.fam)return famPhoto(opt.fam,f);toast(L("Envoi de la photo…","Uploading photo…"));try{const sm=await shrinkPhoto(f,1600);const id=(await assets.upload(sm,{type:"image/jpeg"})).id;await albumSetPhoto(r.id,id);showRecipe(loc((r._raw||r)),{...opt,refresh:true});toast(L("Photo ajoutée","Photo added"))}catch{toast(L("Pas enregistré. Réessaie.","Not saved. Try again."))}};
+  const ci=$("#coverIn");if(ci)ci.onchange=async()=>{const f=ci.files&&ci.files[0];if(!f)return;if(opt.fam)return famPhoto(opt.fam,f);toast(L("Envoi de la photo…","Uploading photo…"));try{const sm=await shrinkPhoto(f,1600);const id=(await assets.upload(sm,{type:"image/jpeg"})).id;await albumSetPhoto(r.id,id);showRecipe(recettes.find(y=>y.id===r.id)||loc(r._raw||r),{...opt,refresh:true});toast(L("Photo ajoutée","Photo added"))}catch{toast(L("Pas enregistré. Réessaie.","Not saved. Try again."))}};
   const cil=$("#coverIllu");if(cil)cil.onclick=async()=>{cil.disabled=true;await albumIllu(r.id,cil);const x=recettes.find(y=>y.id===r.id);if(x)showRecipe(x,{...opt,refresh:true})};
   sh.querySelectorAll("[data-tip]").forEach(b=>b.onclick=()=>editTip(r,null,b.dataset.tip));
   sh.querySelectorAll("[data-stip]").forEach(b=>b.onclick=()=>{const [si,ti]=b.dataset.stip.split(":");editTip(r,+si,ti)});
@@ -8823,11 +8831,11 @@ const CK_K="cuisine";
 const ckPart=r=>partsOf(recettes.find(x=>x.id===r.id)||r).length?arr(r.ingredients).map(g=>arr(g.items).length?1:0).join(""):"";
 function ckSave(){if(!ck.r||!ck.r.id)return;ls.set(CK_K,{id:ck.r.id,titre:ck.r.titre,part:ckPart(ck.r),i:ck.i,f:ck.f,ts:ck.ts??0,run:ck.run,end:ck.run?ck.end:0,left:ck.left,t:Date.now()})}
 function ckPill(){
-  let b=$("#mjMin");const on=ck.r&&$("#cook").hidden&&(ck.run||ck.pret);
+  let b=$("#mjMin");const on=ck.r&&$("#cook").hidden&&(ck.run||ck.pret||ck.left>0);
   document.body.classList.toggle("mjmin-on",!!on);
   if(!on){b?.remove();return}
   if(!b){b=document.createElement("button");b.id="mjMin";b.type="button";b.dataset.notr="1";document.body.appendChild(b);b.onclick=()=>{ck.pret=false;startCook(ck.r)}}
-  const t=ck.left,txt=ck.run?String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0"):L("C'est prêt","It's ready");
+  const t=ck.left,hh=String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0"),txt=ck.run?hh:t>0?hh+L(" · en pause"," · paused"):L("C'est prêt","It's ready");
   b.innerHTML=`${emo("⏱️")} <b>${txt}</b><span>${esc(ck.r.titre)}</span>`;b.setAttribute("aria-label",L(`Minuteur ${txt}, ${ck.r.titre}`,`Timer ${txt}, ${ck.r.titre}`));
 }
 // reprend la recette gardée (même recette, même partie, depuis moins de 12 h)
@@ -8853,7 +8861,7 @@ async function startCook(r){
 document.addEventListener("visibilitychange",async()=>{const c=$("#cook");if(document.visibilityState!=="visible"||!c||c.hidden)return;
   try{const w=await navigator.wakeLock?.request("screen");if(c.hidden)w?.release();else wake=w}catch{}});
 function stopCook(fini){
-  if(fini===true)ck.i=0;
+  if(fini===true){ck.i=0;if(!ck.run)ck.left=0}
   if(!ck.run){clearInterval(ck.t);window.mjMinuteur?.annuler()}
   ckSave();mjSortToast($("#cook"));$("#cook").hidden=true;$("#cook").innerHTML="";delete $("#cook").dataset.step;mjInert();{const g=$("#cookGo");if(g&&!$("#sheet").hidden)try{g.focus({preventScroll:true})}catch{}}try{wake?.release()}catch{};wake=null;ckPill();
   if(ck.run)toast(L("Le minuteur continue","The timer keeps running"));

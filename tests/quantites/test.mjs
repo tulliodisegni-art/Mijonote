@@ -4,8 +4,8 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 const html = readFileSync(new URL("../../src/mijonote.html", import.meta.url), "utf8");
 const bloc = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); if (i < 0 || j < 0) throw new Error("introuvable : " + a); return html.slice(i, j); };
-const code = [bloc("const norm=s=>", "\n"), bloc("const normIng=", "\n"), bloc("function qU(", "const UNIT_EN=")].join("\n");
-const charge = (en) => new Function(`const arr=a=>Array.isArray(a)?a:[],EN=()=>${en};${code}\nreturn {useText,phraseText,mepText,scaleQ,fmtQ,qU};`)();
+const code = [bloc("const norm=s=>", "\n"), bloc("const normIng=", "\n"), bloc("function qU(", "const uL=")].join("\n");
+const charge = (en) => new Function(`const arr=a=>Array.isArray(a)?a:[],EN=()=>${en};${code}\nreturn {useText,phraseText,mepText,scaleQ,fmtQ,qU,scaleNote,scaleText,unitEN};`)();
 const M = charge(false), MEN = charge(true);
 
 const ing = (q, unite, nom) => ({ q, unite, nom });
@@ -103,5 +103,25 @@ essai("2e tour du 30/12 : par personne, unités anglaises en toutes lettres, tai
   assert.equal(M.mepText("Sortir les 4 œufs du frigo.", r, .25), "Sortir l’œuf du frigo.".replace("’", M.mepText("les 4 œufs", r, .25)[1]));
   assert.equal(M.mepText("Émincer les 2 oignons.", r, .25), "Émincer le ½ oignon.");
   assert.equal(q("La moitié des 4 œufs.", .25), "La moitié de l’œuf."); assert.equal(q("Le jus d'1 citron.", 3), "Le jus de 3 citrons.");
+});
+essai("2e tour, suite : même arrondi que la liste, taille des boîtes, « with 4 », « one at a time », « Before you start »", () => {
+  const cuil = { ingredients: [{ groupe: "", items: [ing(1, "c. à s.", "huile"), ing(2, "c. à s.", "miel"), ing(4, "c. à c.", "sel"), ing(3, "", "œufs")] }] };
+  assert.equal(phrase("Mettre 1 cuillère à soupe d'huile, 2 c. à s. de miel et 4 c. à c. de sel.", 1 / 3, cuil), "Mettre ⅓ cuillère à soupe d'huile, ⅔ c. à s. de miel et 1⅓ c. à c. de sel.");
+  assert.equal(M.useText("2 c. à s. de miel", cuil, 1 / 3), "⅔ c. à s. de miel");
+  assert.equal(phrase("Ajouter les 3 œufs un à un.", 2, cuil), "Ajouter les 6 œufs un à un."); assert.equal(phrase("Ajouter les 3 œufs, un par un.", 2, cuil), "Ajouter les 6 œufs, un par un.");
+  assert.equal(phrase("Ajouter 3 œufs à la fois.", 2, cuil), "Ajouter 3 œufs à la fois.");
+  const r = { ingredients: [{ groupe: "", items: [ing(3, "cups", "flour"), ing(8, "oz", "cheddar"), ing(2, "sticks", "unsalted butter"), ing(2, "cans", "tomatoes"), ing(4, "cloves", "garlic"), ing(2, "", "eggs"), ing(4, "", "garlic cloves"), ing(1, "lb", "pasta")] }] };
+  const p = (x, f) => MEN.phraseText({ texte: x, ingredients: [] }, r, f), l = (i, f) => { const [q, u] = MEN.qU(MEN.scaleQ(i.q, i.unite, f), i.unite); return MEN.fmtQ(q, u); };
+  assert.equal(p("Whisk 3 cups flour.", 1.5), "Whisk 4½ cups flour."); assert.equal(p("Cook 1 lb pasta.", 1 / 3), "Cook ⅓ lb pasta.");
+  assert.equal(p("Add 2 (400 g) cans of tomatoes.", 1.5), "Add 3 (400 g) cans of tomatoes."); assert.equal(p("Add 1 (14 oz) can tomatoes.", 2), "Add 2 (14 oz) cans tomatoes.");
+  assert.equal(p("Fry with 4 garlic cloves, then 2 eggs.", 1.5), "Fry with 6 garlic cloves, then 3 eggs.");
+  assert.equal(p("Add the 2 eggs one at a time.", 2), "Add the 4 eggs one at a time."); assert.equal(p("Add 2 eggs at a time.", 2), "Add 2 eggs at a time.");
+  for (const x of ["Bake at gas mark 4.", "Preheat to thermostat 4.", "Cut into 4 garlic cloves."]) assert.equal(p(x, 2), x);
+  assert.equal(MEN.mepText("Grate the 8 oz of cheddar", r, 2), "Grate the 16 oz of cheddar"); assert.equal(MEN.mepText("Soften the 2 sticks of butter", r, 2), "Soften the 4 sticks of butter");
+  assert.equal(MEN.scaleNote("14 oz", 1.5, r.ingredients[0].items[3]), "14 oz"); assert.equal(MEN.scaleNote("400 g", 1.5, r.ingredients[0].items[3]), "400 g");
+  // toutes les unités : la phrase dit le nombre de la liste, de 1 à 20 personnes
+  for (const [q, u] of [[1, "cup"], [3, "cups"], [2, "tbsp"], [1, "tsp"], [2, "lb"], [8, "oz"], [2, "cans"], [3, "cloves"], [2, "sticks"]])
+    for (let n = 1; n <= 20; n++) { const t = MEN.scaleText(`${q} ${u} x`, n / 6) || `${q} ${u} x`, w = l({ q, unite: u }, n / 6); assert.ok(t.startsWith(w + " "), `${q} ${u}, ${n} pers. : liste ${w}, phrase ${t}`); }
+  assert.equal(MEN.unitEN("cups", 1.04), "cup"); assert.equal(MEN.unitEN("pint", 2), "pints");
 });
 console.log(`${n} essais réussis`);

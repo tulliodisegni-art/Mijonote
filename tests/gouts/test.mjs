@@ -8,7 +8,7 @@ const units = bloc("const UNIT_EN=", "const mins=m=>");
 const m = new Function(`const arr=a=>Array.isArray(a)?a:[],L=(f,e)=>e,EN=()=>true,gouts={},ALLERG=[],recettes=[{id:"bec",titre:"Béchamel",ingredients:[{items:[{nom:"lait"},{nom:"farine"}]}]}];
   ${norm}\n${normIng}\n${bloc("const RX={", "const ingText=")}
   ${s.match(/^const ingText=.*$/m)[0]}\n${s.match(/^const compText=.*$/m)[0]}
-  ${notForMeSrc}\n${units}\nreturn {notForMe,unitEN};`)();
+  ${notForMeSrc}\n${bloc("function fmtQ(", "/* Portions :")}\n${bloc("const FRAC=", "// une quantité :")}\n${bloc("const NUM_SRC=", "// dans les précisions et les noms")}\n${units}\nreturn {notForMe,unitEN};`)();
 let ko = 0, n = 0;
 const vu = (nom, g, attendu, titre = "Recipe") => {
   n++; const r = !!m.notForMe({ titre, ingredients: [{ items: [{ nom }] }] }, g);
@@ -80,6 +80,10 @@ for (const [k, xs] of [["arachide", ["cacahouètes", "cacahouète grillée", "be
 for (const x of ["saucisse", "saucisses de Toulouse", "saucisses de Morteau", "saucisse de Strasbourg", "chair à saucisse", "andouillette", "andouille", "jambonneau", "cervelas", "ventrèche", "pâté de campagne", "rillons", "rillettes", "figatelli", "knacki", "chipolatas"]) { vu(x, { regime: "sansporc" }, true); vu(x, V, true); }
 // doivent rester muets
 for (const x of ["merguez", "saucisse de volaille", "saucisses de poulet", "saucisse de dinde", "saucisses végétales", "saucisse végétarienne", "chair à saucisse de volaille"]) vu(x, { regime: "sansporc" }, false);
+for (const x of ["chopped nuts", "nuts", "nut butter", "Brazil nuts", "filberts", "candied nuts", "nut-based milk"]) vu(x, A("fruitsacoque"), true);
+for (const x of ["coconut", "nutmeg", "doughnuts", "peanuts", "butternut squash", "pine nuts", "tiger nuts", "corn nuts", "nut-free chocolate", "water chestnut"]) vu(x, A("fruitsacoque"), false);
+vr("nuts en étape", { etapes: [{ texte: "Fold in the nuts." }] }, A("fruitsacoque"), true); vr("nutmeg en étape", { etapes: [{ texte: "Grate the nutmeg and the coconut." }] }, A("fruitsacoque"), false);
+for (const x of ["half-and-half", "half & half", "Monterey Jack", "pepper jack", "Velveeta", "Cool Whip"]) vu(x, A("lactose"), true);
 for (const x of ["noix de coco", "lait de coco", "beurre de cacao", "pâtes de fruits", "noix de muscade", "moules à financiers", "cuissot de daim"]) vu(x, A("fruitsacoque"), false);
 for (const x of ["beurre de cacahouète", "beurre de cacao", "lait de coco"]) vu(x, A("lactose"), false);
 for (const x of ["crackers de riz", "pâtes de fruits", "pâte de coing", "épices à fajitas"]) vu(x, G, false);
