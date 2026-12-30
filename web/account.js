@@ -430,6 +430,7 @@ html[data-theme=dark] .ac-ov{background:var(--bg,#171411)}`;
     const st = sb.storage.from(bucket);
     for (let guard = 0; guard < 50; guard++) {
       const { data, error } = await st.list(prefix, { limit: 1000 });
+      if (error && /not.?found/i.test(error.message || "")) return; // dossier qui n'existe pas (ou plus) : rien à effacer
       if (error) throw new Error(error.message || "fichiers"); // sinon le compte partait en laissant des fichiers en ligne (30/12/2026)
       if (!data || !data.length) return;
       const files = data.filter((f) => f.id).map((f) => prefix + "/" + f.name);
