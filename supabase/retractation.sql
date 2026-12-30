@@ -65,7 +65,7 @@ begin
   p_store := case when p_store in ('APP_STORE', 'MAC_APP_STORE', 'PLAY_STORE') then p_store else 'AUTRE' end;
   p_nom := trim(regexp_replace(coalesce(p_nom, ''), '\s+', ' ', 'g')); p_email := trim(coalesce(p_email, ''));
   -- le nom part dans un e-mail : ni lien, ni adresse, ni balise
-  if length(p_nom) not between 2 and 120 or p_nom ~ '[<>@/:\d]' or p_nom ~ '\.\S' then raise exception 'indique ton prénom et ton nom'; end if;
+  if length(p_nom) not between 2 and 120 or p_nom ~ '[<>@/:\d]' or p_nom ~ '\w{2,}\.\w{2,}' then raise exception 'écris seulement ton prénom et ton nom, sans lien ni chiffre'; end if;
   if length(p_email) > 200 or p_email !~ '^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$' then raise exception 'indique une adresse e-mail valide'; end if;
   -- trois jours de marge après la date affichée, pour les jours fériés
   if p_achete_le is null or p_achete_le > now() + interval '1 day' or (now() at time zone 'Europe/Paris')::date > public.mj_fin_retractation(p_achete_le) + 3 then
@@ -75,7 +75,7 @@ begin
     where x.produit = p_produit and x.achete_le = p_achete_le and x.owner is not distinct from o and lower(x.email) = lower(p_email) and x.nom = p_nom;
   if not found then
     select count(*) into n from public.mj_retractations x where x.demande_le > now() - interval '1 day';
-    if n >= 500 then raise exception 'trop de demandes en ce moment'; end if;
+    if n >= 5000 then raise exception 'trop de demandes en ce moment'; end if;   -- garde-fou de la base seulement
     -- 3 demandes par jour et par personne : une seule ne peut pas épuiser les e-mails de tout le monde
     k := o::text;
     if k is null then
@@ -105,13 +105,17 @@ begin
       'Vendeur : Tullio Disegni, Officina Disegni, 29 avenue Paul-Déroulède, 94300 Vincennes.',
       'Une question : contact@officinadisegni.fr');
     -- L'accusé ne part jamais à l'adresse d'un tiers choisie au hasard : avec un compte, seulement à l'e-mail du compte ;
-    -- sans compte, un seul e-mail par adresse et par jour. 50 demandes par jour au plus envoient des e-mails.
+    -- sans compte, un seul e-mail par adresse et par jour. 50 demandes par jour au plus envoient des e-mails ;
+    -- ensuite les demandes sont toujours enregistrées et accusées dans l'appli, et Tullio est prévenu une fois.
     if n < 50 then
       if (o is not null and lower(p_email) = lower(coalesce((select auth.jwt()) ->> 'email', '')))
          or (o is null and not exists (select 1 from public.mj_retractations x where lower(x.email) = lower(p_email) and x.mail_le > now() - interval '1 day')) then
         m := public.mj_retractation_mail(p_email, 'Ta rétractation est bien reçue (' || r.reference || ')', r.accuse);
       end if;
       perform public.mj_retractation_mail('contact@officinadisegni.fr', 'Rétractation Mijonote+ à traiter (' || r.reference || ')', r.accuse);
+    elsif n = 50 then
+      perform public.mj_retractation_mail('contact@officinadisegni.fr', 'Rétractations Mijonote+ : plus de 50 en un jour, les e-mails sont en pause',
+        'Les demandes sont toujours enregistrées dans la table mj_retractations. À regarder : abus ou vraies demandes ?');
     end if;
     insert into public.mj_retractations (reference, owner, produit, store, achete_le, nom, email, accuse, mail_le, cle)
     values (r.reference, o, p_produit, p_store, p_achete_le, p_nom, p_email, r.accuse, case when m then now() end, k) returning * into r;
