@@ -71,7 +71,7 @@
   "abonnements": {
     "groupe": "Mijonote+",
     "nomGroupe": "Mijonote+",
-    "noteRelecture": "Mijonote+ unlocks unlimited AI recipe readings, recipe ideas and the printable family cookbook PDF. Free users keep their whole cookbook and get 5 readings a month (the first 7 days are unlimited).",
+    "noteRelecture": "Mijonote+ unlocks AI recipe readings without counting (up to 300 a month), recipe ideas and the printable family cookbook PDF. Free users keep their whole cookbook and get 5 readings a month (the first 7 days do not count against the 5, up to 300 readings).",
     "produits": [
       {
         "id": "mijonoteplus_mensuel",
@@ -79,7 +79,7 @@
         "duree": "ONE_MONTH",
         "prixFrance": "2.99",
         "nom": "Mijonote+ au mois",
-        "description": "Lectures illimitées, idées et livre"
+        "description": "Idées, livre, 300 lectures/mois au plus"
       },
       {
         "id": "mijonoteplus_annuel",
@@ -87,7 +87,7 @@
         "duree": "ONE_YEAR",
         "prixFrance": "24.99",
         "nom": "Mijonote+ à l'année",
-        "description": "Lectures illimitées, idées et livre"
+        "description": "Idées, livre, 300 lectures/mois au plus"
       }
     ]
   }

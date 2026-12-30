@@ -28,11 +28,13 @@ h1{font-family:"Fraunces",Georgia,serif;font-weight:400;font-size:2.25rem;line-h
   <button class="play" id="pb" aria-label="Écouter">▶</button>
   <div class="bar"><i id="bar"></i></div><div class="t" id="t">0:00</div>
   <p class="foot">Un souvenir gardé avec <b>Mijonote</b></p>
+  <p class="foot" style="margin-top:.6rem;font-size:.8125rem"><a id="signal" href="mailto:contact@officinadisegni.fr" style="color:inherit">Signaler ce contenu</a></p>
 </main>
 <script>
 const q=new URLSearchParams(location.search),v=(q.get("v")||"").replace(/[^\w\/.\-]/g,""),n=q.get("n")||"",ti=q.get("t")||"";
 document.getElementById("who").textContent=n?"La voix de "+n:"Une voix à garder";
 document.getElementById("title").textContent=ti||"Une recette de famille";
+document.getElementById("signal").href="mailto:contact@officinadisegni.fr?subject="+encodeURIComponent("Signaler un partage Mijonote")+"&body="+encodeURIComponent("Lien : "+location.href+"\n\nPourquoi ce contenu pose problème :\n");
 const au=new Audio(v?"https://vvxkkqcmjrwytagbxdfg.supabase.co/storage/v1/object/public/mj-public/"+v:""),pb=document.getElementById("pb");
 const mm=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
 pb.onclick=()=>au.paused?au.play().catch(()=>{document.getElementById("t").textContent="Cet enregistrement n'est plus disponible."}):au.pause();
