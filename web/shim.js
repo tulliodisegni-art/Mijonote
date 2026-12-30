@@ -95,7 +95,8 @@ const LOCAL_ONLY=["profil","gouts","habits","shopcfg","shopfavs"];
 window.MJ_LSYNC=LSYNC;
 let syncing=null;
 // nouvel appareil (aucune recette ici, jamais synchronisé) : l'appli montre des blocs gris au lieu de « carnet vide »
-function arrivee(on,ko){if(!on&&!window.MJ.arrivee)return;window.MJ.arrivee=on;window.MJ.arriveeKo=!!ko;document.dispatchEvent(new Event("mj-arrivee"))}
+let arriveeT=0;
+function arrivee(on,ko){if(!on)clearTimeout(arriveeT);if(!on&&!window.MJ.arrivee)return;window.MJ.arrivee=on;window.MJ.arriveeKo=!!ko;document.dispatchEvent(new Event("mj-arrivee"))}
 const LSK=()=>"acct.mijonote."+(window.Account&&window.Account.user?window.Account.user.id:"x");
 const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
@@ -112,7 +113,7 @@ function syncAccount(){
     // jamais synchronisé et carnet vide ici : sans session on n'a pas eu de réponse, on le dit (au lieu de « carnet vide »)
     if(!session){if(Acc.user&&Acc.isFirstSync()&&![...(await loadAll()).keys()].some(k=>k.startsWith("recettes/"))){arrivee(true);arrivee(false,true)}return}
     const m=await loadAll();dirty.clear();
-    if(Acc.isFirstSync()&&![...m.keys()].some(k=>k.startsWith("recettes/"))){arrivee(true);setTimeout(()=>arrivee(false,true),20000)}
+    if(Acc.isFirstSync()&&![...m.keys()].some(k=>k.startsWith("recettes/"))){arrivee(true);clearTimeout(arriveeT);arriveeT=setTimeout(()=>arrivee(false,true),20000)}
     await Acc.flush();const remote=await Acc.pullAll();const rmap=new Map(remote.map(r=>[r.key,r.data]));const pend=new Set(Acc.pending());const changed=[];let lsChanged=false;
     const first=Acc.isFirstSync();
     if(window.MJ.arriveeKo){window.MJ.arriveeKo=false;document.dispatchEvent(new Event("mj-arrivee"))} // vraie réponse du compte
@@ -262,7 +263,7 @@ function iaAsk(){
       </ul>
       <p style="margin:0 0 10px;line-height:1.45;font-size:.875rem;color:var(--muted,#776252)">${iaL("Ton e-mail et ton nom ne sont jamais envoyés. Anthropic et Google ne s'en servent pas pour entraîner leurs modèles. Tu peux retirer ton accord à tout moment dans Mon compte.","Your email and name are never sent. Anthropic and Google don't use this content to train their models. You can withdraw your consent at any time in My account.")}
         <a href="confidentialite.html" target="_blank" rel="noopener" style="color:var(--tomato,#a63d27)">${iaL("En savoir plus","Learn more")}</a></p>
-      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px">
+      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin:14px 0 0;position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom,0px));padding:10px 0 calc(18px + env(safe-area-inset-bottom,0px));margin-bottom:calc(-18px - env(safe-area-inset-bottom,0px));background:var(--surface,#fffdfa)">
         <button data-c style="min-height:48px;padding:.7rem 1.1rem;border-radius:999px;border:1px solid var(--line,#e6d3bd);background:transparent;color:var(--ink,#3a2a20);font:inherit;font-weight:600;font-size:1rem;cursor:pointer">${iaL("Pas maintenant","Not now")}</button>
         <button data-o style="min-height:48px;padding:.7rem 1.3rem;border-radius:999px;border:0;background:#c4492f;color:#fff;font:inherit;font-weight:600;font-size:1rem;cursor:pointer">${iaL("J'accepte","I agree")}</button>
       </div></div>`;

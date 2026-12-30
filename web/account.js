@@ -171,12 +171,13 @@
     })().finally(() => { flushing = null; if (encore || flush.again) { flush.again = false; setTimeout(flush, 50); } });
     return flushing;
   }
+  const delai = (ms) => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
   async function pullAll() {
     // sans session valide, la base renverrait une liste vide : on s'arrête plutôt que de faire croire que tout a été effacé
     const { data: s } = await sb.auth.getSession(); if (!s || !s.session) throw new Error("not_signed_in");
     const out = []; let from = 0; // page par page jusqu'à une page vide
     for (;;) {
-      const { data, error } = await sb.from("docs").select("path,data,updated_at").like("path", A + "%").order("path").range(from, from + 999);
+      const { data, error } = await sb.from("docs").select("path,data,updated_at").like("path", A + "%").order("path").range(from, from + 999).abortSignal(delai(45000)); // sans réponse du tout, « Réessayer » restait bloqué
       if (error) throw error; out.push(...data.map((r) => ({ key: r.path.slice(A.length), data: r.data, at: r.updated_at }))); if (!data.length) break; from += data.length; // pas « < 1000 » : si la base rend moins de lignes par page, on ne s'arrête pas avant la fin
     }
     return out;
@@ -300,7 +301,7 @@ html[data-theme=dark] .ac-ov{background:var(--bg,#171411)}`;
               const s = await sb.auth.resend({ type: "signup", email, options: { emailRedirectTo: C.link } });
               if (!s.error || tooSoon(s.error.message)) return codeStep("inscription", email);
             }
-            return say(/invalid login/i.test(m) ? T("E-mail ou mot de passe incorrect. Pas sûr de ton mot de passe ? Touche « Me connecter sans mot de passe » : tu recevras un code par e-mail.", "Wrong email or password. Not sure of your password? Tap “Sign in without a password”: you'll get a code by email.") : /already registered|already exists/i.test(m) ? T("Ce compte existe déjà : connecte-toi.", "This account already exists: sign in.") : /confirm/i.test(m) ? T("Confirme d'abord ton e-mail avec le code reçu.", "First confirm your email with the code you received.") : offline(m) ? T("Pas de connexion. Réessaie avec du réseau.", "No connection. Try again when you're online.") : m);
+            return say(/invalid login/i.test(m) ? T("E-mail ou mot de passe incorrect. Pas sûr de ton mot de passe ? Touche « Me connecter sans mot de passe » : tu recevras un code par e-mail.", "Wrong email or password. Not sure of your password? Tap “Sign in without a password”: you'll get a code by email.") : /already registered|already exists/i.test(m) ? T("Ce compte existe déjà : connecte-toi.", "This account already exists: sign in.") : /confirm/i.test(m) ? T("Confirme d'abord ton e-mail avec le code reçu.", "First confirm your email with the code you received.") : offline(m) ? T("Pas de connexion. Réessaie avec du réseau.", "No connection. Try again when you're online.") : tooSoon(m) ? T("Trop d'essais à la suite. Attends une minute, puis réessaie.", "Too many tries in a row. Wait a minute, then try again.") : /password/i.test(m) ? T("Ce mot de passe est trop facile à deviner. Choisis-en un autre, plus long ou plus varié.", "This password is too easy to guess. Choose another one, longer or more varied.") : /email/i.test(m) ? T("Cette adresse e-mail n'est pas acceptée. Vérifie-la.", "This email address isn't accepted. Please check it.") : T("Ça n'a pas marché. Réessaie dans un instant.", "It didn't work. Try again in a moment."));
           }
           // adresse déjà inscrite : Supabase ne le dit pas et n'envoie rien
           if (up && r.data.user && Array.isArray(r.data.user.identities) && !r.data.user.identities.length) { mode = "in"; main(); return sayer()(T("Ce compte existe déjà : connecte-toi, ou reçois un code de connexion.", "This account already exists: sign in, or get a sign-in code.")); }
@@ -429,12 +430,14 @@ html[data-theme=dark] .ac-ov{background:var(--bg,#171411)}`;
     const st = sb.storage.from(bucket);
     for (let guard = 0; guard < 50; guard++) {
       const { data, error } = await st.list(prefix, { limit: 1000 });
-      if (error || !data || !data.length) return;
+      if (error && /not.?found/i.test(error.message || "")) return; // dossier qui n'existe pas (ou plus) : rien à effacer
+      if (error) throw new Error(error.message || "fichiers"); // sinon le compte partait en laissant des fichiers en ligne (30/12/2026)
+      if (!data || !data.length) return;
       const files = data.filter((f) => f.id).map((f) => prefix + "/" + f.name);
       for (const d of data.filter((f) => !f.id)) await wipeDir(bucket, prefix + "/" + d.name);
       if (!files.length) return;
       const { error: rmErr } = await st.remove(files);
-      if (rmErr) return;
+      if (rmErr) throw new Error(rmErr.message || "fichiers");
     }
   }
   /* Compte créé avec « Continuer avec Apple » : avant de le supprimer, Apple demande de couper le lien (règle 5.1.1(v)).
@@ -450,14 +453,15 @@ html[data-theme=dark] .ac-ov{background:var(--bg,#171411)}`;
   async function deleteAccount(clearLocal) {
     if (!user) throw new Error("Pas connecté");
     await appleRevoque();
-    await wipeDir("fichiers", user.id);
-    await wipeDir("mj-public", user.id);
-    await wipeDir("mj-envois", user.id);
-    await wipeDir("gf-photos", user.id); // photos Cozy Spots, même compte
-    try {
-      const { data: fams } = await sb.from("mj_membres").select("famille").eq("membre", user.id);
-      for (const f of fams || []) await wipeDir("mj-famille", f.famille + "/" + user.id);
-    } catch (e) {}
+    // un 2e essai en cas d'erreur passagère ; si ça échoue encore, rien n'est supprimé et la personne peut réessayer
+    const vider = async (b, p) => { try { await wipeDir(b, p); } catch (e) { await new Promise((ok) => setTimeout(ok, 1500)); await wipeDir(b, p); } };
+    await vider("fichiers", user.id);
+    await vider("mj-public", user.id);
+    await vider("mj-envois", user.id);
+    await vider("gf-photos", user.id); // photos Cozy Spots, même compte
+    const { data: fams, error: famErr } = await sb.from("mj_membres").select("famille").eq("membre", user.id);
+    if (famErr) throw new Error(famErr.message || "famille");
+    for (const f of fams || []) await vider("mj-famille", f.famille + "/" + user.id);
     const { error } = await sb.rpc("delete_my_account");
     if (error) throw new Error(error.message);
     LS.set(lastKey, undefined);
