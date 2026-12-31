@@ -1519,9 +1519,9 @@ function scaleNote1(t,f){
 }
 /* « Avant de commencer » : seules les quantités qui reprennent un ingrédient (même quantité et même nom, ou « 3 des œufs »)
    sont recalculées à l'écran ; au moindre doute la phrase reste telle quelle. */
-const MEP_RX=new RegExp("(?<![\\d.,/½¼¾⅓⅔a-zà-ÿœ])("+NUM_SRC+")(\\s*)((?:kg|g|mg|cl|ml|dl|litres?|l|c\\.\\s?à\\s?[sc]\\.|cuill(?:ères?|\\.)\\s?à\\s?(?:soupe|café)|gousses?|sachets?|pincées?|tranches?|feuilles?|pots?|boîtes?|verres?|tasses?|brins?|bottes?|branches?|paquets?|tablettes?|tbsp|tsp|tablespoons?|teaspoons?|cups?|sticks?|oz|ounces?|lbs?|pounds?|cans?|tins?|jars?|cloves?|slices?|sprigs?|pints?|quarts?)(?![a-zà-ÿœ]))?(\\s*(?:(?:de|des|du|of(?: the)?)\\s+|d['’]\\s*)?)((?:(?:gros|grosses?|petits?|petites?|beaux|belles?|small|medium|large|big|ripe|fresh)\\s+)?)([a-zà-ÿœæ-]+)","gi");
+const MEP_RX=new RegExp("(?<![\\d.,/½¼¾⅓⅔a-zà-ÿœ])("+NUM_SRC+")(\\s*)((?:kg|g|mg|cl|ml|dl|litres?|l|c\\.\\s?à\\s?[sc]\\.|cuill(?:ères?|\\.)\\s?à\\s?(?:soupe|café)|gousses?|sachets?|pincées?|tranches?|feuilles?|pots?|boîtes?|verres?|tasses?|brins?|bottes?|branches?|paquets?|tablettes?|tbsp|tsp|tablespoons?|teaspoons?|cups?|sticks?|oz|ounces?|lbs?|pounds?|cans?|tins?|jars?|cloves?|slices?|sprigs?|pints?|quarts?)(?![a-zà-ÿœ]))?(\\s*(?:(?:de|des|du|of(?: the)?)\\s+|d['’]\\s*)?)((?:(?:gros|grosses?|petits?|petites?|beaux|belles?|small|medium|large|big|ripe|fresh|red|green|yellow|white|black|brown|sweet|spring|dried|frozen|chopped|beaten|free-range|boneless|skinless)\\s+){0,3})([a-zà-ÿœæ-]+)","gi");
 // le mot principal d'un ingrédient, au singulier : « petits oignons » → « oignon »
-const TETE_ADJ=/^(?:dried|frozen|cooked|canned|tinned|roasted|smoked|beaten|whisked|chopped|diced|sliced|crushed|grated|peeled|minced|mashed|skinless|boneless|free|range|organic|small|large|medium|big|baby|fresh|ripe|unsalted|salted|softened|melted|plain|whole)$/i;
+const TETE_ADJ=/^(?:red|green|yellow|white|black|brown|purple|golden|sweet|spring|dried|frozen|cooked|canned|tinned|roasted|smoked|beaten|whisked|chopped|diced|sliced|crushed|grated|peeled|minced|mashed|skinless|boneless|free|range|organic|small|large|medium|big|baby|fresh|ripe|unsalted|salted|softened|melted|plain|whole)$/i;
 function nomTete(x){const W=String(x||"").trim().split(/[^A-Za-zÀ-ÿœŒæÆ0-9]+/).filter(Boolean);let k=0;
   while(k<W.length-1&&(AC_ADJ.test(W[k])&&!/^(blancs?|jaunes?)$/i.test(W[k])||TETE_ADJ.test(W[k])))k++;
   return normIng(W[k]||"").replace(/(?<=..)[sx]$/,"")}
@@ -1638,7 +1638,7 @@ const total=r=>(Number(r.prepa_min)||0)+(Number(r.cuisson_min)||0);
 const CK_PIECE=/cookie|cannel|madeleine|muffin|cupcake|financier|macaron|chouquette|\bchoux?\b|éclair|tartelette|sabl[ée]|biscuit|beignet|crêpe|gaufre|pancake|blini|galette|croissant|pain au chocolat|chausson|brioches? individuelles?|petits? pains?|boulettes?|nems?|samoussa|gyoza|raviol|brochette|verrine|ramequin|mini|bouchée|truffe|palmier|tuile|meringue|cr[eè]me brûlée|fondants? individuels?|moelleux individuels?|coulant|falafel|latke|croquette|nuggets?|steak|burger|œufs? cocotte/i;
 const CK_TART=/tarte|quiche|pizza|focaccia|clafoutis|tatin|crumble|galette des rois|flammekueche|tourte/i;
 const CK_ROAST=/roast(?:ed)?\s+(?:chicken|beef|pork|lamb|turkey|duck|leg|rib|loin)|rib of beef|leg of lamb|rôti|roti\b|gigot|épaule|poulet entier|poulet rôti|dinde|chapon|carré d|côte de bœuf|filet mignon|rosbif|jambon/i;
-const CK_BAKE=/gâteau|cake|quatre-quarts|marbré|brownie|fondant|moelleux|flan|cheesecake|pain d'épices|savarin|baba|kouglof|brioche|pain\b|terrine|gratin|lasagne|parmentier|moussaka|tian|cannelloni|soufflé|clafoutis|charlotte|bûche|génoise|biscuit roulé|pudding|far\b|kugel/i;
+const CK_BAKE=/\bloaf|sponge|gingerbread|(?:banana|corn|soda) ?bread|gâteau|cake|quatre-quarts|marbré|brownie|fondant|moelleux|flan|cheesecake|pain d'épices|savarin|baba|kouglof|brioche|pain\b|terrine|gratin|lasagne|parmentier|moussaka|tian|cannelloni|soufflé|clafoutis|charlotte|bûche|génoise|biscuit roulé|pudding|far\b|kugel/i;
 const CK_STEW=/mijot|ragoût|tajine|tagine|dafina|bouillon|blanquette|bourguignon|pot-au-feu|daube|curry|chili|soupe|potage|velouté|minestrone|couscous|navarin|cassoulet|confit|osso|goulash|hachis|sauce tomate|bolognaise|compote|confiture/i;
 function cookMode(r){
   const t=String(r.titre||""),c=String(r.categorie||""),steps=arr(r.etapes).map(e=>e.texte).join(" ");
@@ -1646,7 +1646,7 @@ function cookMode(r){
   if(/Biscuit|Confiserie|Boisson|Glace|Crêpe|Apéritif|Salade|Sauce/.test(c)||perPiece||CK_PIECE.test(t))return null;
   if(CK_ROAST.test(t))return {k:.5,quoi:"roti"};
   if(CK_TART.test(t)||/Tarte/.test(c))return {k:.1,quoi:"tarte"};
-  if(CK_BAKE.test(t)||/Gâteau|Pain & pâte|Viennoiserie|Dessert/.test(c)&&/four|enfourn/i.test(steps))return {k:.4,quoi:"four"};
+  if(CK_BAKE.test(t)||/Gâteau|Pain & pâte|Viennoiserie|Dessert/.test(c)&&/four|enfourn|\bbak(?:e|ing)|\boven\b/i.test(steps))return {k:.4,quoi:"four"};
   if(CK_STEW.test(t)||/Soupe/.test(c))return null; // morceaux de même taille : même temps (la montée en température rallonge à peine)
   if(/Plat|Accompagnement|Entrée/.test(c)&&/enfourn|au four/i.test(steps)&&!/poêle|wok|sauteuse/i.test(steps))return {k:.3,quoi:"four"};
   return null; // pâtes, poêlée, wok, friture, cru… : même temps
@@ -1686,7 +1686,7 @@ function stepText(r,e,f,t){
   let ch=false;
   // un repos ne suit pas la cuisson : « laisser reposer 10 minutes », « 2 h au frais »
   const repos=(av,ap)=>{const l=[...av.matchAll(/(repos|refroidi|tiédi|marin|frigo|réfrig|lever|gonfler|tremper|dessal|\brest|\bcool|\bchill|soak|\bstand|prove|\brise)|(enfourn|cui[rst]|mijot|gratin|rôti|\bbak|\bcook|roast|simmer|\bfour\b|\boven\b)/gi)].pop();
-    return !!(l&&l[1])||/^\s*(?:de (?:repos|marinade)|au (?:frais|frigo|réfrig)|à température|in the fridge|at room)/i.test(ap)};
+    return !!(l&&l[1])||/^\s*(?:de (?:repos|marinade)|au (?:frais|frigo|réfrig)|à température|in the fridge|at room|sous le gril|under the grill)/i.test(ap)};
   const HM="(?<![\\d/.,½¼¾])(?:(\\d+)\\s?(?:à|-|–|to)\\s?)?(\\d*)\\s?([½¼¾])?\\s?(?:h|heures?|hours?|hrs?)(?:(?:\\s(?:et|and)\\s)?\\s?(\\d{1,2})(?!\\d)(?:\\s?(?:minutes?|mins?)(?![a-z]))?|(\\s(?:et|and)\\s(?:demie?|a half)))?(?![a-zà-ÿœ\\d])";
   t=String(t).replace(new RegExp(HM,"gi"),(m,a,h,fr,mn,dem,at,str)=>{
     const d=(+h||0)*60+(fr?FRAC[fr]*60:0)+(+mn||0)+(dem?30:0),av=str.slice(0,at).split(/[.;!?]/).pop();if(!d||repos(av,str.slice(at+m.length))||/(au bout de|après|toutes les|after|every)\s*(≈\s*)?$/i.test(av)||PRECHAUF.test(av)&&!/enfourn|puis|cuire|bake|then/i.test(av))return m;
@@ -8209,7 +8209,9 @@ async function famChgReprend(c){
 // ce qui a changé, en mots (« ingrédients, étapes »)
 const FAM_CHAMPS={titre:["titre","title"],ingredients:["ingrédients","ingredients"],etapes:["étapes","steps"],portions:["nombre de personnes","servings"],astuces:["astuces","tips"],secrets:["secrets","secrets"],histoire:["histoire","story"],prepa_min:["temps","times"],cuisson_min:["temps","times"],repos_min:["temps","times"],miseEnPlace:["avant de commencer","before you start"]};
 const famMotsChamps=l=>[...new Set(l.map(k=>k==="photo"?"photo":L(...(FAM_CHAMPS[k]||["classement","details"]))))].join(", ");
-const famChgQuoi=c=>c.quoi!=="modif"?"":famMotsChamps([...Object.keys(c.champs||{}),...(c.photo?["photo"]:[])]);
+// une quantité changée met à jour les étiquettes sous les étapes : ce n'est pas « étapes » pour autant
+const famEtiq=c=>{const t=l=>famS(arr(l).map(e=>[e?.titre,e?.texte,e?.duree_min||null]));return !!(c.champs?.ingredients&&c.champs.etapes&&c.avant&&t(c.champs.etapes)===t(c.avant.etapes))};
+const famChgQuoi=c=>c.quoi!=="modif"?"":famMotsChamps([...Object.keys(c.champs||{}).filter(k=>k!=="etapes"||!famEtiq(c)),...(c.photo?["photo"]:[])]);
 const famQuand=d=>{const t=new Date(d);return whenTxt(t.getTime())+(Date.now()-t<864e5?" "+t.toLocaleTimeString(EN()?"en-GB":"fr-FR",{hour:"2-digit",minute:"2-digit"}):"")};
 const famPartie=c=>c.quoi==="modif"&&!recRaw.some(r=>r.id===c.recette); // recette supprimée depuis : plus rien à annuler ni à prendre
 function famChgListe(){

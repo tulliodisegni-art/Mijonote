@@ -154,6 +154,9 @@ essai("4e tour : les heures d'une cuisson au four suivent la pastille, un repos 
   assert.equal(v(false, "Enfourner 2 à 3 h.", 150, .25)[0], "Enfourner ≈ 1 h 10 à 1 h 50."); assert.equal(v(false, "Laisser 2 h au frais, puis enfourner 40 min.", 40, .25)[0], "Laisser 2 h au frais, puis enfourner ≈ 25 min.");
   assert.equal(v(false, "Enfourner 1 à 2 h.", 90, .25)[0], "Enfourner ≈ 35 min à 1 h 10."); assert.equal(v(false, "Enfourner 1 heure et 15 minutes.", 75, .25)[0], "Enfourner ≈ 45 min."); assert.equal(v(false, "Enfourner 2 heures et demie.", 150, .25)[0], "Enfourner ≈ 1 h 30."); assert.equal(v(false, "Enfourner 1h15-1h30.", 80, .25)[0], "Enfourner ≈ 45 min-55 min.");
   assert.deepEqual(v(true, "Bake for 45-50 mins.", 50, .25), ["Bake for ≈ 27 à 30 mins.".replace("27", "25").replace("à", "to"), "30 min"]); assert.deepEqual(v(false, "Cuire doucement 40 min.", 40, .25), ["Cuire doucement 40 min.", "40 min"]);
+  { const e = { texte: "Bake for 1 hour.", duree_min: 60 }, R = { titre: "Banana bread", categorie: "Dessert", portions: 8, cuisson_min: 60, ingredients: [], etapes: [e] }; assert.equal(T(true).stepText(R, e, .5, e.texte), "Bake for ≈ 45 min."); }
+  { const c = { ingredients: [{ items: [ing(2, "", "red onions"), ing(4, "", "spring onions"), ing(2, "", "yellow peppers")] }] }, p = x => MEN.phraseText({ texte: x, ingredients: [] }, c, 2);
+    assert.equal(p("Slice the 2 onions."), "Slice the 4 onions."); assert.equal(p("Slice the 2 red onions, 4 spring onions and 2 peppers."), "Slice the 4 red onions, 8 spring onions and 4 peppers."); assert.equal(MEN.mepText("Chop the 2 red onions", c, 2), "Chop the 4 red onions"); }
   assert.equal(phrase("Remplir les 4 pots.", 3), "Remplir les 4 pots.");
   assert.equal(v(true, "Rest for 1 hour. Bake au four 1 hour 15 minutes.", 75, .25)[0], "Rest for 1 hour. Bake au four ≈ 45 min."); assert.equal(v(false, "Enfourner 1/2 heure.", 30, .25)[0], "Enfourner 1/2 heure.");
 });
