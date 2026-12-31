@@ -4,11 +4,11 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 const html = readFileSync(new URL("../../src/mijonote.html", import.meta.url), "utf8");
 const bloc = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); if (i < 0 || j < 0) throw new Error("introuvable : " + a); return html.slice(i, j); };
-const code = [bloc("function txtItem(x){", "// Une ligne d'ingrédient"), bloc("const norm=s=>", "\n"), bloc("const EDIT_FRAC=", "const editLine="),
-  bloc("function fixUse(", "const editIngHTML="), bloc("function fixTexte(", "function readEditContent("), bloc("const CHK_RX=", "const chkListe="),
+const code = [bloc("function txtItem(x){", "// Une ligne d'ingrédient"), bloc("const norm=s=>", "\n"), bloc("const normIng=", "\n"), bloc("function qU(", "const UNIT_EN="), bloc("const EDIT_FRAC=", "const editLine="),
+  bloc("function fixUse(", "const editIngHTML="), bloc("let etapesAVoir=false;", "function readEditContent("), bloc("const CHK_RX=", "const chkListe="),
   bloc("/* ---------- mots difficiles à lire", "function doutesHTML(")].join("\n");
-const M = new Function(`const arr=a=>Array.isArray(a)?a:[],EN=()=>false,L=fr=>fr,uL=u=>u,fmtQ=(q)=>q==null?"":String(q).replace(".",",");${code}
-return {cleanDoutes,doutesDe,poseDoutes,repondDoute};`)();
+const M = new Function(`const arr=a=>Array.isArray(a)?a:[],EN=()=>false,L=fr=>fr,uL=u=>u;${code}
+return {cleanDoutes,doutesDe,poseDoutes,repondDoute,motReste,fixUse};`)();
 
 const ing = (q, unite, nom, note = "") => ({ q, unite, nom, note });
 const recette = () => ({ titre: "Roulé", resume: "", miseEnPlace: ["Peser 800 g de farine"], materiel: [], astuces: [], cuisson_min: 9,
@@ -89,5 +89,25 @@ essai("zéro et moins refusés, question en double posée une fois, doute sans c
   const r = pose({ lu: "10 g", choix: ["10 g", "40 g"], ingredient: "levure" }, { lu: "10 g", choix: ["10 g", "50 g"], ingredient: "levure" }), d = M.doutesDe(r);
   assert.equal(d.length, 1); for (const v of ["0", "-3", "0 g"]) assert.equal(M.repondDoute(r, d[0], v), null);
   assert.match(pose({ lu: "sel", choix: ["sel"] }).astuces[0], /^À vérifier : j'ai lu « sel »$/);
+});
+essai("« Autre… » tapé vite : « 4 œufs », « 35 », « 160 », « de l'huile »", () => {
+  const r0 = { titre: "Gâteau", resume: "", miseEnPlace: [], materiel: [], astuces: [], cuisson_min: 45, ingredients: [{ groupe: "", items: [ing(3, "", "œufs"), ing(50, "g", "beurre")] }],
+    etapes: [{ titre: "", texte: "Battre les 3 œufs avec le beurre. Cuire 45 min à 180 °C.", ingredients: ["3 œufs"], duree_min: 45 }] };
+  const rep = (d, v) => { const r = M.poseDoutes(structuredClone(r0), [d]); return M.repondDoute(r, M.doutesDe(r)[0], v).data; };
+  let d = rep({ lu: "3", choix: ["3", "5"], ingredient: "œufs" }, "4 œufs");
+  assert.deepEqual([d.ingredients[0].items[0].q, d.ingredients[0].items[0].unite, d.ingredients[0].items[0].nom], [4, "", "œufs"]);
+  assert.match(d.etapes[0].texte, /les 4 œufs avec/); assert.deepEqual(d.etapes[0].ingredients, ["4 œufs"]);
+  d = rep({ lu: "45 min", choix: ["45 min", "25 min"] }, "35"); assert.match(d.etapes[0].texte, /Cuire 35 min à/); assert.deepEqual([d.etapes[0].duree_min, d.cuisson_min], [35, 35]);
+  d = rep({ lu: "180 °C", choix: ["180 °C", "150 °C"] }, "160"); assert.match(d.etapes[0].texte, /à 160 °C\./);
+  d = rep({ lu: "beurre", choix: ["beurre", "blé"], ingredient: "beurre" }, "de l'huile"); assert.match(d.etapes[0].texte, /avec l'huile\./);
+});
+essai("ingrédient remplacé ou retiré : on prévient si une étape dit encore l'ancien nom, et seulement là", () => {
+  const all = ["sucre", "sucre vanillé", "pommes de terre", "pommes", "huile d'olive", "lait de coco", "citron vert", "farine"].map((n) => ing(1, "", n)), a = (n) => all.find((i) => i.nom === n);
+  const reste = (t, n, b) => M.motReste(t, a(n), b ? ing(1, "", b) : null, all);
+  assert.equal(reste("Ajouter le sucre et le sucre vanillé.", "sucre", "miel"), true); assert.equal(reste("Ajouter le sucre vanillé.", "sucre", "miel"), false);
+  assert.equal(reste("Éplucher les pommes de terre.", "pommes", "poires"), false); assert.equal(reste("Chauffer l'huile d’olive.", "huile d'olive", "huile de colza"), true);
+  assert.equal(reste("Verser le lait de coco.", "lait de coco", "lait d'amande"), true); assert.equal(reste("Presser les citrons verts.", "citron vert", "citron jaune"), true);
+  assert.equal(reste("Tamiser la farine.", "farine", "farine complète"), false); assert.equal(reste("Tamiser la farine.", "farine", null), true);
+  assert.deepEqual(M.fixUse(["1 sachet de sucre vanillé", "3 pommes de terre", "sucre"], [[a("sucre"), ing(1, "", "miel")], [a("pommes"), ing(1, "", "poires")]], all), ["1 sachet de sucre vanillé", "3 pommes de terre", "miel"]);
 });
 console.log("OK");

@@ -79,6 +79,7 @@ function body(r){
   ${r.resume?`<p>${esc(r.resume)}</p>`:""}
   ${r.histoire?`<p class="secret">« ${esc(r.histoire)} »</p>`:""}
   <h3>${T("Ingrédients","Ingredients")}</h3>${arr(r.ingredients).map(g=>`${g.groupe?`<b>${esc(g.groupe)}</b>`:""}<ul class="ing">${arr(g.items).map(i=>`<li>${esc(qty(i))}</li>`).join("")}</ul>`).join("")}
+  ${arr(r.miseEnPlace).length?`<h3>${T("Avant de commencer","Before you start")}</h3><ul class="ing">${r.miseEnPlace.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>`:""}
   <h3>${T("Étapes","Steps")}</h3><ol class="st">${arr(r.etapes).map(e=>`<li>${e.titre?`<b>${esc(e.titre)}</b>`:""}${esc(e.texte)}</li>`).join("")}</ol>
   ${arr(r.secrets).length?`<h3>${T("Ses secrets","Secrets")}</h3>${r.secrets.map(s=>`<p class="secret">${esc(s)}</p>`).join("")}`:""}
   ${arr(r.astuces).length?`<h3>${T("Astuces","Tips")}</h3><ul class="ing">${r.astuces.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>`:""}`;
