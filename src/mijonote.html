@@ -1521,7 +1521,7 @@ function scaleNote1(t,f){
    sont recalculées à l'écran ; au moindre doute la phrase reste telle quelle. */
 const MEP_RX=new RegExp("(?<![\\d.,/½¼¾⅓⅔a-zà-ÿœ])("+NUM_SRC+")(\\s*)((?:kg|g|mg|cl|ml|dl|litres?|l|c\\.\\s?à\\s?[sc]\\.|cuill(?:ères?|\\.)\\s?à\\s?(?:soupe|café)|gousses?|sachets?|pincées?|tranches?|feuilles?|pots?|boîtes?|verres?|tasses?|brins?|bottes?|branches?|paquets?|tablettes?|tbsp|tsp|tablespoons?|teaspoons?|cups?|sticks?|oz|ounces?|lbs?|pounds?|cans?|tins?|jars?|cloves?|slices?|sprigs?|pints?|quarts?)(?![a-zà-ÿœ]))?(\\s*(?:(?:de|des|du|of(?: the)?)\\s+|d['’]\\s*)?)((?:(?:gros|grosses?|petits?|petites?|beaux|belles?|small|medium|large|big|ripe|fresh)\\s+)?)([a-zà-ÿœæ-]+)","gi");
 // le mot principal d'un ingrédient, au singulier : « petits oignons » → « oignon »
-const TETE_ADJ=/^(?:beaten|whisked|chopped|diced|sliced|crushed|grated|peeled|minced|mashed|skinless|boneless|free|range|organic|small|large|medium|big|baby|fresh|ripe|unsalted|salted|softened|melted|plain|whole)$/i;
+const TETE_ADJ=/^(?:dried|frozen|cooked|canned|tinned|roasted|smoked|beaten|whisked|chopped|diced|sliced|crushed|grated|peeled|minced|mashed|skinless|boneless|free|range|organic|small|large|medium|big|baby|fresh|ripe|unsalted|salted|softened|melted|plain|whole)$/i;
 function nomTete(x){const W=String(x||"").trim().split(/[^A-Za-zÀ-ÿœŒæÆ0-9]+/).filter(Boolean);let k=0;
   while(k<W.length-1&&(AC_ADJ.test(W[k])&&!/^(blancs?|jaunes?)$/i.test(W[k])||TETE_ADJ.test(W[k])))k++;
   return normIng(W[k]||"").replace(/(?<=..)[sx]$/,"")}
@@ -1604,6 +1604,8 @@ function phraseText(e,r,f){
     if(!h||![...ings,...tags].some(([q,x])=>x===h&&(Math.abs(q-v)<.01||Math.abs(q-a)<.01)))return m;
     const u=useUnit(suite,r),y=scaleQ(v,u,f),X=n2?fmtQ(scaleQ(a,u,f),u):"",Y=fmtQ(y,u);
     return (n2&&X!==Y?X+sep:"")+Y+sp+accord(mots,y)});
+  // les pots qu'on remplit ne sont pas un ingrédient : « Remplir les 4 pots » reste comme « Laver 4 pots »
+  if(!avecU.some(i=>/^pot/.test(i.u)))t=t.replace(new RegExp("(?<![\\d.,/½¼¾⅓⅔])("+NUM_SRC+")(\\s+(?:petits?\\s+|grands?\\s+)?pots?)(?![a-zà-ÿœ])","gi"),m=>{garde.push(m);return "\u0001"+String.fromCharCode(96+garde.length)+"\u0002"});
   return scaleText(t,f).replace(/\u0001([a-z])\u0002/g,(m,k)=>garde[k.charCodeAt(0)-97]??m);
 }
 // le nom tel qu'on le lit une fois les quantités recalculées
@@ -1635,7 +1637,7 @@ const total=r=>(Number(r.prepa_min)||0)+(Number(r.cuisson_min)||0);
    des pièces (cookies, cannelés…) ou une poêlée/des pâtes cuisent pareil (on fait juste plus de fournées / plus d'eau). */
 const CK_PIECE=/cookie|cannel|madeleine|muffin|cupcake|financier|macaron|chouquette|\bchoux?\b|éclair|tartelette|sabl[ée]|biscuit|beignet|crêpe|gaufre|pancake|blini|galette|croissant|pain au chocolat|chausson|brioches? individuelles?|petits? pains?|boulettes?|nems?|samoussa|gyoza|raviol|brochette|verrine|ramequin|mini|bouchée|truffe|palmier|tuile|meringue|cr[eè]me brûlée|fondants? individuels?|moelleux individuels?|coulant|falafel|latke|croquette|nuggets?|steak|burger|œufs? cocotte/i;
 const CK_TART=/tarte|quiche|pizza|focaccia|clafoutis|tatin|crumble|galette des rois|flammekueche|tourte/i;
-const CK_ROAST=/rôti|roti\b|gigot|épaule|poulet entier|poulet rôti|dinde|chapon|carré d|côte de bœuf|filet mignon|rosbif|jambon/i;
+const CK_ROAST=/roast(?:ed)?\s+(?:chicken|beef|pork|lamb|turkey|duck|leg|rib|loin)|rib of beef|leg of lamb|rôti|roti\b|gigot|épaule|poulet entier|poulet rôti|dinde|chapon|carré d|côte de bœuf|filet mignon|rosbif|jambon/i;
 const CK_BAKE=/gâteau|cake|quatre-quarts|marbré|brownie|fondant|moelleux|flan|cheesecake|pain d'épices|savarin|baba|kouglof|brioche|pain\b|terrine|gratin|lasagne|parmentier|moussaka|tian|cannelloni|soufflé|clafoutis|charlotte|bûche|génoise|biscuit roulé|pudding|far\b|kugel/i;
 const CK_STEW=/mijot|ragoût|tajine|tagine|dafina|bouillon|blanquette|bourguignon|pot-au-feu|daube|curry|chili|soupe|potage|velouté|minestrone|couscous|navarin|cassoulet|confit|osso|goulash|hachis|sauce tomate|bolognaise|compote|confiture/i;
 function cookMode(r){
@@ -1652,6 +1654,10 @@ function cookMode(r){
 const roundMin=m=>m<20?Math.round(m):Math.round(m/5)*5;
 function cookMul(r,f){
   if(!f||f===1)return 1;const m=cookMode(r);if(!m)return 1;
+  // aucune étape au four reconnue, ou cuisson très lente (gigot de 7 h) : le temps écrit reste, partout
+  if(Number(r.cuisson_min)>=240||arr(r.etapes).length&&!arr(r.etapes).some(e=>isCookStep(r,e)))return 1;
+  // 2 gigots ou 3 poulets : plus de pièces de la même taille, pas une pièce plus grosse
+  if(f>1&&m.quoi==="roti"&&arr(r.ingredients).some(g=>arr(g.items).some(i=>Number(i.q)>0&&!i.unite&&/gigot|épaule|poulet|dinde|chapon|carré|côte|canard|pintade|rôti|rosbif|chicken|turkey|duck|\bleg|\brib|joint/i.test(i.nom||""))))return 1;
   // plus de portions = plus grand plat ou plusieurs fournées : le four n'est pas allongé ; seul un rôti (pièce plus grosse) jusqu'au double
   if(f>1&&m.quoi!=="roti")return 1;
   if(f>1)f=Math.min(2,f); // au-delà du double, le temps allongé reste : il ne redescend pas en ajoutant une personne
@@ -1666,8 +1672,8 @@ function cookTime(r,f){
 }
 const cookWatch=(r,f)=>f>1&&!!Number(r.cuisson_min)&&!!cookMode(r)&&cookMul(r,f)===1;
 const PRECHAUF=/préchauff|prechauff|pre-?heat/i;
-const COOK_STEP=/four|enfourn|cuire|cuisson|cuit|mijot|frémi|rôti|braiser|gratiner|dorer au four/i;
-const isCookStep=(r,e)=>{const m=cookMode(r);if(!m)return false;const x=(e.titre||"")+" "+(e.texte||"");return COOK_STEP.test(x)&&(m.quoi!=="four"&&m.quoi!=="tarte"&&m.quoi!=="roti"||/four|enfourn|rôti|gratin/i.test(x))&&!/poêle|wok|bouillante|micro-ondes|casserole d'eau|refroidi/i.test(x)};
+const COOK_STEP=/\bbak(?:e|ing)|\broast|\boven\b|four|enfourn|cuire|cuisson|cuit|mijot|frémi|rôti|braiser|gratiner|dorer au four/i;
+const isCookStep=(r,e)=>{const m=cookMode(r);if(!m)return false;const x=(e.titre||"")+" "+(e.texte||"");return COOK_STEP.test(x)&&(m.quoi!=="four"&&m.quoi!=="tarte"&&m.quoi!=="roti"||/four|enfourn|rôti|gratin|\bbak(?:e|ing)|\broast|\boven\b|cuire[^.;]*\d{3}\s?°/i.test(x))&&!/poêle|wok|bouillante|micro-ondes|casserole d'eau|refroidi/i.test(x)};
 /* durée d'une étape (minuteur, pastille) ajustée si c'est l'étape de cuisson du plat */
 function stepMin(r,e,f){
   const d=Number(e.duree_min)||0,x=(e.titre||"")+" "+(e.texte||"");if(!d||!isCookStep(r,e)||PRECHAUF.test(x)&&!/enfourn|cuire|cuisson|\bbake/i.test(x))return d;
@@ -1681,18 +1687,18 @@ function stepText(r,e,f,t){
   // un repos ne suit pas la cuisson : « laisser reposer 10 minutes », « 2 h au frais »
   const repos=(av,ap)=>{const l=[...av.matchAll(/(repos|refroidi|tiédi|marin|frigo|réfrig|lever|gonfler|tremper|dessal|\brest|\bcool|\bchill|soak|\bstand|prove|\brise)|(enfourn|cui[rst]|mijot|gratin|rôti|\bbak|\bcook|roast|simmer|\bfour\b|\boven\b)/gi)].pop();
     return !!(l&&l[1])||/^\s*(?:de (?:repos|marinade)|au (?:frais|frigo|réfrig)|à température|in the fridge|at room)/i.test(ap)};
-  const HM="(?<![\\d/.,½¼¾])(?:(\\d+)\\s?(?:à|-|–|to)\\s?)?(\\d*)\\s?([½¼¾])?\\s?(?:h|heures?|hours?|hrs?)(?:\\s?(\\d{1,2})(?!\\d)(?:\\s?min(?:utes?)?)?)?(?![a-zà-ÿœ\\d])";
-  t=String(t).replace(new RegExp(HM,"gi"),(m,a,h,fr,mn,at,str)=>{
-    const d=(+h||0)*60+(fr?FRAC[fr]*60:0)+(+mn||0),av=str.slice(0,at).split(/[.;!?]/).pop();if(!d||repos(av,str.slice(at+m.length))||/(au bout de|après|toutes les|after|every)\s*(≈\s*)?$/i.test(av)||PRECHAUF.test(av)&&!/enfourn|puis|cuire|bake|then/i.test(av))return m;
-    const y=adj(d),x=a?adj(+a*60):0;if(y===d&&(!a||x===+a*60))return m;ch=true;return "\u0005"+(a?mins(x)+L(" à "," to "):"")+mins(y).replace(/min$/,"m\u0006")});
-  const out=t.replace(/(\d+)\s?(?:à|-|–)\s?(\d+)\s?(min(?:utes?)?)\b|(\d+)\s?(min(?:utes?)?)\b/gi,(m,a,b,u1,c,u2,at,str)=>{
+  const HM="(?<![\\d/.,½¼¾])(?:(\\d+)\\s?(?:à|-|–|to)\\s?)?(\\d*)\\s?([½¼¾])?\\s?(?:h|heures?|hours?|hrs?)(?:(?:\\s(?:et|and)\\s)?\\s?(\\d{1,2})(?!\\d)(?:\\s?(?:minutes?|mins?)(?![a-z]))?|(\\s(?:et|and)\\s(?:demie?|a half)))?(?![a-zà-ÿœ\\d])";
+  t=String(t).replace(new RegExp(HM,"gi"),(m,a,h,fr,mn,dem,at,str)=>{
+    const d=(+h||0)*60+(fr?FRAC[fr]*60:0)+(+mn||0)+(dem?30:0),av=str.slice(0,at).split(/[.;!?]/).pop();if(!d||repos(av,str.slice(at+m.length))||/(au bout de|après|toutes les|after|every)\s*(≈\s*)?$/i.test(av)||PRECHAUF.test(av)&&!/enfourn|puis|cuire|bake|then/i.test(av))return m;
+    const y=adj(d),x=a?adj(+a*60):0;if(y===d&&(!a||x===+a*60))return m;ch=true;return "\u0005"+(a?mins(x).replace(/min$/,"m\u0006")+L(" à "," to "):"")+mins(y).replace(/min$/,"m\u0006")});
+  const out=t.replace(/(\d+)\s?(?:à|-|–|to)\s?(\d+)\s?(minutes?|mins?)\b|(\d+)\s?(minutes?|mins?)\b/gi,(m,a,b,u1,c,u2,at,str)=>{
     if(repos(str.slice(0,at).split(/[.;!?]/).pop(),str.slice(at+m.length)))return m;
     // ni le préchauffage, ni « au bout de 5 min »
     const av=str.slice(0,at).split(/[.;!?]/).pop();
     if(/(au bout de|après|toutes les|after|every)\s*(≈\s*)?$/i.test(av)||PRECHAUF.test(av)&&!/enfourn|puis|cuire|bake|then/i.test(av))return m;
-    if(a){const x=adj(+a),y=adj(+b);if(x===+a&&y===+b)return m;ch=true;return `≈ ${x} à ${y} ${u1}`}
+    if(a){const x=adj(+a),y=adj(+b);if(x===+a&&y===+b)return m;ch=true;return `≈ ${x}${x===y?"":L(" à "," to ")+y} ${u1}`}
     const x=adj(+c);if(x===+c)return m;ch=true;return `≈ ${x} ${u2}`});
-  return ch?out.replace(/\u0005/g,"≈ ").replace(/m\u0006/g,"min").replace(/(≈ [^≈.;,]{2,10} (?:à|to) )≈ /g,"$1").replace(/(?<![a-zà-ÿ])(?:environ|env\.)\s+≈/gi,"≈").replace(/(≈ [^.;,()]*?min(?:utes?)?) environ(?![a-zà-ÿ])/gi,"$1"):out;
+  return ch?out.replace(/\u0005/g,"≈ ").replace(/m\u0006/g,"min").replace(/(≈ [^≈.;,]{2,10}(?: (?:à|to) |\s?[-–]\s?))≈ /g,"$1").replace(/(?<![a-zà-ÿ])(?:environ|env\.)\s+≈/gi,"≈").replace(/(≈ [^.;,()]*?(?:minutes?|mins?)) environ(?![a-zà-ÿ])/gi,"$1"):out;
 }
 /* ---------- valeurs nutritionnelles : table Ciqual 2025 (Anses), voir web/nutri.js ---------- */
 let nutriP=null,nutriOK=false;
@@ -7701,7 +7707,7 @@ function editForm(r,verif,pf){
     if(r._raw&&("titre" in upd||"themes" in upd)){const k="tr_"+LANG,o={...(upd[k]||r._raw[k]||{})};if("titre" in upd)o.titre=upd.titre;if("themes" in upd)o.themes=upd.themes;delete upd.titre;delete upd.themes;upd[k]=o}
     // changée ailleurs (autre appareil, proche) pendant que la fiche était ouverte : les deux corrections restent
     const nw={...(recRaw.find(x=>x.id===r.id)||was)};
-    for(const k of ["ingredients","etapes","astuces","secrets"])if(k in upd&&famS(famNu(k,nw[k]))!==famS(famNu(k,was[k]))){const v=famUnir(famNu(k,was[k]),famNu(k,upd[k]),famNu(k,nw[k]),k,true);upd[k]=k==="etapes"?famEtapes([...arr(upd.etapes),...arr(nw.etapes)],v):v}
+    for(const k of ["ingredients","etapes","astuces","secrets"])if(k in upd&&famS(famNu(k,nw[k]))!==famS(famNu(k,was[k]))){const v=famUnir(famNu(k,was[k]),famNu(k,upd[k]),famNu(k,nw[k]),k,"a");upd[k]=k==="etapes"?famEtapes([...arr(upd.etapes),...arr(nw.etapes)],v):v}
     try{if(Object.keys(upd).length)await db.collection("recettes").doc(r.id).update(upd);famMod(r.id,Object.keys(upd),nw);brOublier(r.id);dit();if(z.isConnected&&openId===r.id&&z.innerHTML)openRecipe(r.id,true);
       setTimeout(()=>{const a=document.activeElement;if(openId===r.id&&(!a||a===document.body))mjVers($("#sheet h1"))},150)}catch(e){z.dataset.open="1";$("#e-save").disabled=false;
       if(!recRaw.some(x=>x.id===r.id)){if(!confirm(L("Cette recette a été supprimée sur un autre appareil. La remettre dans ton carnet avec tes changements ?","This recipe was deleted on another device. Put it back in your cookbook with your changes?")))return;
@@ -8063,24 +8069,44 @@ function famModEnvoye(id,vu){const m=famMods(),o=m[id];if(!o)return;for(const k 
 const famS=v=>(window.mjStab||JSON.stringify)(v??null),famNu=(k,v)=>k==="etapes"?arr(v).map(({image,images,...e})=>e):v??null;
 /* Réunir deux corrections de la même recette : « b » la version de départ, « a » le changement à poser, « c » la version à garder.
    Le sucre de l'une et la phrase ajoutée par l'autre passent tous les deux. La même ligne changée des deux côtés : undefined (à la
-   personne de choisir), ou « a » si force. */
+   personne de choisir), sinon « a » ou « c » selon force. */
+const FAM_LISTES=["ingredients","etapes","items","mots","astuces","secrets"];
+// chaque ligne de l retrouvée dans la version de départ (même corrigée, renommée ou déplacée), ou « nouvelle »
+function famCles(l,b,k){
+  const nom=x=>k==="etapes"?stepKey(x):k==="ingredients"?"g"+norm(x?.groupe):k==="items"?norm(x?.nom):k==="mots"?norm(x).replace(/^[\d.,\/½¼¾⅓⅔⅛\s–-]+(?:(?:a|ou|to|or) [\d.,\/½¼¾⅓⅔⅛]+ ?)?/,""):famS(x);
+  const cle=Array(l.length).fill(null),pris=new Set(),passe=f=>l.forEach((x,i)=>{if(cle[i]!=null)return;const n=b.findIndex((y,m)=>!pris.has(m)&&f(x,y,i,m));if(n>=0){pris.add(n);cle[i]="b"+n}});
+  passe((x,y)=>famS(x)===famS(y));passe((x,y)=>nom(x)===nom(y));
+  if(k==="etapes"){const mots=e=>new Set(norm(e?.texte).split(/[^a-z0-9]+/).filter(w=>w.length>2));
+    passe((x,y)=>!!x?.titre&&norm(x.titre)===norm(y?.titre));passe((x,y)=>!!x?.texte&&x.texte===y?.texte);
+    passe((x,y)=>{const u=mots(x),v=mots(y),n=[...u].filter(w=>v.has(w)).length;return n>1&&n>=.6*Math.min(u.size,v.size)})}
+  if(l.length===b.length&&["etapes","ingredients","items"].includes(k))passe((x,y,i,m)=>i===m);
+  const vus=new Map();return l.map((x,i)=>{if(cle[i]!=null)return cle[i];const z="n"+nom(x),d=vus.get(z)||0;vus.set(z,d+1);return z+(d?"\u0001"+d:"")});
+}
 function famUnir(b,a,c,k,force){
   if(famS(a)===famS(b))return c;if(famS(c)===famS(b)||famS(a)===famS(c))return a;
-  if(!["ingredients","etapes","items","mots","astuces","secrets"].includes(k)||![a,c].every(Array.isArray))return force?a:undefined;
-  b=arr(b);const rang=(k==="ingredients"||k==="etapes")&&a.length===b.length&&c.length===b.length;
-  const cles=l=>{const n=new Map(),m=new Map();l.forEach((x,i)=>{let z=rang?String(i):k==="etapes"?stepKey(x):k==="ingredients"?"g"+norm(x?.groupe):k==="items"?norm(x?.nom):famS(x);const d=n.get(z)||0;n.set(z,d+1);m.set(z+(d?"\u0001"+d:""),x)});return m};
-  const B=cles(b),A=cles(a),out=[...cles(c)],ou=z=>out.findIndex(x=>x[0]===z);
-  {const x=[...B.keys()].filter(z=>A.has(z)),y=[...A.keys()].filter(z=>B.has(z));if(famS(x)!==famS(y))return force?a:undefined} // l'ordre a changé
-  const pose=z=>{const Z=[...A.keys()];let i=-1;for(let n=Z.indexOf(z)-1;n>=0&&i<0;n--)i=ou(Z[n]);out.splice(i+1,0,[z,A.get(z)])};
-  for(const [z,x] of B){const i=ou(z);
-    if(!A.has(z)){if(i<0)continue;if(!force&&famS(out[i][1])!==famS(x))return undefined;out.splice(i,1);continue}
+  const choix=(x,y)=>force==="a"?x:force==="c"?y:undefined;
+  if(!FAM_LISTES.includes(k)||![a,c].every(Array.isArray))return choix(a,c);
+  b=arr(b);const ka=famCles(a,b,k),kc=famCles(c,b,k);
+  {const range=l=>{const n=l.filter(z=>z[0]==="b").map(z=>+z.slice(1));return n.every((x,i)=>!i||x>n[i-1])};
+    if(!range(ka)){if(range(kc))return famUnir1(b,c,a,k,force==="a"?"c":force==="c"?"a":force);if(!force)return undefined;if(force==="a")return famUnir1(b,c,a,k,"c")}}
+  return famUnir1(b,a,c,k,force);
+}
+function famUnir1(b,a,c,k,force){
+  const ka=famCles(a,b,k),kc=famCles(c,b,k),A=new Map(ka.map((z,i)=>[z,a[i]])),out=kc.map((z,i)=>[z,c[i]]),ou=z=>out.findIndex(x=>x[0]===z);
+  const pose=z=>{let i=-1;for(let n=ka.indexOf(z)-1;n>=0&&i<0;n--)i=ou(ka[n]);out.splice(i+1,0,[z,A.get(z)])};
+  for(let m=0;m<b.length;m++){const z="b"+m,x=b[m],i=ou(z);
+    if(!A.has(z)){if(i<0)continue;if(famS(out[i][1])!==famS(x)){if(!force)return undefined;if(force==="c")continue}out.splice(i,1);continue}
     const y=A.get(z);if(famS(y)===famS(x))continue;
-    if(i<0){if(!force)return undefined;pose(z);continue}
-    if(typeof y!=="object"||!y){out[i]=[z,y];continue}
-    const v={...out[i][1]};
-    for(const f of new Set([...Object.keys(x||{}),...Object.keys(y)])){const w=famUnir(x?.[f],y[f],v[f],k==="ingredients"&&f==="items"?"items":k==="etapes"&&f==="ingredients"?"mots":"",force);if(w===undefined&&(y[f]!==undefined||v[f]!==undefined)&&famS(x?.[f])!==famS(y[f])&&famS(y[f])!==famS(v[f]))return undefined;if(w===undefined)delete v[f];else v[f]=w}
+    if(i<0){if(!force)return undefined;if(force==="a")pose(z);continue}
+    const w=out[i][1];if(famS(w)===famS(x)||famS(w)===famS(y)){out[i]=[z,y];continue}
+    if(typeof y!=="object"||!y){if(!force)return undefined;if(force==="a")out[i]=[z,y];continue}
+    const v={...w};
+    for(const f of new Set([...Object.keys(x||{}),...Object.keys(y)])){
+      if(famS(y[f])===famS(x?.[f])||famS(y[f])===famS(v[f]))continue;
+      if(famS(v[f])===famS(x?.[f])){v[f]=y[f];continue}
+      const u=famUnir(x?.[f],y[f],v[f],k==="ingredients"&&f==="items"?"items":k==="etapes"&&f==="ingredients"?"mots":"",force);if(u===undefined)return undefined;v[f]=u}
     out[i]=[z,v]}
-  for(const z of A.keys())if(!B.has(z)){const i=ou(z);if(i<0)pose(z);else if(famS(out[i][1])!==famS(A.get(z))){if(!force)return undefined;out[i]=[z,A.get(z)]}}
+  for(const z of ka)if(z[0]!=="b"){const i=ou(z);if(i<0)pose(z);else if(famS(out[i][1])!==famS(A.get(z))){if(!force)return undefined;if(force==="a")out[i]=[z,A.get(z)]}}
   return out.map(x=>x[1]);
 }
 // le changement d'un proche posé sur ma recette. Renvoie {d : à écrire, uni : champs réunis, base} ou {heurt:true}
@@ -8107,7 +8133,8 @@ function famRecevoir(){return famRecoit||(famRecoit=famRecevoir1().catch(()=>fal
 function famEtapes(anc,neuf){
   const libres=arr(anc).map((e,i)=>({e,i})),prend=f=>{const k=libres.findIndex(f);return k<0?null:libres.splice(k,1)[0].e};
   return arr(neuf).filter(e=>e&&typeof e==="object").map(({image,images,...e})=>({e,o:prend(x=>stepKey(x.e)===stepKey(e))}))
-    .map(({e,o},i)=>{o=o||prend(x=>x.i===i&&(x.e.titre===e.titre||x.e.texte===e.texte));return {...e,...(o?.image?{image:o.image}:{}),...(o?.images?{images:o.images}:{})}});
+    .map(({e,o},i)=>({e,o:o||prend(x=>x.i===i&&(x.e.titre===e.titre||x.e.texte===e.texte))}))
+    .map(({e,o})=>{o=o||prend(x=>x.e.titre?norm(x.e.titre)===norm(e.titre):x.e.texte===e.texte);return {...e,...(o?.image?{image:o.image}:{}),...(o?.images?{images:o.images}:{})}});
 }
 const famAvantPhotos=()=>ls.set("famavant",[...new Set(famChg.filter(c=>c.avant&&!c.annule).flatMap(c=>JSON.stringify(c.avant).match(/[0-9a-f]{32}/g)||[]))]); // cité ici = pas effacé par le ménage des photos
 function famOublieEnvoi(id){famForce.add(id);if(!famille)return;const k="famsync."+famille.id,c=ls.get(k,{})||{};delete c[id];ls.set(k,c)}
@@ -8173,7 +8200,7 @@ async function famChgAnnule(c){
 async function famChgReprend(c){
   const sb=SB(),ref=db.collection("recettes").doc(c.recette),g=await ref.get(),cur=g.exists?g.data():null;
   if(cur){const {_apres,_base,...vieux}=c.avant||{},d=famPropre(c.champs),ph=c.quoi==="suppr"?null:await famPhotoRecue(c);if(ph===false)throw new Error("reseau");
-    for(const k of Object.keys(d)){const b=_base&&k in _base?_base[k]:c.avant?famNu(k,vieux[k]):undefined;if(b!==undefined)d[k]=famUnir(b,famNu(k,_apres?.[k]??d[k]),famNu(k,cur[k]),k,true)}
+    for(const k of Object.keys(d)){const b=_base&&k in _base?_base[k]:c.avant?famNu(k,vieux[k]):undefined;if(b!==undefined)d[k]=famUnir(b,famNu(k,_apres?.[k]??d[k]),famNu(k,cur[k]),k,"a")}
     const av={...cur,_apres:{...d,...(ph?{photo:ph}:{})}},{error}=await sb.from("mj_changes").update({avant:av}).eq("id",c.id);if(error)throw error;c.avant=av;
     if(c.quoi==="suppr")await ref.delete();else await famAppliquer(ref,cur,d,ph)}
   {const m=famMods();if(m[c.recette]){delete m[c.recette];ls.set("fammod",m)}}
@@ -8183,12 +8210,13 @@ async function famChgReprend(c){
 const FAM_CHAMPS={titre:["titre","title"],ingredients:["ingrédients","ingredients"],etapes:["étapes","steps"],portions:["nombre de personnes","servings"],astuces:["astuces","tips"],secrets:["secrets","secrets"],histoire:["histoire","story"],prepa_min:["temps","times"],cuisson_min:["temps","times"],repos_min:["temps","times"],miseEnPlace:["avant de commencer","before you start"]};
 const famMotsChamps=l=>[...new Set(l.map(k=>k==="photo"?"photo":L(...(FAM_CHAMPS[k]||["classement","details"]))))].join(", ");
 const famChgQuoi=c=>c.quoi!=="modif"?"":famMotsChamps([...Object.keys(c.champs||{}),...(c.photo?["photo"]:[])]);
+const famQuand=d=>{const t=new Date(d);return whenTxt(t.getTime())+(Date.now()-t<864e5?" "+t.toLocaleTimeString(EN()?"en-GB":"fr-FR",{hour:"2-digit",minute:"2-digit"}):"")};
 const famPartie=c=>c.quoi==="modif"&&!recRaw.some(r=>r.id===c.recette); // recette supprimée depuis : plus rien à annuler ni à prendre
 function famChgListe(){
   const {o}=overlay(`<span class="hand">${L("Carnet de famille","Family cookbook")}</span><h2>${L("Ce que tes proches ont changé","What your loved ones changed")}</h2>
     <p class="note">${L(`Tu peux annuler un changement pendant ${FAM_JOURS} jours.`,`You can undo a change for ${FAM_JOURS} days.`)}</p><div class="shlist famchg" style="max-height:none"></div>`);
   const box=o.querySelector(".famchg"),L0=famChg.filter(c=>c.applique);
-  const draw=()=>{box.innerHTML=L0.map((c,i)=>`<div class="shrow"><span style="flex:1"><b>${esc(famChgTxt(c))}</b><small>${esc([famChgQuoi(c),whenTxt(new Date(c.cree).getTime())].filter(Boolean).join(" · "))}${famPartie(c)?" · "+L("recette supprimée","recipe deleted"):c.annule?" · "+L("pas dans ton carnet","not in your cookbook"):""}</small></span>${famPartie(c)?"":c.annule?(c.quoi==="ajout"?`<small class="muted">${L("Annulé","Undone")}</small>`:`<button class="btn soft" data-re="${i}">${L("Prendre","Use it")}</button>`):c.quoi==="ajout"||c.avant?`<button class="btn soft" data-un="${i}">${L("Annuler","Undo")}</button>`:""}</div>`).join("")||`<p class="note">${L("Rien pour l'instant.","Nothing yet.")}</p>`;
+  const draw=()=>{box.innerHTML=L0.map((c,i)=>`<div class="shrow"><span style="flex:1"><b>${esc(famChgTxt(c))}</b><small>${esc([famChgQuoi(c),famQuand(c.cree)].filter(Boolean).join(" · "))}${famPartie(c)?" · "+L("recette supprimée","recipe deleted"):c.annule?" · "+L("pas dans ton carnet","not in your cookbook"):""}</small></span>${famPartie(c)?"":c.annule?(c.quoi==="ajout"?`<small class="muted">${L("Annulé","Undone")}</small>`:`<button class="btn soft" data-re="${i}">${L("Prendre","Use it")}</button>`):c.quoi==="ajout"||c.avant?`<button class="btn soft" data-un="${i}">${L("Annuler","Undo")}</button>`:""}</div>`).join("")||`<p class="note">${L("Rien pour l'instant.","Nothing yet.")}</p>`;
     box.querySelectorAll("[data-re]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{await famChgReprend(L0[+b.dataset.re]);draw();toast(L("Sa version est dans ton carnet","Their version is in your cookbook"))}catch{b.disabled=false;toast(L("Pas enregistré. Réessaie.","Not saved. Try again."))}});
     box.querySelectorAll("[data-un]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{if(!await famChgAnnule(L0[+b.dataset.un])){b.disabled=false;return}draw();toast(L("Changement annulé","Change undone"))}catch{b.disabled=false;toast(L("Pas enregistré. Réessaie.","Not saved. Try again."))}})};
   draw();
@@ -8215,7 +8243,7 @@ const famCle=p=>p.auteur+"|"+p.id;
 async function famEnregistre(p,upd,essai=0){
   const avant={},champs={...upd},base=p.base||p.recette||{},vu=(r,k)=>famNu(k,harden(r)?.[k]);delete champs.imgNon;
   // la recette a changé depuis que la fiche est ouverte : ma correction se pose sur la version la plus récente, sans effacer l'autre
-  for(const k of Object.keys(champs)){if(p.base)champs[k]=famUnir(vu(base,k),famNu(k,upd[k]),vu(p.recette,k),k,true);avant[k]=p.recette?.[k]??null}
+  for(const k of Object.keys(champs)){if(p.base)champs[k]=famUnir(vu(base,k),famNu(k,upd[k]),vu(p.recette,k),k,"a");avant[k]=p.recette?.[k]??null}
   if(!Object.keys(champs).length)return "ok";
   const rep=await famChanger(p.auteur,p.id,"modif",{champs,avant});
   if(rep==="conflit"){await famLoad(true);const x=famRecs.find(y=>famCle(y)===famCle(p));
@@ -8564,7 +8592,7 @@ async function sendRecipes(list,pour,step,invite){
 function sharePicker(chez){
   const all=recRaw.slice().sort((a,b)=>String(a.titre).localeCompare(String(b.titre),"fr"));
   const sel=new Set();let qy="";
-  const {o,close}=overlay(`<span class="hand">${L("Partager des recettes","Share recipes")}</span><h2>${L("Lesquelles ?","Which ones?")}</h2>
+  const {o,close}=overlay(`<span class="hand">${chez?L(`Ajouter au carnet ${esc(DE(famNom(chez)))}`,`Add to ${esc(famNom(chez))}'s cookbook`):L("Partager des recettes","Share recipes")}</span><h2>${L("Lesquelles ?","Which ones?")}</h2>
     <div class="row" style="gap:.4rem;flex-wrap:wrap;justify-content:center"><button class="qf" data-q="tout">${L("Tout","All")} (${all.length})</button><button class="qf" data-q="coeur">${L("Recettes de cœur","Heart recipes")}</button><button class="qf" data-q="rien">${L("Aucune","None")}</button></div>
     <input class="shq" type="search" placeholder="${L("Chercher une recette…","Search a recipe…")}">
     <div class="shlist"></div>

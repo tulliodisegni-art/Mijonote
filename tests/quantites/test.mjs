@@ -141,6 +141,7 @@ essai("4e tour : 1 l, par bol, plat allant au four, œuf battu, gousses avant de
   for (const x of ["Poser 2 tranches de pain sur chaque bol.", "Rôtir 20 minutes par 500 g.", "Servir chaque convive avec 75 g de riz."]) assert.equal(phrase(x, 3), x);
   for (const x of ["Serve each person with 75g of rice.", "Roast for 20 minutes per 500g.", "Tip into a 2 litre ovenproof dish.", "Use a 1 litre deep pie dish.", "Put 2 slices on each plate."]) assert.equal(p(x, 3), x);
   assert.equal(p("Stir in 1 beaten egg.", 2), "Stir in 2 beaten eggs."); assert.equal(p("Add 3 large garlic cloves.", 3), "Add 9 large garlic cloves.");
+  assert.equal(MEN.mepText("Soak the 30g porcini", { ingredients: [{ items: [ing(30, "g", "dried porcini")] }] }, 2), "Soak the 60g porcini");
   assert.equal(MEN.mepText("Finely chop the 3 onions, 3 garlic cloves", r, 3), "Finely chop the 9 onions, 9 garlic cloves");
   assert.equal(p("Add the 400g tin of tomatoes.", 3), "Add the 3 (400g) tins of tomatoes.");
 });
@@ -151,6 +152,9 @@ essai("4e tour : les heures d'une cuisson au four suivent la pastille, un repos 
   assert.deepEqual(v(false, "Enfourner 1 h 15 à 160 °C.", 75, .25), ["Enfourner ≈ 45 min à 160 °C.", "45 min"]);
   assert.deepEqual(v(false, "Enfourner 1h15 environ, puis laisser reposer 10 minutes.", 75, .25), ["Enfourner ≈ 45 min, puis laisser reposer 10 minutes.", "45 min"]);
   assert.equal(v(false, "Enfourner 2 à 3 h.", 150, .25)[0], "Enfourner ≈ 1 h 10 à 1 h 50."); assert.equal(v(false, "Laisser 2 h au frais, puis enfourner 40 min.", 40, .25)[0], "Laisser 2 h au frais, puis enfourner ≈ 25 min.");
+  assert.equal(v(false, "Enfourner 1 à 2 h.", 90, .25)[0], "Enfourner ≈ 35 min à 1 h 10."); assert.equal(v(false, "Enfourner 1 heure et 15 minutes.", 75, .25)[0], "Enfourner ≈ 45 min."); assert.equal(v(false, "Enfourner 2 heures et demie.", 150, .25)[0], "Enfourner ≈ 1 h 30."); assert.equal(v(false, "Enfourner 1h15-1h30.", 80, .25)[0], "Enfourner ≈ 45 min-55 min.");
+  assert.deepEqual(v(true, "Bake for 45-50 mins.", 50, .25), ["Bake for ≈ 27 à 30 mins.".replace("27", "25").replace("à", "to"), "30 min"]); assert.deepEqual(v(false, "Cuire doucement 40 min.", 40, .25), ["Cuire doucement 40 min.", "40 min"]);
+  assert.equal(phrase("Remplir les 4 pots.", 3), "Remplir les 4 pots.");
   assert.equal(v(true, "Rest for 1 hour. Bake au four 1 hour 15 minutes.", 75, .25)[0], "Rest for 1 hour. Bake au four ≈ 45 min."); assert.equal(v(false, "Enfourner 1/2 heure.", 30, .25)[0], "Enfourner 1/2 heure.");
 });
 essai("carnet partagé : deux corrections de la même recette se réunissent, la même ligne reste un choix", () => {
@@ -158,12 +162,25 @@ essai("carnet partagé : deux corrections de la même recette se réunissent, la
   const G = (...l) => [{ groupe: "", items: l.map(([n, q]) => ing(q, "g", n)) }], b = G(["sucre", 100], ["farine", 200]), S = JSON.stringify;
   assert.equal(S(F(b, G(["sucre", 150], ["farine", 200]), G(["sucre", 100], ["farine", 200], ["beurre", 50]), "ingredients")), S(G(["sucre", 150], ["farine", 200], ["beurre", 50])));
   assert.equal(F(b, G(["sucre", 150], ["farine", 200]), G(["sucre", 80], ["farine", 200]), "ingredients"), undefined);
-  assert.equal(S(F(b, G(["sucre", 150], ["farine", 200]), G(["sucre", 80], ["farine", 250]), "ingredients", true)), S(G(["sucre", 150], ["farine", 250])));
+  assert.equal(S(F(b, G(["sucre", 150], ["farine", 200]), G(["sucre", 80], ["farine", 250]), "ingredients", "a")), S(G(["sucre", 150], ["farine", 250])));
   assert.equal(S(F(b, G(["farine", 200]), G(["sucre", 100], ["farine", 250]), "ingredients")), S(G(["farine", 250])));
   const E = (...l) => l.map(([texte, i]) => ({ titre: "", texte, ingredients: i }));
   const e0 = E(["Mélanger", ["100 g de sucre"]], ["Cuire", []]), eI = E(["Mélanger", ["150 g de sucre"]], ["Cuire", []]);
   assert.equal(S(F(e0, eI, E(["Mélanger bien", ["100 g de sucre"]], ["Cuire", []]), "etapes")), S(E(["Mélanger bien", ["150 g de sucre"]], ["Cuire", []])));
   assert.equal(S(F(e0, eI, E(["Mélanger", ["100 g de sucre"]], ["Reposer", []], ["Cuire", []]), "etapes")), S(E(["Mélanger", ["150 g de sucre"]], ["Reposer", []], ["Cuire", []])));
+  // 5e tour : étiquettes d'étape, ordre, étape corrigée des deux côtés, renommage des deux côtés
+  const e2 = E(["Mélanger", ["120 g de sucre"]], ["Cuire", []]);
+  assert.equal(S(F(e0, eI, e2, "etapes", "a")), S(eI)); assert.equal(S(F(e0, eI, e2, "etapes", "c")), S(e2)); assert.equal(F(e0, eI, e2, "etapes"), undefined);
+  assert.equal(S(F(b, G(["farine", 200], ["sucre", 100]), G(["sucre", 100], ["farine", 200], ["beurre", 50]), "ingredients", "a")), S(G(["farine", 200], ["beurre", 50], ["sucre", 100])));
+  assert.equal(F(b, G(["sucre roux", 100], ["farine", 200]), G(["sucre blond", 100], ["farine", 200]), "ingredients"), undefined);
+  const T = (...l) => l.map(([titre, texte]) => ({ titre, texte })), t0 = T(["Compote", "Cuire les pommes"], ["Sabler", "Mélanger"]);
+  assert.equal(F(t0, T(["Compote", "Cuire doucement les pommes"], ["Sabler", "Mélanger"], ["Servir", "Tiède"]), T(["Compote", "Faire compoter les pommes"], ["Sabler", "Mélanger"]), "etapes"), undefined);
+  assert.equal(S(F(t0, T(["Laver", "Laver les pommes"], ["Compote", "Cuire doucement les pommes"], ["Sabler", "Mélanger"]), T(["Compote", "Cuire les pommes"], ["Sabler", "Mélanger du bout des doigts"]), "etapes")), S(T(["Laver", "Laver les pommes"], ["Compote", "Cuire doucement les pommes"], ["Sabler", "Mélanger du bout des doigts"])));
+  // au hasard : une ligne ajoutée d'un côté n'est jamais perdue, aucune en double
+  let g = 7; const h = n => (g = (g * 1103515245 + 12345) & 0x7fffffff) % n;
+  for (let i = 0; i < 3000; i++) { const N = ["ail", "sel", "lait", "riz", "miel"].slice(0, 2 + h(4)).map(x => [x, 1 + h(9)]), mod = (tag) => { const l = N.map(x => [...x]); if (h(2)) l[h(l.length)][1] = 50 + h(9); if (h(3) === 0) l.splice(h(l.length), 1); if (h(2)) l.splice(h(l.length + 1), 0, [tag, 5]); if (h(4) === 0) l.reverse(); return l; };
+    const x = mod("cumin"), y = mod("thym"); for (const force of [undefined, "a", "c"]) { const r = F(G(...N), G(...x), G(...y), "ingredients", force); if (r === undefined) { assert.ok(!force); continue; } const noms = r[0].items.map(z => z.nom);
+      assert.equal(new Set(noms).size, noms.length, S([N, x, y, r])); for (const [l, t] of [[x, "cumin"], [y, "thym"]]) if (l.some(z => z[0] === t)) assert.ok(force || noms.includes(t), S([N, x, y, r])); } }
   assert.equal(F("a", "b", "c", "titre"), undefined); assert.equal(F("a", "b", "a", "titre"), "b"); assert.equal(F("a", "a", "c", "titre"), "c");
 });
 console.log(`${n} essais réussis`);
