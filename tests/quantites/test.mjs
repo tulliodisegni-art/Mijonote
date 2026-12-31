@@ -99,7 +99,7 @@ essai("2e tour du 30/12 : par personne, unités anglaises en toutes lettres, tai
   for (const x of ["Compter 100 g de pâtes par personne.", "Verser 25 cl de soupe par convive.", "Verser 10 cl dans chaque assiette.", "Servir 150 g de riz cuit par assiette."]) assert.equal(q(x, 3), x);
   assert.equal(p("Add 2 tablespoons of oil and 1 teaspoon salt.", 3), "Add 6 tablespoons of oil and 3 teaspoons salt.");
   assert.equal(p("Brown 2 pounds of beef and 4 oz bacon, then 400 grams of rice.", 3), "Brown 6 pounds of beef and 12 oz bacon, then 1.2 kg of rice.");
-  assert.equal(p("Add a 400 g can of tomatoes.", 3), "Add a 400 g can of tomatoes.");
+  assert.equal(p("Add a 400 g can of tomatoes.", 3), "Add 3 (400 g) cans of tomatoes."); assert.equal(p("Add a 400 g can of tomatoes.", 1.5), "Add a 400 g can of tomatoes.");
   assert.equal(M.mepText("Sortir les 4 œufs du frigo.", r, .25), "Sortir l’œuf du frigo.".replace("’", M.mepText("les 4 œufs", r, .25)[1]));
   assert.equal(M.mepText("Émincer les 2 oignons.", r, .25), "Émincer le ½ oignon.");
   assert.equal(q("La moitié des 4 œufs.", .25), "La moitié de l’œuf."); assert.equal(q("Le jus d'1 citron.", 3), "Le jus de 3 citrons.");
@@ -134,5 +134,36 @@ essai("3e tour : lbs, « 2 to 3 », « 3 garlic cloves », « 1 can (400 g) », 
   assert.equal(phrase("Ajouter 1 boîte de tomates (400 g).", 3, q), "Ajouter 3 boîtes de tomates (400 g)."); assert.equal(M.useText("jus de 2 citrons", q, 3), "jus de 6 citrons"); assert.equal(M.useText("zeste d'1 citron", q, 3), "zeste de 3 citrons");
   assert.equal(M.mepText("Peser les 2 c. à s. de farine", q, .5), "Peser la c. à s. de farine");
   for (const x of ["Poser 3 gousses par assiette.", "Couper en 2 grosses parts.", "Mélanger 3 petites minutes.", "Laisser 2 bonnes heures."]) assert.equal(phrase(x, 2, q), x);
+});
+essai("4e tour : 1 l, par bol, plat allant au four, œuf battu, gousses avant de commencer, boîte au poids", () => {
+  const r = { ingredients: [{ groupe: "", items: [ing(3, "cloves", "garlic"), ing(1, "", "egg"), ing(3, "", "onions"), ing(400, "g", "tin chopped tomatoes")] }] }, p = (x, f) => MEN.phraseText({ texte: x, ingredients: [] }, r, f);
+  assert.equal(phrase("Verser les 75 cl de vin sur les 750 g de bœuf.", 8 / 6), "Verser 1 l de vin sur 1 kg de bœuf.");
+  for (const x of ["Poser 2 tranches de pain sur chaque bol.", "Rôtir 20 minutes par 500 g.", "Servir chaque convive avec 75 g de riz."]) assert.equal(phrase(x, 3), x);
+  for (const x of ["Serve each person with 75g of rice.", "Roast for 20 minutes per 500g.", "Tip into a 2 litre ovenproof dish.", "Use a 1 litre deep pie dish.", "Put 2 slices on each plate."]) assert.equal(p(x, 3), x);
+  assert.equal(p("Stir in 1 beaten egg.", 2), "Stir in 2 beaten eggs."); assert.equal(p("Add 3 large garlic cloves.", 3), "Add 9 large garlic cloves.");
+  assert.equal(MEN.mepText("Finely chop the 3 onions, 3 garlic cloves", r, 3), "Finely chop the 9 onions, 9 garlic cloves");
+  assert.equal(p("Add the 400g tin of tomatoes.", 3), "Add the 3 (400g) tins of tomatoes.");
+});
+essai("4e tour : les heures d'une cuisson au four suivent la pastille, un repos ne bouge pas", () => {
+  const T = en => new Function(`const arr=a=>Array.isArray(a)?a:[],EN=()=>${en},L=(a,b)=>${en}?b:a;${code}\n${bloc("const mins=", "/* ---------- valeurs nutri")}\nreturn {stepText,stepMin,mins};`)();
+  const r = (titre, etape, duree_min) => ({ titre, categorie: "Plat", ingredients: [], etapes: [{ texte: etape, duree_min }] });
+  const v = (en, x, d, f) => { const R = r("Gratin dauphinois", x, d), t = T(en), e = R.etapes[0]; return [t.stepText(R, e, f, x), t.mins(t.stepMin(R, e, f))]; };
+  assert.deepEqual(v(false, "Enfourner 1 h 15 à 160 °C.", 75, .25), ["Enfourner ≈ 45 min à 160 °C.", "45 min"]);
+  assert.deepEqual(v(false, "Enfourner 1h15 environ, puis laisser reposer 10 minutes.", 75, .25), ["Enfourner ≈ 45 min, puis laisser reposer 10 minutes.", "45 min"]);
+  assert.equal(v(false, "Enfourner 2 à 3 h.", 150, .25)[0], "Enfourner ≈ 1 h 10 à 1 h 50."); assert.equal(v(false, "Laisser 2 h au frais, puis enfourner 40 min.", 40, .25)[0], "Laisser 2 h au frais, puis enfourner ≈ 25 min.");
+  assert.equal(v(true, "Rest for 1 hour. Bake au four 1 hour 15 minutes.", 75, .25)[0], "Rest for 1 hour. Bake au four ≈ 45 min."); assert.equal(v(false, "Enfourner 1/2 heure.", 30, .25)[0], "Enfourner 1/2 heure.");
+});
+essai("carnet partagé : deux corrections de la même recette se réunissent, la même ligne reste un choix", () => {
+  const F = new Function(`const arr=a=>Array.isArray(a)?a:[],window={};${bloc("const norm=s=>", "\n")}\n${bloc("const hstr=", "\n")}\n${bloc("const stepKey=", "\n")}\n${bloc("const famS=", "// le changement d'un proche")}\nreturn famUnir;`)();
+  const G = (...l) => [{ groupe: "", items: l.map(([n, q]) => ing(q, "g", n)) }], b = G(["sucre", 100], ["farine", 200]), S = JSON.stringify;
+  assert.equal(S(F(b, G(["sucre", 150], ["farine", 200]), G(["sucre", 100], ["farine", 200], ["beurre", 50]), "ingredients")), S(G(["sucre", 150], ["farine", 200], ["beurre", 50])));
+  assert.equal(F(b, G(["sucre", 150], ["farine", 200]), G(["sucre", 80], ["farine", 200]), "ingredients"), undefined);
+  assert.equal(S(F(b, G(["sucre", 150], ["farine", 200]), G(["sucre", 80], ["farine", 250]), "ingredients", true)), S(G(["sucre", 150], ["farine", 250])));
+  assert.equal(S(F(b, G(["farine", 200]), G(["sucre", 100], ["farine", 250]), "ingredients")), S(G(["farine", 250])));
+  const E = (...l) => l.map(([texte, i]) => ({ titre: "", texte, ingredients: i }));
+  const e0 = E(["Mélanger", ["100 g de sucre"]], ["Cuire", []]), eI = E(["Mélanger", ["150 g de sucre"]], ["Cuire", []]);
+  assert.equal(S(F(e0, eI, E(["Mélanger bien", ["100 g de sucre"]], ["Cuire", []]), "etapes")), S(E(["Mélanger bien", ["150 g de sucre"]], ["Cuire", []])));
+  assert.equal(S(F(e0, eI, E(["Mélanger", ["100 g de sucre"]], ["Reposer", []], ["Cuire", []]), "etapes")), S(E(["Mélanger", ["150 g de sucre"]], ["Reposer", []], ["Cuire", []])));
+  assert.equal(F("a", "b", "c", "titre"), undefined); assert.equal(F("a", "b", "a", "titre"), "b"); assert.equal(F("a", "a", "c", "titre"), "c");
 });
 console.log(`${n} essais réussis`);
