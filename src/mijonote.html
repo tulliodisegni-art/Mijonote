@@ -1399,7 +1399,7 @@ const acMot=(w,plur)=>{
 };
 // « gros oignons » → « gros oignon » : seulement si la tête du groupe est un mot connu, sinon on ne touche à rien
 // en anglais : « 1 eggs » → « 1 egg », « 2 egg » → « 2 eggs », pour les noms courants qui se comptent
-const EN_NOM=/^((?:(?:beaten|chopped|diced|sliced|peeled|grated|minced|mashed|free-range|skinless|boneless|small|medium|large|big|baby|fresh|ripe|whole|red|white|yellow|green|sweet)\s+)*)(egg yolk|egg white|egg|onion|shallot|lemon|lime|orange|apple|pear|peach|banana|tomato|potato|carrot|leek|courgette|zucchini|aubergine|eggplant|cucumber|avocado|bell pepper|pepper|steak|fillet|sausage|garlic clove|clove|cinnamon stick|bay leaf|(?:rosemary|thyme|parsley|mint|basil|dill|cilantro|coriander|sage|oregano|tarragon) sprig|celery stalk|spring onion|green onion|scallion|chicken breast|garlic bulb|chicken thigh)(e?s)?(?![a-z]|\s+(?:juice|zest|peel|rind|flower|blossom|cider|vinegar|starch|flour|wash|noodles?|paste|sauce|ketchup|pur[ée]e|powder|soup|salt|skins?|slices?|wedges?|halves|essence|extract|oil|curd|shells?|mayonnaise|gravy|jam)(?![a-z]))/i;
+const EN_NOM=/^((?:(?:beaten|chopped|diced|sliced|peeled|grated|minced|mashed|free-range|skinless|boneless|small|medium|large|big|baby|fresh|ripe|whole|red|brown|white|yellow|green|sweet)\s+)*)(egg yolk|egg white|egg|onion|shallot|lemon|lime|orange|apple|pear|peach|banana|tomato|potato|carrot|leek|courgette|zucchini|aubergine|eggplant|cucumber|avocado|bell pepper|pepper|steak|fillet|sausage|garlic clove|clove|cinnamon stick|bay leaf|(?:rosemary|thyme|parsley|mint|basil|dill|cilantro|coriander|sage|oregano|tarragon) sprig|celery stalk|spring onion|green onion|scallion|chicken breast|garlic bulb|chicken thigh)(e?s)?(?![a-z]|\s+(?:juice|zest|peel|rind|flower|blossom|cider|vinegar|starch|flour|wash|noodles?|paste|sauce|ketchup|pur[ée]e|powder|soup|salt|skins?|slices?|wedges?|halves|essence|extract|oil|curd|shells?|mayonnaise|gravy|jam)(?![a-z]))/i;
 const EN_PL={tomato:"tomatoes",potato:"potatoes",peach:"peaches","bay leaf":"bay leaves"};
 const enPl=(w,n)=>n>1?EN_PL[w.toLowerCase()]&&w===w.toLowerCase()?EN_PL[w]:w+(EN_PL[w.toLowerCase()]&&!/leaf$/i.test(w)?"es":"s"):w;
 function accord(p,n){
@@ -1698,7 +1698,7 @@ function stepText(r,e,f,t){
     if(/(au bout de|après|toutes les|after|every)\s*(≈\s*)?$/i.test(av)||PRECHAUF.test(av)&&!/enfourn|puis|cuire|bake|then/i.test(av))return m;
     if(a){const x=adj(+a),y=adj(+b);if(x===+a&&y===+b)return m;ch=true;return `≈ ${x}${x===y?"":L(" à "," to ")+y} ${u1}`}
     const x=adj(+c);if(x===+c)return m;ch=true;return `≈ ${x} ${u2}`});
-  return ch?out.replace(/\u0005/g,"≈ ").replace(/m\u0006/g,"min").replace(/(≈ [^≈.;,]{2,10}(?: (?:à|to) |\s?[-–]\s?))≈ /g,"$1").replace(/(?<![a-zà-ÿ])(?:environ|env\.)\s+≈/gi,"≈").replace(/(≈ [^.;,()]*?(?:minutes?|mins?)) environ(?![a-zà-ÿ])/gi,"$1"):out;
+  return ch?out.replace(/\u0005/g,"≈ ").replace(/m\u0006/g,"min").replace(/(≈ [^≈.;,]{2,10}(?: (?:à|to) |\s?[-–]\s?))≈ /g,"$1").replace(/(?<![a-zà-ÿ])(?:environ|env\.|about|around)\s+≈/gi,"≈").replace(/(≈ [^.;,()]*?(?:minutes?|mins?)) environ(?![a-zà-ÿ])/gi,"$1"):out;
 }
 /* ---------- valeurs nutritionnelles : table Ciqual 2025 (Anses), voir web/nutri.js ---------- */
 let nutriP=null,nutriOK=false;
@@ -8525,6 +8525,7 @@ function recipeText(r,n){
   const q=i=>{const s=scaleQ(i.q,i.unite,f),[x,u]=qU(s??i.q,i.unite);return [i.q!=null?fmtQ(x,u)||String(i.q):"",uQ(u,x,i.nom),ingNom(i,f),i.note?"("+scaleNote(i.note,f,i)+")":""].filter(Boolean).join(" ")};
   return [r.titre.toUpperCase(),r.livre&&!isGenericSrc(r.livre)?L("De ","From ")+r.livre:"",r.portions||n?L(`Pour ${N} personne${N>1?"s":""}`,`Serves ${N}`):"",cookWatch(r,f)?L("Temps de cuisson à surveiller (plus grand plat ou plusieurs fournées)","Keep an eye on the cooking time (bigger dish or several batches)"):"","",
     L("Ingrédients","Ingredients"),...arr(r.ingredients).flatMap(g=>[g.groupe?"— "+g.groupe:"",...arr(g.items).map(i=>"• "+q(i))].filter(Boolean)),"",
+    ...(arr(r.miseEnPlace).length?[L("Avant de commencer","Before you start"),...r.miseEnPlace.map(m=>"• "+mepText(String(m),r,f)),""]:[]),
     L("Étapes","Steps"),...arr(r.etapes).map((e,i)=>(i+1)+". "+(e.titre?e.titre+" : ":"")+stepText(r,e,f,phraseText(e,r,f))),
     ...(arr(r.secrets).length?["",L("Ses secrets","Secrets"),...r.secrets.map(s=>"• "+s)]:[]),
     ...(a=>a.length?["",L("Astuces","Tips"),...a.map(s=>"• "+s)]:[])(arr(r.astuces).filter(a=>!CHK_RX.test(a)))].join("\n").replace(/\n{3,}/g,"\n\n").trim();
