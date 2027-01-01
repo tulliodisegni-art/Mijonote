@@ -602,14 +602,13 @@ def abonnements(asc, f):
             print(f"   abonnement créé : {p['id']} ({p['duree']})")
         else:
             print(f"   abonnement déjà là : {p['id']} ({s['attributes'].get('state')})")
-        # une seule personne par achat : l'appli ne gère pas les achats groupés (écoles, entreprises), qu'Apple active d'office
-        voulu = {"multiSeatStatus": "DISABLED"}
-        if a.get("noteRelecture"):
-            voulu["reviewNote"] = a["noteRelecture"]
-        ecart = {k: v for k, v in voulu.items() if s["attributes"].get(k) != v}
-        brouillon = s["attributes"].get("state") in ("MISSING_METADATA", "READY_TO_SUBMIT", "DEVELOPER_ACTION_NEEDED")
-        if ecart and brouillon and asc.patch("subscriptions", s["id"], ecart, fatal=False) is None:
-            ratés.append(f"réglages {p['id']}")
+        if s["attributes"].get("state") in ("MISSING_METADATA", "READY_TO_SUBMIT", "DEVELOPER_ACTION_NEEDED"):
+            note = a.get("noteRelecture")
+            if note and s["attributes"].get("reviewNote") != note and asc.patch("subscriptions", s["id"], {"reviewNote": note}, fatal=False) is None:
+                ratés.append(f"note {p['id']}")
+            # une seule personne par achat : l'appli ne gère pas les achats groupés (écoles, entreprises), qu'Apple active d'office
+            if s["attributes"].get("multiSeatStatus") == "ENABLED" and asc.patch("subscriptions", s["id"], {"multiSeatStatus": "DISABLED"}, fatal=False) is None:
+                ratés.append(f"achats groupés {p['id']}")
         sl = asc.tout(f"/subscriptions/{s['id']}/subscriptionLocalizations")
         l = next((x for x in sl if x["attributes"].get("locale") == loc), None)
         if l:
