@@ -7742,7 +7742,7 @@ function whenTxt(t){
 function journalHTML(r){
   const raw=r._raw||r,F=arr(raw.faite).filter(Number.isFinite).sort((a,b)=>b-a),n=F.length,today=n&&sameDay(F[0],Date.now());
   return `<section class="block journal"><div class="jh"><h2>${L("Mon carnet","My notes")}</h2><span class="hand">${n?L(`faite ${n} fois`,`made ${n} time${n>1?"s":""}`):L("pas encore faite","not made yet")}</span></div>
-    ${n?`<p class="jlast">${emo("🍽️")} ${L("La dernière fois","Last time")} : ${esc(whenTxt(F[0]))}${n>1?` <span class="muted">· ${L("avant","before that")} ${esc(whenTxt(F[1]))}</span>`:""}</p>`:""}
+    ${n?`<p class="jlast">${emo("🍽️")} ${L("La dernière fois :","Last time:")} ${esc(whenTxt(F[0]))}${n>1?` <span class="muted">· ${L("avant","before that")} ${esc(whenTxt(F[1]))}</span>`:""}</p>`:""}
     <textarea id="maNote" rows="2" placeholder="${L("Pour la prochaine fois : un peu moins de sucre, 5 min de cuisson en plus…","For next time: a little less sugar, 5 more minutes in the oven…")}">${esc(raw.maNote||"")}</textarea>
     <div class="row" style="gap:.5rem;align-items:center"><button class="jmade" id="faite" aria-pressed="${today?"true":"false"}"><span class="jbox">${today?emo("✓"):""}</span>${today?L("Faite aujourd'hui","Made today"):L("Je l'ai faite aujourd'hui","I made it today")}</button>${today?`<span class="muted jhint">${L("Touche pour décocher","Tap to untick")}</span>`:""}</div>
   </section>`;
@@ -8174,7 +8174,8 @@ async function famRecevoir1(){
     c.applique=t;faits.push(c);
   }
   // plus de 30 jours : on n'annule plus, la version d'avant est effacée (et la voix en ligne d'une recette supprimée)
-  const vieux=tous.filter(c=>c.applique&&Date.now()-new Date(c.cree).getTime()>FAM_JOURS*864e5);
+  // compté depuis l'arrivée dans le carnet, pas depuis le changement : sinon, appli fermée un mois, rien n'était plus annulable (tour 8)
+  const vieux=tous.filter(c=>c.applique&&Date.now()-new Date(c.applique).getTime()>FAM_JOURS*864e5);
   if(vieux.length){const {error}=await sb.from("mj_changes").delete().in("id",vieux.map(c=>c.id));if(!error)for(const c of vieux)if(c.quoi==="suppr"&&!c.annule&&c.avant)voixAEffacer(c.avant.voix)}
   const avant=famChg.length;famChg=tous.filter(c=>!vieux.includes(c)).reverse();famAvantPhotos();
   if(cote.length){const c=cote[0],q=c.par_nom||L("Un proche","A loved one");
@@ -8395,7 +8396,7 @@ function famAccHTML(){
       <p class="note" style="margin:.2rem 0 0">${L("L'ancien code ne marchera plus. Ceux qui sont déjà dans le carnet y restent.","The old code stops working. Current members stay.")}</p></details>`:""}
     <div class="eyebrow">${L("Ce que je partage avec eux","What I share with them")}</div>
     ${famSegHTML("data-famq",famQuoi(),[["rien",L("Rien","Nothing")],["coeur",L("Recettes de cœur","Heart recipes")],["tout",L("Tout mon carnet","Everything")]])}
-    <p class="note" style="margin:0">${famQuoi()==="tout"?L("100 % de tes recettes : livres de chefs, réseaux, sites, famille… Les recettes et photos de livres, de sites et de réseaux appartiennent à leurs auteurs : à garder en famille proche.","100% of your recipes, cookbooks and social posts included. Recipes and photos from books, websites and social media belong to their authors: keep them within your close family."):famQuoi()==="coeur"?L("Celles de tes proches et les tiennes, pas celles des livres de chefs.","Your family's and your own, not cookbook ones."):L("Tu vois leurs recettes, ils ne voient pas les tiennes.","You see theirs, they don't see yours.")} ${L("Tes notes, ton journal et les voix restent à toi.","Your notes, journal and voices stay private.")}</p>
+    <p class="note" style="margin:0">${famQuoi()==="tout"?L("100 % de tes recettes : livres de chefs, réseaux, sites, famille… Les recettes et photos de livres, de sites et de réseaux appartiennent à leurs auteurs : ne les partage que si tu en as le droit.","100% of your recipes, cookbooks and social posts included. Recipes and photos from books, websites and social media belong to their authors: only share them if you have the right to."):famQuoi()==="coeur"?L("Celles de tes proches et les tiennes, pas celles des livres de chefs.","Your family's and your own, not cookbook ones."):L("Tu vois leurs recettes, ils ne voient pas les tiennes.","You see theirs, they don't see yours.")} ${L("Tes notes, ton journal et les voix restent à toi.","Your notes, journal and voices stay private.")}</p>
     ${famille.partage?`<div class="eyebrow">${L("Ce qu'ils peuvent faire avec mes recettes","What they can do with my recipes")}</div>
     ${famSegHTML("data-famd",famille.droit,FAM_DROITS().map(d=>[d[0],d[2]]))}
     <p class="note" style="margin:0">${FAM_DROITS().find(d=>d[0]===famille.droit)[3]}</p>`:""}
@@ -8413,7 +8414,7 @@ function famPartager(){
     <div style="width:100%;text-align:left;display:flex;flex-direction:column;gap:.5rem"><div class="eyebrow">${L("Ce qu'ils voient","What they see")}</div><div data-z="q"></div>
     <div class="eyebrow">${L("Ce qu'ils peuvent faire","What they can do")}</div><div class="sharewhat" data-z="d" role="group"></div></div>
     <button class="btn block" data-go1>${emo("📲")} ${L("Envoyer l'invitation","Send the invitation")}</button>`);
-  const draw=()=>{o.querySelector('[data-z="q"]').innerHTML=famSegHTML("data-pq",quoi,[["coeur",L("Recettes de cœur","Heart recipes")],["tout",L("Tout mon carnet","Everything")]])+`<p class="note" style="margin:.4rem 0 0">${quoi==="tout"?L("Toutes tes recettes, livres de chefs et réseaux compris.","All your recipes, cookbooks and social posts included."):L("Celles de tes proches et les tiennes, pas celles des livres de chefs.","Your loved ones' and your own, not the cookbook ones.")}</p>`;
+  const draw=()=>{o.querySelector('[data-z="q"]').innerHTML=famSegHTML("data-pq",quoi,[["coeur",L("Recettes de cœur","Heart recipes")],["tout",L("Tout mon carnet","Everything")]])+`<p class="note" style="margin:.4rem 0 0">${quoi==="tout"?L("Toutes tes recettes, livres de chefs et réseaux compris. Les recettes et photos de livres, de sites et de réseaux appartiennent à leurs auteurs : ne les partage que si tu en as le droit.","All your recipes, cookbooks and social posts included. Recipes and photos from books, websites and social media belong to their authors: only share them if you have the right to."):L("Celles de tes proches et les tiennes, pas celles des livres de chefs.","Your loved ones' and your own, not the cookbook ones.")}</p>`;
     o.querySelector('[data-z="d"]').innerHTML=FAM_DROITS().map(d=>`<button class="swopt" data-pd="${d[0]}" aria-pressed="${droit===d[0]}"><b>${emo(d[1])} ${d[2]}</b><small>${d[3]}</small></button>`).join("");
     const foc=(sel,fn)=>o.querySelectorAll(sel).forEach(b=>b.onclick=()=>{fn(b);draw();o.querySelector(`${sel.slice(0,-1)}="${b.getAttribute(sel.slice(1,-1))}"]`)?.focus({preventScroll:true})});
     foc("[data-pq]",b=>{quoi=b.dataset.pq});foc("[data-pd]",b=>{droit=b.dataset.pd})};
@@ -8467,7 +8468,7 @@ function famArrivee(){
   const {o,close}=overlay(`<span class="hand">${esc(famille.nom)}</span><h2>${L("Et toi, que partages-tu ?","And you, what do you share?")}</h2><p class="note">${L("Tu vois déjà leurs recettes. Tu pourras changer d'avis dans Mon compte.","You can already see their recipes. You can change this later in My account.")}</p><div class="sharewhat" style="width:100%">
     <button class="swopt" data-aq="rien"><b>${L("Rien pour l'instant","Nothing for now")}</b><small>${L("Tu regardes leurs recettes, ils ne voient pas les tiennes.","You see theirs, they don't see yours.")}</small></button>
     <button class="swopt" data-aq="coeur"><b>${L("Mes recettes de cœur","My heart recipes")}</b><small>${L("Celles de tes proches et les tiennes, pas celles des livres de chefs.","Your loved ones' and your own, not the cookbook ones.")}</small></button>
-    <button class="swopt" data-aq="tout"><b>${L("Tout mon carnet","My whole cookbook")}</b><small>${L("Toutes tes recettes, livres de chefs et réseaux compris.","All your recipes, cookbooks and social posts included.")}</small></button></div>`);
+    <button class="swopt" data-aq="tout"><b>${L("Tout mon carnet","My whole cookbook")}</b><small>${L("Toutes tes recettes, livres de chefs et réseaux compris. Les recettes et photos de livres, de sites et de réseaux appartiennent à leurs auteurs : ne les partage que si tu en as le droit.","All your recipes, cookbooks and social posts included. Recipes and photos from books, websites and social media belong to their authors: only share them if you have the right to.")}</small></button></div>`);
   o.querySelectorAll("[data-aq]").forEach(b=>b.onclick=()=>{const k=b.dataset.aq;close();famChoisirQuoi(k,k==="rien")});
 }
 // le message d'invitation collé en entier (ou le lien) marche aussi : on y prend le code (tour 8)
@@ -9086,7 +9087,7 @@ function drawCook(){
       ${vSeg(r,ck.i)?`<div class="vstep"><video id="ckV" src="${pic(r.videoAsset)}" playsinline muted autoplay preload="auto"></video><button id="ckRe">${L("↺ Revoir","↺ Replay")}</button></div>`
         :""}
       ${ckPicsHTML()}
-      ${ck.i===0&&(recRaw.find(x=>x.id===r.id)||{}).maNote?`<div class="cknote">${emo("✍️")} <span><b>${L("Ta note","Your note")} :</b> ${esc(recRaw.find(x=>x.id===r.id).maNote)}</span></div>`:""}
+      ${ck.i===0&&(recRaw.find(x=>x.id===r.id)||{}).maNote?`<div class="cknote">${emo("✍️")} <span><b>${L("Ta note :","Your note:")}</b> ${esc(recRaw.find(x=>x.id===r.id).maNote)}</span></div>`:""}
       <div class="txt">${esc(stepText(r,e,ck.f,phraseText(e,r,ck.f)))}</div>
       ${cookWatch(r,ck.f)&&isCookStep(r,e)&&!PRECHAUF.test(e.texte||"")?`<p class="note">${emo("⏱️")} ${L("Cuisson à surveiller (plus grand plat ou plusieurs fournées).","Keep an eye on the cooking (bigger dish or several batches).")}</p>`:""}
       ${arr(e.ingredients).length?`<div class="use">${e.ingredients.map(x=>`<span>${esc(useText(x,r,ck.f))}</span>`).join("")}</div>`:""}
