@@ -250,11 +250,13 @@ def detail_abonnement(asc, sid):
     im = ca.get("imageAsset") or {}
     print("         capture :", ca.get("fileName"), im.get("width"), im.get("height"), ca.get("assetDeliveryState"))
     av = (asc.req("GET", f"/subscriptions/{sid}/subscriptionAvailability", ok=(200, 404), fatal=False) or {}).get("data") or {}
-    pays = []
-    if av.get("id"):
-        pays = [t["id"] for t in asc.tout(f"/subscriptionAvailabilities/{av['id']}/availableTerritories")]
-    prix = [(((x.get("relationships") or {}).get("territory") or {}).get("data") or {}).get("id")
-            for x in asc.tout(f"/subscriptions/{sid}/prices", include="territory")]
+    try:
+        pays = [t["id"] for t in asc.tout(f"/subscriptionAvailabilities/{av['id']}/availableTerritories")] if av.get("id") else []
+        prix = [(((x.get("relationships") or {}).get("territory") or {}).get("data") or {}).get("id")
+                for x in asc.tout(f"/subscriptions/{sid}/prices", include="territory")]
+    except SystemExit as e:  # un détail illisible ne doit pas arrêter toute la vérification
+        print(f"         pays et prix : illisibles ({str(e)[:200]})")
+        return
     print(f"         pays : {len(pays)}, prix : {len(prix)}, pays sans prix : {sorted(set(pays) - set(prix))}, prix sans pays : {sorted(set(prix) - set(pays))}")
 
 
@@ -601,7 +603,9 @@ def abonnements(asc, f):
         else:
             print(f"   abonnement déjà là : {p['id']} ({s['attributes'].get('state')})")
         # une seule personne par achat : l'appli ne gère pas les achats groupés (écoles, entreprises), qu'Apple active d'office
-        voulu = {"multiSeatStatus": "DISABLED", "reviewNote": a.get("noteRelecture", "")}
+        voulu = {"multiSeatStatus": "DISABLED"}
+        if a.get("noteRelecture"):
+            voulu["reviewNote"] = a["noteRelecture"]
         ecart = {k: v for k, v in voulu.items() if s["attributes"].get(k) != v}
         brouillon = s["attributes"].get("state") in ("MISSING_METADATA", "READY_TO_SUBMIT", "DEVELOPER_ACTION_NEEDED")
         if ecart and brouillon and asc.patch("subscriptions", s["id"], ecart, fatal=False) is None:
