@@ -17,15 +17,14 @@ begin
     insert into public.push_queue (user_id, app, key, kind, send_at, title, body, url)
     values (qui, 'qg', 'signalement-' || md5(new.owner::text || new.path), 'signalement', now(),
       'Un contenu a été signalé dans ' || initcap(left(appli, 20)),
-      left(concat_ws(' · ', nullif(new.data->>'quoi', ''), nullif(new.data->>'titre', ''), nullif(new.data->>'note', '')), 200) || '. Demande à Claude de l''examiner.',
+      left(concat_ws(' · ', nullif(new.data->>'quoi', ''), nullif(new.data->>'titre', ''), nullif(new.data->>'note', '')), 200) || '. À examiner toi-même.',
       './')
     on conflict do nothing;
-  exception when others then null;
+  exception when others then raise warning 'alerte_signalement : %', sqlerrm;
   end;
   return null;
 end $$;
 revoke execute on function public.alerte_signalement() from public, anon, authenticated;
 
-drop trigger if exists alerte_signalement on public.docs;
-create trigger alerte_signalement after insert on public.docs
-  for each row when (new.path like '%/signalements/%') execute function public.alerte_signalement();
+create or replace trigger alerte_signalement after insert on public.docs
+  for each row when (new.path ~ '^[^/]+/signalements/') execute function public.alerte_signalement();
