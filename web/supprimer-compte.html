@@ -73,20 +73,24 @@
       const uid = data.user.id;
       say("Suppression des fichiers…", true);
       // mêmes étapes que « Supprimer mon compte » dans les applis : d'abord les fichiers, puis le compte et ses données
+      const RATE = "Les fichiers n'ont pas pu être effacés. Rien d'autre n'a été supprimé : vérifiez votre connexion et réessayez.";
       const wipeDir = async (bucket, prefix) => {
         const st = sb.storage.from(bucket);
         for (let g = 0; g < 50; g++) {
           const { data: l, error: le } = await st.list(prefix, { limit: 1000 });
-          if (le || !l || !l.length) return;
+          if (le) throw new Error(RATE);
+          if (!l || !l.length) return;
           const files = l.filter((f) => f.id).map((f) => prefix + "/" + f.name);
           for (const d of l.filter((f) => !f.id)) await wipeDir(bucket, prefix + "/" + d.name);
           if (!files.length) return;
           const { error: re } = await st.remove(files);
-          if (re) return;
+          if (re) throw new Error(RATE);
         }
       };
       await wipeDir("fichiers", uid); await wipeDir("mj-public", uid); await wipeDir("mj-envois", uid); await wipeDir("gf-photos", uid);
-      try { const { data: fams } = await sb.from("mj_membres").select("famille").eq("membre", uid); for (const f of fams || []) await wipeDir("mj-famille", f.famille + "/" + uid); } catch (x) {}
+      const { data: fams, error: fe } = await sb.from("mj_membres").select("famille").eq("membre", uid);
+      if (fe) throw new Error(RATE);
+      for (const f of fams || []) await wipeDir("mj-famille", f.famille + "/" + uid);
       say("Suppression du compte…", true);
       const { error: de } = await sb.rpc("delete_my_account");
       if (de) throw new Error("La suppression a échoué. Écrivez-nous à contact@officinadisegni.fr.");

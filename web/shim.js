@@ -43,9 +43,11 @@ const dirty=new Set();
 // fields : les champs du haut réellement changés (update) ; absent = la recette entière (création, remplacement)
 async function write(key,val,fields){
   dirty.add(key);
-  const m=await loadAll();
-  if(val===undefined){m.delete(key);await tx("docs","readwrite",s=>s.delete(key))}
-  else{val=clone(val);m.set(key,val);await tx("docs","readwrite",s=>s.put(val,key))}
+  const m=await loadAll(),avant=m.get(key);
+  // écriture refusée (téléphone plein) : la mémoire revient à l'état d'avant, sinon une recette « pas enregistrée » s'affichait
+  const retour=e=>{if(m.get(key)===val){if(avant===undefined)m.delete(key);else m.set(key,avant)}throw e};
+  if(val===undefined){m.delete(key);await tx("docs","readwrite",s=>s.delete(key)).catch(retour)}
+  else{val=clone(val);m.set(key,val);await tx("docs","readwrite",s=>s.put(val,key)).catch(retour)}
   notify(key);
   if(window.Account&&!isLocalDoc(key))window.Account.push(key,val,fields);
 }
@@ -262,7 +264,7 @@ function iaAsk(){
         <li style="${li}"><b>Cloudflare</b>${iaL(", pour les images des étapes, à partir du texte de la recette seulement.",", for the step pictures, from the recipe text only.")}</li>
       </ul>
       <p style="margin:0 0 10px;line-height:1.45;font-size:.875rem;color:var(--muted,#776252)">${iaL("Ton e-mail et ton nom ne sont jamais envoyés. Anthropic et Google ne s'en servent pas pour entraîner leurs modèles. Tu peux retirer ton accord à tout moment dans Mon compte.","Your email and name are never sent. Anthropic and Google don't use this content to train their models. You can withdraw your consent at any time in My account.")}
-        <a href="confidentialite.html" target="_blank" rel="noopener" style="color:var(--tomato,#a63d27)">${iaL("En savoir plus","Learn more")}</a></p>
+        <a href="${iaL("confidentialite","privacy")}.html" target="_blank" rel="noopener" style="color:var(--tomato,#a63d27)">${iaL("En savoir plus","Learn more")}</a></p>
       <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin:14px 0 0;position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom,0px));padding:10px 0 calc(18px + env(safe-area-inset-bottom,0px));margin-bottom:calc(-18px - env(safe-area-inset-bottom,0px));background:var(--surface,#fffdfa)">
         <button data-c style="min-height:48px;padding:.7rem 1.1rem;border-radius:999px;border:1px solid var(--line,#e6d3bd);background:transparent;color:var(--ink,#3a2a20);font:inherit;font-weight:600;font-size:1rem;cursor:pointer">${iaL("Pas maintenant","Not now")}</button>
         <button data-o style="min-height:48px;padding:.7rem 1.3rem;border-radius:999px;border:0;background:#c4492f;color:#fff;font:inherit;font-weight:600;font-size:1rem;cursor:pointer">${iaL("J'accepte","I agree")}</button>

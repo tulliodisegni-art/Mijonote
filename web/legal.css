@@ -16,6 +16,16 @@ table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: .875re
 th, td { text-align: left; vertical-align: top; padding: 8px; border-bottom: 1px solid var(--line); }
 th { color: var(--muted); font-weight: 600; }
 .table-wrap { overflow-x: auto; }
+/* téléphone : chaque ligne du tableau devient une fiche, pour ne rien couper */
+@media (max-width: 600px) {
+  .table-wrap table, .table-wrap tbody, .table-wrap tr, .table-wrap td { display: block; }
+  .table-wrap tr { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .table-wrap tr:first-child { display: none; }
+  .table-wrap td { padding: 2px 0; border: 0; }
+  .table-wrap td:first-child { font-weight: 700; }
+  .table-wrap td:nth-child(3) { color: var(--muted); }
+  .table-wrap td:nth-child(3)::before { content: "⏱ "; }
+}
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px; margin: 16px 0; }
 label { display: grid; gap: 4px; font-size: .875rem; font-weight: 600; color: var(--muted); margin: 10px 0; }
 input[type=email], input[type=password] { font: inherit; padding: 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg); color: var(--fg); }

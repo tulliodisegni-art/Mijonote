@@ -2481,7 +2481,7 @@ function viewAccount(){
     <div class="chips">${GOALS_ME.map(([k,f,e])=>`<button class="qf" data-gout="objectif" data-v="${k}" aria-pressed="${(gouts.objectif||"")===k}">${esc(EN()?e:f)}</button>`).join("")}</div>
     ${arr(gouts.allergies).length?`<p class="note" style="margin:.2rem 0 0">${L("Les allergies sont repérées dans les ingrédients et les étapes écrits, recettes de base comprises. Vérifie toujours les étiquettes des produits.","Allergens are detected in the written ingredients and steps, base recipes included. Always check product labels.")}</p>`:""}
     <p class="note" style="margin:.4rem 0 0">${L("Tes goûts restent sur ce téléphone : ils ne vont pas sur ton compte. Mijonote trie lui-même les recettes qui ne te conviennent pas.","Your tastes stay on this phone: they don't go to your account. Mijonote itself sorts out the recipes that don't suit you.")}</p>
-    ${window.MJ&&window.MJ.ia?`<label class="row" style="gap:.5rem;cursor:pointer;flex-wrap:nowrap;margin-top:.3rem"><input type="checkbox" id="goutsIa" ${goutsIA()?"checked":""} style="width:18px;height:18px;flex:none;accent-color:var(--basil)">${L("Envoyer aussi mes goûts à l'IA avec mes demandes d'idées, pour des idées sur mesure","Also send my tastes to the AI with my idea requests, for tailored ideas")}</label>`:""}
+    ${window.MJ&&window.MJ.ia?`<label class="row" style="gap:.5rem;cursor:pointer;flex-wrap:nowrap;margin-top:.3rem"><input type="checkbox" id="goutsIa" ${goutsIA()?"checked":""} style="width:18px;height:18px;flex:none;accent-color:var(--basil)"><span>${L("J'accepte que mes goûts, mon régime et mes allergies (données de santé) soient envoyés à l'IA (Anthropic ou Google, États-Unis) avec mes demandes d'idées, pour des idées sur mesure","I agree that my tastes, diet and allergies (health data) are sent to the AI (Anthropic or Google, United States) with my idea requests, for tailored ideas")}</span></label>`:""}
   </section>
   ${mcp||F.length?`<section class="acc"><h2>Mes adresses et magasins</h2>
     ${F.length?`<ul class="addrs">${F.map((f,i)=>`<li><span class="ai">${emo(f.mode==="DRIVE"?"🏪":"🏠")}</span><span class="at"><b>${esc(f.label)}</b><small>${esc(f.mode==="DRIVE"?"Drive · "+(f.name||""):(f.where||""))}</small></span><button class="linkbtn" data-acc="rmaddr" data-i="${i}" aria-label="Supprimer ${esc(f.label)}">Supprimer</button></li>`).join("")}</ul>`:`<p class="note" style="margin:0">Aucune adresse pour l'instant.</p>`}
@@ -2529,7 +2529,7 @@ function viewAccount(){
     ${st.wipeAsk?`<div class="notice" style="margin-top:.6rem">Effacer ton profil, tes goûts, tes adresses et tes habitudes ? Tes recettes restent.<div class="row" style="gap:.5rem;margin-top:.5rem"><button class="btn danger" data-acc="wipeyes">Oui, effacer</button><button class="btn ghost" data-acc="wipeno">Annuler</button></div></div>`:""}
     ${window.MJ&&window.MJ.account&&window.MJ.account()?`<button class="btn danger block" data-acc="delacc" style="margin-top:.5rem" ${st.delBusy?"disabled":""}>${st.delBusy?L("Suppression en cours…","Deleting…"):L("Supprimer mon compte","Delete my account")}</button>
     ${st.delAsk?`<div class="notice" id="delBox" tabindex="-1" style="margin-top:.6rem">${L("Supprimer ton compte pour de bon ? Tes recettes, photos, partages et sauvegardes en ligne sont effacés, sur Mijonote et sur les autres applis qui utilisent ce compte. Fais une sauvegarde avant si tu veux garder ton carnet.","Delete your account for good? Your online recipes, photos, shares and backups are erased, in Mijonote and the other apps using this account. Back up first if you want to keep your cookbook.")}<div class="row" style="gap:.5rem;margin-top:.5rem"><button class="btn danger" data-acc="delyes">${L("Oui, tout supprimer","Yes, delete everything")}</button><button class="btn ghost" data-acc="delno">${L("Annuler","Cancel")}</button></div></div>`:""}`:""}
-    <p class="note" style="margin:.6rem 0 0"><a href="confidentialite.html" target="_blank" rel="noopener">${L("Confidentialité et utilisation de l'IA","Privacy and use of AI")}</a> · <a href="conditions.html" target="_blank" rel="noopener">${L("Conditions d'utilisation","Terms of use")}</a> · <a href="mentions-legales.html" target="_blank" rel="noopener">${L("Mentions légales","Legal notice")}</a></p>
+    <p class="note" style="margin:.6rem 0 0"><a href="${L("confidentialite","privacy")}.html" target="_blank" rel="noopener">${L("Confidentialité et utilisation de l'IA","Privacy and use of AI")}</a> · <a href="${L("conditions","terms")}.html" target="_blank" rel="noopener">${L("Conditions d'utilisation","Terms of use")}</a> · <a href="mentions-legales.html" target="_blank" rel="noopener">${L("Mentions légales","Legal notice")}</a></p>
   </section>${isOwner()||!PROPRIO?"":`<button class="btn ghost" data-acc="ownercode" style="opacity:.55;font-size:.8125rem;border:0;display:block;margin:1rem auto 0">${L("Propriétaire ?","Owner?")}</button>`}`;
 }
 function bindAccount(root){
@@ -3201,14 +3201,14 @@ function linkModeHTML(s){
         <li>Tap the field below, tap it a 2nd time and choose <b>Paste</b>.</li>`)}
       </ol>
       <input id="urlIn" type="url" inputmode="url" ${s.busy?"disabled":""} autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Touche ici pour coller le lien" value="${esc(s.url)}">
-      ${s.url.trim()&&!url?`<span class="err">Ce n'est pas un lien de site. Il doit commencer par https://</span>`:""}
+      ${s.url.trim()&&!url?URL_MAL():""}
       ${dupe?dejaHTML(dupe):""}
       ${s.busy?`<div class="status"><span class="spin"></span><div><span data-etape>${esc(etapeTxt())}</span></div><button class="iconbtn" data-act="stop" style="margin-left:auto">Arrêter</button></div>`
         :hasExtra?`<button class="btn block" data-act="extractlink" ${!sample?"disabled":""}>Lire et ranger la recette</button>`
         :`<button class="btn block" data-act="keeplink" ${!url||!db||dupe?"disabled":""}>Importer cette recette</button>`}
     </div>
     ${pendingHTML()}
-    <details ${hasExtra?"open":""} style="background:var(--surface);border-radius:var(--r);padding:.8rem 1rem;box-shadow:var(--shadow)">
+    <details ${hasExtra||s.ouvreTexte&&s.ouvreTexte===url?"open":""} style="background:var(--surface);border-radius:var(--r);padding:.8rem 1rem;box-shadow:var(--shadow)">
       <summary style="font-weight:700;cursor:pointer">Pour l'avoir tout de suite : coller le texte ou des captures</summary>
       <div class="stack" style="margin-top:.7rem">
         <span class="muted" style="font-size:.875rem">Sélectionne la recette sur la page (des ingrédients à la dernière étape), copie-la et colle-la ici, ou ajoute des captures d'écran. Mijonote la range alors immédiatement.</span>
@@ -5230,7 +5230,10 @@ function bind(root){
     catch(e){toast(errText(e))}
     st.coverBusy=false;render()};
   const si=root.querySelector("#srcIn");if(si)si.oninput=()=>{st.scan.source=si.value;ls.set("source",si.value)};
-  const ui=root.querySelector("#urlIn");if(ui)ui.oninput=()=>{st.scan.err&&st.scan.sansRecette&&(st.scan.err="",st.scan.sansRecette="");if(ui.value.length>60&&!normUrl(ui.value)&&/\s/.test(ui.value.trim())){st.scan.text=ui.value;st.scan.url="";st.scan.mode="texte";ls.set("scanmode","texte");render();toast("C'est un texte : je l'ai mis dans l'onglet Texte");return}const was=!!normUrl(st.scan.url),d0=dejaRangee(st.scan.url);st.scan.url=ui.value;if(was!==!!normUrl(ui.value)||!ui.value||d0!==dejaRangee(ui.value))render()};
+  const ui=root.querySelector("#urlIn");if(ui)ui.oninput=()=>{st.scan.err&&st.scan.sansRecette&&(st.scan.err="",st.scan.sansRecette="");if(ui.value.length>60&&!normUrl(ui.value)&&/\s/.test(ui.value.trim())){st.scan.text=ui.value;st.scan.url="";st.scan.mode="texte";ls.set("scanmode","texte");render();toast("C'est un texte : je l'ai mis dans l'onglet Texte");return}const was=!!normUrl(st.scan.url),d0=dejaRangee(st.scan.url);st.scan.url=ui.value;if(was!==!!normUrl(ui.value)||!ui.value||d0!==dejaRangee(ui.value)){render();return}
+    // pas une adresse : on le dit une fois la frappe finie, sans redessiner le champ
+    clearTimeout(ui._t);const vieux=root.querySelector("#urlMal");if(vieux)vieux.remove();
+    ui._t=setTimeout(()=>{if(ui.isConnected&&ui.value.trim()&&!normUrl(ui.value)&&!root.querySelector("#urlMal"))ui.insertAdjacentHTML("afterend",URL_MAL())},1200)};
   const ti=root.querySelector("#txtIn");if(ti)ti.oninput=()=>{const ok=v=>v.trim().length>30;const was=ok(st.scan.text);st.scan.text=ti.value;brouillonTexte();if(was!==ok(ti.value))render()};
   // relire un lien en attente : jamais par-dessus une recette en cours sans demander, et Instagram/TikTok lus comme un partage (4e tour)
   root.querySelectorAll("[data-readlink]").forEach(b=>b.onclick=async()=>{const u=b.dataset.readlink,s=st.scan,S=s.social;if(s.busy)return;
@@ -5894,6 +5897,7 @@ async function fireImport(){
 // « Arrêter » pendant la lecture de la légende : on n'attend plus la réponse (null), la recette n'arrive pas
 function legendeArretable(url){const c=ctl=new AbortController();
   return Promise.race([sharedText(url),new Promise(ok=>c.signal.addEventListener("abort",()=>ok(null)))])}
+const URL_MAL=()=>`<span class="err" id="urlMal">${L("Ce n'est pas un lien de site. Il doit commencer par https://","This is not a web link. It must start with https://")}</span>`;
 const msgSansRecette=()=>L("Ce post ne contient pas de recette lisible : fais une capture d'écran de la légende ou de la vidéo et ajoute-la comme photo, dans l'onglet « Réseaux ».","This post has no readable recipe: take a screenshot of the caption or the video and add it as a photo, in the “Social” tab.");
 async function readLinkNow(url){
   const s=st.scan;if(s.busy)return;
@@ -5904,7 +5908,10 @@ async function readLinkNow(url){
   if(!sh||s.mode!=="lien"||normUrl(s.url)!==url){render();return} // arrêté, ou la personne a changé d'avis
   // réseaux : une légende courte peut suffire (« 3 œufs, 100 g de sucre… »), on la lit ; sans légende, chercher sur le web ne donne rien
   const plat=platformOf(url),legende=sh.txt.length>(plat?20:80)?sh.txt.slice(0,60000):"";
-  if(!legende&&/^(Instagram|TikTok|Facebook)$/.test(plat)){s.text="";s.err=msgSansRecette();s.sansRecette=url;render();return}
+  if(!legende&&/^(Instagram|TikTok|Facebook)$/.test(plat)){s.text="";
+    // réseau coupé ou serveur en panne : ce n'est pas la publication qui est illisible (tour 8)
+    if(sh.err||!ONLINE()){s.failed=true;s.err=sh.msg||HORS_LIGNE();s.retry={err:s.err,run:()=>readLinkNow(url)};render();return}
+    s.err=msgSansRecette();s.sansRecette=url;render();return}
   const avant=new Set(arr(s.found));
   s.text=legende;
   await extractLink(!s.text);
@@ -5952,7 +5959,7 @@ ${L("Tout en français.","Free text in English; fixed-list values stay in French
     }
     if(!list.length){
       if(url&&/^(Instagram|TikTok|Facebook)$/.test(platformOf(url))){s.err=msgSansRecette();s.sansRecette=url}
-      else s.err="Aucune recette trouvée. Vérifie que tu as bien copié les ingrédients et les étapes."}
+      else s.err=url&&web!==undefined?L("Je n'ai pas trouvé de recette sur cette page. Copie le texte de la recette, ou fais des captures d'écran, et ajoute-les juste au-dessus.","I couldn't find a recipe on this page. Copy the recipe text, or take screenshots, and add them just above."):L("Aucune recette trouvée. Vérifie que tu as bien copié les ingrédients et les étapes.","No recipe found. Check that you copied the ingredients and the steps.");if(url)s.ouvreTexte=url}
     else{s.found=ajouteLues(list,s.found);s.text=""}
   }catch(e){s.err=errLecture(e);s.failed=true;
     // « Réessayer » relance la même lecture ; l'import d'un lien vide le texte (et parfois le lien) après un échec : on les remet
@@ -7735,7 +7742,7 @@ function whenTxt(t){
 function journalHTML(r){
   const raw=r._raw||r,F=arr(raw.faite).filter(Number.isFinite).sort((a,b)=>b-a),n=F.length,today=n&&sameDay(F[0],Date.now());
   return `<section class="block journal"><div class="jh"><h2>${L("Mon carnet","My notes")}</h2><span class="hand">${n?L(`faite ${n} fois`,`made ${n} time${n>1?"s":""}`):L("pas encore faite","not made yet")}</span></div>
-    ${n?`<p class="jlast">${emo("🍽️")} ${L("La dernière fois","Last time")} : ${esc(whenTxt(F[0]))}${n>1?` <span class="muted">· ${L("avant","before that")} ${esc(whenTxt(F[1]))}</span>`:""}</p>`:""}
+    ${n?`<p class="jlast">${emo("🍽️")} ${L("La dernière fois :","Last time:")} ${esc(whenTxt(F[0]))}${n>1?` <span class="muted">· ${L("avant","before that")} ${esc(whenTxt(F[1]))}</span>`:""}</p>`:""}
     <textarea id="maNote" rows="2" placeholder="${L("Pour la prochaine fois : un peu moins de sucre, 5 min de cuisson en plus…","For next time: a little less sugar, 5 more minutes in the oven…")}">${esc(raw.maNote||"")}</textarea>
     <div class="row" style="gap:.5rem;align-items:center"><button class="jmade" id="faite" aria-pressed="${today?"true":"false"}"><span class="jbox">${today?emo("✓"):""}</span>${today?L("Faite aujourd'hui","Made today"):L("Je l'ai faite aujourd'hui","I made it today")}</button>${today?`<span class="muted jhint">${L("Touche pour décocher","Tap to untick")}</span>`:""}</div>
   </section>`;
@@ -7752,7 +7759,7 @@ addEventListener("pagehide",noteVite);
 // Livre : un changement fait juste avant de quitter l'appli part tout de suite (tour 8)
 const albVite=()=>{try{if(albumT)albumSave()}catch{}};addEventListener("pagehide",albVite);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")albVite()});document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")noteVite()});
 function bindJournal(r){
-  const t=$("#maNote");if(t){let h;const save=()=>{clearTimeout(h);const v=t.value.trim(),raw=recRaw.find(x=>x.id===r.id);if(!raw||(raw.maNote||"")===v)return;raw.maNote=v;db.collection("recettes").doc(r.id).update({maNote:v}).then(()=>toast(L("Note gardée","Note saved"))).catch(()=>toast(L("Pas enregistré. Réessaie.","Not saved. Try again.")))};
+  const t=$("#maNote");if(t){let h;const save=()=>{clearTimeout(h);const v=t.value.trim(),raw=recRaw.find(x=>x.id===r.id);if(!raw||(raw.maNote||"")===v)return;const av=raw.maNote;raw.maNote=v;db.collection("recettes").doc(r.id).update({maNote:v}).then(()=>toast(L("Note gardée","Note saved"))).catch(()=>{if(raw.maNote===v)raw.maNote=av;toast(L("Pas enregistré. Réessaie.","Not saved. Try again."))})};
     t.oninput=()=>{clearTimeout(h);h=setTimeout(save,1500)};t.onblur=save;noteAvant=save}
   // Une seule case : on la coche, on la décoche (signalé le 22/12/2026 : on ne pouvait pas décocher).
   const f=$("#faite");if(f)f.onclick=async()=>{if(f.disabled)return;const on=f.getAttribute("aria-pressed")!=="true";f.disabled=true;
@@ -7778,7 +7785,7 @@ async function mjCall(body,signal){
   catch(e){if(signal&&signal.aborted)throw {code:"cancelled"};throw {code:"network",mjText:HORS_LIGNE()}}
   const out=await r.json().catch(()=>({}));
   // le détail technique du serveur (souvent en anglais) n'est pas montré
-  if(!r.ok)throw r.status===429?{code:"rate_limited"}:r.status===413?{code:"too_big",mjText:L("C'est trop lourd à envoyer. Fais un enregistrement plus court.","Too large to send. Make a shorter recording.")}:{code:"api_error",mjText:L("Le serveur n'a pas pu répondre. Réessaie dans un instant.","The server could not answer. Try again in a moment.")};
+  if(!r.ok)throw r.status===429?{code:"rate_limited",...(body.action==="audio"?{mjText:L("Trop d'enregistrements lus aujourd'hui. Réessaie demain, ou écris la recette.","Too many recordings read today. Try again tomorrow, or type the recipe.")}:{})}:r.status===413?{code:"too_big",mjText:L("C'est trop lourd à envoyer. Fais un enregistrement plus court.","Too large to send. Make a shorter recording.")}:{code:"api_error",mjText:L("Le serveur n'a pas pu répondre. Réessaie dans un instant.","The server could not answer. Try again in a moment.")};
   return out;
 }
 // an audio + a prompt, read on the server (Mijonote here cannot listen): returns the JSON answer
@@ -8046,7 +8053,7 @@ async function famLoad(force){
   if(!m){famille=null;famRecs=[];const n=ls.get("famdans","");if(n){ls.set("famdans","");toast(L(`Tu n'es plus dans « ${n} »`,`You're no longer in “${n}”`),{ms:6000})}}
   else{
     const [{data:f},{data:mem},{data:ps}]=await Promise.all([sb.from("mj_familles").select("id,nom,code,owner").eq("id",m.famille).maybeSingle(),sb.from("mj_membres").select("membre,prenom,partage,droit").eq("famille",m.famille),sb.from("mj_partages").select("*").eq("famille",m.famille).neq("auteur",uid).order("maj",{ascending:false})]);
-    famille={id:m.famille,nom:f?.nom||L("Ma famille","My family"),code:f?.code||"",chef:!!f&&f.owner===uid,partage:m.partage!==false,quoi:m.quoi||ls.get("famquoi."+m.famille,"coeur"),droit:m.droit==="modifier"?"modifier":"lire",prenom:m.prenom||"",membres:mem||[]};famRecs=ps||[];
+    famille={id:m.famille,nom:f?.nom||L("Ma famille","My family"),code:f?.code||"",chef:!!f&&f.owner===uid,partage:m.partage!==false,quoi:m.quoi||ls.get("famquoi."+m.famille,"coeur"),droit:m.droit==="modifier"?"modifier":"lire",prenom:m.prenom||"",membres:mem||[]};famRecs=arr(ps).map(p=>({...p,auteur_nom:String(p.auteur_nom||""),recette:harden(p.recette)||{}}));
     const paths=famRecs.map(p=>p.photo).filter(p=>p&&!famPhotos[p]);
     if(paths.length){const {data:su}=await sb.storage.from("mj-famille").createSignedUrls(paths,60*60*12);arr(su).forEach(x=>{if(x.signedUrl&&x.path)famPhotos[x.path]=x.signedUrl})}
   }
@@ -8167,7 +8174,8 @@ async function famRecevoir1(){
     c.applique=t;faits.push(c);
   }
   // plus de 30 jours : on n'annule plus, la version d'avant est effacée (et la voix en ligne d'une recette supprimée)
-  const vieux=tous.filter(c=>c.applique&&Date.now()-new Date(c.cree).getTime()>FAM_JOURS*864e5);
+  // compté depuis l'arrivée dans le carnet, pas depuis le changement : sinon, appli fermée un mois, rien n'était plus annulable (tour 8)
+  const vieux=tous.filter(c=>c.applique&&Date.now()-new Date(c.applique).getTime()>FAM_JOURS*864e5);
   if(vieux.length){const {error}=await sb.from("mj_changes").delete().in("id",vieux.map(c=>c.id));if(!error)for(const c of vieux)if(c.quoi==="suppr"&&!c.annule&&c.avant)voixAEffacer(c.avant.voix)}
   const avant=famChg.length;famChg=tous.filter(c=>!vieux.includes(c)).reverse();famAvantPhotos();
   if(cote.length){const c=cote[0],q=c.par_nom||L("Un proche","A loved one");
@@ -8388,7 +8396,7 @@ function famAccHTML(){
       <p class="note" style="margin:.2rem 0 0">${L("L'ancien code ne marchera plus. Ceux qui sont déjà dans le carnet y restent.","The old code stops working. Current members stay.")}</p></details>`:""}
     <div class="eyebrow">${L("Ce que je partage avec eux","What I share with them")}</div>
     ${famSegHTML("data-famq",famQuoi(),[["rien",L("Rien","Nothing")],["coeur",L("Recettes de cœur","Heart recipes")],["tout",L("Tout mon carnet","Everything")]])}
-    <p class="note" style="margin:0">${famQuoi()==="tout"?L("100 % de tes recettes : livres de chefs, réseaux, sites, famille… À garder en famille : les recettes de chefs sont pour un usage privé.","100% of your recipes, cookbooks included. Keep it in the family."):famQuoi()==="coeur"?L("Celles de tes proches et les tiennes, pas celles des livres de chefs.","Your family's and your own, not cookbook ones."):L("Tu vois leurs recettes, ils ne voient pas les tiennes.","You see theirs, they don't see yours.")} ${L("Tes notes, ton journal et les voix restent à toi.","Your notes, journal and voices stay private.")}</p>
+    <p class="note" style="margin:0">${famQuoi()==="tout"?L("100 % de tes recettes : livres de chefs, réseaux, sites, famille… Les recettes et photos de livres, de sites et de réseaux appartiennent à leurs auteurs : ne les partage que si tu en as le droit.","100% of your recipes, cookbooks and social posts included. Recipes and photos from books, websites and social media belong to their authors: only share them if you have the right to."):famQuoi()==="coeur"?L("Celles de tes proches et les tiennes, pas celles des livres de chefs.","Your family's and your own, not cookbook ones."):L("Tu vois leurs recettes, ils ne voient pas les tiennes.","You see theirs, they don't see yours.")} ${L("Tes notes, ton journal et les voix restent à toi.","Your notes, journal and voices stay private.")}</p>
     ${famille.partage?`<div class="eyebrow">${L("Ce qu'ils peuvent faire avec mes recettes","What they can do with my recipes")}</div>
     ${famSegHTML("data-famd",famille.droit,FAM_DROITS().map(d=>[d[0],d[2]]))}
     <p class="note" style="margin:0">${FAM_DROITS().find(d=>d[0]===famille.droit)[3]}</p>`:""}
@@ -8406,7 +8414,7 @@ function famPartager(){
     <div style="width:100%;text-align:left;display:flex;flex-direction:column;gap:.5rem"><div class="eyebrow">${L("Ce qu'ils voient","What they see")}</div><div data-z="q"></div>
     <div class="eyebrow">${L("Ce qu'ils peuvent faire","What they can do")}</div><div class="sharewhat" data-z="d" role="group"></div></div>
     <button class="btn block" data-go1>${emo("📲")} ${L("Envoyer l'invitation","Send the invitation")}</button>`);
-  const draw=()=>{o.querySelector('[data-z="q"]').innerHTML=famSegHTML("data-pq",quoi,[["coeur",L("Recettes de cœur","Heart recipes")],["tout",L("Tout mon carnet","Everything")]])+`<p class="note" style="margin:.4rem 0 0">${quoi==="tout"?L("Toutes tes recettes, livres de chefs et réseaux compris.","All your recipes, cookbooks and social posts included."):L("Celles de tes proches et les tiennes, pas celles des livres de chefs.","Your loved ones' and your own, not the cookbook ones.")}</p>`;
+  const draw=()=>{o.querySelector('[data-z="q"]').innerHTML=famSegHTML("data-pq",quoi,[["coeur",L("Recettes de cœur","Heart recipes")],["tout",L("Tout mon carnet","Everything")]])+`<p class="note" style="margin:.4rem 0 0">${quoi==="tout"?L("Toutes tes recettes, livres de chefs et réseaux compris. Les recettes et photos de livres, de sites et de réseaux appartiennent à leurs auteurs : ne les partage que si tu en as le droit.","All your recipes, cookbooks and social posts included. Recipes and photos from books, websites and social media belong to their authors: only share them if you have the right to."):L("Celles de tes proches et les tiennes, pas celles des livres de chefs.","Your loved ones' and your own, not the cookbook ones.")}</p>`;
     o.querySelector('[data-z="d"]').innerHTML=FAM_DROITS().map(d=>`<button class="swopt" data-pd="${d[0]}" aria-pressed="${droit===d[0]}"><b>${emo(d[1])} ${d[2]}</b><small>${d[3]}</small></button>`).join("");
     const foc=(sel,fn)=>o.querySelectorAll(sel).forEach(b=>b.onclick=()=>{fn(b);draw();o.querySelector(`${sel.slice(0,-1)}="${b.getAttribute(sel.slice(1,-1))}"]`)?.focus({preventScroll:true})});
     foc("[data-pq]",b=>{quoi=b.dataset.pq});foc("[data-pd]",b=>{droit=b.dataset.pd})};
@@ -8460,11 +8468,14 @@ function famArrivee(){
   const {o,close}=overlay(`<span class="hand">${esc(famille.nom)}</span><h2>${L("Et toi, que partages-tu ?","And you, what do you share?")}</h2><p class="note">${L("Tu vois déjà leurs recettes. Tu pourras changer d'avis dans Mon compte.","You can already see their recipes. You can change this later in My account.")}</p><div class="sharewhat" style="width:100%">
     <button class="swopt" data-aq="rien"><b>${L("Rien pour l'instant","Nothing for now")}</b><small>${L("Tu regardes leurs recettes, ils ne voient pas les tiennes.","You see theirs, they don't see yours.")}</small></button>
     <button class="swopt" data-aq="coeur"><b>${L("Mes recettes de cœur","My heart recipes")}</b><small>${L("Celles de tes proches et les tiennes, pas celles des livres de chefs.","Your loved ones' and your own, not the cookbook ones.")}</small></button>
-    <button class="swopt" data-aq="tout"><b>${L("Tout mon carnet","My whole cookbook")}</b><small>${L("Toutes tes recettes, livres de chefs et réseaux compris.","All your recipes, cookbooks and social posts included.")}</small></button></div>`);
+    <button class="swopt" data-aq="tout"><b>${L("Tout mon carnet","My whole cookbook")}</b><small>${L("Toutes tes recettes, livres de chefs et réseaux compris. Les recettes et photos de livres, de sites et de réseaux appartiennent à leurs auteurs : ne les partage que si tu en as le droit.","All your recipes, cookbooks and social posts included. Recipes and photos from books, websites and social media belong to their authors: only share them if you have the right to.")}</small></button></div>`);
   o.querySelectorAll("[data-aq]").forEach(b=>b.onclick=()=>{const k=b.dataset.aq;close();famChoisirQuoi(k,k==="rien")});
 }
+// le message d'invitation collé en entier (ou le lien) marche aussi : on y prend le code (tour 8)
+function famCodeDe(t){t=String(t).trim();const m=t.match(/[?&]famille=([a-z0-9]{6,10})\b/i)||t.match(/(?:entre|enter)\s*:\s*([a-z0-9]{6,10})\b/i);
+  return (m?m[1]:t.replace(/\s+/g,"")).toUpperCase()}
 async function famJoin(code){
-  const sb=SB();if(!sb)return;code=String(code).replace(/\s+/g,"").toUpperCase();const vieux=famille;
+  const sb=SB();if(!sb)return;code=famCodeDe(code);const vieux=famille;
   if(vieux&&vieux.code===code){toast(L("C'est le code de ton propre carnet : envoie-le à tes proches","That's your own cookbook's code: send it to your loved ones"),{ms:5000});return}
   if(vieux&&vieux.membres.length>1){toast(L("Tu es déjà dans un carnet de famille. Quitte-le d'abord dans Mon compte.","You're already in a family cookbook. Leave it first in My account."),{ms:6000});return}
   if(vieux&&!confirm(L("Rejoindre ce carnet ? Le tien, que personne n'a encore rejoint, ne sera plus partagé (tes recettes restent chez toi).","Join this cookbook? Yours, which nobody has joined yet, will stop being shared (your recipes stay with you).")))return;
@@ -8717,7 +8728,7 @@ const shortcutUrl=tok=>`${MJ_FN}?apikey=${SUPA.key}&partage=${tok}&lien=`;
 // la légende + l'image de couverture de la publication (souvent le plat terminé), lues par le serveur
 async function sharedText(url){try{const o=await mjCall({action:"legende",lien:url});let img=null;
   if(typeof o?.image==="string"&&o.image.startsWith("data:image/"))try{img=await (await fetch(o.image)).blob()}catch{}
-  return {txt:String(o?.texte||"").trim(),img}}catch{return {txt:"",img:null,err:true}}}
+  return {txt:String(o?.texte||"").trim(),img}}catch(e){return {txt:"",img:null,err:true,msg:errText(e)}}}
 function importShared(raw,done,fail){shareQ.push({raw,done,fail});if(!sharing)shareRun()}
 async function shareRun(){
   sharing=true;
@@ -8772,7 +8783,7 @@ async function importOne(raw){
     const txt=[cap,rest].filter(Boolean).join("\n\n");
     if(plat){
       S.text=txt.slice(0,8000);
-      if(txt.length<=20){s.err=L(`${plat} ne laisse pas lire cette publication. Fais une capture d'écran de la légende et ajoute-la à l'étape 1, plus haut : le lien est gardé.`,`${plat} won't let this post be read. Add a screenshot of the caption below: the link is kept.`);if(!(await sharePending(url,true))){render();return null}render();return true}
+      if(txt.length<=20){s.err=sh.err?sh.msg+" "+L("Le lien est gardé dans Ajouter.","The link is kept in Add."):L(`${plat} ne laisse pas lire cette publication. Fais une capture d'écran de la légende et ajoute-la à l'étape 1, plus haut : le lien est gardé.`,`${plat} won't let this post be read. Add a screenshot of the caption below: the link is kept.`);if(!(await sharePending(url,true))){render();return null}render();return true}
       await extractSocial();
     }else{s.text=txt;await extractLink(txt.length<=80)}
   }
@@ -9076,7 +9087,7 @@ function drawCook(){
       ${vSeg(r,ck.i)?`<div class="vstep"><video id="ckV" src="${pic(r.videoAsset)}" playsinline muted autoplay preload="auto"></video><button id="ckRe">${L("↺ Revoir","↺ Replay")}</button></div>`
         :""}
       ${ckPicsHTML()}
-      ${ck.i===0&&(recRaw.find(x=>x.id===r.id)||{}).maNote?`<div class="cknote">${emo("✍️")} <span><b>${L("Ta note","Your note")} :</b> ${esc(recRaw.find(x=>x.id===r.id).maNote)}</span></div>`:""}
+      ${ck.i===0&&(recRaw.find(x=>x.id===r.id)||{}).maNote?`<div class="cknote">${emo("✍️")} <span><b>${L("Ta note :","Your note:")}</b> ${esc(recRaw.find(x=>x.id===r.id).maNote)}</span></div>`:""}
       <div class="txt">${esc(stepText(r,e,ck.f,phraseText(e,r,ck.f)))}</div>
       ${cookWatch(r,ck.f)&&isCookStep(r,e)&&!PRECHAUF.test(e.texte||"")?`<p class="note">${emo("⏱️")} ${L("Cuisson à surveiller (plus grand plat ou plusieurs fournées).","Keep an eye on the cooking (bigger dish or several batches).")}</p>`:""}
       ${arr(e.ingredients).length?`<div class="use">${e.ingredients.map(x=>`<span>${esc(useText(x,r,ck.f))}</span>`).join("")}</div>`:""}
