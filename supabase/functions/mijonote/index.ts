@@ -16,8 +16,9 @@ const json = (body: unknown, status = 200) =>
 const admin = () => createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const TOKEN = /^[a-f0-9]{32}$/;
 const ipOf = (req: Request) => (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "?";
-async function quota(req: Request, fn: string, max: number) {
-  const { data, error } = await admin().rpc("fn_quota_hit", { p_ip: ipOf(req), p_fn: fn, p_max: max });
+const quota = (req: Request, fn: string, max: number) => quotaDe(ipOf(req), fn, max);
+async function quotaDe(qui: string, fn: string, max: number) {
+  const { data, error } = await admin().rpc("fn_quota_hit", { p_ip: qui, p_fn: fn, p_max: max });
   return error ? true : !!data; // si le compteur est en panne, on laisse passer plutôt que bloquer l'appli
 }
 const LIEN_JOURS = 90; // un lien « demander à un proche » ne reçoit plus rien après 90 jours
@@ -122,12 +123,24 @@ async function partage(u: URL) {
   return txt("Envoyé à Mijonote ✓ Ouvre l'appli : la recette s'ajoute toute seule.");
 }
 
+// Une redirection peut mener vers une adresse interne : chaque étape est revérifiée, pas seulement le lien donné (01/01/2027).
+async function suivreSur(url: string, init: RequestInit): Promise<Response | null> {
+  let u = safeUrl(url);
+  for (let i = 0; u && i < 8; i++) {
+    const r: Response = await fetch(u.href, { ...init, redirect: "manual" });
+    const vers = r.status >= 300 && r.status < 400 ? r.headers.get("location") : null;
+    if (!vers) return r;
+    await r.body?.cancel().catch(() => {});
+    try { u = safeUrl(new URL(vers, u).href); } catch { return null; }
+  }
+  return null;
+}
 async function get(url: string, ua: string, ms = 7000) {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), ms);
   try {
-    const r = await fetch(url, { headers: { "user-agent": ua, "accept-language": "fr-FR,fr;q=0.9,en;q=0.8" }, redirect: "follow", signal: ctl.signal });
-    if (!r.ok) return "";
+    const r = await suivreSur(url, { headers: { "user-agent": ua, "accept-language": "fr-FR,fr;q=0.9,en;q=0.8" }, signal: ctl.signal });
+    if (!r?.ok) return "";
     const h = await r.text();
     return h.slice(0, 3_000_000);
   } catch { return ""; } finally { clearTimeout(t); }
@@ -179,7 +192,8 @@ async function cover(src: string, ua: string) {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), 7000);
   try {
-    const r = await fetch(u.href, { headers: { "user-agent": ua }, redirect: "follow", signal: ctl.signal });
+    const r = await suivreSur(u.href, { headers: { "user-agent": ua }, signal: ctl.signal });
+    if (!r) return "";
     const type = (r.headers.get("content-type") || "").split(";")[0];
     if (!r.ok || !/^image\/(jpeg|png|webp)$/.test(type)) return "";
     const b = new Uint8Array(await r.arrayBuffer());
@@ -194,7 +208,7 @@ function safeUrl(s: string) {
   try {
     const u = new URL(String(s).trim());
     if (!/^https?:$/.test(u.protocol)) return null;
-    const h = u.hostname.toLowerCase();
+    const h = u.hostname.toLowerCase().replace(/\.+$/, "");
     if (h === "localhost" || h.endsWith(".local") || h.endsWith(".internal") || /^\[|^(\d+\.){3}\d+$/.test(h)) return null;
     return u;
   } catch { return null; }
@@ -310,6 +324,8 @@ Deno.serve(async (req) => {
       const jwt = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       const { data } = jwt ? await admin().auth.getUser(jwt) : { data: null };
       if (!data?.user) return json({ error: "connecte-toi à Mijonote" }, 401);
+      // appel payant : un plafond par compte, puis un pour tous les comptes (01/01/2027)
+      if (!(await quotaDe("u:" + data.user.id, "mj_audio", 30)) || !(await quotaDe("*", "mj_audio_total", 200))) return json({ error: "trop d'enregistrements aujourd'hui" }, 429);
       return await audio(body);
     }
     return json({ error: "action inconnue" }, 400);

@@ -291,7 +291,7 @@ html[data-theme=dark] .ac-ov{background:var(--bg,#171411)}`;
         const creds = () => ({ email: $("#ac-mail").value.trim(), password: $("#ac-pass").value });
         const go = async (up) => {
           const { email, password } = creds(); lastMail = email;
-          if (!isMail(email)) return say(/@/.test(email) ? MAIL_INCOMPLET() : T("Entre ton adresse e-mail.", "Enter your email address."));
+          if (!isMail(email)) return say(email ? MAIL_INCOMPLET() : T("Entre ton adresse e-mail.", "Enter your email address."));
           if (password.length < 6 || (up && password.length < 10)) return say(up ? T("Mot de passe : 10 caractères minimum.", "Password: at least 10 characters.") : T("Mot de passe : 6 caractères minimum.", "Password: at least 6 characters."));
           say(T("Un instant…", "One moment…"), true);
           const r = up ? await sb.auth.signUp({ email, password, options: { emailRedirectTo: C.link } }) : await sb.auth.signInWithPassword({ email, password });
@@ -312,7 +312,7 @@ html[data-theme=dark] .ac-ov{background:var(--bg,#171411)}`;
         // Envoie un code (connexion sans mot de passe, ou mot de passe oublié) puis passe à l'écran du code
         const sendCode = async (kind) => {
           const { email } = creds(); lastMail = email;
-          if (!isMail(email)) { say(/@/.test(email) ? MAIL_INCOMPLET() : T("Entre d'abord ton adresse e-mail.", "Enter your email address first.")); $("#ac-mail").focus(); return; }
+          if (!isMail(email)) { say(email ? MAIL_INCOMPLET() : T("Entre d'abord ton adresse e-mail.", "Enter your email address first.")); $("#ac-mail").focus(); return; }
           say(T("Envoi du code…", "Sending the code…"), true);
           const r = kind === "oubli" ? await sb.auth.resetPasswordForEmail(email, { redirectTo: C.link }) : await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: C.link } });
           if (r.error && !tooSoon(r.error.message)) return say(offline(r.error.message) ? T("Pas de connexion. Réessaie avec du réseau.", "No connection. Try again when you're online.") : T("Envoi impossible, réessaie dans un moment.", "Couldn't send it, try again in a moment."));
