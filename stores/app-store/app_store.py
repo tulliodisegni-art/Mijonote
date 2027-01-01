@@ -230,10 +230,34 @@ def verifier(asc, f):
     print("   abonnements :" if gr.get("data") else "   abonnements : aucun")
     for g in gr.get("data", []):
         print(f"     groupe « {g['attributes'].get('referenceName')} »")
+        gl = asc.req("GET", f"/subscriptionGroups/{g['id']}/subscriptionGroupLocalizations", fatal=False) or {}
+        print("       noms du groupe :", [(x["attributes"].get("locale"), x["attributes"].get("name"), x["attributes"].get("state")) for x in gl.get("data", [])])
         ab = asc.req("GET", f"/subscriptionGroups/{g['id']}/subscriptions", params={"limit": 200}, fatal=False) or {}
         for x in ab.get("data", []):
             xa = x["attributes"]
             print(f"       {xa.get('productId')} : {xa.get('state')}, {xa.get('subscriptionPeriod')}, niveau {xa.get('groupLevel')}")
+            detail_abonnement(asc, x["id"])
+
+
+def detail_abonnement(asc, sid):
+    """Ce qu'Apple a pour un abonnement, pour trouver ce qui manque quand il reste en MISSING_METADATA (lecture seule)."""
+    a = (asc.req("GET", f"/subscriptions/{sid}", fatal=False) or {}).get("data", {}).get("attributes") or {}
+    print("         fiche :", {k: (len(v) if k == "reviewNote" and v else v) for k, v in a.items()})
+    sl = asc.req("GET", f"/subscriptions/{sid}/subscriptionLocalizations", fatal=False) or {}
+    print("         textes :", [(x["attributes"].get("locale"), x["attributes"].get("name"), x["attributes"].get("description"), x["attributes"].get("state")) for x in sl.get("data", [])])
+    c = (asc.req("GET", f"/subscriptions/{sid}/appStoreReviewScreenshot", ok=(200, 404), fatal=False) or {}).get("data") or {}
+    ca = c.get("attributes") or {}
+    im = ca.get("imageAsset") or {}
+    print("         capture :", ca.get("fileName"), im.get("width"), im.get("height"), ca.get("assetDeliveryState"))
+    av = (asc.req("GET", f"/subscriptions/{sid}/subscriptionAvailability", ok=(200, 404), fatal=False) or {}).get("data") or {}
+    try:
+        pays = [t["id"] for t in asc.tout(f"/subscriptionAvailabilities/{av['id']}/availableTerritories")] if av.get("id") else []
+        prix = [(((x.get("relationships") or {}).get("territory") or {}).get("data") or {}).get("id")
+                for x in asc.tout(f"/subscriptions/{sid}/prices", include="territory")]
+    except SystemExit as e:  # un détail illisible ne doit pas arrêter toute la vérification
+        print(f"         pays et prix : illisibles ({str(e)[:200]})")
+        return
+    print(f"         pays : {len(pays)}, prix : {len(prix)}, pays sans prix : {sorted(set(pays) - set(prix))}, prix sans pays : {sorted(set(prix) - set(pays))}")
 
 
 # ---------------------------------------------------------------- TestFlight
@@ -578,6 +602,13 @@ def abonnements(asc, f):
             print(f"   abonnement créé : {p['id']} ({p['duree']})")
         else:
             print(f"   abonnement déjà là : {p['id']} ({s['attributes'].get('state')})")
+        if s["attributes"].get("state") in ("MISSING_METADATA", "READY_TO_SUBMIT", "DEVELOPER_ACTION_NEEDED"):
+            note = a.get("noteRelecture")
+            if note and s["attributes"].get("reviewNote") != note and asc.patch("subscriptions", s["id"], {"reviewNote": note}, fatal=False) is None:
+                ratés.append(f"note {p['id']}")
+            # une seule personne par achat : l'appli ne gère pas les achats groupés (écoles, entreprises), qu'Apple active d'office
+            if s["attributes"].get("multiSeatStatus") == "ENABLED" and asc.patch("subscriptions", s["id"], {"multiSeatStatus": "DISABLED"}, fatal=False) is None:
+                ratés.append(f"achats groupés {p['id']}")
         sl = asc.tout(f"/subscriptions/{s['id']}/subscriptionLocalizations")
         l = next((x for x in sl if x["attributes"].get("locale") == loc), None)
         if l:
