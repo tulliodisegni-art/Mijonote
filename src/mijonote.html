@@ -5961,11 +5961,11 @@ function degresSurs(o,t){
   const vus=new Set(String(t||"").match(/\d+/g)||[]);
   return [...JSON.stringify(o||{}).matchAll(/(\d+)(?:[.,]\d+)?\s*°/g)].every(m=>vus.has(m[1]));
 }
-// la lecture sans réflexion suffit : au moins une recette, des températures justes, et assez d'étapes pour ses parties (sur une bûche
-// en 5 parties, elle a rendu une fois une seule étape ; d'habitude 9 à 13)
+// la lecture sans réflexion suffit : au moins une recette, des températures justes, et au moins une étape par partie, plus une (sur une bûche
+// en 5 parties, elle a rendu une fois une seule étape ; d'habitude 7 à 13)
 function lectureSure(o,t){
   const l=o&&Array.isArray(o.recettes)?o.recettes:[];
-  return l.length>0&&degresSurs(o,t)&&l.every(r=>{const n=(Array.isArray(r&&r.ingredients)?r.ingredients:[]).length;return (Array.isArray(r&&r.etapes)?r.etapes:[]).length>=(r&&r.base?1:Math.max(2,Math.ceil(n*1.5)))});
+  return l.length>0&&degresSurs(o,t)&&l.every(r=>{const n=(Array.isArray(r&&r.ingredients)?r.ingredients:[]).length;return (Array.isArray(r&&r.etapes)?r.etapes:[]).length>=(r&&r.base?1:Math.max(2,n+1))});
 }
 /* Lecture d'un texte ou d'une légende en deux demandes à la fois, comme sur le serveur (lire.ts, lecture « double ») : la recette
    sans pesées, et la pesée avec les valeurs nutritionnelles. Une seule demande prenait 30 à 60 s (02/01/2027). */
