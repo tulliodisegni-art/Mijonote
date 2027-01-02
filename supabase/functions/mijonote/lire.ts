@@ -228,6 +228,11 @@ function lisible(e: Essai | null): any {
 // 2e demande qui pèse les ingrédients et calcule la nutrition. La recette revient dès qu'elle est prête, avec la pesée encore en
 // route (« pesee ») : c'est travail() qui la met dans la recette. Si elle n'arrive pas, l'appli la calcule elle-même plus tard,
 // comme pour une recette ajoutée à la main. Si la lecture échoue, on refait la lecture complète (prompt), puis par Gemini.
+// une réponse complète dont aucune fiche n'a d'ingrédient ni d'étape : la légende parle d'un plat sans donner la recette
+function sansRecette(e: Essai | null): boolean {
+  if (!e || e.fin !== "end_turn") return false;
+  try { const o = parseJ(e.text); return arr(o?.recettes).length > 0 && arr(o.recettes).every((r: any) => r && typeof r === "object" && !arr(r.etapes).length && arr(r.ingredients).every((g: any) => Array.isArray(g?.items) && !g.items.length)); } catch { return false; }
+}
 type Lecture = { o: any; pesee: Promise<any> | null };
 async function lireIA(prompt: string, fin: number, double?: { sans: string; nutri: string }, vite = ""): Promise<Lecture> {
   const reste = () => fin - Date.now();
@@ -241,7 +246,11 @@ async function lireIA(prompt: string, fin: number, double?: { sans: string; nutr
     o = lisible(await claude(`${double.sans}\n\n${VITE_NOTE}`, "low", Math.min(25_000, limite), "recette", false));
     if (o && (!o.recettes.length || !degresSurs(o, vite))) { console.log(JSON.stringify({ lire: "relue", vide: !o.recettes.length })); o = null; }
   }
-  o = o || lisible(await claude(double ? double.sans : prompt, effort, Math.min(limite, reste() - 45_000)));
+  if (!o) {
+    const e = await claude(double ? double.sans : prompt, effort, Math.min(limite, reste() - 45_000));
+    // inutile de la relire deux fois de plus : la fenêtre propose tout de suite d'ajouter une capture
+    o = sansRecette(e) ? { recettes: [] } : lisible(e);
+  }
   if (o) return { o, pesee: o.recettes.length ? pesee : null };
   o = lisible(await claude(prompt, "low", Math.min(50_000, reste() - 15_000)));
   if (o) return { o, pesee: null };

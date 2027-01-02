@@ -78,6 +78,14 @@ for (const [langue, legende] of [["turc", "500 gr kıyma, 2 soğan, 1 paket maka
   dit(e.demandes.join() === "vite,normale" && !JSON.stringify(e.docs).includes("65 °C"), "température absente de la légende : relue avec réflexion");
 }
 {
+  const e = await joue({ legende: "200 g de farine, mélanger avec le lait et les œufs, puis cuire au four pendant 30 minutes", vite: { recettes: [{ ...RECETTE, etapes: [{ titre: "Cuire", texte: "Cuire à 200 °C (à vérifier)." }] }] } });
+  dit(e.demandes.join() === "vite", "aucune température dans la légende : pas de relecture pour rien");
+}
+{
+  const e = await joue({ recette: { recettes: [{ ...RECETTE, ingredients: [], etapes: [] }] } });
+  dit(e.demandes.join() === "vite,normale" && /pas trouvé de recette/.test(e.ligne.resultat.erreur) && e.photos.size === 0, "un plat sans ingrédients ni étapes : « pas de recette » après une seule relecture");
+}
+{
   const e = await joue({ vite: { recettes: [] } });
   dit(e.demandes.join() === "vite,normale" && e.docs.length === 1, "rien trouvé sans réflexion : relue avant de dire qu'il n'y a pas de recette");
 }
