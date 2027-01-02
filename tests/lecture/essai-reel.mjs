@@ -1,7 +1,7 @@
 // ESSAI RÉEL : COÛTE DES APPELS À L'IA. Jamais lancé automatiquement.
 //
 // Un passage complet = 20 demandes au serveur = environ 40 appels à Claude Haiku
-// (2 par cas : la recette + les pesées). Pas de secours Gemini ni de 2e tentative dans l'action « essai ».
+// (2 par cas : la recette + les pesées ; plus si la recette est relue, comme pour un vrai partage).
 // Le serveur limite à 60 demandes par jour et par adresse, soit 3 passages complets.
 //
 //   ESSAI=la_cle node tests/lecture/essai-reel.mjs                  tout le corpus
@@ -37,19 +37,19 @@ for (const f of cas) {
   }).catch((e) => ({ ok: false, status: e.message }));
   const o = r.ok ? await r.json() : null;
   const e = o?.essais?.[0];
-  if (!e) {
+  if (!e?.recettes) {
     console.log(`${f} : échec (${r.status})`);
     if (r.status === 404 || r.status === 429) { console.error("Clé refusée ou limite du jour atteinte : on arrête."); break; }
     continue;
   }
   const ms = Date.now() - t0;
   total += ms; faits++;
-  console.log(`${f} : ${(ms / 1000).toFixed(1)} s (lecture IA ${(e.ms / 1000).toFixed(1)} s)` + (o.legende ? ` — attention, le serveur a aussi lu ${o.legende} caractères sur le faux lien` : ""));
+  console.log(`${f} : ${(ms / 1000).toFixed(1)} s (recette ${(e.recette_ms / 1000).toFixed(1)} s, avec la pesée ${(e.ms / 1000).toFixed(1)} s)` + (o.legende ? ` — attention, le serveur a aussi lu ${o.legende} caractères sur le faux lien` : ""));
   // le serveur rend la réponse déjà lue (pas le texte brut de l'IA) : on l'enregistre sous la même forme que le corpus
   const brut = e.recettes ? JSON.stringify({ recettes: e.recettes }) : "";
-  const rep = { claude: [{ texte: brut, stop: e.recette?.fin || "end_turn" }] };
+  const rep = { claude: [{ texte: brut, stop: "end_turn" }] };
   if (brut && !e.recettes.length) { rep.claude.push(rep.claude[0]); rep.gemini = brut; }
-  writeFileSync(join(sortie, f), JSON.stringify({ ...c, reponses: rep, mesure: { ms, ia_ms: e.ms, recette: e.recette, pesee: e.pesee, legende: o.legende } }, null, 1));
+  writeFileSync(join(sortie, f), JSON.stringify({ ...c, reponses: rep, mesure: { ms, ia_ms: e.ms, recette_ms: e.recette_ms, vite: e.vite, legende: o.legende } }, null, 1));
 }
 if (!faits) process.exit(1);
 console.log(`\nTemps moyen : ${(total / faits / 1000).toFixed(1)} s sur ${faits} cas. Réponses : ${sortie}\n`);
