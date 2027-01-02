@@ -335,12 +335,14 @@ async function jpeg64(blob,max=1568,q=.82){
 // rapide:true = petit travail de fond où la vitesse compte (descriptions des photos d'étapes) : la fonction commence par son modèle
 // le plus rapide et ne laisse aucun essai attendre longtemps. Une ancienne version de la fonction ignore ce champ.
 // photo:true = photo d'une recette à lire : la fonction la confie au modèle qui lit le mieux l'écriture à la main (dans la limite du jour)
+// lecture:true = recette lue dans un texte ou une légende (sans image) : réglage plus rapide, mesuré aussi fidèle (02/01/2027)
+// vite:true (avec lecture) = texte en français : sans réflexion, 5 s (lectureVite dans src/mijonote.html)
 async function callServer(input,o){
   const prompt=typeof input==="string"?input:input.map(m=>(m.role==="assistant"?"Ta réponse précédente : ":"")+m.content).join("\n\n");
   if(prompt.length>30000)throw err("prompt_too_large");
   const send=async(max,q)=>{const images=[];for(const b of (o.images||[]).slice(0,6))images.push(await jpeg64(b,max,q));
     const auth=await authHdr();o.onStep&&o.onStep("envoye");
-    return fetch(IA.url,{method:"POST",signal:o.signal,headers:{"content-type":"application/json",apikey:IA.key,...auth},body:JSON.stringify({prompt,images,web:o.web===true,...(o.rapide?{rapide:true}:{}),...(o.photo&&images.length?{photo:true}:{})})})};
+    return fetch(IA.url,{method:"POST",signal:o.signal,headers:{"content-type":"application/json",apikey:IA.key,...auth},body:JSON.stringify({prompt,images,web:o.web===true,...(o.rapide?{rapide:true}:{}),...(o.photo&&images.length?{photo:true}:{}),...(o.lecture&&!images.length?{lecture:true,...(o.vite?{vite:true}:{})}:{})})})};
   let r;
   // o.onStep : dit à l'appli où on en est (préparation des images, puis attente de la réponse)
   if(o.onStep&&(o.images||[]).length)o.onStep("prep");

@@ -5,10 +5,11 @@ const serveur = await chargeServeur();
 const dormir = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const PIXEL = "data:image/png;base64,iVBORw0KGgo=";
 const RECETTE = { titre: "Gâteau au yaourt", type: "sucré", categorie: "Gâteau", portions: 4, ingredients: [{ groupe: "", items: [{ q: 200, unite: "g", nom: "farine" }] }], etapes: [{ titre: "Mélanger", texte: "Mélanger." }] };
+const LEGENDE = "200 g de farine, mélanger avec le lait et les œufs, puis cuire au four 30 minutes à 180 °C";
 const PESEE = { portions: 8, pesees: [{ ing: "200 g de farine", nom: "Farine de blé", g: 200 }], nutrition: { kcal: 100, proteines: 3, glucides: 20, lipides: 1 }, sport: ["léger"] };
 
-async function joue({ attente = true, recetteMs = 50, peseeMs = 50, recette = { recettes: [RECETTE] }, pesee = PESEE, choix = "garder", choixMs = 100 }) {
-  const e = { ligne: null, docs: [], photos: new Set(), vuAt: 0, debut: Date.now(), efforts: [] };
+async function joue({ attente = true, recetteMs = 50, peseeMs = 50, recette = { recettes: [RECETTE] }, pesee = PESEE, choix = "garder", choixMs = 100, legende = LEGENDE, vite = null, reglages = {} }) {
+  const e = { ligne: null, docs: [], photos: new Set(), vuAt: 0, debut: Date.now(), efforts: [], demandes: [] };
   const sb = {
     rpc: async () => ({ data: true }),
     storage: { from: () => ({ upload: async (p) => { e.photos.add(p); return {}; }, remove: async (l) => { l.forEach((p) => e.photos.delete(p)); return {}; } }) },
@@ -37,14 +38,15 @@ async function joue({ attente = true, recetteMs = 50, peseeMs = 50, recette = { 
     if (!String(url).startsWith("https://api.anthropic.com")) return { ok: false, status: 503, json: async () => ({}) };
     const b = JSON.parse(init.body), p = b.messages[0].content.startsWith("Tu es un diététicien");
     e.efforts.push(b.output_config.effort);
+    const sans = b.thinking?.type === "disabled"; if (!p) e.demandes.push(sans ? "vite" : "normale"); else if (sans) e.demandes.push("pesée vite");
     await dormir(p ? peseeMs : recetteMs);
-    const o = p ? pesee : recette;
+    const o = p ? pesee : sans && vite ? vite : recette;
     return o ? { ok: true, status: 200, json: async () => ({ content: [{ type: "text", text: JSON.stringify(o) }], stop_reason: "end_turn" }) } : { ok: false, status: 529, json: async () => ({}) };
   };
-  globalThis.Deno = { env: { get: (k) => ({ ANTHROPIC_API_KEY: "fausse-cle" })[k] } };
+  globalThis.Deno = { env: { get: (k) => ({ ANTHROPIC_API_KEY: "fausse-cle", ...reglages })[k] } };
   let travail; globalThis.EdgeRuntime = { waitUntil: (p) => { travail = p; } }; console.log = () => {};
   try {
-    await serveur.importer(sb, async () => ({ texte: "200 g de farine, mélanger et cuire au four 30 minutes", image: PIXEL }),
+    await serveur.importer(sb, async () => ({ texte: legende, image: PIXEL }),
       { token: "0".repeat(32), id: "00000000-0000-0000-0000-000000000000", texte: "https://www.instagram.com/reel/abc/", attente }, "partage");
     await travail;
   } finally { globalThis.fetch = avant.fetch; globalThis.Deno = avant.Deno; console.log = avant.log; delete globalThis.EdgeRuntime; }
@@ -60,6 +62,23 @@ const dit = (ok, t) => { n++; if (!ok) rate++; console.log(`  ${ok ? "✓" : "�
   dit(e.docs[0]?.nutrition?.kcal === 200 && e.docs[0]?.sport?.[0] === "léger", "ses valeurs suivent les portions de la recette");
   dit(e.ligne.etat === "fait" && e.photos.size === 1 && !!e.docs[0].photo, "la photo de couverture est rangée");
   dit(e.efforts.every((x) => x === "low"), "la lecture part en réglage rapide");
+  dit(e.demandes.join() === "vite", "légende en français : lue sans réflexion, la pesée garde la sienne");
+}
+{
+  const e = await joue({ legende: "200 g flour. Mix with the milk and the eggs, then bake for 30 minutes at 350 °F until golden" });
+  dit(e.demandes.join() === "normale" && e.docs.length === 1, "légende en anglais : lue avec réflexion (conversions)");
+}
+{
+  const e = await joue({ vite: { recettes: [{ ...RECETTE, etapes: [{ titre: "Cuire", texte: "Cuire à 65 °C à cœur." }] }] } });
+  dit(e.demandes.join() === "vite,normale" && !JSON.stringify(e.docs).includes("65 °C"), "température absente de la légende : relue avec réflexion");
+}
+{
+  const e = await joue({ vite: { recettes: [] } });
+  dit(e.demandes.join() === "vite,normale" && e.docs.length === 1, "rien trouvé sans réflexion : relue avant de dire qu'il n'y a pas de recette");
+}
+{
+  const e = await joue({ reglages: { MJ_VITE: "non" } });
+  dit(e.demandes.join() === "normale", "MJ_VITE=non : toujours avec réflexion");
 }
 {
   const e = await joue({ peseeMs: 6000 });
@@ -78,6 +97,7 @@ const dit = (ok, t) => { n++; if (!ok) rate++; console.log(`  ${ok ? "✓" : "�
 {
   const e = await joue({ choix: "ignore" });
   dit(e.docs.length === 0 && e.ligne.resultat.ignore === true, "« Ignorer » : rien n'est rangé");
+  dit(e.photos.size === 0, "« Ignorer » : la photo de couverture est effacée");
 }
 {
   const e = await joue({ recette: { recettes: [] } });

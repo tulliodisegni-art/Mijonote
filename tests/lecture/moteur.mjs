@@ -52,6 +52,7 @@ export async function chargeLectureAppli() {
     bloc(html, "const host=u=>", "function normUrl("),
     bloc(html, "function normUrl(", "\nfunction ", false),
     bloc(html, "async function extract(){", "/* ---------- PDF ---------- */"),
+    bloc(html, "const NUTRI_RX=", "async function extractLink(web){"),
     bloc(html, "async function extractLink(web){", "const MAX_FRAMES="),
     bloc(shim, "const JSON_NOTE=", "\n"),
     bloc(shim, "function parseJSON(t){", "/* ---------- images des étapes"),

@@ -5500,7 +5500,7 @@ function askBook(){
 }
 // Étapes de la lecture : seulement ce que l'appli sait vraiment (préparation de l'envoi, attente de la réponse, mise en page)
 const ETAPES={prep:()=>L("Préparation de l'envoi…","Preparing to send…"),lien:()=>L("Ouverture du lien…","Opening the link…"),voix:()=>L("Mijonote écoute l'enregistrement et écrit la recette…","Mijonote is listening and writing the recipe…"),page:()=>L("Mise en page…","Laying out…")};
-const etapeTxt=attente=>ETAPES[st.scan.etape]?ETAPES[st.scan.etape]():attente||L("Lecture de la recette, 30 à 40 s en général…","Reading the recipe, usually 30 to 40 s…");
+const etapeTxt=attente=>ETAPES[st.scan.etape]?ETAPES[st.scan.etape]():attente||(st.scan.files.length||st.scan.social.shots.length?L("Lecture de la recette, 30 à 40 s en général…","Reading the recipe, usually 30 to 40 s…"):L("Lecture de la recette, 5 à 30 s en général…","Reading the recipe, usually 5 to 30 s…"));
 function lectEtape(k){st.scan.etape=k;const el=document.querySelector("#app .status [data-etape]");if(el)el.textContent=ETAPES[k]()}
 function lectAttente(){st.scan.etape="";const el=document.querySelector("#app .status [data-etape]");if(el)el.textContent=el.dataset.etape||etapeTxt()}
 const onStep=k=>k==="envoye"?lectAttente():lectEtape(k);
@@ -5937,6 +5937,68 @@ async function readLinkNow(url){
   if(sh.img)neuves.forEach(r=>{if(!r._photo){hide(r,"_photo",sh.img);r._preview=URL.createObjectURL(sh.img)}});
   if(neuves.length)render();
 }
+/* Lecture sans réflexion (02/01/2027, Tullio : « le temps de chargement d'ajout de recette est très long ») : 5 s au lieu de 15 s.
+   Mesuré sur 12 vrais liens, 2 passages : pour un texte en français, même fidélité avec la consigne VITE_NOTE (sans elle, l'IA
+   regroupe trop de gestes par étape). Pour un texte en anglais, elle se trompe en convertissant (165 °F devenu 65 °C pour du
+   poulet, 2 fois sur 4) : ces textes gardent la réflexion. Recopié pour le serveur par scripts/consignes_serveur.mjs. */
+const VITE_NOTE=`IMPORTANT, pour les étapes :
+- UN seul geste principal par étape. Dès qu'il y a deux gestes qui se suivent (battre puis incorporer, former puis laisser reposer, mélanger puis enfourner, cuire puis imbiber), fais deux étapes. Une partie de recette (biscuit, crème, sauce…) donne en général 2 à 4 étapes, jamais une seule étape qui raconte tout.
+- Répète dans le texte de chaque étape les quantités qu'on y utilise (« Ajouter les 85 g de farine et les 3 g de levure »), la température, la durée et le repère visuel.
+- Commence par les parties qui doivent refroidir ou reposer, ou qui servent à une autre partie.
+- Dans "astuces", reprends tous les conseils, variantes et durées de conservation donnés par le texte, et signale par « À vérifier : » ce qui manque vraiment.`;
+// un texte en français, sans mesure américaine, pas plus long que ceux qu'on a mesurés
+function lectureVite(t){
+  t=String(t||"");
+  if(t.length>12000||/\d\s*(°\s*)?F\b|°\s*F\b|fahrenheit|\b(cups?|tbsp|tsp|tablespoons?|teaspoons?|lbs?|pounds?|ounces?|oz)\b/i.test(t))return false;
+  const n=rx=>(t.match(rx)||[]).length;
+  return n(/(?<![a-zà-ÿ])(le|la|les|des|du|de|et|avec|dans|une|un|au|aux|pour|puis|sur)(?![a-zà-ÿ])/gi)>=5&&n(/\b(the|and|with|of|to|until|into|for|add|your)\b/gi)<=2;
+}
+// toutes les températures de la recette lue sont écrites dans le texte (sinon elle est relue avec réflexion)
+function degresSurs(o,t){
+  const vus=new Set(String(t||"").match(/\d+/g)||[]);
+  return [...JSON.stringify(o||{}).matchAll(/(\d+)(?:[.,]\d+)?\s*°/g)].every(m=>vus.has(m[1]));
+}
+/* Lecture d'un texte ou d'une légende en deux demandes à la fois, comme sur le serveur (lire.ts, lecture « double ») : la recette
+   sans pesées, et la pesée avec les valeurs nutritionnelles. Une seule demande prenait 30 à 60 s (02/01/2027). */
+const NUTRI_RX=/^ "(pesees|nutrition|sport)":/;
+const nutriLignes=()=>SCHEMA.split("\n").filter(l=>NUTRI_RX.test(l)).join("\n").replace(/,\s*$/,"");
+const schemaSans=()=>SCHEMA.split("\n").filter(l=>!NUTRI_RX.test(l)).join("\n")+"\nPour la recette PRINCIPALE, ne donne pas les champs suivants. Pour toute AUTRE recette (base, sauce, élément de \"composants\"), ajoute-les :\n"+nutriLignes();
+const consigneNutri=(source,texte)=>`Tu es un diététicien qui calcule les valeurs nutritionnelles d'une recette ${source}.
+Voici le texte (il peut contenir des hashtags, des emojis, des pubs : garde seulement la recette) :
+"""
+${texte.slice(0,20000)}
+"""
+Prends la recette PRINCIPALE (pas une base ni un élément à part) avec TOUS ses ingrédients, toutes ses parties comprises.
+Réponds UNIQUEMENT avec ce JSON :
+{
+ "titre": string,
+ "portions": nombre,
+${nutriLignes()}
+}
+${L("Tout en français.","Food names stay in French (Ciqual).")}`;
+// met la pesée dans la recette principale (la 1re qui n'est pas une base) ; les valeurs par portion suivent son nombre de portions
+function fusionPesee(o,n){
+  const l=arr(o?.recettes),r=l.find(x=>x&&!x.base&&x.categorie!=="Sauce")||l[0];
+  if(!r||!n||typeof n!=="object")return o;
+  if(arr(n.pesees).length)r.pesees=n.pesees;
+  if(n.nutrition&&typeof n.nutrition==="object"){const a=parseFloat(n.portions),b=parseFloat(r.portions),k=a>0&&b>0?a/b:1;
+    r.nutrition=Object.fromEntries(Object.entries(n.nutrition).map(([c,v])=>[c,typeof v==="number"?Math.round(v*k*10)/10:v]))}
+  if(Array.isArray(n.sport))r.sport=n.sport;
+  return o;
+}
+// La recette dès qu'elle est lue ; la pesée si elle arrive au plus 3 s après (sinon nutriMaj la demande une fois la recette rangée)
+async function lireDouble(prompt,nutri,texte,opts){
+  // serveur : travail de fond, jamais une 2e fenêtre d'accord ni une facture sur la clé de la personne (comme nutriMaj)
+  const pesee=sample.json(nutri,{signal:opts.signal,lecture:true,noLang:true,serveur:true}).catch(()=>null);
+  let out=null;
+  if(!EN()&&lectureVite(texte)){
+    try{out=await sample.json(prompt+"\n\n"+VITE_NOTE,{...opts,lecture:true,vite:true})}catch(e){if(opts.signal?.aborted||e?.code!=="invalid_json")throw e}
+    if(!arr(out?.recettes).length||!degresSurs(out,texte))out=null;
+  }
+  out=out||await sample.json(prompt,{...opts,lecture:true});
+  if(!arr(out?.recettes).length)return out;
+  return fusionPesee(out,await Promise.race([pesee,new Promise(ok=>setTimeout(()=>ok(null),3000))]));
+}
 async function extractLink(web){
   if(!(await lectOk())){st.scan.failed=true;return} mq("lecture_lancee",{type:"link"});
   {const m=String((st.scan.mode==="lien"?st.scan.url:st.scan.text)||"").match(/recette\.html#([0-9a-f]{32})|[?&]recette=([0-9a-f]{32})/);if(m&&typeof openLien==="function"){openLien(m[1]||m[2]);return}}
@@ -5944,6 +6006,7 @@ async function extractLink(web){
   const s=st.scan,url=s.mode==="lien"?normUrl(s.url):"",site=host(url),text=url?s.text.trim().slice(0,18000):s.text.trim(),fromMsg=s.mode==="texte";
   s.busy=true;s.etape="";s.err="";s.report="";s.saved=null;render();
   ctl=new AbortController();
+  const double=!!text&&!s.files.length; // un texte à lire, sans image : recette et pesée demandées en même temps
   const prompt=`Tu es un chef qui range des recettes trouvées sur internet dans une appli mobile de cuisine.
 ${url?`La recette vient du site ${site} (${url}).${web?" Ouvre cette page et lis-y la recette (ingrédients avec leurs quantités et étapes) : ne l'invente pas. Si la page n'a pas de recette, réponds {\"recettes\":[]}.":""}`:fromMsg?"La recette a été copiée depuis un message, un mail ou une note. Elle peut être écrite en vrac, en abrégé, avec des fautes ou sans quantités précises : remets-la en ordre sans inventer ce qui manque.":"La recette vient d'un site internet."}
 ${text?`Voici le texte copié (il peut contenir d'autres choses autour, comme des menus, des publicités, des commentaires ou une conversation : ignore tout ce qui n'est pas la recette) :
@@ -5955,12 +6018,12 @@ Garde seulement la ou les vraies recettes (en général une seule).
 ${RULES}
 
 Réponds UNIQUEMENT avec ce JSON : {"recettes":[ RECETTE, ... ]} où chaque RECETTE suit ce schéma :
-${SCHEMA}
+${double?schemaSans():SCHEMA}
 ${L("Tout en français.","Free text in English; fixed-list values stay in French exactly as listed.")}`;
   try{
     const opts={signal:ctl.signal,modelTier:s.files.length?"complex":"default",...(s.files.length?{photo:true}:{}),...(web===true&&url&&!text&&!s.files.length?{web:true}:{})};
     if(s.files.length)opts.images=s.files.map(f=>f.file);
-    const out=await sample.json(prompt,{...opts,onStep});
+    const out=double?await lireDouble(prompt,consigneNutri(url?`du site ${site}`:"copiée par la personne",text),text,{...opts,onStep}):await sample.json(prompt,{...opts,onStep});
     lectEtape("page");
     const list=[];
     for(const raw of arr(out?.recettes)){
@@ -6056,6 +6119,7 @@ async function extractSocial(){
   ctl=new AbortController();
   try{
     const shots=S.shots.map(f=>f.file),sheets=fr.length?(await contactSheets(fr)).slice(0,Math.max(0,(imgLimits?.maxCount||4)-shots.length)):[];
+    const double=!!text&&!shots.length&&!sheets.length; // légende seule : recette et pesée demandées en même temps
     let prompt=`${fam?`Tu es un chef qui aide une famille à garder ses recettes. Quelqu'un a filmé ${who||"un proche"} en train de cuisiner une recette de famille, chez lui, sans recette écrite : c'est souvent « à l'œil ».
 ${said?`Voici ce que cette personne explique, dicté par celui qui filme (c'est la source la plus fiable pour les quantités et les secrets ; traduis les mesures de grand-mère en grammes ou ml en gardant l'original entre parenthèses, ex. « 150 g de sucre (un grand verre) ») :
 """
@@ -6090,13 +6154,13 @@ Recettes de son carnet (id | titre | catégorie) :
 §LISTE§
 
 Réponds UNIQUEMENT avec ce JSON : {"recettes":[ RECETTE, ... ]} où chaque RECETTE suit ce schéma, plus "createur" et "composants" :
-${SCHEMA}
+${double?schemaSans():SCHEMA}
 ${L("Tout en français.","Free text in English; fixed-list values stay in French exactly as listed.")}`;
     // la liste du carnet sert seulement à relier les éléments déjà rangés : on la coupe pour rester sous la limite du serveur (30 000 caractères)
     {let room=27500-prompt.length,lines=[];for(const x of recettes){const l=[x.id,x.titre,x.categorie].join(" | ");if(room-l.length-1<0)break;room-=l.length+1;lines.push(l)}prompt=prompt.replace("§LISTE§",()=>lines.join("\n")||"(aucune)")}
     const opts={signal:ctl.signal,modelTier:sheets.length?"complex":"default"};
     if(shots.length||sheets.length)opts.images=[...shots,...sheets];
-    const out=await sample.json(prompt,{...opts,onStep});
+    const out=double?await lireDouble(prompt,consigneNutri(`vue sur ${plat||"les réseaux sociaux"}`,text),text,{...opts,onStep}):await sample.json(prompt,{...opts,onStep});
     lectEtape("page");
     const pick=x=>{const n=Number(x?.frame);return n>=1&&n<=fr.length?fr[n-1].blob:null};
     const list=[];
@@ -8843,13 +8907,13 @@ async function fenSuivre(limite){
   const t0=Date.now();
   while(Date.now()-t0<limite){
     try{const o=await mjCall({action:"suivre",token:FEN.token,id:FEN.job});if(o&&o.etat!=="lecture"&&o.etat!=="garder"&&o.etat!=="ignore")return o}catch{}
-    await fenAttendre(2000);
+    await fenAttendre(Date.now()-t0<30000?1000:2000); // une lecture prend 6 à 25 s en général
   }
   return null;
 }
 function fenSourceHTML(s){
   const u=s.social.url||s.url,txt=s.text||s.social.text,pl=u?platformOf(u):"";
-  return `<div class="fensrc">${emo(pl?"🎬":u?"🔗":"📝")}<div style="min-width:0"><b>${pl?esc(pl):u?L("Une page web","A web page"):L("Un texte","A text")}</b><span class="muted">${esc(u?u.replace(/^https?:\/\/(www\.)?/,""):String(txt||"").slice(0,90))}</span></div></div>${s.busy?`<div class="status"><span class="spin"></span><div>${L("L'IA lit la recette…","AI is reading the recipe…")} <span class="muted">(20 à 90 s)</span><br><span class="muted" style="font-size:.875rem">${L("Tu peux fermer cette fenêtre : elle sera rangée dans ton carnet quand même.","You can close this window: it will still be saved to your cookbook.")}</span></div></div>`:""}`;
+  return `<div class="fensrc">${emo(pl?"🎬":u?"🔗":"📝")}<div style="min-width:0"><b>${pl?esc(pl):u?L("Une page web","A web page"):L("Un texte","A text")}</b><span class="muted">${esc(u?u.replace(/^https?:\/\/(www\.)?/,""):String(txt||"").slice(0,90))}</span></div></div>${s.busy?`<div class="status"><span class="spin"></span><div>${L("L'IA lit la recette…","AI is reading the recipe…")} <span class="muted">(${L("5 à 30 s en général","usually 5 to 30 s")})</span><br><span class="muted" style="font-size:.875rem">${L("Tu peux fermer cette fenêtre : elle sera rangée dans ton carnet quand même.","You can close this window: it will still be saved to your cookbook.")}</span></div></div>`:""}`;
 }
 async function fenRangee(res){
   const s=st.scan;s.busy=false;s.found=null;s.err="";
