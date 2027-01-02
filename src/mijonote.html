@@ -2932,7 +2932,7 @@ function homeView(){
     const plat=t=>" "+norm(t).replace(/œ/g,"oe").replace(/[^a-z0-9]+/g," ").trim(),tape=plat(q);
     const titres=tape.length>3?pool.filter(r=>[r.titre,(r._raw||r).titre].some(t=>plat(t).includes(tape))):[];
     local=grouped([...titres,...(words<=4?searchRecipes(pool,q):[]).filter(r=>!titres.includes(r))]);}
-  const asked=a.q&&(a.busy||a.res||a.err)&&a.q===st.q&&(a.t||"tout")===st.etype&&(a.o||"")===envieObj();
+  const asked=a.q&&a.q===st.q&&(a.busy||(a.res||a.err)&&(a.t||"tout")===st.etype&&(a.o||"")===envieObj());
   const localSec=list=>{if(st.etype!=="tout"||!list.length)return list.length?`<div class="list" data-cascade>${list.map(cardHTML).join("")}</div>`:`<p class="muted">${L(`Aucune recette ${st.etype==="tout"?"":st.etype==="salé"?"salée ":"sucrée "}ne contient « ${esc(q)} ».`,`No recipe contains “${esc(q)}”.`)}</p>`;
     return ETYPES.slice(1).map(([k,f,e])=>{const g=list.filter(x=>(x[0]||x).type===k);return g.length?`<div class="group"><h3>${L(f,e)} <small>${g.length}</small></h3><div class="list" data-cascade>${g.map(cardHTML).join("")}</div></div>`:""}).join("")};
   const envie=`
@@ -5415,7 +5415,7 @@ async function act(a,b){
     // l'objectif part à l'IA : même accord que dans Mes goûts, demandé ici s'il n'est pas encore donné
     if(on&&!goutsIA()){if(!confirm(L("Pour suivre ton objectif, Mijonote l'envoie à l'IA (Anthropic ou Google, États-Unis) avec tes demandes d'idées, ainsi que tes goûts, ton régime et tes allergies (données de santé). Tu es d'accord ?","To follow your goal, Mijonote sends it to the AI (Anthropic or Google, United States) with your idea requests, along with your tastes, diet and allergies (health data). Do you agree?")))return;ls.set("goutsia",true)}
     st.eobj=on;ls.set("envieobj",on);const A=st.ask;
-    if(st.q.trim()&&A.q===st.q&&(A.res||A.err)&&!A.busy)ask();else{render();toast(on?L("Les idées suivront ton objectif : ","Ideas will follow your goal: ")+objectifDe(gouts.objectif)[EN()?2:1]:L("Les idées suivent seulement ta demande","Ideas follow only your request"))}}
+    if(st.q.trim()&&A.q===st.q&&(A.res||A.err)&&!A.busy)ask();else{render();if(!(A.busy&&A.q===st.q))toast(on?L("Les idées suivront ton objectif : ","Ideas will follow your goal: ")+objectifDe(gouts.objectif)[EN()?2:1]:L("Les idées suivent seulement ta demande","Ideas follow only your request"))}}
   else if(a==="etype"){st.etype=b.dataset.t;ls.set("etype",st.etype);const A=st.ask;if(st.q.trim()&&A.q===st.q&&(A.res||A.err)&&!A.busy)ask();else render()}
   else if(a==="more"){st.more=!st.more;ls.set("homemore",st.more);render()}
   else if(a==="reroll"){const R=ls.get("reroll",{}),k=todayKey();ls.set("reroll",{[k]:(R[k]||0)+1});render()}
@@ -6170,10 +6170,13 @@ RECETTE suit ce schéma : ${SCHEMA}`;
 async function ask(){
   const a=st.ask;if(!a.q.trim()||a.busy)return;if(window.MJ&&MJ.formule){const fin=enCours('#app [data-act="askq"],#app [data-act="askretry"],#app [data-envie]');try{if(!(await MJ.formule.plus("idees")))return}finally{fin()}}mq("idee_demandee");a.busy=true;a.err="";a.retry=false;a.res=null;a.t=st.etype;a.o=envieObj();render();
   ctl=new AbortController();
-  const prompt=consigneEnvie(a.q,a.t,a.o);
+  const prompt=consigneEnvie(a.q,a.t,a.o);let stop=false;
   try{const out=await sample.json(fitIndex(prompt,a.q,a.t),{signal:ctl.signal,cache:false});a.res=normRes(out)}
-  catch(e){a.err=e?.code==="api_error"?L("La recherche n'a pas marché. Réessaie dans un instant.","The search failed. Try again in a moment."):errText(e);a.retry=reessayable(e)}
-  a.busy=false;render();
+  catch(e){stop=e?.code==="cancelled"||ctl.signal.aborted;a.err=e?.code==="api_error"?L("La recherche n'a pas marché. Réessaie dans un instant.","The search failed. Try again in a moment."):errText(e);a.retry=reessayable(e)}
+  a.busy=false;
+  // « Mon objectif » ou Salé/Sucré touché pendant la recherche : cette réponse ne correspond plus au réglage, on refait la demande
+  if(!stop&&st.view==="lib"&&a.q===st.q&&(a.t!==st.etype||a.o!==envieObj()))return ask();
+  render();
 }
 async function fridge(){
   const f=st.fridge;f.busy=true;f.err="";f.retry=false;f.res=null;render();
