@@ -68,6 +68,11 @@ const dit = (ok, t) => { n++; if (!ok) rate++; console.log(`  ${ok ? "✓" : "�
   const e = await joue({ legende: "200 g flour. Mix with the milk and the eggs, then bake for 30 minutes at 350 °F until golden" });
   dit(e.demandes.join() === "normale" && e.docs.length === 1, "légende en anglais : lue avec réflexion (conversions)");
 }
+for (const [langue, legende] of [["turc", "500 gr kıyma, 2 soğan, 1 paket makarna, 3 kaşık un, 1 litre süt, tuz. Soğanı kavurun, et de ekleyin, un ve süt ile beşamel yapın, la la. 180 °C fırında 30 dk pişirin, un un de et la"],
+  ["espagnol", "Receta de la tarta: 200 g de harina, 3 huevos, un poco de sal. Mezclar la harina con la leche y los huevos, des une vez, hornear 30 minutos a 180 °C en un molde de la abuela"]]) {
+  const e = await joue({ legende });
+  dit(e.demandes.join() === "normale", `légende en ${langue} : lue avec réflexion`);
+}
 {
   const e = await joue({ vite: { recettes: [{ ...RECETTE, etapes: [{ titre: "Cuire", texte: "Cuire à 65 °C à cœur." }] }] } });
   dit(e.demandes.join() === "vite,normale" && !JSON.stringify(e.docs).includes("65 °C"), "température absente de la légende : relue avec réflexion");

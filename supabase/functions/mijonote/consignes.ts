@@ -7,8 +7,9 @@ export const VITE_NOTE = "IMPORTANT, pour les étapes :\n- UN seul geste princip
 export const lectureVite: (t: string) => boolean = function lectureVite(t){
   t=String(t||"");
   if(t.length>12000||/\d\s*(°\s*)?F\b|°\s*F\b|fahrenheit|\b(cups?|tbsp|tsp|tablespoons?|teaspoons?|lbs?|pounds?|ounces?|oz)\b/i.test(t))return false;
-  const n=rx=>(t.match(rx)||[]).length;
-  return n(/(?<![a-zà-ÿ])(le|la|les|des|du|de|et|avec|dans|une|un|au|aux|pour|puis|sur)(?![a-zà-ÿ])/gi)>=5&&n(/\b(the|and|with|of|to|until|into|for|add|your)\b/gi)<=2;
+  // au moins 4 mots français différents, choisis pour ne pas exister ailleurs (« un », « de », « et » se lisent aussi dans une légende turque ou espagnole)
+  const mots=new Set((t.toLowerCase().match(/[a-zà-öø-ÿœ]+/g)||[]).filter(m=>/^(les|des|du|avec|dans|une|aux|pour|puis|sur|jusqu|votre|vos|pendant|environ|ajoute[rz]?|mélange[rz]?|farine|beurre|sucre|sel|huile|œufs?|oeufs?|cuillères?|four|minutes)$/.test(m)));
+  return mots.size>=4&&(t.match(/\b(the|and|with|of|to|until|into|for|add|your)\b/gi)||[]).length<=2;
 };
 export const degresSurs: (o: any, t: string) => boolean = function degresSurs(o,t){
   const vus=new Set(String(t||"").match(/\d+/g)||[]);
