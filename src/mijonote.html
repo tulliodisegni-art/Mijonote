@@ -5954,8 +5954,10 @@ function lectureVite(t){
   const mots=new Set((t.toLowerCase().match(/[a-zà-öø-ÿœ]+/g)||[]).filter(m=>/^(les|des|du|avec|dans|une|aux|pour|puis|sur|jusqu|votre|vos|pendant|environ|ajoute[rz]?|mélange[rz]?|farine|beurre|sucre|sel|huile|œufs?|oeufs?|cuillères?|four|minutes)$/.test(m)));
   return mots.size>=4&&(t.match(/\b(the|and|with|of|to|until|into|for|add|your)\b/gi)||[]).length<=2;
 }
-// toutes les températures de la recette lue sont écrites dans le texte (sinon elle est relue avec réflexion)
+// toutes les températures de la recette lue sont écrites dans le texte (sinon elle est relue avec réflexion). Un texte qui n'en donne
+// aucune passe : avec ou sans réflexion, l'IA propose alors un repère et le signale par « À vérifier »
 function degresSurs(o,t){
+  if(!/\d\s*(°|º|degr)|\b[12]\d\dc\b|\bth\w*\.?\s*\d/i.test(String(t||"")))return true;
   const vus=new Set(String(t||"").match(/\d+/g)||[]);
   return [...JSON.stringify(o||{}).matchAll(/(\d+)(?:[.,]\d+)?\s*°/g)].every(m=>vus.has(m[1]));
 }

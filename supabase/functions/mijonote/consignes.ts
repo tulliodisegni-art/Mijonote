@@ -12,6 +12,7 @@ export const lectureVite: (t: string) => boolean = function lectureVite(t){
   return mots.size>=4&&(t.match(/\b(the|and|with|of|to|until|into|for|add|your)\b/gi)||[]).length<=2;
 };
 export const degresSurs: (o: any, t: string) => boolean = function degresSurs(o,t){
+  if(!/\d\s*(°|º|degr)|\b[12]\d\dc\b|\bth\w*\.?\s*\d/i.test(String(t||"")))return true;
   const vus=new Set(String(t||"").match(/\d+/g)||[]);
   return [...JSON.stringify(o||{}).matchAll(/(\d+)(?:[.,]\d+)?\s*°/g)].every(m=>vus.has(m[1]));
 };
