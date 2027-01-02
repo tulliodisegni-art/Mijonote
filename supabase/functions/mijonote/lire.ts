@@ -326,12 +326,15 @@ export async function essai(lire: Lecteur, body: any) {
   const double = body?.double === true;
   const pA = consigne(url, plat, [cap, rest].filter(Boolean).join("\n\n"), "", body?.lang === "en", SCHEMA_SANS);
   const pB = consigneNutri(url, plat, [cap, rest].filter(Boolean).join("\n\n"), body?.lang === "en");
+  // double : exactement la lecture d'un vrai partage (lireIA), sans rien ranger
+  const txt = [cap, rest].filter(Boolean).join("\n\n"), vite = body?.lang !== "en" && lectureVite(txt) ? txt : "";
   const doubles = double ? [(async () => {
     const t1 = Date.now();
-    const ef = ["low", "medium", "high"].includes(body?.effort) ? body.effort : "low";
-    const [a, b] = await Promise.all([claude(pA, ef, 120_000), claude(pB, ef, 120_000, "pesee")]);
-    let recettes: any = null; try { recettes = a ? arr(fusion(parseJ(a.text), b ? parseJ(b.text) : null)?.recettes) : null; } catch { /* illisible */ }
-    return { effort: "double", ms: Date.now() - t1, recette: { ms: a?.ms, fin: a?.fin, sortie: a?.sortie }, pesee: { ms: b?.ms, fin: b?.fin, sortie: b?.sortie }, recettes };
+    try {
+      const { o, pesee } = await lireIA(p, t1 + 120_000, { sans: pA, nutri: pB }, vite);
+      const recette_ms = Date.now() - t1, n = await pesee;
+      return { effort: "double", vite: !!vite, recette_ms, ms: Date.now() - t1, recettes: arr(fusion(o, n)?.recettes) };
+    } catch (e) { return { effort: "double", vite: !!vite, ms: Date.now() - t1, recettes: null, erreur: String((e as Error)?.message || e) }; }
   })()] : [];
   const res = await Promise.all([...doubles, ...(double && !efforts.length ? [] : efforts.length ? efforts : ["low", "medium"]).map(async (ef: string) => {
     const e = await claude(p, ef, 120_000);
