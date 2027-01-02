@@ -460,9 +460,11 @@ section.block>h2 .hand{color:var(--saffron);font-size:1.125rem}
 .ing h4{margin:.9rem 0 .2rem;font-size:.75rem;color:var(--tomato-ink)}
 .ing ul{list-style:none;margin:0;padding:0}
 .ing li label{display:grid;grid-template-columns:22px 5.2rem minmax(0,1fr);gap:.6rem;align-items:baseline;padding:.5rem 0;border-bottom:1px dashed var(--line);cursor:pointer}
+/* le texte commence toujours juste à côté de la case ; sans quantité (« un peu de lait »), le nom prend sa place */
+.ing .q:empty{display:none}.ing .q:empty+span{grid-column:2/-1}
 .ing li:last-child label{border-bottom:0}
 .ing li input{width:18px;height:18px;margin:0;accent-color:var(--basil);align-self:center}
-.ing .q{font-variant-numeric:tabular-nums;font-weight:600;text-align:right;overflow-wrap:anywhere}
+.ing .q{font-variant-numeric:tabular-nums;font-weight:600;overflow-wrap:anywhere}
 .ing li input:checked ~ span{color:var(--muted);text-decoration:line-through}
 .note{color:var(--muted);font-size:.875rem}
 .steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:1.1rem;counter-reset:s}
@@ -905,7 +907,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .albub:disabled{opacity:.35;cursor:default}.albundo.pv .albub{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.25);min-height:34px;padding:0 .6rem}.albundo.pv .albub span{display:none}
 .albtabs{position:sticky;top:calc(env(safe-area-inset-top,0px) + 4px);z-index:6;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px;padding:4px;margin:0 0 1rem;border-radius:22px;background:var(--surface);box-shadow:var(--shadow)}
 .albtabs button{border:0;background:none;color:var(--muted);font:inherit;font-size:.8rem;font-weight:700;padding:.6rem .55rem;border-radius:999px;cursor:pointer;white-space:nowrap;flex:1 1 auto}
-@media (max-width:380px){.albtabs button{padding:.55rem .35rem;font-size:.76rem}}
+@media (max-width:380px){.albtabs{flex-wrap:nowrap}.albtabs button{padding:.55rem .2rem;font-size:.75rem}}
 .albtabs button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
 .albh{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.7rem}.albh h2{margin:0}
 .btn.sm{padding:.5rem .9rem;font-size:.875rem;width:auto}
@@ -926,7 +928,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .albl{margin:.9rem 0 .35rem;font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .albphb{display:flex;flex-wrap:wrap;gap:.4rem}.albph .pb{min-height:36px}.albph .pb.ia,.pb.ia{border-color:var(--tomato);color:var(--tomato-ink);background:var(--tomato-soft)}
 .linkbtn.danger{color:var(--muted)}
-.albsw{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}.albsw .swatch{display:inline-flex;flex-direction:row;width:auto;margin:0;font-weight:600}.albbar .albbar2 .btn{padding:.8rem .6rem;font-size:.95rem}
+.albsw{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}.albsw .swatch{display:inline-flex;flex-direction:row;width:auto;margin:0;font-weight:600}.albbar .albbar2 .btn{padding:.8rem .6rem;font-size:.95rem}@media (min-width:360px){.albbar .albbar2:has([data-alb="editpv"]){grid-template-columns:auto 1fr}.albbar .albbar2:has([data-alb="editpv"]) .btn{white-space:nowrap}}
 .albcovs{display:flex;gap:1rem;justify-content:center;margin:.2rem 0 .4rem}
 .albcl{display:flex;flex-direction:column;align-items:center;gap:.4rem;border:0;background:none;padding:0;font:inherit;color:var(--muted);font-size:.78rem;font-weight:600;cursor:pointer}
 .albclp{display:block;overflow:hidden;border-radius:3px 8px 8px 3px;box-shadow:0 6px 18px rgba(60,40,20,.18),inset 4px 0 0 rgba(0,0,0,.08);background:#fff;pointer-events:none}
@@ -2461,7 +2463,8 @@ function viewAccount(){
   </section>`:""}
   ${window.MJ&&window.MJ.account&&window.MJ.account()?`<section class="acc"><h2>${L("Mon compte en ligne","My online account")}</h2>
     <p class="note" style="margin:0 0 .5rem">${L("Connecté : ","Signed in: ")}<b>${esc(window.MJ.account())}</b>. ${L("Tes recettes et tes photos sont sauvegardées et se retrouvent sur tes autres appareils.","Your recipes and photos are backed up and show up on your other devices.")}</p>
-    <button class="btn block" data-acc="manage">${L("Gérer mon compte (mot de passe, e-mail, changer de compte)","Manage my account (password, email, switch account)")}</button>
+    <button class="btn block" data-acc="manage">${L("Gérer mon compte","Manage my account")}</button>
+    <p class="note" style="margin:-.3rem 0 0;text-align:center">${L("Mot de passe, e-mail, changer de compte","Password, email, switch account")}</p>
     <button class="btn ghost block" data-acc="signout" style="margin-top:.5rem">${L("Se déconnecter","Sign out")}</button></section>`:""}
   ${window.MJ&&MJ.formule&&MJ.formule.ligne?MJ.formule.ligne():""}
   <section class="acc"><h2>Profil</h2>
@@ -2482,7 +2485,7 @@ function viewAccount(){
     <div class="chips">${GOALS_ME.map(([k,f,e])=>`<button class="qf" data-gout="objectif" data-v="${k}" aria-pressed="${(gouts.objectif||"")===k}">${esc(EN()?e:f)}</button>`).join("")}</div>
     ${arr(gouts.allergies).length?`<p class="note" style="margin:.2rem 0 0">${L("Les allergies sont repérées dans les ingrédients et les étapes écrits, recettes de base comprises. Vérifie toujours les étiquettes des produits.","Allergens are detected in the written ingredients and steps, base recipes included. Always check product labels.")}</p>`:""}
     <p class="note" style="margin:.4rem 0 0">${L("Tes goûts restent sur ce téléphone : ils ne vont pas sur ton compte. Mijonote trie lui-même les recettes qui ne te conviennent pas.","Your tastes stay on this phone: they don't go to your account. Mijonote itself sorts out the recipes that don't suit you.")}</p>
-    ${window.MJ&&window.MJ.ia?`<label class="row" style="gap:.5rem;cursor:pointer;flex-wrap:nowrap;margin-top:.3rem"><input type="checkbox" id="goutsIa" ${goutsIA()?"checked":""} style="width:18px;height:18px;flex:none;accent-color:var(--basil)"><span>${L("J'accepte que mes goûts, mon régime et mes allergies (données de santé) soient envoyés à l'IA (Anthropic ou Google, États-Unis) avec mes demandes d'idées, pour des idées sur mesure","I agree that my tastes, diet and allergies (health data) are sent to the AI (Anthropic or Google, United States) with my idea requests, for tailored ideas")}</span></label>`:""}
+    ${window.MJ&&window.MJ.ia?`<label class="row" style="gap:.5rem;cursor:pointer;flex-wrap:nowrap;align-items:flex-start;margin-top:.3rem"><input type="checkbox" id="goutsIa" ${goutsIA()?"checked":""} style="width:18px;height:18px;margin:.2rem 0 0;flex:none;accent-color:var(--basil)"><span>${L("J'accepte que mes goûts, mon régime et mes allergies (données de santé) soient envoyés à l'IA (Anthropic ou Google, États-Unis) avec mes demandes d'idées, pour des idées sur mesure","I agree that my tastes, diet and allergies (health data) are sent to the AI (Anthropic or Google, United States) with my idea requests, for tailored ideas")}</span></label>`:""}
   </section>
   ${mcp||F.length?`<section class="acc"><h2>Mes adresses et magasins</h2>
     ${F.length?`<ul class="addrs">${F.map((f,i)=>`<li><span class="ai">${emo(f.mode==="DRIVE"?"🏪":"🏠")}</span><span class="at"><b>${esc(f.label)}</b><small>${esc(f.mode==="DRIVE"?"Drive · "+(f.name||""):(f.where||""))}</small></span><button class="linkbtn" data-acc="rmaddr" data-i="${i}" aria-label="Supprimer ${esc(f.label)}">Supprimer</button></li>`).join("")}</ul>`:`<p class="note" style="margin:0">Aucune adresse pour l'instant.</p>`}
@@ -3346,7 +3349,7 @@ function viewScan(){
       <ul><li>${(n=>`${n} ingrédient${n>1?"s":""}`)(r.ingredients.reduce((n,g)=>n+g.items.length,0))} · ${r.etapes.length} étape${r.etapes.length>1?"s":""} · ${mins(total(r))}</li>${arr(r.composants).length?`<li>${L("Avec","With")} ${r.composants.map(c=>esc(c.nom)+(c.id?L(" (déjà dans ton carnet)"," (already in your book)"):c.recette?L(" (recette ajoutée)"," (recipe added)"):c.achat?L(" (à acheter)"," (to buy)"):"")).join(", ")}</li>`:""}${r.themes.length||arr(r.envies).length?`<li>${esc([...r.themes,...arr(r.envies).map(tr)].join(", "))}</li>`:""}</ul>
       <div data-dtz="${i}">${doutesHTML(r)}</div>
       ${(n=>n?`<button type="button" class="chkmini" data-peek="${i}">${emo("✍️")} ${chkTitre(n)} · ${L("« Voir le détail »","“See details”")}</button>`:"")(chkListe(r).length)}
-      <div class="row"><button class="btn" data-save="${i}" ${!db?"disabled":""}>Enregistrer</button><button class="btn ghost" data-peek="${i}">Voir le détail</button><button class="btn danger" data-drop="${i}">Ignorer</button></div>
+      <div class="row"><button class="btn" data-save="${i}" ${!db?"disabled":""}>Enregistrer</button><button class="btn ghost" data-peek="${i}">Voir le détail</button><button class="linkbtn danger" data-drop="${i}" style="min-height:44px">Ignorer</button></div>
     </div>`).join(""):""}
   </div>`;
 }
@@ -5183,7 +5186,7 @@ function bind(root){
   root.querySelectorAll("[data-drop]").forEach(b=>b.onclick=()=>{if(st.scan.found[+b.dataset.drop]?._fen){fenIgnorer(+b.dataset.drop,b);return}const i=+b.dataset.drop,[f]=st.scan.found.splice(i,1);if(!st.scan.found.length)st.scan.found=null;render();
     {const c=document.querySelector(`#app [data-save="${Math.min(i,arr(st.scan.found).length-1)}"]`);if(c)mjVers(c.closest(".preview").querySelector("h2"));else mjTitre()}
     toast(L("Recette ignorée","Recipe skipped"),{label:L("Annuler","Undo"),fn:()=>{const l=st.scan.found||(st.scan.found=[]);if(!l.includes(f))l.splice(i,0,f);if(st.view==="scan")render();else go("scan")}})});
-  root.querySelectorAll("[data-peek]").forEach(b=>b.onclick=()=>{const f=st.scan.found[+b.dataset.peek],c=f._vieux&&f._ctx?f._ctx:st.scan;showRecipe(f.lien?{...f,livre:host(f.lien)}:f._src?{...f,livre:f._src}:{...f,livre:!c.pdf&&(c.fam||f.manuscrit)?(c.fam?c.famWho:c.livre):c.livre,page:f.page||c.page},{temp:true})});
+  root.querySelectorAll("[data-peek]").forEach(b=>b.onclick=()=>{const f=st.scan.found[+b.dataset.peek],c=f._vieux&&f._ctx?f._ctx:st.scan;showRecipe(f.lien?{...f,livre:host(f.lien)}:f._src?{...f,livre:f._src}:{...f,livre:!c.pdf&&(c.fam||f.manuscrit)?(c.fam?c.famWho:c.livre):c.livre,page:f.page||c.page},{temp:true,lue:f})});
   root.querySelectorAll("[data-idea-open]").forEach(b=>b.onclick=()=>{const r=(b.dataset.ideaOpen==="fridge"?st.fridge:st.ask).res?.idee;if(!r)return;showRecipe({...r,livre:"Idée de Mijonote"},{temp:true,idea:true})});
   const q=root.querySelector("#q");if(q&&!q.oninput){let tq;const later=()=>{clearTimeout(tq);tq=setTimeout(()=>{if(document.getElementById("q")===q)render()},200)};q.oninput=e=>{st.q=q.value;const go=q.form?.querySelector(".envie-go");if(go)go.disabled=!q.value.trim();if(!e.isComposing)later()};q.oncompositionend=()=>{st.q=q.value;later()}}
   const ef=root.querySelector("#envieForm");if(ef)ef.onsubmit=e=>{e.preventDefault();if(!st.q.trim())return;
@@ -6310,12 +6313,11 @@ function showRecipe(r,opt={}){
   sh.innerHTML=`
   <div class="cover ${fam(r)}"><div class="inner">
     <div class="bar"><button class="iconbtn" id="closeSh">‹ Retour</button>
-      ${opt.temp?((opt.idea||opt.fam||opt.lien||opt.cat)&&db?`<span class="row" style="gap:.4rem"><button class="btn" id="saveIdea" style="padding:.5rem 1rem">${opt.fam?`<span>${L("Copier","Copy")}<span class="pt"> ${L("dans mon carnet","to my cookbook")}</span></span>`:L("Ajouter au carnet","Add to cookbook")}</button>${opt.fam&&famPeut(opt.fam.auteur)?`<button class="iconbtn" id="moreR" aria-haspopup="true" aria-expanded="false" aria-label="${L("Plus","More")}">⋯</button></span>
+      ${opt.lue&&db?`<button class="btn" id="saveLue" style="padding:.5rem 1rem">${L("Enregistrer","Save")}</button>`:opt.temp?((opt.idea||opt.fam||opt.lien||opt.cat)&&db?`<span class="row" style="gap:.4rem"><button class="btn" id="saveIdea" style="padding:.5rem 1rem">${opt.fam?`<span>${L("Copier","Copy")}<span class="pt"> ${L("dans mon carnet","to my cookbook")}</span></span>`:L("Ajouter au carnet","Add to cookbook")}</button>${opt.fam&&famPeut(opt.fam.auteur)?`<button class="iconbtn" id="moreR" aria-haspopup="true" aria-expanded="false" aria-label="${L("Plus","More")}">⋯</button></span>
       <div class="moremenu" id="moreMenu" role="menu" hidden><button id="editR">${emo("✏️")} ${L("Modifier la recette","Edit the recipe")}</button><label class="stepadd">${emo("📷")} ${r._preview?L("Changer la photo","Change photo"):L("Ajouter une photo","Add a photo")}<input type="file" accept="image/*" id="coverIn" hidden></label></div>`:"</span>"}`:"<span></span>"):`<span class="row" style="gap:.4rem"><button class="iconbtn" id="shareR">${L("Partager","Share")}</button><button class="iconbtn" id="moreR" aria-haspopup="true" aria-expanded="false" aria-label="${L("Plus","More")}">⋯</button></span>
       <div class="moremenu" id="moreMenu" role="menu" hidden><button id="editR">${emo("✏️")} ${L("Modifier la recette","Edit the recipe")}</button>${db&&assets?`<label class="stepadd">${emo("📷")} ${r.photo?L("Changer la photo","Change photo"):L("Ajouter une photo","Add a photo")}<input type="file" accept="image/*" id="coverIn" hidden></label>${!r.photo&&sample&&!imgAvail()?`<button class="stepadd tip" id="coverIllu">${emo("🎨")} ${L("Illustration créée par IA","AI illustration")}</button>`:""}`:""}${!isBase(r)?albAddBtn(r):""}</div>`}</div>
-    ${r.photo||r._preview?`<div class="coverphoto"><img src="${esc(r.photo?pic(r.photo):r._preview)}" alt="${esc(r.titre)}"></div>${r.photo&&r.photo===(r._raw||r).photoIA?`<p class="note" style="margin:.4rem 0 0;text-align:right">${L("Image créée par l'IA.","Image created by AI.")} ${signalerIA(L("Photo de plat créée par l'IA","AI dish picture"),r.titre)}</p>`:""}`:`<div class="bigart">${icoOf(r)}</div>`}
+    ${r.photo||r._preview?`<div class="coverphoto"><img src="${esc(r.photo?pic(r.photo):r._preview)}" alt="${esc(r.titre)}"></div>${r.photo&&r.photo===(r._raw||r).photoIA?`<p class="note" style="margin:.4rem 0 0;text-align:right">${L("Photo créée par l'IA, pour donner une idée du plat.","AI-made photo, to give an idea of the dish.")} ${signalerIA(L("Photo de plat créée par l'IA","AI dish picture"),r.titre)}</p>`:""}`:`<div class="bigart">${icoOf(r)}</div>`}
     <div class="hero">
-      ${r.photo&&r.photo===r.photoIA?`<p class="note" style="margin:0">${L("Photo créée par l'IA, pour donner une idée du plat.","AI-made photo, to give an idea of the dish.")}</p>`:""}
       <div class="row" style="gap:.4rem"><span class="tag ${isBase(r)?"base":esc(r.type)}">${isBase(r)?"sauce & base":esc(r.type)}</span><span class="tag plain" style="background:var(--surface)">${esc(r.categorie)}</span>${r.difficulte?`<span class="tag plain" style="background:var(--surface)">${esc(r.difficulte)}</span>`:""}</div>
       <h1>${esc(r.titre)}</h1>
       ${r.resume?`<p style="margin:0">${esc(r.resume)}</p>`:""}
@@ -6358,7 +6360,7 @@ function showRecipe(r,opt={}){
 
     ${parts.length>=2?`<section class="block partsel"><h2>${L("Faire seulement une partie","Make just one part")}</h2><div class="rail pills">${[[null,L("Toute la recette","The whole recipe")],...parts.map(p=>[p.i,p.n])].map(([i,n])=>`<button class="qf" data-part="${i??""}" aria-pressed="${partSel===i}">${esc(n)}</button>`).join("")}</div>${partSel!=null?`<p class="note" style="margin:.5rem 0 0">${L(`Seulement « ${esc(parts.find(p=>p.i===partSel).n)} » : ingrédients, étapes, courses et mode cuisine.`,`Only “${esc(parts.find(p=>p.i===partSel).n)}”: ingredients, steps, shopping and cooking mode.`)}</p>`:""}</section>`:""}
     <section class="block"><h2>Ingrédients <span class="hand">à cocher</span></h2><div class="ing">
-      ${arr(R.ingredients).map((g,gi)=>!arr(g.items).length?"":`${g.groupe?`<h4>${esc(g.groupe)}</h4>`:""}<ul>${arr(g.items).map((i,ii)=>`<li><label><input type="checkbox" id="ing-${gi}-${ii}" data-have="${gi}-${ii}" ${haveOf(r).has(gi+"-"+ii)?"checked":""}><span class="q">${(([q,u])=>`${esc(fmtQ(q,u))} ${esc(uQ(u,q,i.nom))}`)(qU(scaleQ(i.q,i.unite,f),i.unite))}</span><span data-notr>${esc(ingNom(i,f))}${i.note?` <span class="note">${esc(scaleNote(i.note,f,i))}</span>`:""}</span></label></li>`).join("")}</ul>`).join("")}
+      ${arr(R.ingredients).map((g,gi)=>!arr(g.items).length?"":`${g.groupe?`<h4>${esc(g.groupe)}</h4>`:""}<ul>${arr(g.items).map((i,ii)=>`<li><label><input type="checkbox" id="ing-${gi}-${ii}" data-have="${gi}-${ii}" ${haveOf(r).has(gi+"-"+ii)?"checked":""}><span class="q">${(([q,u])=>`${esc(fmtQ(q,u))} ${esc(uQ(u,q,i.nom))}`.trim())(qU(scaleQ(i.q,i.unite,f),i.unite))}</span><span data-notr>${esc(ingNom(i,f))}${i.note?` <span class="note">${esc(scaleNote(i.note,f,i))}</span>`:""}</span></label></li>`).join("")}</ul>`).join("")}
       ${arr(r.materiel).length?`<p class="note" style="margin-top:.8rem"><strong>Matériel :</strong> ${esc(r.materiel.join(", "))}</p>`:""}
     </div>
     ${arr(r.ingredients).length?`<p class="note" style="margin:.6rem 0 0">Coche ce que tu as déjà : le reste part dans la liste de courses.</p>
@@ -6458,6 +6460,8 @@ function showRecipe(r,opt={}){
   sh.querySelectorAll("[data-stepimg]").forEach(inp=>inp.onchange=()=>stepPhoto(r,+inp.dataset.stepimg,inp));
   stepPicsBind(sh);
   if(!opt.temp&&!opt.refresh)imgSoon(50); // les images de cette recette passent en premier, tout de suite
+  // le bouton de la carte fait tout (enregistrement, message, recette suivante) : la fiche se ferme et l'appuie
+  const sl=$("#saveLue");if(sl)sl.onclick=()=>{const i=arr(st.scan.found).indexOf(opt.lue);closeSheet();const b=i<0?null:document.querySelector(`#app [data-save="${i}"]`);if(b)b.click()};
   const si=$("#saveIdea");if(si)si.onclick=async()=>{si.disabled=true;si.textContent="Ajout…";
     if(opt.lien){try{const L0=opt.lien;await addShared(arr(L0.d.recettes)[0],L0.d.de);closeSheet();toast(L("Ajoutée à ton carnet","Added to your cookbook"));if(L0.recu)recuDrop(L0.tok,true)}catch{si.disabled=false;si.textContent=L("Réessayer","Retry")}return}
     if(opt.fam){if(recRaw.some(x=>x.partageePar&&x.partageePar===opt.fam.auteur_nom&&norm(x.titre)===norm(r.titre))&&!confirm(L("Cette recette est déjà dans ton carnet. En ajouter une deuxième ?","This recipe is already in your cookbook. Add a second copy?"))){si.disabled=false;si.textContent=L("Copier dans mon carnet","Copy to my cookbook");return}
@@ -8769,7 +8773,7 @@ function famIdee(){
   if(!recRaw.some(r=>isPerso(r)&&provOf(r)!=="claude"&&!r.partageePar&&Date.now()-(r.ajoute||0)<60e3))return;
   ls.set("famidee",true);let n=0;const t=setInterval(()=>{if(famille||++n>40)return clearInterval(t);
     if(tour||mjHote()||st.scan.busy||$("#toast")&&!$("#toast").hidden)return;clearInterval(t);
-    toast(L("Partage ton carnet avec tes proches ?","Share your cookbook with your loved ones?"),{label:L("Partager","Share"),ms:9000,fn:famPartager})},1500);
+    toast(L("Partage ton carnet avec tes proches ?","Share your cookbook with your loved ones?"),{label:L("Partager","Share"),ms:9000,fn:famPartager})},1500);
 }
 function famNudgeHTML(){
   return ONLINE()&&!famille&&recRaw.length&&!ls.get("famnudge",false)?`<section class="envois"><div class="envoi" style="border-left-color:var(--basil)"><span class="ee">${emo("👪")}</span><span class="et"><b>${L("Partage ton carnet avec tes proches","Share your cookbook with your loved ones")}</b><small>${L("Ils le consultent dans leur appli, ou le modifient avec toi : tu choisis.","They view it in their app, or edit it with you: you choose.")}</small>
