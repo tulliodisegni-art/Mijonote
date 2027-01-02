@@ -4,7 +4,7 @@ import { chargeServeur } from "../lecture/moteur.mjs";
 const serveur = await chargeServeur();
 const dormir = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const PIXEL = "data:image/png;base64,iVBORw0KGgo=";
-const RECETTE = { titre: "Gâteau au yaourt", type: "sucré", categorie: "Gâteau", portions: 4, ingredients: [{ groupe: "", items: [{ q: 200, unite: "g", nom: "farine" }] }], etapes: [{ titre: "Mélanger", texte: "Mélanger." }] };
+const RECETTE = { titre: "Gâteau au yaourt", type: "sucré", categorie: "Gâteau", portions: 4, ingredients: [{ groupe: "", items: [{ q: 200, unite: "g", nom: "farine" }] }], etapes: [{ titre: "Mélanger", texte: "Mélanger." }, { titre: "Verser", texte: "Verser dans le moule." }, { titre: "Cuire", texte: "Cuire au four 30 minutes." }] };
 const LEGENDE = "200 g de farine, mélanger avec le lait et les œufs, puis cuire au four 30 minutes à 180 °C";
 const PESEE = { portions: 8, pesees: [{ ing: "200 g de farine", nom: "Farine de blé", g: 200 }], nutrition: { kcal: 100, proteines: 3, glucides: 20, lipides: 1 }, sport: ["léger"] };
 
@@ -40,7 +40,7 @@ async function joue({ attente = true, recetteMs = 50, peseeMs = 50, recette = { 
     e.efforts.push(b.output_config.effort);
     const sans = b.thinking?.type === "disabled"; if (!p) e.demandes.push(sans ? "vite" : "normale"); else if (sans) e.demandes.push("pesée vite");
     await dormir(p ? peseeMs : recetteMs);
-    const o = p ? pesee : sans && vite ? vite : recette;
+    const o = p ? pesee : sans ? vite || recette : recette;
     return o ? { ok: true, status: 200, json: async () => ({ content: [{ type: "text", text: JSON.stringify(o) }], stop_reason: "end_turn" }) } : { ok: false, status: 529, json: async () => ({}) };
   };
   globalThis.Deno = { env: { get: (k) => ({ ANTHROPIC_API_KEY: "fausse-cle", ...reglages })[k] } };
@@ -61,7 +61,7 @@ const dit = (ok, t) => { n++; if (!ok) rate++; console.log(`  ${ok ? "✓" : "�
   dit(e.docs.length === 1 && e.docs[0].pesees?.[0]?.g === 200, "la pesée arrivée ensuite est rangée avec la recette");
   dit(e.docs[0]?.nutrition?.kcal === 200 && e.docs[0]?.sport?.[0] === "léger", "ses valeurs suivent les portions de la recette");
   dit(e.ligne.etat === "fait" && e.photos.size === 1 && !!e.docs[0].photo, "la photo de couverture est rangée");
-  dit(e.efforts.every((x) => x === "low"), "la lecture part en réglage rapide");
+  dit(e.efforts.sort().join() === "low,medium", "sans réflexion : effort « medium » (étapes entières) ; pesée : « low »");
   dit(e.demandes.join() === "vite", "légende en français : lue sans réflexion, la pesée garde la sienne");
 }
 {
@@ -74,16 +74,23 @@ for (const [langue, legende] of [["turc", "500 gr kıyma, 2 soğan, 1 paket maka
   dit(e.demandes.join() === "normale", `légende en ${langue} : lue avec réflexion`);
 }
 {
-  const e = await joue({ vite: { recettes: [{ ...RECETTE, etapes: [{ titre: "Cuire", texte: "Cuire à 65 °C à cœur." }] }] } });
+  const e = await joue({ vite: { recettes: [{ ...RECETTE, etapes: [...RECETTE.etapes, { titre: "Cuire", texte: "Cuire à 65 °C à cœur." }] }] } });
   dit(e.demandes.join() === "vite,normale" && !JSON.stringify(e.docs).includes("65 °C"), "température absente de la légende : relue avec réflexion");
 }
 {
-  const e = await joue({ legende: "200 g de farine, mélanger avec le lait et les œufs, puis cuire au four pendant 30 minutes", vite: { recettes: [{ ...RECETTE, etapes: [{ titre: "Cuire", texte: "Cuire à 200 °C (à vérifier)." }] }] } });
+  const e = await joue({ legende: "200 g de farine, mélanger avec le lait et les œufs, puis cuire au four pendant 30 minutes", vite: { recettes: [{ ...RECETTE, etapes: [...RECETTE.etapes, { titre: "Cuire", texte: "Cuire à 200 °C (à vérifier)." }] }] } });
   dit(e.demandes.join() === "vite", "aucune température dans la légende : pas de relecture pour rien");
 }
 {
   const e = await joue({ recette: { recettes: [{ ...RECETTE, ingredients: [], etapes: [] }] } });
   dit(e.demandes.join() === "vite,normale" && /pas trouvé de recette/.test(e.ligne.resultat.erreur) && e.photos.size === 0, "un plat sans ingrédients ni étapes : « pas de recette » après une seule relecture");
+}
+{
+  const parties = ["Biscuit", "Crème", "Ganache", "Praliné", "Croustillant"].map((groupe) => ({ ...RECETTE.ingredients[0], groupe }));
+  const e = await joue({ vite: { recettes: [{ ...RECETTE, ingredients: parties }] } });
+  dit(e.demandes.join() === "vite,normale", "3 étapes pour 5 parties : relue avec réflexion");
+  const f = await joue({ vite: { recettes: [{ ...RECETTE, ingredients: parties }] }, recette: null });
+  dit(f.docs.length === 1 && f.ligne.etat === "fait", "et si la relecture échoue, la 1re lecture est gardée");
 }
 {
   const e = await joue({ vite: { recettes: [] } });

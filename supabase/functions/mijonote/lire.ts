@@ -7,7 +7,7 @@
 //   recette est rangée (resultat = ce que la fenêtre montre). En cas d'échec, etat redevient vide : l'appli le lit à la prochaine
 //   ouverture, comme avant (lien gardé « en attente » dans Ajouter si la lecture rate encore).
 // - Mêmes consignes que l'appli (consignes.ts, recopiées de src/mijonote.html par scripts/consignes_serveur.mjs).
-import { CATS, degresSurs, GOALS, lectureVite, RULES, SCHEMA, VITE_NOTE } from "./consignes.ts";
+import { CATS, degresSurs, GOALS, lectureSure, lectureVite, RULES, SCHEMA, VITE_NOTE } from "./consignes.ts";
 // Plafond du jour des comptes Jobello, lu comme dans la fonction « ia » (0 permis, défaut 300)
 const totalJobello = () => { const t = (Deno.env.get("IA_TOTAL_JOBELLO") || "").trim(); const v = Number(t); return t && Number.isFinite(v) && v >= 0 ? v : 300; };
 
@@ -175,7 +175,7 @@ function parseJ(t: string) {
 // trois quarts à réfléchir. Mesuré sur 12 liens, 2 passages, depuis que la pesée est à part : « low » = 15 s en médiane, 28 s au
 // pire, note 93 ; « medium » = 22 s, 68 s au pire (une lecture coupée), note 86. « low » devient donc le réglage de départ.
 // Ensuite, pour un texte en français (lectureVite), la recette est lue sans réflexion : 5 s en médiane, 12 s au pire, même fidélité.
-// Un doute (rien trouvé, température absente du texte) la fait relire en « low ». Secret MJ_VITE=non pour l'arrêter.
+// Un doute (rien trouvé, température absente du texte, trop peu d'étapes) la fait relire en « low ». Secret MJ_VITE=non pour l'arrêter.
 type Essai = { text: string; fin: string; sortie: number; ms: number };
 async function claude(prompt: string, effort: string, limite: number, quoi = "recette", reflexion = true): Promise<Essai | null> {
   const ak = Deno.env.get("ANTHROPIC_API_KEY");
@@ -240,11 +240,12 @@ async function lireIA(prompt: string, fin: number, double?: { sans: string; nutr
   const limite = Math.min(60_000, reste() - 45_000);
   // 1re lecture : au plus 60 s (une lecture normale prend 10 à 25 s), pour laisser le temps de la refaire
   const pesee: Promise<any> | null = double ? claude(double.nutri, effort, limite, "pesee").then((b) => b && b.fin !== "max_tokens" && b.fin !== "refusal" ? parseJ(b.text) : null).catch(() => null) : null;
-  // vite = le texte à lire, s'il peut l'être sans réflexion : une lecture vide ou une température qu'il ne contient pas ne suffit pas
-  let o: any = null;
+  // vite = le texte à lire, s'il peut l'être sans réflexion : une lecture vide, une température qu'il ne contient
+  // pas ou trop peu d'étapes ne suffisent pas (lectureSure). Effort « medium » : même sans réflexion, « low » raccourcit les étapes
+  let o: any = null, secours: any = null;
   if (vite && double) {
-    o = lisible(await claude(`${double.sans}\n\n${VITE_NOTE}`, "low", Math.min(25_000, limite), "recette", false));
-    if (o && (!o.recettes.length || !degresSurs(o, vite))) { console.log(JSON.stringify({ lire: "relue", vide: !o.recettes.length })); o = null; }
+    o = lisible(await claude(`${double.sans}\n\n${VITE_NOTE}`, "medium", Math.min(25_000, limite), "recette", false));
+    if (o && !lectureSure(o, vite)) { console.log(JSON.stringify({ lire: "relue", vide: !o.recettes.length })); secours = o.recettes.length && degresSurs(o, vite) ? o : null; o = null; }
   }
   if (!o) {
     const e = await claude(double ? double.sans : prompt, effort, Math.min(limite, reste() - 45_000));
@@ -254,6 +255,7 @@ async function lireIA(prompt: string, fin: number, double?: { sans: string; nutr
   if (o) return { o, pesee: o.recettes.length ? pesee : null };
   o = lisible(await claude(prompt, "low", Math.min(50_000, reste() - 15_000)));
   if (o) return { o, pesee: null };
+  if (secours) return { o: secours, pesee }; // Claude ne répond plus : mieux vaut la 1re lecture que rien
   const g = await gemini(prompt, fin);
   if (g) try { return { o: parseJ(g), pesee: null }; } catch { /* illisible */ }
   throw new Error("IA indisponible");

@@ -16,3 +16,7 @@ export const degresSurs: (o: any, t: string) => boolean = function degresSurs(o,
   const vus=new Set(String(t||"").match(/\d+/g)||[]);
   return [...JSON.stringify(o||{}).matchAll(/(\d+)(?:[.,]\d+)?\s*°/g)].every(m=>vus.has(m[1]));
 };
+export const lectureSure: (o: any, t: string) => boolean = function lectureSure(o,t){
+  const l=o&&Array.isArray(o.recettes)?o.recettes:[];
+  return l.length>0&&degresSurs(o,t)&&l.every(r=>{const n=(Array.isArray(r&&r.ingredients)?r.ingredients:[]).length;return (Array.isArray(r&&r.etapes)?r.etapes:[]).length>=(r&&r.base?1:Math.max(2,Math.ceil(n*1.5)))});
+};
