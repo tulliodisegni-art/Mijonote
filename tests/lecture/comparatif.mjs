@@ -3,6 +3,7 @@
 //   ESSAI_CLE=... node tests/lecture/comparatif.mjs <dossier des cas>          affiche le nombre d'appels, sans rien envoyer
 //   ESSAI_CLE=... node tests/lecture/comparatif.mjs <dossier des cas> --oui    lance (reprend où il s'était arrêté)
 //   node tests/lecture/comparatif.mjs <dossier des cas> --rejouer              renote les réponses enregistrées, aucun appel
+//   --sans-reflexion : l'IA répond sans réfléchir avant (Haiku seulement)
 //   options : --passages 2  --modeles a,b  --effort medium  --sortie <dossier>  --url <adresse>
 //
 // Les cas et les réponses restent HORS du dépôt (il est public). Un cas = un dossier avec :
@@ -35,7 +36,7 @@ const EN_MEME_TEMPS = 3;
 
 const args = process.argv.slice(2);
 const stop = (m) => { console.error(m); process.exit(1); };
-const AVEC_VALEUR = ["--passages", "--modeles", "--effort", "--sortie", "--url"], SANS_VALEUR = ["--oui", "--rejouer"];
+const AVEC_VALEUR = ["--passages", "--modeles", "--effort", "--sortie", "--url"], SANS_VALEUR = ["--oui", "--rejouer", "--sans-reflexion"];
 const opt = {}, libres = [];
 for (let i = 0; i < args.length; i++) {
   if (AVEC_VALEUR.includes(args[i])) opt[args[i]] = args[++i];
@@ -141,7 +142,7 @@ if (!rejouer) {
       const r = await fetch(opt["--url"] || URL_FN, {
         method: "POST", signal: AbortSignal.timeout(150_000),
         headers: { "content-type": "application/json", apikey: APIKEY },
-        body: JSON.stringify({ action: "essai", cle, brut: true, modele: m, effort, consigne: demande, ...(images.length ? { images } : {}) }),
+        body: JSON.stringify({ action: "essai", cle, brut: true, modele: m, effort, ...(opt["--sans-reflexion"] ? { reflexion: false } : {}), consigne: demande, ...(images.length ? { images } : {}) }),
       });
       const o = await r.json().catch(() => ({}));
       if (r.status === 404) arret = "clé refusée (ou nouvelle version du serveur pas encore en ligne)";
