@@ -2781,7 +2781,11 @@ function notForMe(r,g=gouts){
 const forMe=list=>list.filter(r=>arr(r.ingredients).length&&arr(r.etapes).length&&!/^(Recette sans titre|Untitled recipe)$/.test(r.titre)&&!notForMe(r));
 // les goûts ne partent vers l'IA (demande d'idée) que si la personne l'a coché dans Mes goûts ; sinon le tri se fait ici, sur l'appareil
 const goutsIA=()=>ls.get("goutsia",false)===true;
-const goutsLine=()=>{if(!goutsIA())return "";const g=gouts,p=[];const d=DIETS.find(x=>x[0]===(g.regime||""));if(g.regime)p.push(L("régime : ","diet: ")+d[1]);if(arr(g.allergies).length)p.push(L("allergies / à éviter absolument : ","allergies / strictly avoid: ")+g.allergies.map(a=>(ALLERG.find(x=>x[0]===a)||[0,a])[1]).join(", "));if(g.pasAime)p.push(L("n'aime pas : ","dislikes: ")+g.pasAime);if(g.objectif)p.push(L("objectif : ","goal: ")+GOALS_ME.find(x=>x[0]===g.objectif)[1]);return p.join(" ; ")};
+const goutsLine=()=>{if(!goutsIA())return "";const g=gouts,p=[];const d=DIETS.find(x=>x[0]===(g.regime||""));if(g.regime)p.push(L("régime : ","diet: ")+d[1]);if(arr(g.allergies).length)p.push(L("allergies / à éviter absolument : ","allergies / strictly avoid: ")+g.allergies.map(a=>(ALLERG.find(x=>x[0]===a)||[0,a])[1]).join(", "));if(g.pasAime)p.push(L("n'aime pas : ","dislikes: ")+g.pasAime);return p.join(" ; ")};
+// L'objectif (« Prendre du muscle »…) n'est pas une règle : envoyé avec les goûts stricts, il écartait les recettes demandées (« aucun dessert
+// caramel adapté à la prise de muscle », Tullio, 02/01/2027). Pour une envie, il ne part que si la demande parle elle-même de sport ou de santé.
+const RX_SPORT=/\b(sport|protein|muscl|muscu|seance|entrainement|training|workout|gym|fitness|leger|healthy|sains?\b|saine|sante\b|equilibr|balanced|calori|regime\b|diet|maigr|mincir|minceur|poids\b|weight|lean\b|light\b)/;
+const objectifLine=(q=null)=>{const o=goutsIA()&&GOALS_ME.find(x=>x[0]&&x[0]===gouts.objectif);return o&&(q==null||RX_SPORT.test(norm(q)))?`Son objectif de fond, pour information : ${o[1]}. Il sert SEULEMENT à départager deux recettes qui vont aussi bien l'une que l'autre : n'écarte aucune recette à cause de lui et n'en parle pas dans tes textes.\n`:""};
 
 /* ---------- idée du jour : selon ta journée, la saison, le jour et tes habitudes ---------- */
 // two groups, one choice in each (so at most two tags, and they never contradict)
@@ -6129,27 +6133,33 @@ async function saveAll(btn){
   render();mjTitre();if(n)toast(n+" recette"+(n>1?"s":"")+" ajoutée"+(n>1?"s":"")+(withPhoto.rate?L(` (${withPhoto.rate} sans photo : plus de place sur le téléphone ?)`,` (${withPhoto.rate} without photo: phone storage full?)`):""),{ms:8000,label:L("Voir","View"),fn:()=>{$("#sheet").hidden||closeSheet();st.view="lib";render();window.scrollTo(0,0)}});
 }
 const ETYPES=[["tout","Les deux","Both"],["salé","Salé","Savoury"],["sucré","Sucré","Sweet"]];
-async function ask(){
-  const a=st.ask;if(!a.q.trim()||a.busy)return;if(window.MJ&&MJ.formule){const fin=enCours('#app [data-act="askq"],#app [data-act="askretry"],#app [data-envie]');try{if(!(await MJ.formule.plus("idees")))return}finally{fin()}}mq("idee_demandee");a.busy=true;a.err="";a.retry=false;a.res=null;a.t=st.etype;render();
-  const typeLine=a.t==="tout"?"":`Il veut du ${a.t} : ne propose QUE des recettes de type « ${a.t} » (et une idée hors des livres ${a.t}e si besoin), jamais de ${a.t==="salé"?"sucré":"salé"}.\n`;
-  ctl=new AbortController();
-  const prompt=`Tu aides quelqu'un à choisir quoi cuisiner parmi les recettes de SES livres de cuisine.
+// la consigne d'une envie, à part pour être testée (tests/envie)
+function consigneEnvie(q,t="tout"){
+  const typeLine=t==="tout"?"":`Il veut du ${t} : ne propose QUE des recettes de type « ${t} » (et une idée hors des livres ${t}e si besoin), jamais de ${t==="salé"?"sucré":"salé"}.\n`;
+  return `Tu aides quelqu'un à choisir quoi cuisiner parmi les recettes de SES livres de cuisine.
 Voici ses recettes, une par ligne : id | titre | type | catégorie | thèmes | envies | saison | temps total | ingrédients
 §IDX§
 
-Sa demande : « ${a.q.trim()} »
+Sa demande : « ${q.trim()} »
 ${typeLine}${goutsLine()?`Ses goûts (à respecter STRICTEMENT, une recette qui ne les respecte pas est exclue, même si elle colle à la demande) : ${goutsLine()}.
-`:""}
+`:""}${objectifLine(q)}
 (nous sommes le ${new Date().toLocaleDateString("fr-FR",{day:"numeric",month:"long"})}, tiens compte de la saison si c'est pertinent)
 
-Si la demande parle de sport, de protéines, de léger, de healthy, de végétarien ou de vegan, ne garde QUE des recettes qui le sont vraiment : protéiné veut dire riche en protéines ET maigre (pas de croque-monsieur, de plats frits, très fromagés ou à la crème) ; léger et healthy veulent dire peu caloriques et peu gras. Mieux vaut 1 ou 0 résultat qu'une recette à l'opposé de la demande.
-Repères santé à respecter (ANSES, OMS, règlement UE 1924/2006, ISSN) : « riche en protéines » = au moins 20 % des calories venant des protéines et 20 à 40 g par portion ; lipides sous ~35 % des calories, graisses saturées sous 10 à 12 % ; repas principal ≈ 600 à 700 kcal ; « léger » ≤ 450 kcal.
-Choisis jusqu'à 5 recettes de la liste qui correspondent le mieux, de la meilleure à la moins bonne, avec une raison courte et concrète (1 phrase, tutoiement).
+C'est SA DEMANDE qui décide, telle qu'elle est écrite : n'y ajoute aucun critère qu'elle ne contient pas (sport, protéines, calories, santé…). Un dessert gourmand n'a pas à être léger ni protéiné.
+SEULEMENT si la demande parle de sport, de protéines, de léger, de healthy, de végétarien ou de vegan, ne garde QUE des recettes qui le sont vraiment : protéiné veut dire riche en protéines ET maigre (pas de croque-monsieur, de plats frits, très fromagés ou à la crème) ; léger et healthy veulent dire peu caloriques et peu gras. Mieux vaut alors 1 ou 0 résultat qu'une recette à l'opposé de la demande. Repères santé dans ce cas (ANSES, OMS, règlement UE 1924/2006, ISSN) : « riche en protéines » = au moins 20 % des calories venant des protéines et 20 à 40 g par portion ; lipides sous ~35 % des calories, graisses saturées sous 10 à 12 % ; repas principal ≈ 600 à 700 kcal ; « léger » ≤ 450 kcal.
+Choisis jusqu'à 5 recettes de la liste qui correspondent le mieux, de la meilleure à la moins bonne, avec une raison courte et concrète (1 phrase, tutoiement) qui dit en quoi elle répond à la demande.
 N'utilise QUE des id de la liste. Si rien ne correspond vraiment, ou s'il y a moins de 2 bonnes correspondances, propose aussi une idée hors des livres dans "idee" (recette complète) ; sinon "idee": null.
+Une limite écrite dans la demande (temps, prix, ingrédient à éviter) se respecte : pas de recette qui la dépasse.
+"message" présente ce que tu proposes et ne parle que de la demande. N'y cite que des recettes présentes dans "recettes" ou "idee". Si "recettes" n'est pas vide, n'écris JAMAIS que tu n'as rien trouvé. Si "recettes" est vide, dis-le en une phrase simple et annonce l'idée.
 
 Réponds UNIQUEMENT en JSON :
 {"message": "1 à 2 phrases chaleureuses, tutoiement", "recettes":[{"id":"...","raison":"..."}], "idee": null | RECETTE}
 RECETTE suit ce schéma : ${SCHEMA}`;
+}
+async function ask(){
+  const a=st.ask;if(!a.q.trim()||a.busy)return;if(window.MJ&&MJ.formule){const fin=enCours('#app [data-act="askq"],#app [data-act="askretry"],#app [data-envie]');try{if(!(await MJ.formule.plus("idees")))return}finally{fin()}}mq("idee_demandee");a.busy=true;a.err="";a.retry=false;a.res=null;a.t=st.etype;render();
+  ctl=new AbortController();
+  const prompt=consigneEnvie(a.q,a.t);
   try{const out=await sample.json(fitIndex(prompt,a.q,a.t),{signal:ctl.signal,cache:false});a.res=normRes(out)}
   catch(e){a.err=e?.code==="api_error"?L("La recherche n'a pas marché. Réessaie dans un instant.","The search failed. Try again in a moment."):errText(e);a.retry=reessayable(e)}
   a.busy=false;render();
@@ -6165,7 +6175,7 @@ ${f.extra.trim()?`La personne précise : « ${f.extra.trim()} »`:""}`:`La perso
 2. Parmi les recettes de SES livres ci-dessous, trouve jusqu'à 5 recettes réalisables ou presque. Considère comme disponibles les basiques du placard : sel, poivre, huile, vinaigre, farine, sucre, épices courantes. Classe d'abord celles où il manque le moins de choses. Pour chacune, donne "manquants" (liste courte des ingrédients importants absents ; [] si rien ne manque) et une raison en 1 phrase (tutoiement).
 3. Propose toujours dans "idee" UNE recette hors des livres faisable avec ce qu'il y a (recette complète).
 ${goutsLine()?`Ses goûts (à respecter STRICTEMENT, une recette qui ne les respecte pas est exclue) : ${goutsLine()}.`:""}
-
+${objectifLine()}
 Recettes (id | titre | type | catégorie | thèmes | envies | saison | temps total | ingrédients) :
 §IDX§
 
