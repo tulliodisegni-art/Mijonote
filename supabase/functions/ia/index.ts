@@ -27,6 +27,9 @@ import Anthropic from "npm:@anthropic-ai/sdk@1";
 //   On commence par le modèle léger (c'est lui qui répond, en une à deux secondes), aucun essai n'attend plus de RAPIDE_MS,
 //   et le tout ne dépasse pas RAPIDE_TOTAL_MS : un modèle qui ne répond pas ne bloque plus les suivants. Raison : le 2026-11-25,
 //   des appels sont restés 150 secondes sans réponse (jusqu'à l'arrêt de la fonction) parce qu'un des premiers modèles ne répondait pas.
+// « lecture » (02/01/2027, Mijonote : recette lue dans un texte ou une légende, sans image) : Haiku en effort « low », sans le délai
+//   court de « rapide ». Mesuré sur 12 vrais liens : 15 s au lieu de 22 s, et de meilleures notes (voir mijonote/lire.ts).
+// « vite » (avec « lecture ») : texte en français, sans réflexion du tout (5 s) ; l'appli redemande avec réflexion si elle a un doute.
 //   Sans « rapide », rien ne change pour l'appelant : mêmes modèles, même ordre, pas de délai.
 // 21/12/2026 (version 19) : plafonds pour tout le monde par jour (IA_PLAFOND_TOTAL 3000, IA_QUALITE_TOTAL 300), en plus de ceux par adresse IP.
 // 25/12/2026 (version 23, demande de Tullio : « limiter pour chaque appli ») : un plafond du jour PAR APPLI au lieu d'un seul pour toutes.
@@ -234,7 +237,7 @@ const HAIKU = "claude-haiku-5-5";
 const QUALITE = Deno.env.get("IA_MODELE_QUALITE") || "claude-opus-5-5";
 const PHOTO = "claude-sonnet-5-6";
 let client: Anthropic | null = null;
-async function claude(prompt: string, images: string[], rapide: boolean, model: string, relance = false): Promise<{ text: string; truncated: boolean } | null> {
+async function claude(prompt: string, images: string[], rapide: boolean, model: string, relance = false, lecture = false, vite = false): Promise<{ text: string; truncated: boolean } | null> {
   const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
   if (!apiKey) return null;
   client ??= new Anthropic({ apiKey });
@@ -243,7 +246,8 @@ async function claude(prompt: string, images: string[], rapide: boolean, model: 
     const res = await client.messages.create({
       model,
       max_tokens: 16000,
-      output_config: { effort: rapide || relance ? "low" : "medium" },
+      ...(vite && model === HAIKU && !relance ? { thinking: { type: "disabled" as const } } : {}),
+      output_config: { effort: rapide || relance || lecture ? "low" : "medium" },
       messages: [{
         role: "user",
         content: [
@@ -284,7 +288,7 @@ Deno.serve(async (req) => {
   if (g === "origine") return json({ error: "non autorisé" }, 403);
   if (g === "quota") return json({ error: "trop de demandes aujourd'hui", status: 429 }, 429);
   try {
-    const { prompt, images = [], audio: audioIn = null, web = false, rapide = false, qualite = false, photo = false } = await req.json();
+    const { prompt, images = [], audio: audioIn = null, web = false, rapide = false, qualite = false, photo = false, lecture = false, vite = false } = await req.json();
     if (typeof prompt !== "string" || !prompt || prompt.length > 80000 || !Array.isArray(images) || images.length > 6) {
       return json({ error: "requête invalide" }, 400);
     }
@@ -303,7 +307,8 @@ Deno.serve(async (req) => {
       const lirePhoto = !soigne && (photo === true || photoAncienne(prompt)) && rapide !== true && images.length > 0 && qui?.appli === "jobello" &&
         (await garde(req, "ia-photo", PHOTO_JOUR, qui, true)) === null;
       const debut = Date.now();
-      let t = await claude(prompt, images, rapide === true, soigne ? QUALITE : lirePhoto ? PHOTO : HAIKU);
+      const lireTexte = lecture === true && !soigne && !images.length;
+      let t = await claude(prompt, images, rapide === true, soigne ? QUALITE : lirePhoto ? PHOTO : HAIKU, false, lireTexte, lireTexte && vite === true);
       // Sonnet indisponible (panne, saturation) : Haiku essaie avant Gemini, s'il reste du temps avant l'arrêt de la fonction (150 s)
       if (!t && lirePhoto && Date.now() - debut < 60_000) t = await claude(prompt, images, false, HAIKU, true);
       if (t) return json(t.truncated ? { text: t.text, truncated: true } : { text: t.text });

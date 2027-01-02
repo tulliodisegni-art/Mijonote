@@ -7,7 +7,7 @@
 //   recette est rangée (resultat = ce que la fenêtre montre). En cas d'échec, etat redevient vide : l'appli le lit à la prochaine
 //   ouverture, comme avant (lien gardé « en attente » dans Ajouter si la lecture rate encore).
 // - Mêmes consignes que l'appli (consignes.ts, recopiées de src/mijonote.html par scripts/consignes_serveur.mjs).
-import { CATS, GOALS, RULES, SCHEMA } from "./consignes.ts";
+import { CATS, degresSurs, GOALS, lectureVite, RULES, SCHEMA, VITE_NOTE } from "./consignes.ts";
 // Plafond du jour des comptes Jobello, lu comme dans la fonction « ia » (0 permis, défaut 300)
 const totalJobello = () => { const t = (Deno.env.get("IA_TOTAL_JOBELLO") || "").trim(); const v = Number(t); return t && Number.isFinite(v) && v >= 0 ? v : 300; };
 
@@ -174,8 +174,10 @@ function parseJ(t: string) {
 // 02/01/2027 (Tullio : « le temps de chargement d'ajout de recette est très long ») : 24 à 55 s sur ses vrais partages, dont les
 // trois quarts à réfléchir. Mesuré sur 12 liens, 2 passages, depuis que la pesée est à part : « low » = 15 s en médiane, 28 s au
 // pire, note 93 ; « medium » = 22 s, 68 s au pire (une lecture coupée), note 86. « low » devient donc le réglage de départ.
+// Ensuite, pour un texte en français (lectureVite), la recette est lue sans réflexion : 5 s en médiane, 12 s au pire, même fidélité.
+// Un doute (rien trouvé, température absente du texte) la fait relire en « low ». Secret MJ_VITE=non pour l'arrêter.
 type Essai = { text: string; fin: string; sortie: number; ms: number };
-async function claude(prompt: string, effort: string, limite: number, quoi = "recette"): Promise<Essai | null> {
+async function claude(prompt: string, effort: string, limite: number, quoi = "recette", reflexion = true): Promise<Essai | null> {
   const ak = Deno.env.get("ANTHROPIC_API_KEY");
   if (!ak || limite < 5_000) return null;
   const t0 = Date.now();
@@ -183,12 +185,12 @@ async function claude(prompt: string, effort: string, limite: number, quoi = "re
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST", signal: AbortSignal.timeout(limite),
       headers: { "x-api-key": ak, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: "claude-haiku-5-5", max_tokens: 16000, output_config: { effort }, messages: [{ role: "user", content: prompt }] }),
+      body: JSON.stringify({ model: "claude-haiku-5-5", max_tokens: 16000, ...(reflexion ? {} : { thinking: { type: "disabled" } }), output_config: { effort }, messages: [{ role: "user", content: prompt }] }),
     });
     const o = await r.json().catch(() => ({}));
     const text = arr(o?.content).filter((b: any) => b?.type === "text").map((b: any) => b.text).join("");
     const e = { text, fin: String(o?.stop_reason || r.status), sortie: +o?.usage?.output_tokens || 0, ms: Date.now() - t0 };
-    console.log(JSON.stringify({ lire: "claude", quoi, effort, status: r.status, fin: e.fin, sortie: e.sortie, ms: e.ms, texte: text.length }));
+    console.log(JSON.stringify({ lire: "claude", quoi, effort, reflexion, status: r.status, fin: e.fin, sortie: e.sortie, ms: e.ms, texte: text.length }));
     return r.ok ? e : null;
   } catch (err) {
     console.log(JSON.stringify({ lire: "claude", quoi, effort, ms: Date.now() - t0, erreur: String((err as Error)?.message || err).slice(0, 120) }));
@@ -227,13 +229,19 @@ function lisible(e: Essai | null): any {
 // route (« pesee ») : c'est travail() qui la met dans la recette. Si elle n'arrive pas, l'appli la calcule elle-même plus tard,
 // comme pour une recette ajoutée à la main. Si la lecture échoue, on refait la lecture complète (prompt), puis par Gemini.
 type Lecture = { o: any; pesee: Promise<any> | null };
-async function lireIA(prompt: string, fin: number, double?: { sans: string; nutri: string }): Promise<Lecture> {
+async function lireIA(prompt: string, fin: number, double?: { sans: string; nutri: string }, vite = ""): Promise<Lecture> {
   const reste = () => fin - Date.now();
   const effort = ["low", "medium", "high"].includes(Deno.env.get("MJ_EFFORT") || "") ? Deno.env.get("MJ_EFFORT")! : "low";
   const limite = Math.min(60_000, reste() - 45_000);
   // 1re lecture : au plus 60 s (une lecture normale prend 10 à 25 s), pour laisser le temps de la refaire
   const pesee: Promise<any> | null = double ? claude(double.nutri, effort, limite, "pesee").then((b) => b && b.fin !== "max_tokens" && b.fin !== "refusal" ? parseJ(b.text) : null).catch(() => null) : null;
-  let o = lisible(await claude(double ? double.sans : prompt, effort, limite));
+  // vite = le texte à lire, s'il peut l'être sans réflexion : une lecture vide ou une température qu'il ne contient pas ne suffit pas
+  let o: any = null;
+  if (vite && double) {
+    o = lisible(await claude(`${double.sans}\n\n${VITE_NOTE}`, "low", Math.min(25_000, limite), "recette", false));
+    if (o && (!o.recettes.length || !degresSurs(o, vite))) { console.log(JSON.stringify({ lire: "relue", vide: !o.recettes.length })); o = null; }
+  }
+  o = o || lisible(await claude(double ? double.sans : prompt, effort, Math.min(limite, reste() - 45_000)));
   if (o) return { o, pesee: o.recettes.length ? pesee : null };
   o = lisible(await claude(prompt, "low", Math.min(50_000, reste() - 15_000)));
   if (o) return { o, pesee: null };
@@ -466,7 +474,7 @@ async function travail(sb: SB, lire: Lecteur, job: { id: string; owner: string; 
     const envoiPhoto = rangerPhoto(sb, owner, image);
     const jeter = async () => { const p = await envoiPhoto; if (p) await sb.storage.from("fichiers").remove([`${owner}/mijonote/${p}`]).catch(() => {}); };
     let lecture: Lecture;
-    try { lecture = await lireIA(consigne(url, plat, txt, liste, en), fin, double ? { sans: consigne(url, plat, txt, liste, en, SCHEMA_SANS), nutri: consigneNutri(url, plat, txt, en) } : undefined); }
+    try { lecture = await lireIA(consigne(url, plat, txt, liste, en), fin, double ? { sans: consigne(url, plat, txt, liste, en, SCHEMA_SANS), nutri: consigneNutri(url, plat, txt, en) } : undefined, !en && Deno.env.get("MJ_VITE") !== "non" && lectureVite(txt) ? txt : ""); }
     catch (e) { await jeter(); throw e; }
     const { o: out, pesee } = lecture;
     if (!attente) { const n = await auPlus(pesee, ATTENTE_PESEE_MS); if (n) fusion(out, n); }
@@ -531,7 +539,7 @@ async function travail(sb: SB, lire: Lecteur, job: { id: string; owner: string; 
           choix = String(e.etat || "");
         }
       }
-      if (choix === "ignore") { console.log(JSON.stringify({ lire: "ignorée" })); return await finir(sb, id, "fait", { ignore: true, recettes: vues }, vues[0].titre); }
+      if (choix === "ignore") { console.log(JSON.stringify({ lire: "ignorée" })); await jeter(); return await finir(sb, id, "fait", { ignore: true, recettes: vues }, vues[0].titre); }
       // « garder », ou fenêtre fermée sans choisir : on range quand même (Tullio : « qu'il continue d'enregistrer »)
       if (choix && choix !== "garder") return;
       // fiches ignorées une à une dans la fenêtre (action « decider », choix « retirer ») : elles ne sont pas rangées
@@ -544,7 +552,7 @@ async function travail(sb: SB, lire: Lecteur, job: { id: string; owner: string; 
         for (const id2 of lies(true)) if (id2 && !gardes.has(id2) && !ids_rangees.includes(id2)) sans.add(id2);
         for (let i = plan.length - 1; i >= 0; i--) if (sans.has(plan[i].k)) plan.splice(i, 1);
         for (let i = ids_rangees.length - 1; i >= 0; i--) if (sans.has(ids_rangees[i])) { ids_rangees.splice(i, 1); vues.splice(i, 1); }
-        if (!ids_rangees.length) return await finir(sb, id, "fait", { ignore: true, recettes: [] });
+        if (!ids_rangees.length) { await jeter(); return await finir(sb, id, "fait", { ignore: true, recettes: [] }); }
       }
     }
     if (attente && fichePrincipale) {
