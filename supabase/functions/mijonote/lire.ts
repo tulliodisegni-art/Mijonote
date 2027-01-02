@@ -171,8 +171,11 @@ function parseJ(t: string) {
 // une minute pour une recette coupée, deux fois de suite (« réponse illisible »). L'appli s'en sortait parce que la fonction « ia »
 // refait alors la demande en effort « low ». Ici aussi maintenant : une lecture coupée, trop longue ou illisible est refaite en
 // « low », puis par Gemini. L'effort de la 1re lecture se règle sans redéployer (secret MJ_EFFORT).
+// 02/01/2027 (Tullio : « le temps de chargement d'ajout de recette est très long ») : 24 à 55 s sur ses vrais partages, dont les
+// trois quarts à réfléchir. Mesuré sur 12 liens, 2 passages, depuis que la pesée est à part : « low » = 15 s en médiane, 28 s au
+// pire, note 93 ; « medium » = 22 s, 68 s au pire (une lecture coupée), note 86. « low » devient donc le réglage de départ.
 type Essai = { text: string; fin: string; sortie: number; ms: number };
-async function claude(prompt: string, effort: string, limite: number): Promise<Essai | null> {
+async function claude(prompt: string, effort: string, limite: number, quoi = "recette"): Promise<Essai | null> {
   const ak = Deno.env.get("ANTHROPIC_API_KEY");
   if (!ak || limite < 5_000) return null;
   const t0 = Date.now();
@@ -185,10 +188,10 @@ async function claude(prompt: string, effort: string, limite: number): Promise<E
     const o = await r.json().catch(() => ({}));
     const text = arr(o?.content).filter((b: any) => b?.type === "text").map((b: any) => b.text).join("");
     const e = { text, fin: String(o?.stop_reason || r.status), sortie: +o?.usage?.output_tokens || 0, ms: Date.now() - t0 };
-    console.log(JSON.stringify({ lire: "claude", effort, status: r.status, fin: e.fin, sortie: e.sortie, ms: e.ms, texte: text.length }));
+    console.log(JSON.stringify({ lire: "claude", quoi, effort, status: r.status, fin: e.fin, sortie: e.sortie, ms: e.ms, texte: text.length }));
     return r.ok ? e : null;
   } catch (err) {
-    console.log(JSON.stringify({ lire: "claude", effort, ms: Date.now() - t0, erreur: String((err as Error)?.message || err).slice(0, 120) }));
+    console.log(JSON.stringify({ lire: "claude", quoi, effort, ms: Date.now() - t0, erreur: String((err as Error)?.message || err).slice(0, 120) }));
     return null;
   }
 }
@@ -220,31 +223,31 @@ function lisible(e: Essai | null): any {
   try { const o = parseJ(e.text); if (Array.isArray(o?.recettes) && !o.recettes.length) return o; return arr(o?.recettes).some((r: any) => arr(r?.ingredients).some((g: any) => !Array.isArray(g?.items) || g.items.length) || arr(r?.etapes).length) ? o : null; } catch { return null; }
 }
 // double (25/12/2026, mesuré : 30 s au lieu de 55 à 65 s, même recette) : la recette sans les pesées, et en même temps une
-// 2e demande qui pèse les ingrédients et calcule la nutrition. La pesée est mise dans la recette si elle est complète ; sinon
-// l'appli la calcule elle-même plus tard, comme pour une recette ajoutée à la main. Si la lecture échoue, on refait la
-// lecture complète (prompt) en rapide, puis par Gemini, comme avant.
-async function lireIA(prompt: string, fin: number, double?: { sans: string; nutri: string }): Promise<any> {
+// 2e demande qui pèse les ingrédients et calcule la nutrition. La recette revient dès qu'elle est prête, avec la pesée encore en
+// route (« pesee ») : c'est travail() qui la met dans la recette. Si elle n'arrive pas, l'appli la calcule elle-même plus tard,
+// comme pour une recette ajoutée à la main. Si la lecture échoue, on refait la lecture complète (prompt), puis par Gemini.
+type Lecture = { o: any; pesee: Promise<any> | null };
+async function lireIA(prompt: string, fin: number, double?: { sans: string; nutri: string }): Promise<Lecture> {
   const reste = () => fin - Date.now();
-  const effort = ["low", "medium", "high"].includes(Deno.env.get("MJ_EFFORT") || "") ? Deno.env.get("MJ_EFFORT")! : "medium";
+  const effort = ["low", "medium", "high"].includes(Deno.env.get("MJ_EFFORT") || "") ? Deno.env.get("MJ_EFFORT")! : "low";
   const limite = Math.min(60_000, reste() - 45_000);
-  // 1re lecture : au plus 60 s (une lecture normale prend 20 à 45 s), pour laisser le temps de la refaire en rapide
-  const pesee: Promise<Essai | null> | null = double ? claude(double.nutri, effort, limite).catch(() => null) : null;
+  // 1re lecture : au plus 60 s (une lecture normale prend 10 à 25 s), pour laisser le temps de la refaire
+  const pesee: Promise<any> | null = double ? claude(double.nutri, effort, limite, "pesee").then((b) => b && b.fin !== "max_tokens" && b.fin !== "refusal" ? parseJ(b.text) : null).catch(() => null) : null;
   let o = lisible(await claude(double ? double.sans : prompt, effort, limite));
-  if (o && pesee && o.recettes.length) {
-    // la recette est prête : on n'attend plus la pesée que quelques secondes (sinon l'appli la calculera elle-même)
-    let minuterie: ReturnType<typeof setTimeout> | undefined;
-    const b = await Promise.race([pesee, new Promise<null>((ok) => { minuterie = setTimeout(() => ok(null), ATTENTE_PESEE_MS); })]);
-    clearTimeout(minuterie);
-    let n: any = null;
-    if (b && b.fin !== "max_tokens" && b.fin !== "refusal") try { n = parseJ(b.text); } catch { /* sans pesée */ }
-    // la pesée porte sur la recette principale (les bases et éléments portent leurs propres valeurs, voir SCHEMA_SANS)
-    if (n) fusion(o, n);
-  }
-  if (o) return o;
-  if (effort !== "low") { o = lisible(await claude(prompt, "low", Math.min(50_000, reste() - 15_000))); if (o) return o; }
+  if (o) return { o, pesee: o.recettes.length ? pesee : null };
+  o = lisible(await claude(prompt, "low", Math.min(50_000, reste() - 15_000)));
+  if (o) return { o, pesee: null };
   const g = await gemini(prompt, fin);
-  if (g) try { return parseJ(g); } catch { /* illisible */ }
+  if (g) try { return { o: parseJ(g), pesee: null }; } catch { /* illisible */ }
   throw new Error("IA indisponible");
+}
+// la pesée si elle arrive dans le délai, sinon null
+async function auPlus(p: Promise<any> | null, ms: number): Promise<any> {
+  if (!p) return null;
+  let minuterie: ReturnType<typeof setTimeout> | undefined;
+  const n = await Promise.race([p, new Promise<null>((ok) => { minuterie = setTimeout(() => ok(null), ms); })]);
+  clearTimeout(minuterie);
+  return n;
 }
 
 // Mode « brut » de l'action « essai » (comparatif des modèles, tests/lecture/comparatif.mjs) : la consigne et les images reçues
@@ -268,6 +271,8 @@ async function essaiBrut(body: any) {
   if (octets > ESSAI_IMAGES_MAX) return refus("images trop lourdes (5 Mo au total)");
   const max = Math.round(Number(body?.max_tokens));
   const max_tokens = max >= 1 && max <= 16000 ? max : 16000;
+  const sans = body?.reflexion === false; // « reflexion: false » : l'IA répond sans réfléchir avant (Haiku seulement)
+  if (sans && modele !== "claude-haiku-5-5") return refus("ce modèle réfléchit toujours");
   const ak = Deno.env.get("ANTHROPIC_API_KEY");
   if (!ak) return { status: 503, body: { error: "clé Anthropic absente" } };
   const content = images.length
@@ -278,7 +283,7 @@ async function essaiBrut(body: any) {
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST", signal: AbortSignal.timeout(140_000),
       headers: { "x-api-key": ak, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: modele, max_tokens, output_config: { effort }, messages: [{ role: "user", content }] }),
+      body: JSON.stringify({ model: modele, max_tokens, ...(sans ? { thinking: { type: "disabled" } } : {}), output_config: { effort }, messages: [{ role: "user", content }] }),
     });
     const o = await r.json().catch(() => ({}));
     const ms = Date.now() - t0;
@@ -315,7 +320,8 @@ export async function essai(lire: Lecteur, body: any) {
   const pB = consigneNutri(url, plat, [cap, rest].filter(Boolean).join("\n\n"), body?.lang === "en");
   const doubles = double ? [(async () => {
     const t1 = Date.now();
-    const [a, b] = await Promise.all([claude(pA, "medium", 120_000), claude(pB, "medium", 120_000)]);
+    const ef = ["low", "medium", "high"].includes(body?.effort) ? body.effort : "low";
+    const [a, b] = await Promise.all([claude(pA, ef, 120_000), claude(pB, ef, 120_000, "pesee")]);
     let recettes: any = null; try { recettes = a ? arr(fusion(parseJ(a.text), b ? parseJ(b.text) : null)?.recettes) : null; } catch { /* illisible */ }
     return { effort: "double", ms: Date.now() - t1, recette: { ms: a?.ms, fin: a?.fin, sortie: a?.sortie }, pesee: { ms: b?.ms, fin: b?.fin, sortie: b?.sortie }, recettes };
   })()] : [];
@@ -376,7 +382,8 @@ const NUTRI_RX = /^ "(pesees|nutrition|sport)":/;
 const SCHEMA_SANS = SCHEMA.split("\n").filter((l) => !NUTRI_RX.test(l)).join("\n")
   + "\nPour la recette PRINCIPALE, ne donne pas les champs suivants. Pour toute AUTRE recette (base, sauce, élément de \"composants\"), ajoute-les :\n"
   + SCHEMA.split("\n").filter((l) => NUTRI_RX.test(l)).join("\n").replace(/,\s*$/, "");
-const ATTENTE_PESEE_MS = 10_000;
+const ATTENTE_PESEE_MS = 10_000; // sans la fenêtre « attente », la recette est rangée tout de suite : on attend un peu la pesée
+const ATTENTE_PESEE_CHOIX_MS = 2_000; // après « Enregistrer » dans la fenêtre : la pesée est presque toujours déjà là
 const SCHEMA_NUTRI = "{\n \"titre\": string,\n \"portions\": nombre,\n" + SCHEMA.split("\n").filter((l) => NUTRI_RX.test(l)).join("\n").replace(/,\s*$/, "") + "\n}";
 function consigneNutri(url: string, plat: string, texte: string, en: boolean) {
   return `Tu es un diététicien qui calcule les valeurs nutritionnelles d'une recette ${plat ? `vue sur ${plat} (${url})` : url ? `du site ${host(url)}` : "copiée par la personne"}.
@@ -389,9 +396,11 @@ Réponds UNIQUEMENT avec ce JSON :
 ${SCHEMA_NUTRI}
 ${en ? "Food names stay in French (Ciqual)." : "Tout en français."}`;
 }
-// fusionne la pesée dans la 1re recette qui n'est pas une base ; les valeurs par portion suivent son nombre de portions
+// la recette principale : la 1re qui n'est pas une base
+const principale = (o: any) => arr(o?.recettes).find((x: any) => x && !x.base && x.categorie !== "Sauce") || arr(o?.recettes)[0];
+// fusionne la pesée dans la recette principale ; les valeurs par portion suivent son nombre de portions
 function fusion(o: any, n: any) {
-  const r = arr(o?.recettes).find((x: any) => x && !x.base && x.categorie !== "Sauce") || arr(o?.recettes)[0];
+  const r = principale(o);
   if (!r || !n || typeof n !== "object") return o;
   if (arr(n.pesees).length) r.pesees = n.pesees;
   if (n.nutrition && typeof n.nutrition === "object") {
@@ -406,6 +415,19 @@ const ingLignes = (r: any) => arr(r.ingredients).flatMap((g: any) => arr(g.items
 
 async function finir(sb: SB, id: string, etat: string | null, resultat: unknown, titre = "") {
   await sb.from("mj_envois").update({ etat, resultat, ...(titre ? { titre: titre.slice(0, 120) } : {}) }).eq("id", id);
+}
+
+// la photo de couverture de la publication (souvent le plat terminé), rangée avec les photos du compte ; "" sans photo
+async function rangerPhoto(sb: SB, owner: string, image: string): Promise<string> {
+  const m = image.match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/);
+  if (!m) return "";
+  try {
+    const bin = atob(m[2]), u = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    const pid = hex();
+    const up = await sb.storage.from("fichiers").upload(`${owner}/mijonote/${pid}`, u, { contentType: m[1], upsert: true });
+    return up.error ? "" : pid;
+  } catch { return ""; }
 }
 
 async function travail(sb: SB, lire: Lecteur, job: { id: string; owner: string; texte: string; en: boolean; attente: boolean }) {
@@ -440,21 +462,19 @@ async function travail(sb: SB, lire: Lecteur, job: { id: string; owner: string; 
     if (!ok) return await finir(sb, id, null, { erreur: L("Trop de lectures aujourd'hui : réessaie demain depuis Mijonote.", "Too many readings today: try again tomorrow.") });
     const liste = carnet.map((r) => [r.id, r.titre, r.categorie].join(" | ")).join("\n");
     const t_ia = Date.now();
-    const out = await lireIA(consigne(url, plat, txt, liste, en), fin, double ? { sans: consigne(url, plat, txt, liste, en, SCHEMA_SANS), nutri: consigneNutri(url, plat, txt, en) } : undefined);
+    // la photo de couverture part pendant que l'IA lit : elle n'ajoute plus d'attente à la fin
+    const envoiPhoto = rangerPhoto(sb, owner, image);
+    const jeter = async () => { const p = await envoiPhoto; if (p) await sb.storage.from("fichiers").remove([`${owner}/mijonote/${p}`]).catch(() => {}); };
+    let lecture: Lecture;
+    try { lecture = await lireIA(consigne(url, plat, txt, liste, en), fin, double ? { sans: consigne(url, plat, txt, liste, en, SCHEMA_SANS), nutri: consigneNutri(url, plat, txt, en) } : undefined); }
+    catch (e) { await jeter(); throw e; }
+    const { o: out, pesee } = lecture;
+    if (!attente) { const n = await auPlus(pesee, ATTENTE_PESEE_MS); if (n) fusion(out, n); }
     console.log(JSON.stringify({ lire: "temps", legende_ms: t_ia - debut, ia_ms: Date.now() - t_ia }));
     const ids = new Set(carnet.map((r) => r.id));
     const trouvees = arr(out?.recettes).map((raw: any) => ({ raw, r: clean(raw, ids, en) })).filter(({ r }) => r.ingredients.length || r.etapes.length);
-    if (!trouvees.length) return await finir(sb, id, null, { erreur: L("Je n'ai pas trouvé de recette dans ce partage. Ouvre Mijonote : le lien t'attend dans Ajouter.", "No recipe found in this share. Open Mijonote: the link is waiting in Add.") });
-    // la photo de couverture de la publication (souvent le plat terminé), rangée avec les photos du compte
-    let photo = "";
-    const m = image.match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/);
-    if (m) try {
-      const bin = atob(m[2]), u = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-      const pid = hex();
-      const up = await sb.storage.from("fichiers").upload(`${owner}/mijonote/${pid}`, u, { contentType: m[1], upsert: true });
-      if (!up.error) photo = pid;
-    } catch { /* sans photo */ }
+    if (!trouvees.length) { await jeter(); return await finir(sb, id, null, { erreur: L("Je n'ai pas trouvé de recette dans ce partage. Ouvre Mijonote : le lien t'attend dans Ajouter.", "No recipe found in this share. Open Mijonote: the link is waiting in Add.") }); }
+    const photo = await envoiPhoto;
     const lang = en ? "en" : "fr", now = () => new Date().toISOString(), livre = plat || host(url) || L("Recette perso", "Personal recipe");
     // les fiches à ranger, avec leur clé choisie d'avance : écrites tout de suite, ou (fenêtre « attente ») quand la personne
     // touche Enregistrer, ou toutes seules à la fin du délai si elle a fermé la fenêtre sans choisir
@@ -467,6 +487,7 @@ async function travail(sb: SB, lire: Lecteur, job: { id: string; owner: string; 
       }
     };
     const vues: any[] = [], ids_rangees: string[] = [], fiches: any[] = [];
+    let fichePrincipale: any = null; // celle qui recevra la pesée si elle arrive après la recette (fenêtre « attente »)
     for (const { raw, r } of trouvees) {
       const comps: any[] = [];
       for (const c of arr(r.composants)) {
@@ -484,6 +505,7 @@ async function travail(sb: SB, lire: Lecteur, job: { id: string; owner: string; 
       });
       ids_rangees.push(cle);
       fiches.push(plan[plan.length - 1].data);
+      if (raw === principale(out)) fichePrincipale = plan[plan.length - 1].data;
       vues.push({ titre: r.titre, resume: r.resume, portions: r.portions, temps: (r.prepa_min || 0) + (r.cuisson_min || 0) + (r.repos_min || 0) || null, ingredients: ingLignes(r).slice(0, 14) });
     }
     const fait = { recettes: vues, ids: ids_rangees, ...(photo ? { photo } : {}) };
@@ -491,8 +513,9 @@ async function travail(sb: SB, lire: Lecteur, job: { id: string; owner: string; 
       // la fenêtre montre les fiches (« fiches ») avec Enregistrer / Voir le détail / Ignorer ; elle répond par l'action « decider »
       await finir(sb, id, "lu", { ...fait, fiches }, vues[0].titre);
       let choix = "";
+      const lue = Date.now();
       while (Date.now() < fin + 10_000) {
-        await new Promise((ok) => setTimeout(ok, 2500));
+        await new Promise((ok) => setTimeout(ok, Date.now() - lue < 30_000 ? 1000 : 2500)); // on choisit presque toujours dans les 30 s
         const { data: e } = await sb.from("mj_envois").select("etat").eq("id", id).maybeSingle();
         if (!e) return; // effacée
         if (e.etat !== "lu") { choix = String(e.etat || ""); break; }
@@ -522,6 +545,15 @@ async function travail(sb: SB, lire: Lecteur, job: { id: string; owner: string; 
         for (let i = plan.length - 1; i >= 0; i--) if (sans.has(plan[i].k)) plan.splice(i, 1);
         for (let i = ids_rangees.length - 1; i >= 0; i--) if (sans.has(ids_rangees[i])) { ids_rangees.splice(i, 1); vues.splice(i, 1); }
         if (!ids_rangees.length) return await finir(sb, id, "fait", { ignore: true, recettes: [] });
+      }
+    }
+    if (attente && fichePrincipale) {
+      // la fenêtre a montré la recette sans attendre la pesée : on l'ajoute au moment de ranger
+      const n = await auPlus(pesee, ATTENTE_PESEE_CHOIX_MS);
+      if (n) {
+        fusion(out, n);
+        const { pesees: p, nutrition, sport } = clean({ ...principale(out), composants: [] }, ids, en);
+        Object.assign(fichePrincipale, { nutrition, sport, ...(p ? { pesees: p } : {}) });
       }
     }
     await ranger();
