@@ -245,7 +245,7 @@ async function lireIA(prompt: string, fin: number, double?: { sans: string; nutr
   let o: any = null, secours: any = null;
   if (vite && double) {
     o = lisible(await claude(`${double.sans}\n\n${VITE_NOTE}`, "medium", Math.min(25_000, limite), "recette", false));
-    if (o && !lectureSure(o, vite)) { console.log(JSON.stringify({ lire: "relue", vide: !o.recettes.length })); secours = o.recettes.length && degresSurs(o, vite) ? o : null; o = null; }
+    if (o && !lectureSure(o, vite)) { console.log(JSON.stringify({ lire: "relue", parties: o.recettes.map((r: any) => arr(r?.ingredients).length), etapes: o.recettes.map((r: any) => arr(r?.etapes).length), degres: [...new Set(JSON.stringify(o).match(/\d+(?:[.,]\d+)?\s*°/g) || [])], ecrits: [...new Set(vite.match(/\d+\s*(?:°|º|degr)/gi) || [])] })); secours = o.recettes.length && degresSurs(o, vite) ? o : null; o = null; }
   }
   if (!o) {
     const e = await claude(double ? double.sans : prompt, effort, Math.min(limite, reste() - 45_000));
