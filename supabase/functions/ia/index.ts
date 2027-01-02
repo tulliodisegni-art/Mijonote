@@ -29,7 +29,7 @@ import Anthropic from "npm:@anthropic-ai/sdk@1";
 //   des appels sont restés 150 secondes sans réponse (jusqu'à l'arrêt de la fonction) parce qu'un des premiers modèles ne répondait pas.
 // « lecture » (02/01/2027, Mijonote : recette lue dans un texte ou une légende, sans image) : Haiku en effort « low », sans le délai
 //   court de « rapide ». Mesuré sur 12 vrais liens : 15 s au lieu de 22 s, et de meilleures notes (voir mijonote/lire.ts).
-// « vite » (avec « lecture ») : texte en français, sans réflexion du tout (5 s) ; l'appli redemande avec réflexion si elle a un doute.
+// « vite » (avec « lecture ») : texte en français, sans réflexion du tout (5 s), effort « medium » (« low » raccourcit les étapes) ; l'appli redemande avec réflexion si elle a un doute.
 //   Sans « rapide », rien ne change pour l'appelant : mêmes modèles, même ordre, pas de délai.
 // 21/12/2026 (version 19) : plafonds pour tout le monde par jour (IA_PLAFOND_TOTAL 3000, IA_QUALITE_TOTAL 300), en plus de ceux par adresse IP.
 // 25/12/2026 (version 23, demande de Tullio : « limiter pour chaque appli ») : un plafond du jour PAR APPLI au lieu d'un seul pour toutes.
@@ -247,7 +247,7 @@ async function claude(prompt: string, images: string[], rapide: boolean, model: 
       model,
       max_tokens: 16000,
       ...(vite && model === HAIKU && !relance ? { thinking: { type: "disabled" as const } } : {}),
-      output_config: { effort: rapide || relance || lecture ? "low" : "medium" },
+      output_config: { effort: rapide || relance || (lecture && !vite) ? "low" : "medium" },
       messages: [{
         role: "user",
         content: [
