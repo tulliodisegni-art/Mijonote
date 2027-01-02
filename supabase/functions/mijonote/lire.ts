@@ -426,7 +426,7 @@ function fusion(o: any, n: any) {
   if (!r || !n || typeof n !== "object") return o;
   if (arr(n.pesees).length) r.pesees = n.pesees;
   if (n.nutrition && typeof n.nutrition === "object") {
-    const k = nbPortions(n.portions) > 0 && nbPortions(r.portions) > 0 ? nbPortions(n.portions) / nbPortions(r.portions) : 1;
+    const k = nbPortions(n.portions) > 0 ? nbPortions(n.portions) / (nbPortions(r.portions) || 4) : 1; // sans nombre de portions, la recette est rangée pour 4 (clean)
     r.nutrition = Object.fromEntries(Object.entries(n.nutrition).map(([c, v]) => [c, typeof v === "number" ? Math.round(v * k * 10) / 10 : v]));
   }
   if (Array.isArray(n.sport)) r.sport = n.sport;

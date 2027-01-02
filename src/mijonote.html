@@ -5945,7 +5945,8 @@ const VITE_NOTE=`IMPORTANT, pour les étapes :
 - UN seul geste principal par étape. Dès qu'il y a deux gestes qui se suivent (battre puis incorporer, former puis laisser reposer, mélanger puis enfourner, cuire puis imbiber), fais deux étapes. Une partie de recette (biscuit, crème, sauce…) donne en général 2 à 4 étapes, jamais une seule étape qui raconte tout.
 - Répète dans le texte de chaque étape les quantités qu'on y utilise (« Ajouter les 85 g de farine et les 3 g de levure »), la température, la durée et le repère visuel.
 - Commence par les parties qui doivent refroidir ou reposer, ou qui servent à une autre partie.
-- Dans "astuces", reprends tous les conseils, variantes et durées de conservation donnés par le texte, et signale par « À vérifier : » ce qui manque vraiment.`;
+- Dans "astuces", reprends tous les conseils, variantes et durées de conservation donnés par le texte, et signale par « À vérifier : » ce qui manque vraiment.
+- "portions" est toujours un nombre : si le texte ne le dit pas, estime-le d'après les quantités et la taille des pièces (ex. 12 cookies, 8 parts de gâteau).`;
 // un texte en français, sans mesure américaine, pas plus long que ceux qu'on a mesurés
 function lectureVite(t){
   t=String(t||"");
@@ -5990,7 +5991,7 @@ function fusionPesee(o,n){
   const l=arr(o?.recettes),r=l.find(x=>x&&!x.base&&x.categorie!=="Sauce")||l[0];
   if(!r||!n||typeof n!=="object")return o;
   if(arr(n.pesees).length)r.pesees=n.pesees;
-  if(n.nutrition&&typeof n.nutrition==="object"){const a=parseFloat(n.portions),b=parseFloat(r.portions),k=a>0&&b>0?a/b:1;
+  if(n.nutrition&&typeof n.nutrition==="object"){const a=parseFloat(n.portions),b=parseFloat(r.portions),k=a>0?a/(b>0?b:4):1; // sans nombre de portions, la recette est rangée pour 4 (clean)
     r.nutrition=Object.fromEntries(Object.entries(n.nutrition).map(([c,v])=>[c,typeof v==="number"?Math.round(v*k*10)/10:v]))}
   if(Array.isArray(n.sport))r.sport=n.sport;
   return o;

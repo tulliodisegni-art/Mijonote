@@ -115,6 +115,10 @@ for (const [langue, legende] of [["turc", "500 gr kıyma, 2 soğan, 1 paket maka
   dit(!!de(RECETTE.titre)?.pesees && !de(sauce.titre)?.pesees, "deux recettes : la pesée va à la principale, pas à la base");
 }
 {
+  const e = await joue({ recette: { recettes: [{ ...RECETTE, portions: null }] } });
+  dit(e.docs[0]?.portions === 4 && e.docs[0]?.nutrition?.kcal === 200, "portions absentes : rangée pour 4, avec les valeurs qui vont avec");
+}
+{
   const e = await joue({ choix: "ignore" });
   dit(e.docs.length === 0 && e.ligne.resultat.ignore === true, "« Ignorer » : rien n'est rangé");
   dit(e.photos.size === 0, "« Ignorer » : la photo de couverture est effacée");
